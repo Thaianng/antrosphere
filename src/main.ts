@@ -1759,6 +1759,7 @@ function updateLabels() {
     if (r > 3 && n.mesh && n.shown && n.group.visible) discs.push(n)
     if (r > 4 && n.shown && !n.hiRes) upgrade(n)
   }
+  const placed: Node[] = []
   for (const n of all) {
     const [x, y, r, z] = screen.get(n)!
     let show = layers.labels && n.shown && r >= 0 && x > -50 && x < W + 50 && y > -50 && y < H + 50 && r < 90
@@ -1775,8 +1776,23 @@ function updateLabels() {
     if (el.style.display === 'none') el.style.display = ''
     el.classList.toggle('big', r > 5)
     el.style.transform = `translate(${x.toFixed(1)}px, ${(y - (r > 5 ? r : 0)).toFixed(1)}px)`
+    placed.push(n)
+  }
+  // Declutter: the most important names claim their space first; a name that would overlap keeps only its dot.
+  const rank = (n: Node) => (n === focus ? 0 : n === sun ? 1 : n.b.kind === 'planet' ? 2 : n.b.kind === 'dwarf' || n.b.kind === 'galaxy' ? 3 : n.b.kind === 'moon' ? 4 : 5)
+  placed.sort((a, b) => rank(a) - rank(b) || screen.get(b)![2] - screen.get(a)![2])
+  const boxes: number[][] = []
+  for (const n of placed) {
+    const [x, y0, r] = screen.get(n)!, y = y0 - (r > 5 ? r : 0), el = n.label
+    let w = labelW.get(el)
+    if (!w) { el.classList.remove('notext'); w = el.querySelector('span')!.clientWidth; if (w) labelW.set(el, w) }
+    const box = [x - w / 2 - 4, y - 24, x + w / 2 + 4, y - 6]
+    const free = !boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])
+    el.classList.toggle('notext', !free)
+    if (free) boxes.push(box)
   }
 }
+const labelW = new WeakMap<HTMLElement, number>()
 
 // City names near Earth (Natural Earth populated places). The lower the camera, the smaller the towns shown.
 type City = [string, number, number, number, number] // name, lat, lon, population, capital
@@ -1985,7 +2001,7 @@ function renderResults() {
         if (!norm(h[0]).replace(/[\s-]/g, '').includes(qs) && !planet) continue
         k++
         const li = document.createElement('li')
-        li.innerHTML = `<span></span><small>${h[7].length} planet${h[7].length > 1 ? 's' : ''} · ${fmtLy(h[3])}</small>`
+        li.innerHTML = `<span></span><small>${tv(`${h[7].length} planet${h[7].length > 1 ? 's' : ''} · ${fmtLy(h[3])}`)}</small>`
         li.firstElementChild!.textContent = planet && !norm(h[0]).replace(/[\s-]/g, '').includes(qs) ? planet[0] : h[0]
         const go = () => { const sys = systemNode(i); flyTo(planet ? byId.get('pl:' + planet[0])! : sys) }
         li.onmousedown = (e) => { e.preventDefault(); pick(go) }
@@ -2151,10 +2167,12 @@ function renderEvents() {
   if (!shown.length) list.append(Object.assign(document.createElement('li'), { className: 'ev-empty', textContent: t('Nothing in this category soon.') }))
 }
 function openEvents(open: boolean) {
+  if (!open) panelFocus(eventsEl, evBtn, false) // before hiding: a hidden panel drops focus at once
   eventsEl.hidden = !open
   eventsEl.classList.remove('sheet-min')
   evBtn.setAttribute('aria-expanded', String(open))
   if (!open) return
+  panelFocus(eventsEl, evBtn, true)
   $('info').hidden = true
   openSettings(false)
   skyEvents ??= upcomingEvents(toJD(Date.now()))
@@ -2205,10 +2223,17 @@ if (LANG === 'vi') $('about').innerHTML = ABOUT_DIALOG_VI
 // Side panels (events, settings) share the info card's slot: one at a time.
 const settingsEl = $('settings'), setBtn = $('btn-settings')
 function openSettings(open: boolean) {
+  if (!open) panelFocus(settingsEl, setBtn, false)
   settingsEl.hidden = !open
   settingsEl.classList.remove('sheet-min')
   setBtn.setAttribute('aria-expanded', String(open))
   if (open) { openEvents(false); $('info').hidden = true }
+  if (open) panelFocus(settingsEl, setBtn, true)
+}
+/** Keyboard users land inside a panel when it opens and back on its button when it closes. */
+function panelFocus(panel: HTMLElement, btn: HTMLElement, open: boolean) {
+  if (open) { panel.tabIndex = -1; panel.focus({ preventScroll: true }) }
+  else if (panel.contains(document.activeElement)) btn.focus({ preventScroll: true })
 }
 setBtn.onclick = () => openSettings(settingsEl.hidden !== false)
 $('settings-close').onclick = () => openSettings(false)
@@ -2301,14 +2326,14 @@ addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.ta
 const PHASES = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent']
 function updateLandingFacts() {
   $('landing-clock').textContent = new Date(simMs).toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
-  $('f-sun').textContent = `${((earth.phys.length() * UNIT) / AU).toFixed(4)} AU`
+  $('f-sun').textContent = tv(`${((earth.phys.length() * UNIT) / AU).toFixed(4)} AU`)
   const moonRel = byId.get('moon')!.rel, toSun = vA.copy(earth.phys).negate()
   const lon = (v: THREE.Vector3) => Math.atan2(-v.z, v.x) / DEG
   const age = (((lon(moonRel) - lon(toSun)) % 360) + 360) % 360 // 0 = new, 180 = full
   const lit = (1 - Math.cos(moonRel.angleTo(toSun))) / 2
   $('f-moon').textContent = `${t(PHASES[Math.round(age / 45) % 8])} · ${Math.round(lit * 100)}%`
   const a = planetPos(earth.b.el!, jd - 0.01), b = planetPos(earth.b.el!, jd + 0.01)
-  $('f-speed').textContent = `${((Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * AU) / (0.02 * 86400)).toFixed(2)} km/s`
+  $('f-speed').textContent = tv(`${((Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * AU) / (0.02 * 86400)).toFixed(2)} km/s`)
 }
 
 const timer = new THREE.Timer()

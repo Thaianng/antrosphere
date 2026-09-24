@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import { Vector3 } from 'three'
 import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, AU, sunGalacticVelocityEq } from './astro.ts'
 import { ECLIPSES } from './events.ts'
+import { viNum } from './i18n.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
 const jd = (iso: string) => toJD(Date.parse(iso))
@@ -49,5 +50,8 @@ assert(Math.abs(vs - 245.4) < 1 && Math.abs(raH - 21.1) < 0.5 && Math.abs(decD -
 // Every listed eclipse really is one: Moon on the Sun (solar) or opposite it (lunar) at the listed time.
 for (const [iso] of ECLIPSES.SOLAR) { const t = jd(iso); assert(ang(moonGeo(t), planetPos(PLANET_EL.earth, t).map((v) => -v)) < 1.6, `solar ${iso}`) }
 for (const [iso] of ECLIPSES.LUNAR) { const t = jd(iso); assert(ang(moonGeo(t), planetPos(PLANET_EL.earth, t)) < 1.6, `lunar ${iso}`) }
+
+// Vietnamese number style swaps separators between digits only.
+for (const [a, b] of [['1.0032 AU', '1,0032 AU'], ['1,234.5 km', '1.234,5 km'], ['2030-01-01 07:00', '2030-01-01 07:00'], ['up to 1,000.', 'up to 1.000.']]) assert.equal(viNum(a), b)
 
 console.log('astro checks ok')

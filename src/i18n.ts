@@ -17,7 +17,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Live satellite · (\d+) min ago$/, (x) => `Ảnh vệ tinh trực tiếp · ${x} phút trước`],
   [/^Time moved to local morning at (.+) so the terrain is lit$/, (x) => `Đã chuyển thời gian sang buổi sáng tại ${x} để địa hình được chiếu sáng`],
   [/^(.+) · found (\d+)$/, (x, y) => `${t(x)} · phát hiện năm ${y}`],
-  [/^(\d+) known planets? · (.+)$/, (x, y) => `${x} hành tinh đã biết · ${tv(y)}`],
+  [/^(\d+) (?:known )?planets? · (.+)$/, (x, y) => `${x} hành tinh · ${tv(y)}`],
   [/^SDO image (.+)$/, (x) => `Ảnh SDO ${x}`],
   // Time-rate labels: "1 HOUR / S", "− 10,000 YR / S"
   [/^(− )?([\d,]+) (MIN|HOURS?|DAY|WEEK|MONTH|YEAR|YR|MYR) \/ S$/, (neg = '', n, u) =>
@@ -37,10 +37,12 @@ export function t(s: string): string {
 export function tv(s: string): string {
   if (!VIETNAMESE) return s
   const hit = t(s)
-  if (hit !== s) return hit
+  if (hit !== s) return viNum(hit)
   for (const [re, r] of VI_UNITS) s = s.replace(re, r)
-  return s
+  return viNum(s)
 }
+/** Vietnamese number style: 1,234.5 → 1.234,5 (separators only between digits, so "2030-01-01" or a full stop stay). */
+export const viNum = (s: string) => s.replace(/\d+(?:[.,]\d+)+/g, (m) => m.replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')))
 
 /** Translate static markup once at startup: text nodes plus a few attributes. */
 export function translateDOM(root: ParentNode) {

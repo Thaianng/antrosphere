@@ -29,6 +29,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .label.moon, .label.asteroid, .label.satellite { font-size: 10px; color: rgba(190, 205, 225, 0.7); }
 .label.comet { color: rgba(160, 235, 255, 0.8); }
 .label.big i { display: none; }
+.label.notext span { display: none; }
+.label.notext:hover span { display: block; }
+#events:focus, #settings:focus { outline: none; }
 .label.city { pointer-events: none; font-size: 10px; letter-spacing: 0.08em; color: rgba(255, 244, 220, 0.9); }
 .label.city i { left: -2px; top: -2px; width: 4px; height: 4px; background: currentColor; border: 0; }
 .label.city span { bottom: 5px; }
