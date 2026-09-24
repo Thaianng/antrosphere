@@ -301,3 +301,5 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
   .sheet-min { height: auto !important; }
   .sheet-min .info-body, .sheet-min .desc, .sheet-min .ev-filters { display: none !important; }
 }
+#sun-future { margin-top: 10px; }
+#sun-future[hidden] { display: none; }

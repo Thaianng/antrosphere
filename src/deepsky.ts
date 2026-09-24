@@ -75,6 +75,18 @@ export const NEBULAE: NebulaDef[] = [
     about: { text: 'The most famous star cluster in the sky: hot blue stars about 100 million years old, drifting through a dust cloud that reflects their light as a blue haze.', traits: ['Over 1,000 member stars', 'About 100 million years old', 'Known as Subaru in Japan'] } },
 ]
 
+// Remnants of the historic supernovae (the explosions can be replayed from the sky calendar).
+NEBULAE.push(
+  { id: 'sn1006', name: 'SN 1006', ra: 225.7, dec: -41.95, ly: 7200, size: 60, a: [0.55, 0.75, 1], b: [1, 0.5, 0.4], ring: true, kind: 'Supernova remnant', desc: 'Remnant of the brightest supernova on record',
+    about: { text: 'The expanding shell of a white dwarf that exploded in the year 1006, the brightest star in recorded history. Today it is a faint ring, bright in X-rays, about 60 light years across.', traits: ['Seen in 1006 at magnitude ~−7.5', 'Type Ia: a white dwarf blown apart', 'Shock waves still racing out at ~5,000 km/s'] } },
+  { id: 'tycho', name: 'Tycho (SN 1572)', ra: 6.3208, dec: 64.1436, ly: 8000, size: 20, a: [1, 0.6, 0.35], b: [0.4, 0.65, 1], ring: true, kind: 'Supernova remnant', desc: 'Remnant of the 1572 supernova',
+    about: { text: 'All that remains of the "new star" Tycho Brahe watched in 1572: a hot shell of gas about 20 light years across, glowing in X-rays. The explosion was a white dwarf blowing apart.', traits: ['Seen in November 1572 at magnitude −4', 'Tycho’s measurements showed it lay far beyond the Moon', 'Type Ia supernova'] } },
+  { id: 'kepler', name: 'Kepler (SN 1604)', ra: 262.675, dec: -21.487, ly: 16000, size: 17, a: [1, 0.55, 0.4], b: [0.45, 0.65, 1], ring: true, kind: 'Supernova remnant', desc: 'Remnant of the 1604 supernova',
+    about: { text: 'The remnant of the supernova Johannes Kepler followed in 1604, the most recent one in our galaxy that anyone saw with the naked eye.', traits: ['Seen in October 1604 at magnitude −2.5', 'About 17 light years across', 'Type Ia supernova'] } },
+  { id: 'sn1987a', name: 'SN 1987A', ra: 83.8667, dec: -69.2697, ly: 168000, size: 1.4, a: [1, 0.6, 0.5], b: [0.5, 0.7, 1], ring: true, kind: 'Supernova remnant', desc: 'Supernova of 1987 in the Large Magellanic Cloud',
+    about: { text: 'A blue supergiant that collapsed and exploded in February 1987 in the Large Magellanic Cloud, the nearest supernova seen since 1604. A ring of gas it shed thousands of years earlier now glows where the blast hits it.', traits: ['Neutrinos detected hours before the light', 'Progenitor: the blue supergiant Sanduleak −69 202', 'JWST found signs of the neutron star left behind (2024)'] } },
+)
+
 export interface GalaxyDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; desc: string; incl?: number; pa?: number; about: About }
 export const GALAXIES: GalaxyDef[] = [
   { id: 'lmc', name: 'Large Magellanic Cloud', ra: 80.894, dec: -69.756, ly: 163000, size: 14000, desc: 'Satellite galaxy of the Milky Way',

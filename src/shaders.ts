@@ -314,7 +314,7 @@ void main(){
 
 export const sunVert = planetVert
 export const sunFrag = /* glsl */ `${LOGF}
-uniform sampler2D map; uniform float time; uniform float wT;
+uniform sampler2D map; uniform float time; uniform float wT; uniform vec3 tint; // tint: colour of a hotter/cooler future Sun
 uniform sampler2D liveMap; uniform float liveOn; uniform vec3 lx; uniform vec3 ly; uniform vec3 lz; uniform float liveR; // SDO/HMI disk, body-fixed frame
 varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varying vec3 vT; varying vec3 vB;
 ${NOISE}
@@ -348,7 +348,7 @@ void main(){
   }
   // Limb darkening (wavelength dependent: the limb is redder).
   vec3 limb = vec3(1.0) - vec3(0.45, 0.6, 0.75) * (1.0 - mu) - vec3(0.2, 0.2, 0.15) * (1.0 - mu) * (1.0 - mu);
-  vec3 col = vec3(1.0, 0.94, 0.86) * s * limb * 1.12; // just above the bloom threshold: glare comes from the corona sprite, spots stay crisp
+  vec3 col = vec3(1.0, 0.94, 0.86) * s * limb * 1.12 * tint; // just above the bloom threshold: glare comes from the corona sprite, spots stay crisp
   gl_FragColor = vec4(col, 1.0);
 }`
 
@@ -359,7 +359,7 @@ void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatr
   #include <logdepthbuf_vertex>
 }`
 export const glowFrag = /* glsl */ `${LOGF}
-uniform float uSize; uniform float time; uniform float boost;
+uniform float uSize; uniform float time; uniform float boost; uniform vec3 tint;
 varying vec2 vP;
 ${NOISE}
 void main(){
@@ -372,8 +372,21 @@ void main(){
   float corona = pow(1.0 / r, 4.0) * 0.9 * streak;
   float halo = pow(1.0 / r, 1.8) * 0.035;
   float fade = smoothstep(1.0, 0.6, d);
-  vec3 col = (vec3(1.0, 0.93, 0.82) * corona + vec3(1.0, 0.86, 0.7) * halo) * fade * boost;
+  vec3 col = (vec3(1.0, 0.93, 0.82) * corona + vec3(1.0, 0.86, 0.7) * halo) * fade * boost * tint;
   gl_FragColor = vec4(col, 1.0);
+}`
+
+// A star flaring up (nova / supernova replay): hot core, soft halo and diffraction spikes; a = 0 quiet … 1 peak.
+export const flashFrag = /* glsl */ `${LOGF}
+uniform vec3 tint; uniform float a;
+varying vec2 vP;
+void main(){
+  #include <logdepthbuf_fragment>
+  float d = length(vP);
+  if (d > 1.0) discard;
+  float core = exp(-d * d * 90.0) * 3.0, halo = exp(-d * d * 7.0) * 0.4;
+  float spikes = (exp(-abs(vP.x) * 90.0) + exp(-abs(vP.y) * 90.0)) * (1.0 - d) * 0.8;
+  gl_FragColor = vec4(tint * (core + halo + spikes) * a * smoothstep(1.0, 0.6, d), 1.0);
 }`
 
 // Background: direction-only shaders (camera translation ignored), drawn first without depth.

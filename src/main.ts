@@ -12,7 +12,8 @@ import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS } from
 import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
-import { upcomingEvents, type SkyEvent } from './events'
+import { upcomingEvents, starEvents, type SkyEvent } from './events'
+import { sunState, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
 import { LANG, LOCALE, t, tv, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
@@ -335,7 +336,7 @@ for (const b of BODIES) {
   parent?.kids.push(n)
   scene.add(n.group)
   if (b.kind === 'star') {
-    n.mat = new THREE.ShaderMaterial({ vertexShader: S.sunVert, fragmentShader: S.sunFrag, uniforms: { map: { value: thumb(b.tex!) }, time: { value: 0 }, wT: WT, liveMap: { value: BLACK }, liveOn: { value: 0 }, lx: { value: V3() }, ly: { value: V3() }, lz: { value: V3() }, liveR: { value: 1 } } })
+    n.mat = new THREE.ShaderMaterial({ vertexShader: S.sunVert, fragmentShader: S.sunFrag, uniforms: { map: { value: thumb(b.tex!) }, time: { value: 0 }, wT: WT, liveMap: { value: BLACK }, liveOn: { value: 0 }, lx: { value: V3() }, ly: { value: V3() }, lz: { value: V3() }, liveR: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } } })
     n.mesh = new THREE.Mesh(sphereHi, n.mat)
   } else if (b.kind === 'comet') {
     n.mat = planetMaterial({ ...b, tex: '2k_moon.webp', tint: [0.3, 0.28, 0.27], airless: true })
@@ -388,7 +389,7 @@ const earth = byId.get('earth')!
 // Sun glow / corona billboard
 const glowMat = new THREE.ShaderMaterial({
   vertexShader: S.glowVert, fragmentShader: S.glowFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 } },
+  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } },
 })
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat)
 glow.renderOrder = 3
@@ -968,9 +969,26 @@ NEBULAE.forEach((d, i) => {
   ABOUT[d.id] = d.about
 })
 
+// T Coronae Borealis, the recurrent nova: a red giant (~75 R☉) and the white dwarf it feeds, 0.54 AU apart, ~3,000 ly away.
+const tcrb = deepNode({
+  id: 'tcrb', name: 'T Coronae Borealis', kind: 'stellar', radius: 75 * SUN_R, desc: 'Recurrent nova · erupts about every 80 years',
+  facts: [['Type', 'Red giant + white dwarf'], ['Distance', '~3,000 ly'], ['Orbital period', '228 d'], ['Eruptions', '1866, 1946'], ['Peak', 'magnitude ~2']],
+}, raDecToScene(239.8757, 25.9202, 3000), 0.6 * AU_U)
+tcrb.view = tcrb.phys.clone().normalize().negate()
+{
+  const side = V3().crossVectors(tcrb.view, Y_UP).normalize()
+  addStarBody(tcrb, 3600, (75 * SUN_R) / SCALES.explore.sun, side.clone().multiplyScalar(-0.1 * AU_U)) // true size, not the ×5 of other stars
+  addStarBody(tcrb, 30000, 0.05 * SUN_R, side.clone().multiplyScalar(0.44 * AU_U))
+}
+ABOUT.tcrb = {
+  text: 'A red giant and a white dwarf locked in a 228-day orbit. The white dwarf pulls hydrogen off its companion; about every 80 years the layer it has gathered ignites in a thermonuclear blast, and a star normally too faint to see jumps to about magnitude 2 for a few days.',
+  traits: ['Erupted in 1866 and 1946', 'A pre-eruption dip, as seen before 1946, began in 2023', 'One of only ~10 known recurrent novae in our galaxy'],
+}
+
 // Real stars in 3D (HYG v4.1): every star to magnitude 7.5 plus all within 25 parsecs; ~400 carry proper names.
 let starCloud: THREE.Points | null = null
 const namedAbs = new Map<Node, number>()
+namedAbs.set(tcrb, 0) // labelled like a bright named star
 const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
   const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
   starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
@@ -1091,15 +1109,23 @@ function pickHost(x: number, y: number) {
 // ── Cosmic time ── Outside the Solar System the clock runs in thousands to millions of years: stars drift at
 // their measured space velocities, the Milky Way turns (Sun at 230 km/s, one lap in ~220 Myr) and Andromeda closes in.
 // Rotation is rigid, a simplification: the real disk shears, and nearby stars' straight-line drift only holds for a few Myr.
-const COSMIC_STEPS: [number, string][] = [[1e3, '1,000 YR / S'], [1e4, '10,000 YR / S'], [1e5, '100,000 YR / S'], [1e6, '1 MYR / S'], [1e7, '10 MYR / S'], [5e7, '50 MYR / S']]
+const COSMIC_STEPS: [number, string][] = [[1e3, '1,000 YR / S'], [1e4, '10,000 YR / S'], [1e5, '100,000 YR / S'], [1e6, '1 MYR / S'], [1e7, '10 MYR / S'], [5e7, '50 MYR / S'], [2e8, '200 MYR / S']]
 const COSMIC = [...COSMIC_STEPS.map(([r, l]) => [-r, '− ' + l] as [number, string]).reverse(), ...COSMIC_STEPS]
 const COSMIC_MAX = 1e9
 let cosmicYr = 0, cIdx = COSMIC_STEPS.length + 3, cPaused = true
-const cosmicMode = () => isDeep(flight?.node ?? focus)
+// The Sun's future: its own clock (0 … +7.8 Gyr) on the same time controls; the galaxy stays put meanwhile.
+let future = false, futureYr = 0, sunNow: ReturnType<typeof sunState> | null = null
+const cosmicMode = () => future || isDeep(flight?.node ?? focus)
 const OMEGA = 230 / C_KMS / GC_LY // rad per year
 const GAL_N = galDir(0, 0, 1), cosmicShift = V3(), galRot = new THREE.Matrix4(), _base = V3(), _m4 = new THREE.Matrix4()
 function updateCosmic(dt: number) {
-  if (!cosmicMode()) { cosmicYr = Math.abs(cosmicYr) < 1 ? 0 : cosmicYr * Math.exp(-dt * 4); cPaused = true } // home again: glide back to now
+  if (future) {
+    if (!cPaused) futureYr += dt * COSMIC[cIdx][0]
+    if (futureYr <= 0 || futureYr >= FUTURE_MAX) { futureYr = THREE.MathUtils.clamp(futureYr, 0, FUTURE_MAX); if (!cPaused) { cPaused = true; renderRate() } }
+    sunNow = sunState(futureYr / 1e9)
+  } else sunNow = null
+  if (future) { /* galaxy clock untouched */ }
+  else if (!cosmicMode()) { cosmicYr = Math.abs(cosmicYr) < 1 ? 0 : cosmicYr * Math.exp(-dt * 4); cPaused = true } // home again: glide back to now
   else if (!cPaused) {
     cosmicYr += dt * COSMIC[cIdx][0]
     if (Math.abs(cosmicYr) >= COSMIC_MAX) { cosmicYr = Math.sign(cosmicYr) * COSMIC_MAX; cPaused = true; renderRate() }
@@ -1141,7 +1167,7 @@ function updateDeep() {
   for (const m of galMats) m.uniforms.opacity.value = 0.55
   // host markers: for browsing the neighbourhood, not while you're looking at one system
   const zoomOut = smooth(camera.position.distanceTo(controls.target) / LYU, 0.05, 2) * (focus.b.kind === 'nebula' || focus.b.kind === 'blackhole' ? 0.15 : 1)
-  if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted : 0
+  if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted * (future ? 0 : 1) : 0
   for (const e of nebs) {
     const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
     if (s > 0 && !e.neb) {
@@ -1151,7 +1177,7 @@ function updateDeep() {
       e.n.group.add(e.neb.object)
     }
     if (!e.neb) continue
-    e.neb.strength.value = s
+    e.neb.strength.value = s * (replay?.n === e.n ? smooth(replay.t / REPLAY_S, 0.75, 1) : 1) // the remnant forms after the blast
     e.neb.object.visible = s > 0
     if (s > 0) e.neb.update(camera)
   }
@@ -1206,9 +1232,9 @@ function updateBodies() {
       n.phys.copy(n.parent.phys).add(n.rel)
       n.vis.copy(n.rel).multiplyScalar(moonScale()).add(n.parent.vis)
     } else visOf(n.phys, n.vis).add(galOffset)
-    n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sc.sun : sc.body)
+    n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sunScale(sc.sun) : sc.body)
     n.group.position.copy(n.vis)
-    n.shown = layerOn(n) && (!n.b.norad || !!n.sat)
+    n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && !swallowed(n)
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
@@ -1534,6 +1560,7 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
   // The address bar tracks the destination, so a reload or a shared link comes back here.
   if ($('landing').classList.contains('gone')) history.replaceState(null, '', n === sun ? location.pathname + location.search : '#' + encodeURIComponent(n.b.id))
   if (n.layer !== 'core' && !layers[n.layer]) setLayer(n.layer, true)
+  if (future && isDeep(n)) exitFuture()
   if (n.b.norad && !n.sat) {
     ensureSatGroups().then(() => { if (!n.sat) return; updateSats(); updateBodies(); flyTo(n, dist, dir, done) })
     return
@@ -1892,6 +1919,9 @@ function select(n: Node) {
   $('info-kind').textContent = kindLabel(n)
   $('info-name').textContent = n.b.name
   $('info-desc').textContent = n.b.desc
+  const fb = $('sun-future')
+  fb.hidden = n !== sun
+  fb.lastChild!.textContent = t(future ? 'Back to now' : "See the Sun's future")
   $('info-facts').innerHTML = n.b.facts.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
@@ -1914,14 +1944,19 @@ function updateLive() {
     rows.push(['Distance from Sun', fmtKm(km)])
     if (n.parent) rows.push([`Distance from ${n.parent.b.name}`, fmtKm(n.rel.length() * UNIT)])
   }
-  if (n !== earth && n.parent !== earth) {
+  if (n !== earth && n.parent !== earth && !swallowed(earth)) {
     const e = vA.subVectors(n.phys, earth.phys).length() * UNIT
     rows.push(['Distance from Earth', fmtKm(e)], ['Light time', lightTime(e)])
   }
   const caster = eclipsedBy(n)
   if (caster) rows.push(['Sunlight', `Eclipsed by ${caster.b.name}`])
   if (n === earth) rows.push(['Clouds', earth.mat!.uniforms.cloudMap.value === liveClouds && liveClouds ? `Live satellite · ${Math.round((Date.now() - liveCloudsAt) / 60000)} min ago` : 'Typical (not live)'])
-  if (n === sun && liveSunDate) rows.push(['Sunspots', sun.mat!.uniforms.liveOn.value > 0.5 ? `SDO image ${liveSunDate}` : 'Simulated (date far from SDO image)'])
+  if (n === sun && sunNow) {
+    const gone = ['mercury', 'venus', 'earth', 'mars'].map((id) => byId.get(id)!).filter(swallowed).map((p) => p.b.name)
+    rows.push(['Stage', sunNow.stage], ['Radius', `${sunNow.R < 10 ? sunNow.R.toFixed(sunNow.R < 0.1 ? 4 : 2) : Math.round(sunNow.R)} × today`], ['Luminosity', `${sunNow.L < 10 ? sunNow.L.toFixed(2) : Math.round(sunNow.L).toLocaleString('en')} × today`], ['Surface temp.', `${Math.round(sunNow.T).toLocaleString('en')} K`])
+    if (gone.length) rows.push(['Swallowed', gone.join(', ')])
+  }
+  else if (n === sun && liveSunDate) rows.push(['Sunspots', sun.mat!.uniforms.liveOn.value > 0.5 ? `SDO image ${liveSunDate}` : 'Simulated (date far from SDO image)'])
   if (n.comet) rows.push(['Activity', n.comet.activity > 0.05 ? 'Active — tail visible' : 'Dormant (far from Sun)'])
   $('info-live').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
   $('info-live').parentElement!.hidden = !rows.length
@@ -2077,6 +2112,7 @@ $('t-slower').onclick = () => stepRate(-1)
 $('t-faster').onclick = () => stepRate(1)
 $('t-pause').onclick = togglePause
 $('t-now').onclick = () => {
+  if (future) exitFuture()
   if (cosmicMode()) cosmicYr = 0
   else { setTime(Date.now()); rateIdx = STEPS.length; paused = false }
   renderRate()
@@ -2115,32 +2151,103 @@ calTime.addEventListener('change', () => { const [h, mi, se = 0] = calTime.value
 addEventListener('pointerdown', (e) => { if (!cal.hidden && !(e.target as Element).closest('.datepick')) openCal(false) })
 cal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openCal(false); dateBtn.focus() } })
 // In cosmic time the slider spans ±1 billion years on a cubic scale, fine near now and coarse at the ends.
-line.addEventListener('input', () => { if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
-const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
-let uiTick = 0, wasCosmic = false, cosmicHinted = false
+line.addEventListener('input', () => { if (future) futureYr = FUTURE_MAX * (1 - (1 - +line.value) ** 2); else if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
+const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) >= 1e9 ? `${(Math.abs(y) / 1e9).toFixed(3)} Gyr` : Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
+let uiTick = 0, wasCosmic = '', cosmicHinted = false
 function updateTimeUI() {
-  const cos = cosmicMode()
-  if (cos !== wasCosmic) {
-    wasCosmic = cos
-    Object.assign(line, cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
-    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
+  const cos = cosmicMode(), mode = future ? 'future' : cos ? 'cosmic' : 'time'
+  if (mode !== wasCosmic) {
+    wasCosmic = mode
+    Object.assign(line, future ? { min: '0', max: '1', step: '0.0001' } : cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
+    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((future ? [t('Now'), '+5.85 Gyr', '+7.8 Gyr'] : cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
     dateBtn.disabled = cos
     document.body.classList.toggle('cosmic', cos)
     if (cos) openCal(false)
     renderRate()
-    if (cos && !cosmicHinted) { cosmicHinted = true; toast('Cosmic time: ▶ to watch stars drift and the galaxy turn') }
+    if (cos && !future && !cosmicHinted) { cosmicHinted = true; toast('Cosmic time: ▶ to watch stars drift and the galaxy turn') }
   }
-  $('t-date-text').textContent = cos ? tv(t(fmtCosmic(cosmicYr))) : fmtDate(simMs)
-  if (document.activeElement !== line) line.value = String(cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
+  $('t-date-text').textContent = cos ? tv(t(fmtCosmic(future ? futureYr : cosmicYr))) : fmtDate(simMs)
+  if (document.activeElement !== line) line.value = String(future ? 1 - Math.sqrt(1 - futureYr / FUTURE_MAX) : cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
 }
 renderRate()
+
+// ───────────── The Sun's future ─────────────
+/** The Sun's drawn size: today's exploration enlargement plus its real growth, so a red giant is true to size. */
+const sunScale = (k: number) => (!sunNow ? k : sunNow.R < 1 ? k * sunNow.R : k + sunNow.R - 1)
+/** Anything that has been inside the Sun at its biggest so far is gone for good. */
+const swallowed = (n: Node) => !!sunNow && n !== sun && !isDeep(n) && n.phys.length() * UNIT < sunNow.maxR * SUN_R
+const scKey = () => document.querySelector<HTMLInputElement>('input[name=scale]:checked')!.value
+function enterFuture(yr: number) {
+  if (!future) { future = true; paused = true; cIdx = COSMIC.length - 2; toast("The Sun's future: drag the timeline or press ▶ · Now returns") }
+  futureYr = yr; cPaused = true
+  renderRate()
+  if (focus === sun) select(sun)
+}
+function exitFuture() {
+  future = false; futureYr = 0; sunNow = null; cPaused = true; paused = false
+  renderRate()
+  if (focus === sun) select(sun)
+}
+const SUN_K = kelvinToRgb(5772)
+let pn: ReturnType<typeof G.nebula> | null = null, lastStage = ''
+function updateFuture() {
+  const tint = (sun.mat!.uniforms.tint.value as THREE.Color)
+  if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
+  glowMat.uniforms.tint.value.copy(tint)
+  glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) : 1
+  if (sunNow && sunNow.stage !== lastStage && lastStage && !cPaused) toast(sunNow.stage)
+  lastStage = sunNow?.stage ?? ''
+  // The shed envelope: a glowing shell ~1.3 ly across that grows and fades (the Sun's own "Ring Nebula").
+  const g = futureYr / 1e9, [a, b] = NEBULA_GYR, s = sunNow ? smooth(g, a, a + 0.0005) * (1 - smooth(g, a + 0.008, b)) : 0
+  if (s > 0 && !pn) { pn = G.nebula(1.3, [0.4, 0.9, 0.8], [1, 0.4, 0.3], 5.5, 'ring'); scene.add(pn.object) }
+  if (!pn) return
+  pn.object.visible = s > 0
+  if (s <= 0) return
+  pn.object.position.copy(sun.vis)
+  pn.object.scale.setScalar(LYU * (0.35 + 0.65 * smooth(g, a, b)))
+  pn.strength.value = s
+  pn.update(camera)
+}
+$('sun-future').onclick = () => (future ? exitFuture() : (enterFuture(0), flyTo(sun, 2 * AU_U, V3().set(0.25, 0.5, 1).normalize())))
+
+// ───────────── Exploding stars ─────────────
+// A replay runs a recorded light curve (days → magnitude seen from Earth) in REPLAY_S seconds, early days stretched.
+const REPLAY_S = 14
+const flashMat = new THREE.ShaderMaterial({
+  vertexShader: S.glowVert, fragmentShader: S.flashFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { tint: { value: new THREE.Color(0.85, 0.9, 1) }, a: { value: 0 } },
+})
+const flash = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), flashMat)
+flash.renderOrder = 4
+flash.visible = false
+scene.add(flash)
+let replay: { n: Node; curve: [number, number][]; t: number; shown: number } | null = null
+function updateReplay(dt: number) {
+  flash.visible = !!replay
+  if (!replay) return
+  const r = replay, c = r.curve
+  r.t += dt
+  if (r.t >= REPLAY_S) { replay = null; flash.visible = false; return }
+  const day = c[c.length - 1][0] * (r.t / REPLAY_S) ** 2
+  let i = 0
+  while (i < c.length - 2 && c[i + 1][0] <= day) i++
+  const mag = THREE.MathUtils.lerp(c[i][1], c[i + 1][1], THREE.MathUtils.clamp((day - c[i][0]) / (c[i + 1][0] - c[i][0]), 0, 1))
+  const quiet = c[0][1], peak = Math.min(...c.map((p) => p[1])), s = THREE.MathUtils.clamp((quiet - mag) / (quiet - peak), 0, 1)
+  flash.position.copy(r.n.vis)
+  flash.quaternion.copy(camera.quaternion)
+  flash.scale.setScalar(camera.position.distanceTo(r.n.vis) * (0.03 + 0.3 * s))
+  flashMat.uniforms.a.value = s
+  const d = Math.round(day), m = mag.toFixed(1).replace('-', '−')
+  if (d !== r.shown) { r.shown = d; toast(LANG === 'vi' ? `Ngày ${d} · cấp sao ${m.replace('.', ',')} nhìn từ Trái Đất` : `Day ${d} · magnitude ${m} seen from Earth`) }
+}
 
 // ───────────── Sky events ─────────────
 // A calendar of what's coming (computed on first open). "Show in 3D" sets the clock to the moment and flies there:
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
 const eventsEl = $('events'), evBtn = $('btn-events')
 let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
-const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon' }
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', sun: 'i-now' }
+const STAR_EVENTS = starEvents()
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
   const d = new Date(evMs(e))
@@ -2152,11 +2259,13 @@ function evIn(e: SkyEvent) {
   return days < 1 ? 'today' : days < 1.5 ? 'tomorrow' : days < 45 ? `in ${Math.round(days)} days` : days < 540 ? `in ${Math.round(days / 30.44)} months` : `in ${(days / 365.25).toFixed(1)} years`
 }
 function renderEvents() {
-  const list = $('ev-list'), shown = skyEvents!.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
+  // "All" is what's coming (T CrB may go any night); exploding stars and the Sun's future have their own tabs.
+  const pool = evFilter === 'nova' || evFilter === 'sun' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
+  const list = $('ev-list'), shown = pool.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
   let month = ''
   list.replaceChildren()
   for (const e of shown) {
-    const m = new Date(evMs(e)).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
+    const m = e.group ?? new Date(evMs(e)).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
     if (m !== month) { month = m; list.append(Object.assign(document.createElement('li'), { className: 'ev-month', textContent: m })) }
     const li = document.createElement('li')
     li.className = 'ev'
@@ -2164,7 +2273,8 @@ function renderEvents() {
     li.innerHTML = `<button class="ev-row" aria-expanded="false"><span class="ev-ic"><svg aria-hidden="true"><use href="#${EV_ICON[e.kind]}"/></svg></span><span class="ev-t"></span><span class="ev-d"></span></button>
       <div class="ev-more" hidden><div class="ev-where"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></div><p></p><button class="ev-go"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-play"/></svg>${t('Show in 3D')}</button></div>`
     li.querySelector('.ev-t')!.textContent = e.title
-    li.querySelector('.ev-d')!.innerHTML = `${evWhen(e)} · <b>${evIn(e)}</b>`
+    if (e.when) li.querySelector('.ev-d')!.textContent = e.when
+    else li.querySelector('.ev-d')!.innerHTML = `${evWhen(e)} · <b>${evIn(e)}</b>`
     li.querySelector('.ev-where span')!.textContent = e.where
     li.querySelector('.ev-more p')!.textContent = e.note
     const row = li.querySelector<HTMLButtonElement>('.ev-row')!, more = li.querySelector<HTMLElement>('.ev-more')!
@@ -2189,6 +2299,8 @@ function openEvents(open: boolean) {
 function showEvent(e: SkyEvent) {
   stopTour()
   openEvents(false) // get the list out of the way; the Events button brings it back
+  if (e.kind === 'nova') { const n = byId.get(e.focus)!; flyTo(n, undefined, n.view, () => (replay = { n, curve: e.curve!, t: 0, shown: -1 })); return }
+  if (e.kind === 'sun') { enterFuture(e.future!); flyTo(sun, Math.max(sunScale(SCALES[scKey()].sun) * sun.b.radius / UNIT * 5, e.span! * AU_U), V3().set(0.25, 0.5, 1).normalize()); toast(e.title); return }
   setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
   jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera
   const n = byId.get(e.focus)!
@@ -2372,6 +2484,8 @@ renderer.setAnimationLoop((now) => {
   galOffset.copy(GAL_V).multiplyScalar(galT0 === null ? 0 : jd - galT0).add(cosmicShift).add(origin)
   updateBodies()
   updateDeep()
+  updateFuture()
+  updateReplay(dt)
   updateCamera(dt)
   updateComets(realT)
   updatePlume()
@@ -2388,7 +2502,7 @@ renderer.setAnimationLoop((now) => {
   updateEarthSeason()
   updateTiles(dt)
   updateClouds()
-  sun.mat!.uniforms.liveOn.value = liveSunJD ? 1 - THREE.MathUtils.smoothstep(Math.abs(jd - liveSunJD), 7, 14) : 0
+  sun.mat!.uniforms.liveOn.value = liveSunJD && !sunNow ? 1 - THREE.MathUtils.smoothstep(Math.abs(jd - liveSunJD), 7, 14) : 0
   if (introShift > 0) applyIntroShift(dt)
   updateZoomUI()
   if ((uiTick += dt) > 0.12) { uiTick = 0; updateTimeUI(); updateLive(); if (!started) updateLandingFacts() }

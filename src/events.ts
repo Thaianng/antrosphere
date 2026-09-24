@@ -7,12 +7,15 @@ const VI = LANG === 'vi'
 /** English or Vietnamese copy. */
 const L = (en: string, vi: string) => (VI ? vi : en)
 
-export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon'
+export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'sun'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
   with?: string // conjunctions: the other planet, shown together through a narrow "telescope" view from Earth
   lat?: number; lon?: number // solar eclipses: point of greatest eclipse
+  group?: string; when?: string // undated items: list heading and date text
+  curve?: [number, number][] // novae / supernovae: light curve as seen from Earth, [days, magnitude]
+  future?: number; span?: number // the Sun's future: years from now, and how much to show around the Sun (AU)
 }
 
 const jdOf = (iso: string) => toJD(Date.parse(iso))
@@ -179,4 +182,47 @@ export function upcomingEvents(from: number): SkyEvent[] {
     if (km < 360000) ev.push({ jd, kind: 'moon', title: L('Supermoon', 'Siêu trăng'), where: L('Worldwide · rises at sunset', 'Toàn cầu · mọc lúc hoàng hôn'), note: L(`A full Moon only ${Math.round(km).toLocaleString('en')} km away, up to 14% larger and 30% brighter than at its farthest.`, `Trăng tròn chỉ cách ${Math.round(km).toLocaleString('vi')} km, to hơn tới 14% và sáng hơn 30% so với lúc xa nhất.`), focus: 'moon' })
   }
   return ev.filter((e) => e.jd >= from - 0.5).sort((a, b) => a.jd - b.jd)
+}
+
+/** Exploding stars (T CrB, which may go any night, and the historic supernovae) and the Sun's own future. */
+export function starEvents(): SkyEvent[] {
+  const nova = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][], group = L('Historic supernovae', 'Siêu tân tinh trong lịch sử')): SkyEvent =>
+    ({ jd: 0, kind: 'nova', title, when, where, note, focus, curve, group })
+  const sunAt = (gyr: number, title: string, note: string, span: number): SkyEvent =>
+    ({ jd: 0, kind: 'sun', title, when: L(`+${gyr} billion years`, `+${String(gyr).replace('.', ',')} tỷ năm`), where: L('The Solar System', 'Hệ Mặt Trời'), note, focus: 'sun', future: gyr * 1e9, span, group: L("The Sun's future", 'Tương lai Mặt Trời') })
+  return [
+    nova('tcrb', L('T Coronae Borealis erupts', 'Tân tinh T Coronae Borealis bùng nổ'), L('Expected any night (last: 1946)', 'Có thể bất cứ đêm nào (lần trước: 1946)'),
+      L('Corona Borealis · naked eye, best from the Northern Hemisphere in the evening', 'Chòm Bắc Miện · thấy bằng mắt thường, rõ nhất từ Bắc bán cầu vào buổi tối'),
+      L('A white dwarf feeding on a red giant blows off the gas it gathers about every 80 years (1866, 1946). For a few days it will shine like Polaris, then fade within a week. "Show in 3D" replays the 1946 outburst.',
+        'Một sao lùn trắng hút khí từ sao khổng lồ đỏ bên cạnh, cứ khoảng 80 năm lại bùng nổ thổi bay lớp khí đó (1866, 1946). Trong vài ngày nó sẽ sáng ngang sao Bắc Cực rồi mờ đi trong khoảng một tuần. "Xem 3D" phát lại lần bùng nổ năm 1946.'),
+      [[0, 10], [0.3, 2], [2, 3.5], [8, 6.5], [30, 9.5], [80, 10]], L('Any night now', 'Sắp xảy ra')),
+    nova('sn1006', 'SN 1006', L('1 May 1006', '1/5/1006'), L('Lupus · recorded in Egypt, Iraq, China, Japan and Europe', 'Chòm Sài Lang · được ghi lại ở Ai Cập, Iraq, Trung Hoa, Nhật Bản và châu Âu'),
+      L('The brightest star ever recorded, about magnitude −7.5: a quarter as bright as a half Moon, casting shadows at night. A white dwarf blown apart (type Ia).',
+        'Ngôi sao sáng nhất từng được ghi chép, cấp sao khoảng −7,5: sáng bằng một phần tư trăng bán nguyệt, đủ đổ bóng ban đêm. Một sao lùn trắng bị nổ tung (loại Ia).'),
+      [[0, 9], [18, -7.5], [60, -5], [200, -2], [450, 1.5], [1000, 6]]),
+    nova('m1', 'SN 1054', L('4 July 1054', '4/7/1054'), L('Taurus · the "guest star" of Chinese and Japanese records', 'Chòm Kim Ngưu · "khách tinh" trong sử sách Trung Hoa và Nhật Bản'),
+      L('Visible in daylight for 23 days and at night for 653. What is left is the Crab Nebula, with a neutron star spinning 30 times a second at its heart.',
+        'Nhìn thấy giữa ban ngày suốt 23 ngày và ban đêm suốt 653 ngày. Tàn tích còn lại là Tinh vân Con Cua, với một sao neutron quay 30 vòng mỗi giây ở tâm.'),
+      [[0, 9], [10, -6], [23, -4.5], [120, -1.5], [400, 3], [653, 6]]),
+    nova('tycho', L("Tycho's supernova", 'Siêu tân tinh Tycho'), L('November 1572', 'Tháng 11/1572'), L('Cassiopeia', 'Chòm Thiên Hậu'),
+      L('Tycho Brahe measured no parallax at all: the new star lay far beyond the Moon, proof that the heavens can change. Peak magnitude −4, like Venus.',
+        'Tycho Brahe không đo được thị sai nào: ngôi sao mới nằm xa hơn Mặt Trăng rất nhiều, bằng chứng rằng bầu trời cũng thay đổi. Sáng nhất cấp −4, ngang Sao Kim.'),
+      [[0, 9], [16, -4], [60, -1.5], [200, 2], [480, 6]]),
+    nova('kepler', L("Kepler's supernova", 'Siêu tân tinh Kepler'), L('October 1604', 'Tháng 10/1604'), L('Ophiuchus', 'Chòm Xà Phu'),
+      L('Studied by Johannes Kepler; the last supernova in our own galaxy seen with the naked eye. Peak magnitude −2.5.',
+        'Được Johannes Kepler nghiên cứu; siêu tân tinh cuối cùng trong Ngân Hà nhìn thấy bằng mắt thường. Sáng nhất cấp −2,5.'),
+      [[0, 10], [18, -2.5], [60, 0], [200, 3], [540, 6]]),
+    nova('sn1987a', 'SN 1987A', L('24 February 1987', '24/2/1987'), L('Large Magellanic Cloud · Southern Hemisphere', 'Đám Mây Magellan Lớn · Nam bán cầu'),
+      L('The nearest supernova seen since 1604. Neutrino detectors caught its core collapsing hours before the light arrived; it peaked at magnitude +2.9 three months later.',
+        'Siêu tân tinh gần nhất quan sát được kể từ năm 1604. Máy dò neutrino bắt được lúc lõi sao co sập vài giờ trước khi ánh sáng tới; nó sáng nhất ở cấp +2,9 ba tháng sau đó.'),
+      [[0, 12], [1, 4.5], [10, 4.3], [85, 2.9], [200, 4.5], [400, 6.5], [700, 9]]),
+    sunAt(1, L('The Sun 10% brighter', 'Mặt Trời sáng hơn 10%'), L('Slowly heating up, it starts to boil Earth’s oceans away within the next 1–1.5 billion years.', 'Mặt Trời nóng dần lên, bắt đầu làm đại dương Trái Đất bốc hơi trong khoảng 1–1,5 tỷ năm tới.'), 2),
+    sunAt(5.4, L('Hydrogen runs out in the core', 'Lõi Mặt Trời cạn hydro'), L('The Sun leaves the main sequence and begins to swell.', 'Mặt Trời rời dãy chính và bắt đầu phình ra.'), 2),
+    sunAt(7.597, L('Red giant swallows the inner planets', 'Sao khổng lồ đỏ nuốt các hành tinh trong'),
+      L('256 times today’s size, with a radius of about 1.2 AU. Mercury and Venus are gone; Earth most likely too (its orbit widens as the Sun loses mass, but tides drag it in). Mars survives.',
+        'Lớn gấp 256 lần hiện nay, bán kính khoảng 1,2 AU. Sao Thủy và Sao Kim bị nuốt; nhiều khả năng cả Trái Đất (quỹ đạo nở rộng khi Mặt Trời mất khối lượng, nhưng lực thủy triều kéo nó vào). Sao Hỏa sống sót.'), 6),
+    sunAt(7.65, L('Helium flash', 'Chớp heli'), L('Helium ignites in the core; the Sun shrinks to about 11 times today’s size and burns helium for ~100 million years.', 'Heli bùng cháy trong lõi; Mặt Trời co lại còn khoảng 11 lần hiện nay và đốt heli trong ~100 triệu năm.'), 2),
+    sunAt(7.722, L('A planetary nebula', 'Tinh vân hành tinh'), L('The Sun puffs off its outer layers as a glowing shell, like the Ring Nebula. The real glow lasts only tens of thousands of years (stretched here).', 'Mặt Trời thổi bay lớp vỏ ngoài thành một vỏ khí phát sáng, giống Tinh vân Chiếc Nhẫn. Thực tế nó chỉ sáng vài chục nghìn năm (ở đây được kéo dài để dễ xem).'), 90000),
+    sunAt(7.8, L('White dwarf', 'Sao lùn trắng'), L('What remains is an Earth-sized ember of carbon and oxygen, cooling for trillions of years.', 'Còn lại một "hòn than" cỡ Trái Đất bằng carbon và oxy, nguội dần trong hàng nghìn tỷ năm.'), 3),
+  ]
 }

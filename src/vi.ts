@@ -183,3 +183,25 @@ export const ABOUT_DIALOG_VI = `<h2>Atlas of Space</h2>
 <p class="small">Bề mặt Trái Đất: NASA Blue Marble Next Generation, mỗi tháng một ảnh. Ảnh các hành tinh khác © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0) dựa trên dữ liệu NASA. Bản đồ Mặt Trăng, hành tinh lùn và Vesta: <a href="https://stevealbers.net/albers/sos/sos.html" target="_blank" rel="noopener">Steve Albers</a> và <a href="https://bjj.mmedia.is/data/planetary_maps.html" target="_blank" rel="noopener">Björn Jónsson</a> (chỉ dùng phi thương mại). Bề mặt cận cảnh: Trái Đất từ EOX Sentinel-2 cloudless 2020 (CC BY-NC-SA 4.0); Mặt Trăng, Sao Hỏa, Sao Thủy, Vesta và Ceres từ NASA Trek. Mây trực tiếp: EUMETSAT/NOAA qua clouds.matteason.co.uk. Mặt Trời trực tiếp: NASA SDO/HMI qua NOAA SWPC. Mô hình 3D ISS và Hubble: NASA 3D Resources. Sao: Yale Bright Star Catalogue và HYG v4.1 (CC BY-SA 4.0). Ngoại hành tinh: NASA Exoplanet Archive. Ngân Hà và Andromeda là mô hình hạt minh họa dựng theo cấu trúc đo được; sao, tinh vân, hố đen và các hệ ngoại hành tinh đặt đúng vị trí trong danh mục.</p>
 <p class="small">Phím tắt: <b>/</b> tìm kiếm · <b>Space</b> tạm dừng · <b>, .</b> tốc độ thời gian · <b>E</b> sự kiện · <b>S</b> cài đặt · <b>H</b> ẩn giao diện · <b>T</b> tham quan · <b>F</b> toàn màn hình · <b>Esc</b> quay lại</p>
 <form method="dialog"><button>Đóng</button></form>`
+
+// Exploding stars and the Sun's future
+Object.assign(VI, {
+  'Supernovae': 'Sao nổ', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
+  "The Sun's future: drag the timeline or press ▶ · Now returns": 'Tương lai Mặt Trời: kéo thanh thời gian hoặc bấm ▶ · nút Hiện tại để quay về',
+  'Stage': 'Giai đoạn', 'Swallowed': 'Đã bị nuốt', 'Eruptions': 'Các lần bùng nổ', 'Peak': 'Sáng nhất',
+  'Main sequence': 'Dãy chính', 'Subgiant': 'Sao cận khổng lồ', 'Red giant': 'Sao khổng lồ đỏ', 'Helium flash': 'Chớp heli', 'Helium burning': 'Đốt heli',
+  'Asymptotic giant': 'Khổng lồ nhánh tiệm cận', 'Planetary nebula': 'Tinh vân hành tinh', 'White dwarf': 'Sao lùn trắng',
+  'Red giant + white dwarf': 'Sao khổng lồ đỏ + sao lùn trắng', 'magnitude ~2': 'cấp sao ~2',
+  'Recurrent nova · erupts about every 80 years': 'Tân tinh tái phát · bùng nổ khoảng 80 năm một lần',
+  'Remnant of the brightest supernova on record': 'Tàn dư của siêu tân tinh sáng nhất từng ghi nhận',
+  'Remnant of the 1572 supernova': 'Tàn dư siêu tân tinh năm 1572', 'Remnant of the 1604 supernova': 'Tàn dư siêu tân tinh năm 1604',
+  'Supernova of 1987 in the Large Magellanic Cloud': 'Siêu tân tinh năm 1987 trong Đám Mây Magellan Lớn',
+})
+VI_UNITS.push([/× today/g, '× hiện nay'])
+Object.assign(ABOUT_VI, {
+  tcrb: { text: 'Một sao khổng lồ đỏ và một sao lùn trắng quay quanh nhau mỗi 228 ngày. Sao lùn trắng hút hydro từ bạn đồng hành; cứ khoảng 80 năm, lớp khí tích tụ lại bốc cháy trong một vụ nổ nhiệt hạch, và một ngôi sao bình thường quá mờ để nhìn thấy bỗng sáng lên cấp 2 trong vài ngày.', traits: ['Đã bùng nổ năm 1866 và 1946', 'Hiện tượng mờ đi trước khi nổ, giống trước năm 1946, bắt đầu từ 2023', 'Một trong khoảng 10 tân tinh tái phát đã biết trong Ngân Hà'] },
+  sn1006: { text: 'Lớp vỏ đang giãn nở của một sao lùn trắng đã nổ tung năm 1006, ngôi sao sáng nhất trong lịch sử ghi chép. Ngày nay nó là một vòng mờ, sáng trong tia X, rộng khoảng 60 năm ánh sáng.', traits: ['Năm 1006 sáng tới cấp ~−7,5', 'Loại Ia: một sao lùn trắng nổ tung', 'Sóng xung kích vẫn lan ra với tốc độ ~5.000 km/s'] },
+  tycho: { text: 'Tất cả những gì còn lại của "ngôi sao mới" mà Tycho Brahe quan sát năm 1572: một vỏ khí nóng rộng khoảng 20 năm ánh sáng, phát sáng trong tia X. Vụ nổ là một sao lùn trắng bị thổi tung.', traits: ['Tháng 11/1572 sáng tới cấp −4', 'Phép đo của Tycho cho thấy nó ở xa hơn Mặt Trăng rất nhiều', 'Siêu tân tinh loại Ia'] },
+  kepler: { text: 'Tàn dư của siêu tân tinh mà Johannes Kepler theo dõi năm 1604, siêu tân tinh gần đây nhất trong Ngân Hà mà con người nhìn thấy bằng mắt thường.', traits: ['Tháng 10/1604 sáng tới cấp −2,5', 'Rộng khoảng 17 năm ánh sáng', 'Siêu tân tinh loại Ia'] },
+  sn1987a: { text: 'Một sao siêu khổng lồ xanh đã co sập và phát nổ tháng 2/1987 trong Đám Mây Magellan Lớn, siêu tân tinh gần nhất kể từ năm 1604. Một vòng khí nó thổi ra hàng nghìn năm trước nay phát sáng nơi sóng nổ va vào.', traits: ['Neutrino được phát hiện vài giờ trước ánh sáng', 'Tiền thân: sao siêu khổng lồ xanh Sanduleak −69 202', 'JWST tìm thấy dấu hiệu sao neutron còn lại (2024)'] },
+})
