@@ -1,7 +1,8 @@
 // Run: npm run check — sanity checks against known sky events.
 import assert from 'node:assert'
 import { Vector3 } from 'three'
-import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, sunGalacticVelocityEq } from './astro.ts'
+import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, AU, sunGalacticVelocityEq } from './astro.ts'
+import { ECLIPSES } from './events.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
 const jd = (iso: string) => toJD(Date.parse(iso))
@@ -31,5 +32,22 @@ assert(pole.distanceTo(eclToScene(0, Math.sin(OBLIQ), Math.cos(OBLIQ))) < 1e-9, 
 const [vx, vy, vz] = sunGalacticVelocityEq(), vs = Math.hypot(vx, vy, vz)
 const raH = ((Math.atan2(vy, vx) * 12) / Math.PI + 24) % 24, decD = Math.asin(vz / vs) / DEG
 assert(Math.abs(vs - 245.4) < 1 && Math.abs(raH - 21.1) < 0.5 && Math.abs(decD - 48) < 4, `galactic velocity ${vs} ${raH} ${decD}`)
+
+// Moon accurate enough to put an eclipse on the right country: the 2027-08-02 shadow axis meets Earth near
+// NASA's point of greatest eclipse (25.5°N 33.2°E).
+{
+  const t = jd('2027-08-02T10:07:50Z'), S = planetPos(PLANET_EL.earth, t).map((v) => -v * AU), M = moonGeo(t)
+  const d = M.map((v, i) => v - S[i]), L = Math.hypot(...d), u = d.map((v) => v / L)
+  const b = M.reduce((s, v, i) => s + v * u[i], 0), c = M.reduce((s, v) => s + v * v, 0) - 6371 ** 2
+  const P = M.map((v, i) => v + u[i] * (-b - Math.sqrt(b * b - c)))
+  const y = P[1] * Math.cos(OBLIQ) - P[2] * Math.sin(OBLIQ), z = P[1] * Math.sin(OBLIQ) + P[2] * Math.cos(OBLIQ)
+  const gmst = (280.46061837 + 360.98564736629 * (t - 2451545)) % 360
+  const lat = Math.atan2(z, Math.hypot(P[0], y)) / DEG, lon = ((Math.atan2(y, P[0]) / DEG - gmst + 540) % 360) - 180
+  assert(Math.abs(lat - 25.5) < 1 && Math.abs(lon - 33.2) < 1.5, `eclipse shadow at ${lat} ${lon}`)
+}
+
+// Every listed eclipse really is one: Moon on the Sun (solar) or opposite it (lunar) at the listed time.
+for (const [iso] of ECLIPSES.SOLAR) { const t = jd(iso); assert(ang(moonGeo(t), planetPos(PLANET_EL.earth, t).map((v) => -v)) < 1.6, `solar ${iso}`) }
+for (const [iso] of ECLIPSES.LUNAR) { const t = jd(iso); assert(ang(moonGeo(t), planetPos(PLANET_EL.earth, t)) < 1.6, `lunar ${iso}`) }
 
 console.log('astro checks ok')

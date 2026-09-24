@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, eclToScene, eqToEcl, planetPos, planetElements, smallBodyPos, smallBodyElements, keplerPos, moonGeo, iauQuat, sunGalacticVelocityEq } from './astro'
+import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToEcl, planetPos, planetElements, smallBodyPos, smallBodyElements, keplerPos, moonGeo, iauQuat, sunGalacticVelocityEq } from './astro'
 import { BODIES, FEATURES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
@@ -12,6 +12,7 @@ import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS } from
 import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
+import { upcomingEvents, type SkyEvent } from './events'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -1836,7 +1837,7 @@ function liveDistance(n: Node) {
   return n === sun ? '' : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
 }
 function select(n: Node) {
-  $('info').hidden = false
+  $('info').hidden = !$('events').hidden // the sky calendar keeps the slot while it's open
   $('info-kind').textContent = kindLabel(n)
   $('info-name').textContent = n.b.name
   $('info-desc').textContent = n.b.desc
@@ -2082,6 +2083,69 @@ function updateTimeUI() {
 }
 renderRate()
 
+// ───────────── Sky events ─────────────
+// A calendar of what's coming (computed on first open). "Show in 3D" sets the clock to the moment and flies there:
+// for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
+const eventsEl = $('events'), evBtn = $('btn-events')
+let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon' }
+const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
+function evWhen(e: SkyEvent) {
+  const d = new Date(evMs(e))
+  return e.kind === 'meteor' ? `Peak night ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+function evIn(e: SkyEvent) {
+  const days = (evMs(e) - Date.now()) / 864e5
+  return days < 1 ? 'today' : days < 45 ? `in ${Math.round(days)} days` : days < 540 ? `in ${Math.round(days / 30.44)} months` : `in ${(days / 365.25).toFixed(1)} years`
+}
+function renderEvents() {
+  const list = $('ev-list'), shown = skyEvents!.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
+  let month = ''
+  list.replaceChildren()
+  for (const e of shown) {
+    const m = new Date(evMs(e)).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    if (m !== month) { month = m; list.append(Object.assign(document.createElement('li'), { className: 'ev-month', textContent: m })) }
+    const li = document.createElement('li')
+    li.className = 'ev'
+    li.dataset.k = e.kind
+    li.innerHTML = `<button class="ev-row" aria-expanded="false"><span class="ev-ic"><svg aria-hidden="true"><use href="#${EV_ICON[e.kind]}"/></svg></span><span class="ev-t"></span><span class="ev-d"></span></button>
+      <div class="ev-more" hidden><div class="ev-where"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></div><p></p><button class="ev-go"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-play"/></svg>Show in 3D</button></div>`
+    li.querySelector('.ev-t')!.textContent = e.title
+    li.querySelector('.ev-d')!.innerHTML = `${evWhen(e)} · <b>${evIn(e)}</b>`
+    li.querySelector('.ev-where span')!.textContent = e.where
+    li.querySelector('.ev-more p')!.textContent = e.note
+    const row = li.querySelector<HTMLButtonElement>('.ev-row')!, more = li.querySelector<HTMLElement>('.ev-more')!
+    row.onclick = () => { const open = more.hidden !== false; more.hidden = !open; li.classList.toggle('open', open); row.setAttribute('aria-expanded', String(open)) }
+    li.querySelector<HTMLButtonElement>('.ev-go')!.onclick = () => showEvent(e)
+    list.append(li)
+  }
+  if (!shown.length) list.append(Object.assign(document.createElement('li'), { className: 'ev-empty', textContent: 'Nothing in this category soon.' }))
+}
+function openEvents(open: boolean) {
+  eventsEl.hidden = !open
+  evBtn.setAttribute('aria-expanded', String(open))
+  if (!open) return
+  $('info').hidden = true
+  skyEvents ??= upcomingEvents(toJD(Date.now()))
+  renderEvents()
+}
+function showEvent(e: SkyEvent) {
+  stopTour()
+  setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
+  jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera
+  const n = byId.get(e.focus)!
+  if (e.lat !== undefined) flyToPlace(n, e.lat, e.lon!, 2.4) // the shadow sits under the camera
+  else if (n.b.kind === 'moon') flyTo(n, undefined, V3().subVectors(earth.vis, n.vis).normalize()) // the face we see from Earth
+  else flyTo(n)
+}
+evBtn.onclick = () => openEvents(eventsEl.hidden !== false)
+$('events-close').onclick = () => openEvents(false)
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-ev]')) b.onclick = () => {
+  evFilter = b.dataset.ev!
+  for (const o of document.querySelectorAll('[data-ev]')) o.setAttribute('aria-pressed', String(o === b))
+  renderEvents()
+}
+
 // ───────────── Tour, keys, misc UI ─────────────
 const TOUR = ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'titan', 'uranus', 'neptune']
 let touring = false, tourTimer = 0
@@ -2116,6 +2180,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === '.') $('t-faster').click()
   else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-ui')
   else if (e.key === 't' || e.key === 'T') (touring ? stopTour() : startTour())
+  else if (e.key === 'e' || e.key === 'E') openEvents(eventsEl.hidden !== false)
   else if (e.key === 'f' || e.key === 'F') toggleFull()
   else if (e.key === '+' || e.key === '=') zoomStep(90)
   else if (e.key === '-' || e.key === '_') zoomStep(-90)
