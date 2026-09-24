@@ -112,6 +112,15 @@ manager.onLoad = () => {
   $('load-progress').classList.add('done')
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
+  // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
+  let resume: { ms: number; paused: boolean; rateIdx: number } | null = null
+  try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
+  if (resume) {
+    if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
+    paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
+    start(hashId())
+    openSettings(true)
+  }
 }
 
 // ───────────── Time ─────────────
@@ -1522,6 +1531,8 @@ function viewDistance(n: Node) {
 }
 /** local: arrival direction fixed to the body's surface (tracked while the planet spins during the flight). */
 function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, local?: THREE.Vector3) {
+  // The address bar tracks the destination, so a reload or a shared link comes back here.
+  if ($('landing').classList.contains('gone')) history.replaceState(null, '', n === sun ? location.pathname + location.search : '#' + encodeURIComponent(n.b.id))
   if (n.layer !== 'core' && !layers[n.layer]) setLayer(n.layer, true)
   if (n.b.norad && !n.sat) {
     ensureSatGroups().then(() => { if (!n.sat) return; updateSats(); updateBodies(); flyTo(n, dist, dir, done) })
@@ -2141,6 +2152,7 @@ function renderEvents() {
 }
 function openEvents(open: boolean) {
   eventsEl.hidden = !open
+  eventsEl.classList.remove('sheet-min')
   evBtn.setAttribute('aria-expanded', String(open))
   if (!open) return
   $('info').hidden = true
@@ -2194,6 +2206,7 @@ if (LANG === 'vi') $('about').innerHTML = ABOUT_DIALOG_VI
 const settingsEl = $('settings'), setBtn = $('btn-settings')
 function openSettings(open: boolean) {
   settingsEl.hidden = !open
+  settingsEl.classList.remove('sheet-min')
   setBtn.setAttribute('aria-expanded', String(open))
   if (open) { openEvents(false); $('info').hidden = true }
 }
@@ -2210,6 +2223,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === '.') $('t-faster').click()
   else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-ui')
   else if (e.key === 't' || e.key === 'T') (touring ? stopTour() : startTour())
+  else if (e.key === 's' || e.key === 'S') openSettings(settingsEl.hidden !== false)
   else if (e.key === 'e' || e.key === 'E') openEvents(eventsEl.hidden !== false)
   else if (e.key === 'f' || e.key === 'F') toggleFull()
   else if (e.key === '+' || e.key === '=') zoomStep(90)
@@ -2246,15 +2260,41 @@ function start(go?: string) {
   controls.autoRotate = false
   controls.enabled = true
   if (go === 'tour') startTour()
-  else if (go) flyTo(byId.get(go)!)
+  else if (go) goTo(go)
   else { flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize()); $('info').hidden = true }
   setTimeout(() => document.body.classList.remove('intro'), 1200)
 }
-$('start').onclick = () => start()
-const liteBox = $<HTMLInputElement>('set-lite')
-liteBox.checked = LITE
-liteBox.onchange = () => { try { localStorage.setItem('lite', liteBox.checked ? '1' : '0') } catch {} location.reload() }
-for (const r of document.querySelectorAll<HTMLInputElement>('input[name=lang]')) { r.checked = r.value === LANG; r.onchange = () => setLang(r.value as 'en' | 'vi') }
+const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined
+/** Fly to a body by id; stars and exoplanets appear once the deep-sky data has loaded. */
+function goTo(id: string, tries = 40) {
+  const n = byId.get(id)
+  if (n) return flyTo(n)
+  loadDeepData()
+  if (tries) setTimeout(() => goTo(id, tries - 1), 250)
+}
+$('start').onclick = () => start(hashId())
+/** Language and Lite apply on reload; once exploring, keep the place and the clock across it. */
+function saveResume() {
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx })) } catch {}
+}
+const setLite = (on: boolean) => { saveResume(); try { localStorage.setItem('lite', on ? '1' : '0') } catch {} location.reload() }
+const changeLang = (l: 'en' | 'vi') => { saveResume(); setLang(l) }
+for (const box of [$<HTMLInputElement>('set-lite'), $<HTMLInputElement>('land-lite')]) { box.checked = LITE; box.onchange = () => setLite(box.checked) }
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name=lang]')) { r.checked = r.value === LANG; r.onchange = () => changeLang(r.value as 'en' | 'vi') }
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); b.onclick = () => changeLang(b.dataset.lang as 'en' | 'vi') }
+
+// Phones: side panels are bottom sheets. Tap the header or swipe down to fold, swipe up to unfold.
+for (const panel of [$('info'), $('events'), $('settings')]) {
+  const hd = panel.querySelector<HTMLElement>('.info-hd')!
+  let y0 = NaN
+  hd.addEventListener('pointerdown', (e) => { if (phone() && !(e.target as Element).closest('button')) y0 = e.clientY })
+  hd.addEventListener('pointerup', (e) => {
+    if (isNaN(y0)) return
+    const dy = e.clientY - y0
+    y0 = NaN
+    panel.classList.toggle('sheet-min', Math.abs(dy) < 10 ? !panel.classList.contains('sheet-min') : dy > 0)
+  })
+}
 document.querySelectorAll<HTMLButtonElement>('.quick button').forEach((b) => (b.onclick = () => start(b.dataset.go)))
 addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.target instanceof HTMLButtonElement)) start() })
 
