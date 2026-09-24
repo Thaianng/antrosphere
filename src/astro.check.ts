@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, AU, sunGalacticVelocityEq } from './astro.ts'
 import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
-import { sunState } from './sunfuture.ts'
+import { sunState, futureRate } from './sunfuture.ts'
 import { makeTDE, TAU_S } from './tde.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
@@ -59,6 +59,7 @@ for (const [a, b] of [['1.0032 AU', '1,0032 AU'], ['1,234.5 km', '1.234,5 km'], 
 // The Sun's future: today, red-giant tip (~1.2 AU, swallows Earth's orbit), white dwarf that remembers how big it got.
 assert(Math.abs(sunState(0).R - 1) < 1e-9 && sunState(0).stage === 'Main sequence')
 assert(sunState(7.597).R * 695700 > 1.0 * 1.496e8 && sunState(7.597).R * 695700 < 1.52 * 1.496e8, 'tip swallows Earth, spares Mars')
+assert(futureRate(7.73, 5e7) === 5e6 && futureRate(7.73, -2e8) === -5e6 && futureRate(5, 5e7) === 5e7, 'short stages play slower')
 assert(sunState(7.8).stage === 'White dwarf' && sunState(7.8).R < 0.02 && sunState(7.8).maxR === 256)
 assert(sunState(3).L > 1.2 && sunState(3).L < 1.4, 'main-sequence brightening')
 

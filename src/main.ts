@@ -13,7 +13,7 @@ import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
-import { sunState, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
+import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
 import { makeTDE, TAU_S, RS_KM, St } from './tde'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
@@ -1134,7 +1134,7 @@ const OMEGA = 230 / C_KMS / GC_LY // rad per year
 const GAL_N = galDir(0, 0, 1), cosmicShift = V3(), galRot = new THREE.Matrix4(), _base = V3(), _m4 = new THREE.Matrix4()
 function updateCosmic(dt: number) {
   if (future) {
-    if (!cPaused) futureYr += dt * COSMIC[cIdx][0]
+    if (!cPaused) futureYr += dt * futureRate(futureYr / 1e9, COSMIC[cIdx][0])
     if (futureYr <= 0 || futureYr >= FUTURE_MAX) { futureYr = THREE.MathUtils.clamp(futureYr, 0, FUTURE_MAX); if (!cPaused) { cPaused = true; renderRate() } }
     sunNow = sunState(futureYr / 1e9)
   } else sunNow = null
@@ -1627,8 +1627,9 @@ function updateCamera(dt: number) {
     if (f.t >= 1) { flight = null; focus = f.node; f.done?.() }
   } else {
     // Follow the focused body (camera and pivot relative to its centre); keep framing when the scale mode changes.
+    // Not when the Sun itself grows or shrinks in its future: the camera would be flung out and then sucked into the white dwarf.
     const rel = vA.subVectors(camera.position, lastFocusVis), piv = vC.subVectors(controls.target, lastFocusVis)
-    if (lastFocusR > 0 && focus.rVis > 0) { rel.multiplyScalar(focus.rVis / lastFocusR); piv.multiplyScalar(focus.rVis / lastFocusR) }
+    if (lastFocusR > 0 && focus.rVis > 0 && !(sunNow && focus === sun)) { rel.multiplyScalar(focus.rVis / lastFocusR); piv.multiplyScalar(focus.rVis / lastFocusR) }
     // Close to the ground, ride along with the planet's spin so the place under you stays put.
     if (focus.mesh && lastQNode !== focus) { lastFocusQ.copy(focus.mesh.quaternion); lastQNode = focus }
     if (focus.mesh && rel.length() < focus.rVis * 1.3) {
@@ -2203,13 +2204,17 @@ function exitFuture() {
   if (focus === sun) select(sun)
 }
 const SUN_K = kelvinToRgb(5772)
-let pn: ReturnType<typeof G.nebula> | null = null, lastStage = ''
+let pn: ReturnType<typeof G.nebula> | null = null, lastStage = '', pnOut = false
 function updateFuture() {
   const tint = (sun.mat!.uniforms.tint.value as THREE.Color)
   if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
   glowMat.uniforms.tint.value.copy(tint)
   glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) : 1
   if (sunNow && sunNow.stage !== lastStage && lastStage && !cPaused) toast(sunNow.stage)
+  // the nebula is 1.3 ly across: step outside it once rather than sit in a green fog
+  const inPN = sunNow?.stage === 'Planetary nebula'
+  if (inPN && !pnOut && !cPaused && focus === sun && !flight) { pnOut = true; if (camera.position.distanceTo(sun.vis) < 0.3 * LYU) flyTo(sun, 90000 * AU_U, V3().set(0.25, 0.5, 1).normalize()) }
+  if (!inPN) pnOut = false
   lastStage = sunNow?.stage ?? ''
   // The shed envelope: a glowing shell ~1.3 ly across that grows and fades (the Sun's own "Ring Nebula").
   const g = futureYr / 1e9, [a, b] = NEBULA_GYR, s = sunNow ? smooth(g, a, a + 0.0005) * (1 - smooth(g, a + 0.008, b)) : 0

@@ -9,6 +9,12 @@ const TRACK: [number, number, number, number][] = [
   [7.7201, 0.08, 3000, 100000], [7.73, 0.015, 10, 60000], [7.8, 0.0126, 0.1, 20000], // bare hot core, then a cooling white dwarf
 ]
 export const FUTURE_MAX = 7.8e9 // years
+/** Playback speed caps (years per second) for the short, dramatic stretches that would otherwise flash by in a frame. */
+const SLOW: [number, number, number][] = [[7.59, 7.6, 1e6], [7.705, 7.7201, 2e6], [7.7201, 7.745, 5e6]]
+export const futureRate = (gyr: number, rate: number) => {
+  for (const [a, b, max] of SLOW) if (gyr >= a && gyr < b) return Math.sign(rate) * Math.min(Math.abs(rate), max)
+  return rate
+}
 const TIP = 7.597
 /** Planetary nebula: the shed envelope glows for a few tens of thousands of years (stretched here so it can be seen). */
 export const NEBULA_GYR: [number, number] = [7.7201, 7.74]
