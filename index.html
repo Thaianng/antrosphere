@@ -29,6 +29,9 @@
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2" stroke-width="2"/></symbol>
       <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="15.5" cy="15" r="1.4" fill="currentColor"/></symbol>
       <symbol id="i-eclipse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="14" cy="10.5" r="6.3" fill="currentColor" stroke="none" opacity="0.85"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3.2 3.5-3.2 13.5 0 17M12 3.5c3.2 3.5 3.2 13.5 0 17"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z"/></symbol>
@@ -101,7 +104,7 @@
       </div>
       <button class="icon" id="btn-events" title="Upcoming sky events (E)" aria-expanded="false" aria-controls="events"><svg aria-hidden="true"><use href="#i-eclipse"/></svg>Events</button>
       <button class="icon" id="btn-tour" title="Cinematic tour (T)"><svg aria-hidden="true"><use href="#i-play"/></svg>Tour</button>
-      <button class="icon" id="btn-lite" title="Lite mode: lighter rendering, less mobile data (reloads the page)">Lite</button>
+      <button class="icon" id="btn-settings" title="Settings" aria-expanded="false" aria-controls="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
       <button class="icon" id="btn-about" title="About"><svg aria-hidden="true"><use href="#i-info"/></svg>About</button>
       <button class="icon" id="btn-full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 14 14"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg></button>
     </div>
@@ -118,6 +121,49 @@
         <section id="info-about-sec"><h3><svg aria-hidden="true"><use href="#i-info"/></svg>Overview</h3><p id="info-about"></p>
           <h3><svg aria-hidden="true"><use href="#i-star"/></svg>Highlights</h3><ul id="info-traits"></ul></section>
         <section><h3><svg aria-hidden="true"><use href="#i-ruler"/></svg>Physical data</h3><dl id="info-facts"></dl></section>
+      </div>
+    </aside>
+
+    <aside id="settings" hidden aria-labelledby="settings-title">
+      <header class="info-hd">
+        <button class="close" id="settings-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="kind">Preferences</div>
+        <h2 id="settings-title">Settings</h2>
+      </header>
+      <div class="info-body" tabindex="0" aria-label="Settings">
+        <section><h3><svg aria-hidden="true"><use href="#i-globe"/></svg>Language</h3>
+          <div class="seg seg2" role="radiogroup" aria-label="Language">
+            <label><input type="radio" name="lang" value="en" />English</label>
+            <label><input type="radio" name="lang" value="vi" />Tiếng Việt</label>
+          </div>
+        </section>
+        <section><h3><svg aria-hidden="true"><use href="#i-bolt"/></svg>Performance</h3>
+          <label class="tog"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lite mode<input type="checkbox" role="switch" id="set-lite" /></label>
+          <p class="set-note">Lighter graphics and less mobile data: no bloom, 30 fps, no 8K maps or streamed terrain. Reloads the page.</p>
+        </section>
+        <section><h3><svg aria-hidden="true"><use href="#i-layers"/></svg>Layers</h3>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-orbit"/></svg>Orbits<input type="checkbox" role="switch" data-layer="orbits" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-tag"/></svg>Labels<input type="checkbox" role="switch" data-layer="labels" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-moon"/></svg>Moons<input type="checkbox" role="switch" data-layer="moons" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-dwarf"/></svg>Dwarf planets<input type="checkbox" role="switch" data-layer="dwarfs" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-rock"/></svg>Asteroids<input type="checkbox" role="switch" data-layer="asteroids" /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-comet"/></svg>Comets<input type="checkbox" role="switch" data-layer="comets" /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-sat"/></svg>Satellites<input type="checkbox" role="switch" data-layer="satellites" /></label>
+        <div id="sat-groups" hidden></div>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-exo"/></svg>Exoplanets<input type="checkbox" role="switch" data-layer="exoplanets" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-grid"/></svg>Ecliptic grid<input type="checkbox" role="switch" data-layer="grid" /></label>
+        </section>
+        <section><h3><svg aria-hidden="true"><use href="#i-scale"/></svg>Scale</h3>
+        <div class="seg" role="radiogroup" aria-label="Scale">
+          <label><input type="radio" name="scale" value="explore" checked /><svg aria-hidden="true"><use href="#i-explore"/></svg>Explore</label>
+          <label><input type="radio" name="scale" value="real" /><svg aria-hidden="true"><use href="#i-ruler"/></svg>Real</label>
+          <label><input type="radio" name="scale" value="diagram" /><svg aria-hidden="true"><use href="#i-diagram"/></svg>Diagram</label>
+        </div>
+        </section>
+        <section><h3><svg aria-hidden="true"><use href="#i-galaxy"/></svg>Frame</h3>
+        <label class="tog" title="Show the Solar System moving through the Milky Way"><svg aria-hidden="true"><use href="#i-galaxy"/></svg>Galactic motion<input type="checkbox" role="switch" id="galactic" /></label>
+        <small id="gal-note" hidden>Sun → 245 km/s toward Cygnus<br />trails: one orbit, max 2 yr</small>
+        </section>
       </div>
     </aside>
 
@@ -138,19 +184,6 @@
       <ul class="info-body" id="ev-list" tabindex="0" aria-label="Upcoming events"></ul>
     </aside>
 
-    <details class="bl panel" open>
-      <summary class="ph"><svg aria-hidden="true"><use href="#i-layers"/></svg>LAYERS</summary>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-orbit"/></svg>Orbits<input type="checkbox" role="switch" data-layer="orbits" checked /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-tag"/></svg>Labels<input type="checkbox" role="switch" data-layer="labels" checked /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-moon"/></svg>Moons<input type="checkbox" role="switch" data-layer="moons" checked /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-dwarf"/></svg>Dwarf planets<input type="checkbox" role="switch" data-layer="dwarfs" checked /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-rock"/></svg>Asteroids<input type="checkbox" role="switch" data-layer="asteroids" /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-comet"/></svg>Comets<input type="checkbox" role="switch" data-layer="comets" /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-sat"/></svg>Satellites<input type="checkbox" role="switch" data-layer="satellites" /></label>
-      <div id="sat-groups" hidden></div>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-exo"/></svg>Exoplanets<input type="checkbox" role="switch" data-layer="exoplanets" checked /></label>
-      <label class="tog"><svg aria-hidden="true"><use href="#i-grid"/></svg>Ecliptic grid<input type="checkbox" role="switch" data-layer="grid" /></label>
-    </details>
 
     <div class="bc panel">
       <div class="clock">
@@ -192,17 +225,6 @@
     <p id="tile-credit" aria-live="off"></p>
     <p id="toast" role="status" hidden></p>
 
-    <details class="br panel" open>
-      <summary class="ph"><svg aria-hidden="true"><use href="#i-scale"/></svg>SCALE</summary>
-      <div class="seg" role="radiogroup" aria-label="Scale">
-        <label><input type="radio" name="scale" value="explore" checked /><svg aria-hidden="true"><use href="#i-explore"/></svg>Explore</label>
-        <label><input type="radio" name="scale" value="real" /><svg aria-hidden="true"><use href="#i-ruler"/></svg>Real</label>
-        <label><input type="radio" name="scale" value="diagram" /><svg aria-hidden="true"><use href="#i-diagram"/></svg>Diagram</label>
-      </div>
-      <div class="ph frame">FRAME</div>
-      <label class="tog" title="Show the Solar System moving through the Milky Way"><svg aria-hidden="true"><use href="#i-galaxy"/></svg>Galactic motion<input type="checkbox" role="switch" id="galactic" /></label>
-      <small id="gal-note" hidden>Sun → 245 km/s toward Cygnus<br />trails: one orbit, max 2 yr</small>
-    </details>
   </div>
 
   <dialog id="about">

@@ -13,6 +13,8 @@ import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, type SkyEvent } from './events'
+import { LANG, LOCALE, t, tv, translateDOM, setLang } from './i18n'
+import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -31,12 +33,13 @@ const LITE = (() => {
 // On mobile data even full mode skips the 8K maps and live cloud imagery (the 8K cloud map alone is 5.7 MB).
 // Browsers without the Network Information API (iOS Safari) count as metered when touch-first.
 const METERED = LITE || nav.connection?.type === 'cellular' || (matchMedia('(pointer: coarse)').matches && nav.connection?.type !== 'wifi')
+translateDOM(document.body)
 const canvas = $<HTMLCanvasElement>('view')
 let renderer: THREE.WebGLRenderer
 try {
   renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true, powerPreference: LITE ? 'low-power' : 'high-performance' })
 } catch (e) {
-  $('load-text').textContent = 'WEBGL 2 IS REQUIRED'
+  $('load-text').textContent = t('WEBGL 2 IS REQUIRED')
   throw e
 }
 const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
@@ -97,7 +100,7 @@ const pixel = (r: number, g: number, b: number) => { const t = new THREE.DataTex
 const BLACK = pixel(0, 0, 0), FLAT_NORMAL = pixel(128, 128, 255)
 manager.onProgress = (_u, done, total) => {
   const pct = Math.round((done / total) * 100)
-  $('load-text').textContent = `Loading ${pct}%`
+  $('load-text').textContent = t(`Loading ${pct}%`)
   $('load-bar').style.width = pct + '%'
   $('load-progress').setAttribute('aria-valuenow', String(pct))
 }
@@ -105,9 +108,9 @@ manager.onLoad = () => {
   const b = $<HTMLButtonElement>('start')
   if (!b.disabled) return
   document.querySelectorAll<HTMLButtonElement>('#start, .quick button').forEach((x) => (x.disabled = false))
-  $('load-text').textContent = 'Start exploring'
+  $('load-text').textContent = t('Start exploring')
   $('load-progress').classList.add('done')
-  $('load-status').innerHTML = 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
+  $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
 }
 
@@ -304,7 +307,15 @@ function makeLabel(n: Node) {
   return el
 }
 
+/** Show names and descriptions in the UI language; the English name stays searchable. */
+function localize(b: Body) {
+  if (LANG === 'en') return
+  b.en = b.name
+  b.name = t(b.name)
+  b.desc = t(b.desc)
+}
 for (const b of BODIES) {
+  localize(b)
   const parent = b.parent ? byId.get(b.parent) : undefined
   const n: Node = {
     b, parent, kids: [], phys: V3(), rel: V3(), vis: V3(), rVis: 0, group: new THREE.Group(), objMats: [], occ: [],
@@ -733,7 +744,7 @@ const layerOn = (n: Node) => n.layer === 'core' || (layers[n.layer] ?? true) && 
   const box = $('sat-groups')
   for (const g of SAT_GROUPS) {
     const b = document.createElement('button')
-    b.textContent = g.label
+    b.textContent = t(g.label)
     b.style.color = `rgb(${g.color.map((c) => Math.round(c * 255)).join(',')})`
     b.classList.toggle('on', g.on)
     b.onclick = () => { g.on = !g.on; b.classList.toggle('on', g.on); g.on && !loadedGroups.has(g.id) ? ensureSatGroups() : rebuildSatPoints() }
@@ -838,9 +849,10 @@ const C_KMS = 299792.458
 const drift = new Map<Node, { p0: THREE.Vector3; v: THREE.Vector3 }>()
 const buildDeep = (n: Node) => { const f = builders.get(n); if (f) { builders.delete(n); f() } }
 const KIND_LABEL: Partial<Record<Body['kind'], string>> = { dwarf: 'Dwarf planet', stellar: 'Star', system: 'Planetary system', exoplanet: 'Exoplanet', blackhole: 'Black hole', nebula: 'Nebula', galaxy: 'Galaxy' }
-const kindLabel = (n: Node) => (n.b.kind === 'nebula' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
+const kindLabel = (n: Node) => t(n.b.kind === 'nebula' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
 
 function deepNode(b: Body, phys: THREE.Vector3, rVis: number, parent?: Node, root = deepRoot): Node {
+  localize(b)
   const n: Node = { b, parent, kids: [], phys, rel: V3(), vis: V3(), rVis, group: new THREE.Group(), objMats: [], occ: [], label: null!, shown: true, layer: 'core', hiRes: true }
   n.label = makeLabel(n)
   parent?.kids.push(n)
@@ -992,10 +1004,13 @@ function systemNode(i: number) {
     facts: [['Star type', spec || '—'], ['Temperature', teff ? `${Math.round(teff).toLocaleString('en')} K` : 'unknown'], ['Star radius', srad ? `${srad} × Sun` : 'unknown'], ['Planets', String(pl.length)], ['First found', `${first[6]} · ${first[7]}`]],
   }, raDecToScene(ra, dec, ly), aMax * AU_U)
   drift.set(sys, { p0: sys.phys.clone(), v: V3().fromArray(hostVel, i * 3) })
-  ABOUT[sys.b.id] = NOTABLE_SYSTEMS[host] ?? {
+  ABOUT[sys.b.id] = NOTABLE_SYSTEMS[host] ?? (LANG === 'vi' ? {
+    text: `${host} là một ngôi sao ${spec ? spec + ' ' : ''}cách Mặt Trời ${tv(fmtLy(ly))}, có ${pl.length} hành tinh đã xác nhận. Hành tinh đầu tiên được phát hiện năm ${first[6]} bằng phương pháp ${tv(first[7]).toLowerCase()}.`,
+    traits: pl.map((p) => `${p[0]}: ${t(planetKind(planetRadius(p), p[5]))}, ${p[2] ? `một năm dài ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} ngày` : 'chưa rõ chu kỳ'}`),
+  } : {
     text: `${host} is a ${spec ? spec + ' ' : ''}star ${fmtLy(ly)} from the Sun with ${pl.length} confirmed planet${pl.length > 1 ? 's' : ''}. The first was found in ${first[6]} by the ${first[7].toLowerCase()} method.`,
     traits: pl.map((p) => `${p[0]}: ${planetKind(planetRadius(p), p[5])}, ${p[2] ? `year of ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} days` : 'period unknown'}`),
-  }
+  })
   // Transiting systems are edge-on to us by definition; show others tilted so the orbits read.
   const los = sys.phys.clone().normalize(), u = V3().crossVectors(los, Y_UP).normalize()
   const transit = pl.some((p) => p[7] === 'Transit')
@@ -1787,7 +1802,7 @@ function flyToFeature([name, id, lat, lon]: (typeof FEATURES)[number]) {
 let toastTimer = 0
 function toast(msg: string) {
   const el = $('toast')
-  el.textContent = msg
+  el.textContent = t(msg)
   el.hidden = false
   clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => (el.hidden = true), 5000)
@@ -1832,17 +1847,18 @@ function updateCityLabels() {
 // ───────────── Info panel ─────────────
 const fmtKm = (km: number) => (km > 0.1 * LY_KM ? fmtLy(km / LY_KM) : km > 0.05 * AU ? `${(km / AU).toFixed(km > 10 * AU ? 2 : 3)} AU` : `${Math.round(km).toLocaleString('en')} km`)
 function liveDistance(n: Node) {
-  if (n.b.kind === 'satellite' && n.sat) return `altitude ${Math.round(n.rel.length() * UNIT - 6371).toLocaleString('en')} km`
-  if (n.b.kind === 'moon') return `${fmtKm(n.rel.length() * UNIT)} from ${n.parent!.b.name}`
-  return n === sun ? '' : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
+  const vi = LANG === 'vi'
+  if (n.b.kind === 'satellite' && n.sat) return `${vi ? 'độ cao' : 'altitude'} ${Math.round(n.rel.length() * UNIT - 6371).toLocaleString('en')} km`
+  if (n.b.kind === 'moon') return vi ? `cách ${n.parent!.b.name} ${fmtKm(n.rel.length() * UNIT)}` : `${fmtKm(n.rel.length() * UNIT)} from ${n.parent!.b.name}`
+  return n === sun ? '' : vi ? `cách Mặt Trời ${tv(fmtKm(n.phys.length() * UNIT))}` : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
 }
 function select(n: Node) {
-  $('info').hidden = !$('events').hidden // the sky calendar keeps the slot while it's open
+  $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
   $('info-name').textContent = n.b.name
   $('info-desc').textContent = n.b.desc
-  $('info-facts').innerHTML = n.b.facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
-  const about = ABOUT[n.b.id]
+  $('info-facts').innerHTML = n.b.facts.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
+  const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {
     $('info-about').textContent = about.text
@@ -1872,7 +1888,7 @@ function updateLive() {
   if (n === earth) rows.push(['Clouds', earth.mat!.uniforms.cloudMap.value === liveClouds && liveClouds ? `Live satellite · ${Math.round((Date.now() - liveCloudsAt) / 60000)} min ago` : 'Typical (not live)'])
   if (n === sun && liveSunDate) rows.push(['Sunspots', sun.mat!.uniforms.liveOn.value > 0.5 ? `SDO image ${liveSunDate}` : 'Simulated (date far from SDO image)'])
   if (n.comet) rows.push(['Activity', n.comet.activity > 0.05 ? 'Active — tail visible' : 'Dormant (far from Sun)'])
-  $('info-live').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
+  $('info-live').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
   $('info-live').parentElement!.hidden = !rows.length
 }
 /** The body whose umbra currently covers n's centre, if any. */
@@ -1900,8 +1916,8 @@ function renderCrumbs(n: Node) {
     if (last) { const b = document.createElement('b'); b.textContent = label; c.append(b) } else { const b = document.createElement('button'); b.textContent = label; b.onclick = go; c.append(b) }
   }
   const deep = isDeep(n)
-  add('Milky Way', () => flyTo(milkyWay), n === milkyWay)
-  if (!deep) add('Solar System', overview, chain.length === 0)
+  add(milkyWay.b.name, () => flyTo(milkyWay), n === milkyWay)
+  if (!deep) add(t('Solar System'), overview, chain.length === 0)
   if (n !== milkyWay) chain.forEach((p, i) => add(p.b.name, () => flyTo(p), i === chain.length - 1))
 }
 function overview() {
@@ -1913,7 +1929,8 @@ function overview() {
 const search = $<HTMLInputElement>('search'), results = $<HTMLUListElement>('results')
 let hits: (() => void)[] = []
 let active = 0
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase()
+const named = (n: Node, q: string) => norm(n.b.name).includes(q) || norm(n.b.desc).includes(q) || (!!n.b.en && norm(n.b.en).includes(q))
 function renderResults() {
   const q = norm(search.value.trim())
   results.innerHTML = ''
@@ -1929,19 +1946,19 @@ function renderResults() {
   }
   const cityRow = (c: City) => {
     const li = document.createElement('li')
-    li.innerHTML = `<span></span><small>city · ${c[3] >= 1e6 ? (c[3] / 1e6).toFixed(1) + ' M' : Math.round(c[3] / 1e3) + ' k'}</small>`
+    li.innerHTML = `<span></span><small>${t('city')} · ${c[3] >= 1e6 ? (c[3] / 1e6).toFixed(1) + ' M' : Math.round(c[3] / 1e3) + ' k'}</small>`
     li.firstElementChild!.textContent = c[0]
     li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToCity(c)) }
     hits.push(() => flyToCity(c))
     results.appendChild(li)
   }
-  const head = (t: string) => { const li = document.createElement('li'); li.className = 'hd'; li.textContent = t; results.appendChild(li) }
+  const head = (s: string) => { const li = document.createElement('li'); li.className = 'hd'; li.textContent = t(s); results.appendChild(li) }
   if (q) {
-    nodes.filter((n) => norm(n.b.name).includes(q) || norm(n.b.desc).includes(q)).slice(0, 14).forEach((n) => row(n))
+    nodes.filter((n) => named(n, q)).slice(0, 14).forEach((n) => row(n))
     const qs = q.replace(/[\s-]/g, '') // "Hà Nội" → "hanoi"
     FEATURES.filter(([name, , , , desc]) => norm(name).replace(/[\s-]/g, '').includes(qs) || norm(desc).includes(q)).slice(0, 6).forEach((f) => {
       const li = document.createElement('li')
-      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name} · terrain</small>`
+      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name} · ${t('terrain')}</small>`
       li.firstElementChild!.textContent = f[0]
       li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
       hits.push(() => flyToFeature(f))
@@ -1949,7 +1966,7 @@ function renderResults() {
     })
     if (cities && qs.length >= 2) cities.filter((c) => norm(c[0]).replace(/[\s-]/g, '').startsWith(qs)).slice(0, 8).forEach(cityRow)
     // Beyond the Solar System: named stars, black holes, nebulae, galaxies, then any exoplanet host or planet.
-    deepNodes.filter((n) => n.b.kind !== 'exoplanet' && n.b.kind !== 'system' && (norm(n.b.name).includes(q) || norm(n.b.desc).includes(q))).slice(0, 8).forEach((n) => row(n))
+    deepNodes.filter((n) => n.b.kind !== 'exoplanet' && n.b.kind !== 'system' && named(n, q)).slice(0, 8).forEach((n) => row(n))
     if (qs.length >= 2) {
       let k = 0
       for (let i = 0; i < hosts.length && k < 8; i++) {
@@ -2010,9 +2027,9 @@ const fmtDate = (ms: number) => { const d = new Date(ms); return `${d.getFullYea
 const YEAR_MS = 365.25 * 864e5
 function renderRate() {
   const cos = cosmicMode(), p = cos ? cPaused : paused
-  $('t-rate').textContent = p ? 'PAUSED' : cos ? COSMIC[cIdx][1] : LADDER[rateIdx][1]
+  $('t-rate').textContent = t(p ? 'PAUSED' : cos ? COSMIC[cIdx][1] : LADDER[rateIdx][1])
   $('t-pause').querySelector('use')!.setAttribute('href', p ? '#i-play' : '#i-pause')
-  $('t-pause').setAttribute('aria-label', p ? 'Play' : 'Pause')
+  $('t-pause').setAttribute('aria-label', t(p ? 'Play' : 'Pause'))
 }
 const setTime = (ms: number) => (simMs = THREE.MathUtils.clamp(ms, MIN_MS, MAX_MS))
 const stepRate = (d: number) => {
@@ -2034,7 +2051,7 @@ const cal = $('cal'), calGrid = $('cal-grid'), calTime = $<HTMLInputElement>('ca
 let calView = new Date()
 function renderCal() {
   const y = calView.getFullYear(), m = calView.getMonth(), sel = new Date(simMs), today = new Date()
-  $('cal-title').textContent = calView.toLocaleString('en', { month: 'long' })
+  $('cal-title').textContent = calView.toLocaleString(LOCALE, { month: 'long' })
   if (document.activeElement !== calYear) calYear.value = String(y)
   if (document.activeElement !== calTime) calTime.value = `${pad(sel.getHours())}:${pad(sel.getMinutes())}:${pad(sel.getSeconds())}`
   calGrid.replaceChildren()
@@ -2071,14 +2088,14 @@ function updateTimeUI() {
   if (cos !== wasCosmic) {
     wasCosmic = cos
     Object.assign(line, cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
-    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = (cos ? ['−1 Gyr', 'Now', '+1 Gyr'] : ['1950', '2025', '2100'])[i]))
+    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
     dateBtn.disabled = cos
     document.body.classList.toggle('cosmic', cos)
     if (cos) openCal(false)
     renderRate()
     if (cos && !cosmicHinted) { cosmicHinted = true; toast('Cosmic time: ▶ to watch stars drift and the galaxy turn') }
   }
-  $('t-date-text').textContent = cos ? fmtCosmic(cosmicYr) : fmtDate(simMs)
+  $('t-date-text').textContent = cos ? tv(t(fmtCosmic(cosmicYr))) : fmtDate(simMs)
   if (document.activeElement !== line) line.value = String(cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
 }
 renderRate()
@@ -2092,10 +2109,11 @@ const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: '
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
   const d = new Date(evMs(e))
-  return e.kind === 'meteor' ? `Peak night ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return e.kind === 'meteor' ? `${t('Peak night')} ${d.toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' })}` : d.toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 function evIn(e: SkyEvent) {
   const days = (evMs(e) - Date.now()) / 864e5
+  if (LANG === 'vi') return days < 1 ? 'hôm nay' : days < 45 ? `còn ${Math.round(days)} ngày` : days < 540 ? `còn ${Math.round(days / 30.44)} tháng` : `còn ${(days / 365.25).toFixed(1).replace('.', ',')} năm`
   return days < 1 ? 'today' : days < 45 ? `in ${Math.round(days)} days` : days < 540 ? `in ${Math.round(days / 30.44)} months` : `in ${(days / 365.25).toFixed(1)} years`
 }
 function renderEvents() {
@@ -2103,13 +2121,13 @@ function renderEvents() {
   let month = ''
   list.replaceChildren()
   for (const e of shown) {
-    const m = new Date(evMs(e)).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    const m = new Date(evMs(e)).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
     if (m !== month) { month = m; list.append(Object.assign(document.createElement('li'), { className: 'ev-month', textContent: m })) }
     const li = document.createElement('li')
     li.className = 'ev'
     li.dataset.k = e.kind
     li.innerHTML = `<button class="ev-row" aria-expanded="false"><span class="ev-ic"><svg aria-hidden="true"><use href="#${EV_ICON[e.kind]}"/></svg></span><span class="ev-t"></span><span class="ev-d"></span></button>
-      <div class="ev-more" hidden><div class="ev-where"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></div><p></p><button class="ev-go"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-play"/></svg>Show in 3D</button></div>`
+      <div class="ev-more" hidden><div class="ev-where"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></div><p></p><button class="ev-go"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-play"/></svg>${t('Show in 3D')}</button></div>`
     li.querySelector('.ev-t')!.textContent = e.title
     li.querySelector('.ev-d')!.innerHTML = `${evWhen(e)} · <b>${evIn(e)}</b>`
     li.querySelector('.ev-where span')!.textContent = e.where
@@ -2119,13 +2137,14 @@ function renderEvents() {
     li.querySelector<HTMLButtonElement>('.ev-go')!.onclick = () => showEvent(e)
     list.append(li)
   }
-  if (!shown.length) list.append(Object.assign(document.createElement('li'), { className: 'ev-empty', textContent: 'Nothing in this category soon.' }))
+  if (!shown.length) list.append(Object.assign(document.createElement('li'), { className: 'ev-empty', textContent: t('Nothing in this category soon.') }))
 }
 function openEvents(open: boolean) {
   eventsEl.hidden = !open
   evBtn.setAttribute('aria-expanded', String(open))
   if (!open) return
   $('info').hidden = true
+  openSettings(false)
   skyEvents ??= upcomingEvents(toJD(Date.now()))
   renderEvents()
 }
@@ -2169,6 +2188,17 @@ function stopTour() {
 }
 $('btn-tour').onclick = startTour
 $('btn-about').onclick = () => $<HTMLDialogElement>('about').showModal()
+if (LANG === 'vi') $('about').innerHTML = ABOUT_DIALOG_VI
+
+// Side panels (events, settings) share the info card's slot: one at a time.
+const settingsEl = $('settings'), setBtn = $('btn-settings')
+function openSettings(open: boolean) {
+  settingsEl.hidden = !open
+  setBtn.setAttribute('aria-expanded', String(open))
+  if (open) { openEvents(false); $('info').hidden = true }
+}
+setBtn.onclick = () => openSettings(settingsEl.hidden !== false)
+$('settings-close').onclick = () => openSettings(false)
 const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
 $('btn-full').onclick = toggleFull
 addEventListener('keydown', (e) => {
@@ -2184,6 +2214,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') toggleFull()
   else if (e.key === '+' || e.key === '=') zoomStep(90)
   else if (e.key === '-' || e.key === '_') zoomStep(-90)
+  else if (e.key === 'Escape' && (!eventsEl.hidden || !settingsEl.hidden)) { openEvents(false); openSettings(false) }
   else if (e.key === 'Escape') { if (touring) stopTour(); else if (focus.parent) flyTo(focus.parent); else if (isDeep(focus) && focus !== milkyWay) flyTo(milkyWay); else overview() }
 })
 
@@ -2220,9 +2251,10 @@ function start(go?: string) {
   setTimeout(() => document.body.classList.remove('intro'), 1200)
 }
 $('start').onclick = () => start()
-const liteBtn = $('btn-lite')
-liteBtn.setAttribute('aria-pressed', String(LITE))
-liteBtn.onclick = () => { try { localStorage.setItem('lite', LITE ? '0' : '1') } catch {} location.reload() }
+const liteBox = $<HTMLInputElement>('set-lite')
+liteBox.checked = LITE
+liteBox.onchange = () => { try { localStorage.setItem('lite', liteBox.checked ? '1' : '0') } catch {} location.reload() }
+for (const r of document.querySelectorAll<HTMLInputElement>('input[name=lang]')) { r.checked = r.value === LANG; r.onchange = () => setLang(r.value as 'en' | 'vi') }
 document.querySelectorAll<HTMLButtonElement>('.quick button').forEach((b) => (b.onclick = () => start(b.dataset.go)))
 addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.target instanceof HTMLButtonElement)) start() })
 
@@ -2234,7 +2266,7 @@ function updateLandingFacts() {
   const lon = (v: THREE.Vector3) => Math.atan2(-v.z, v.x) / DEG
   const age = (((lon(moonRel) - lon(toSun)) % 360) + 360) % 360 // 0 = new, 180 = full
   const lit = (1 - Math.cos(moonRel.angleTo(toSun))) / 2
-  $('f-moon').textContent = `${PHASES[Math.round(age / 45) % 8]} · ${Math.round(lit * 100)}%`
+  $('f-moon').textContent = `${t(PHASES[Math.round(age / 45) % 8])} · ${Math.round(lit * 100)}%`
   const a = planetPos(earth.b.el!, jd - 0.01), b = planetPos(earth.b.el!, jd + 0.01)
   $('f-speed').textContent = `${((Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * AU) / (0.02 * 86400)).toFixed(2)} km/s`
 }

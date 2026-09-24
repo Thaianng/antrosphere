@@ -1,6 +1,11 @@
 // Upcoming sky events: eclipses (listed), meteor showers (annual) and planet / Moon events (computed from the
 // same ephemeris the 3D view uses, so "Show in 3D" lands exactly on the moment).
 import { PLANET_EL, planetPos, moonGeo, toJD, fromJD, OBLIQ, DEG } from './astro.ts'
+import { LANG } from './i18n.ts'
+
+const VI = LANG === 'vi'
+/** English or Vietnamese copy. */
+const L = (en: string, vi: string) => (VI ? vi : en)
 
 export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon'
 export interface SkyEvent {
@@ -20,15 +25,15 @@ function subPoint(p: V, jd: number): [number, number] {
   const lon = ((((Math.atan2(y, p[0]) / DEG - gmst(jd)) % 360) + 540) % 360) - 180
   return [Math.atan2(z, Math.hypot(p[0], y)) / DEG, lon]
 }
-const REGIONS: [string, number, number][] = [
-  ['North America', 40, -100], ['South America', -15, -60], ['Europe', 50, 12], ['Africa', 5, 20], ['the Middle East', 27, 45],
-  ['South Asia', 22, 79], ['East Asia', 35, 115], ['Southeast Asia', 12, 106], ['Australia', -25, 134],
+const REGIONS: [string, string, number, number][] = [
+  ['North America', 'Bắc Mỹ', 40, -100], ['South America', 'Nam Mỹ', -15, -60], ['Europe', 'châu Âu', 50, 12], ['Africa', 'châu Phi', 5, 20], ['the Middle East', 'Trung Đông', 27, 45],
+  ['South Asia', 'Nam Á', 22, 79], ['East Asia', 'Đông Á', 35, 115], ['Southeast Asia', 'Đông Nam Á', 12, 106], ['Australia', 'Úc', -25, 134],
 ]
 /** Regions where a body overhead at (lat, lon) stands more than ~15° above the horizon. */
 function regionsFacing(lat: number, lon: number) {
   const sep = (la: number, lo: number) => angle([Math.cos(la * DEG) * Math.cos(lo * DEG), Math.cos(la * DEG) * Math.sin(lo * DEG), Math.sin(la * DEG)], [Math.cos(lat * DEG) * Math.cos(lon * DEG), Math.cos(lat * DEG) * Math.sin(lon * DEG), Math.sin(lat * DEG)])
-  const names = REGIONS.filter(([, la, lo]) => sep(la, lo) < 75).map(([n]) => n)
-  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] ?? 'the night side of Earth'
+  const names = REGIONS.filter(([, , la, lo]) => sep(la, lo) < 75).map(([en, vi]) => L(en, vi))
+  return names.length > 1 ? names.slice(0, -1).join(', ') + L(' and ', ' và ') + names[names.length - 1] : names[0] ?? L('the night side of Earth', 'phía đêm của Trái Đất')
 }
 
 // Solar eclipses: greatest eclipse (UT) and where it falls, from this app's ephemeris (checked against NASA's catalogue).
@@ -51,9 +56,31 @@ const LUNAR: [string, number, number][] = [
   ['2029-12-20T22:42Z', 1.13, 2.24], ['2030-06-15T18:33Z', 0.52, 1.48], ['2030-12-09T22:28Z', -0.15, 0.98],
 ]
 export const ECLIPSES = { SOLAR, LUNAR } // for the self-check
+// Vietnamese copy for SOLAR, same order: where, note.
+const SOLAR_VI: [string, string][] = [
+  ['Dải "vòng lửa" đi qua Chile, Argentina và Uruguay, rồi vượt Đại Tây Dương tới Bờ Biển Ngà, Ghana, Togo, Benin và Nigeria. Thấy nhật thực một phần ở phần lớn Nam Mỹ và Tây Phi.', 'Vòng lửa kéo dài tới 7 phút 51 giây.'],
+  ['Dải nhật thực toàn phần đi qua miền nam Tây Ban Nha, Gibraltar, Maroc, Algeria, Tunisia, Libya, Ai Cập (Luxor), Ả Rập Xê Út, Yemen và Somalia. Thấy một phần ở châu Âu, châu Phi, Trung Đông và Nam Á.', 'Toàn phần tới 6 phút 23 giây gần Luxor: dài nhất trên đất liền trong giai đoạn 1991–2114.'],
+  ['Dải "vòng lửa" đi qua Ecuador, Peru, bắc Brazil, Suriname và Guyane thuộc Pháp, rồi vượt Đại Tây Dương tới Bồ Đào Nha và Tây Ban Nha lúc hoàng hôn. Thấy một phần ở châu Mỹ, Tây Âu và Tây Phi.', 'Vòng lửa kéo dài hơn 10 phút ở điểm lâu nhất.'],
+  ['Dải toàn phần đi qua Tây Úc, Lãnh thổ Bắc Úc, Queensland và New South Wales (ngay trên Sydney), rồi đảo Nam của New Zealand. Thấy một phần ở Úc, New Zealand, Indonesia và một phần Đông Nam Á.', 'Toàn phần tới 5 phút 10 giây.'],
+  ['Chỉ một phần: phần lớn Hoa Kỳ, Canada, Mexico và Trung Mỹ.', 'Sâu nhất ở bắc Canada, nơi Mặt Trăng che 87% đường kính Mặt Trời.'],
+  ['Chỉ một phần: Bắc Cực, bắc Canada, Alaska, bán đảo Scandinavia và bắc châu Á.', 'Nhật thực nông, diễn ra gần lúc "mặt trời nửa đêm".'],
+  ['Chỉ một phần: nam Chile và Argentina.', 'Mặt Trời chỉ bị khuyết một chút, ở độ cao thấp.'],
+  ['Chỉ một phần: nam Chile, Argentina và Nam Cực.', 'Sâu nhất trên Nam Cực.'],
+  ['Dải "vòng lửa" đi qua Algeria, Tunisia, Libya, Hy Lạp, Thổ Nhĩ Kỳ, Nga, bắc Trung Quốc và Hokkaido (Nhật Bản). Thấy một phần ở châu Âu, Bắc Phi và phần lớn châu Á.', 'Vòng lửa kéo dài tới 5 phút 21 giây.'],
+  ['Dải toàn phần đi qua Namibia, Botswana, Nam Phi và Lesotho, rồi Ấn Độ Dương tới đông nam nước Úc. Thấy một phần ở miền nam châu Phi, Ấn Độ Dương và Úc.', 'Toàn phần tới 3 phút 44 giây.'],
+]
+const SOLAR_TITLE_VI: Record<string, string> = { 'Annular solar eclipse': 'Nhật thực hình khuyên', 'Total solar eclipse': 'Nhật thực toàn phần', 'Partial solar eclipse': 'Nhật thực một phần' }
 
 // Annual meteor showers: name, peak month/day (UTC), ZHR, radiant, who sees it best, when to look.
-const SHOWERS: [string, number, number, number, string, string, string][] = [
+const SHOWERS: [string, number, number, number, string, string, string][] = VI ? [
+  ['Quadrantids', 1, 3, 110, 'chòm Mục Phu', 'Bắc bán cầu', 'trước bình minh'],
+  ['Lyrids', 4, 22, 18, 'chòm Thiên Cầm', 'Bắc bán cầu', 'trước bình minh'],
+  ['Eta Aquariids', 5, 6, 50, 'chòm Bảo Bình', 'Nam bán cầu và vùng nhiệt đới', 'trước bình minh'],
+  ['Perseids', 8, 12, 100, 'chòm Anh Tiên', 'Bắc bán cầu', 'sau nửa đêm'],
+  ['Orionids', 10, 21, 20, 'chòm Lạp Hộ', 'Toàn cầu', 'sau nửa đêm'],
+  ['Leonids', 11, 17, 15, 'chòm Sư Tử', 'Toàn cầu', 'trước bình minh'],
+  ['Geminids', 12, 14, 150, 'chòm Song Tử', 'Toàn cầu, rõ nhất ở Bắc bán cầu', 'từ giữa buổi tối'],
+] : [
   ['Quadrantids', 1, 3, 110, 'Boötes', 'Northern Hemisphere', 'before dawn'],
   ['Lyrids', 4, 22, 18, 'Lyra', 'Northern Hemisphere', 'before dawn'],
   ['Eta Aquariids', 5, 6, 50, 'Aquarius', 'Southern Hemisphere and the tropics', 'before dawn'],
@@ -63,13 +90,15 @@ const SHOWERS: [string, number, number, number, string, string, string][] = [
   ['Geminids', 12, 14, 150, 'Gemini', 'Worldwide, best in the north', 'from mid-evening'],
 ]
 
-const NAME: Record<string, string> = { mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune' }
+const NAME: Record<string, string> = VI
+  ? { mercury: 'Sao Thủy', venus: 'Sao Kim', mars: 'Sao Hỏa', jupiter: 'Sao Mộc', saturn: 'Sao Thổ', uranus: 'Sao Thiên Vương', neptune: 'Sao Hải Vương' }
+  : { mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune' }
 const sun = (jd: number) => planetPos(PLANET_EL.earth, jd).map((v) => -v) // geocentric Sun, AU
 const geo = (id: string, jd: number) => { const e = planetPos(PLANET_EL.earth, jd), p = planetPos(PLANET_EL[id], jd); return [p[0] - e[0], p[1] - e[1], p[2] - e[2]] }
 const elong = (id: string, jd: number) => angle(geo(id, jd), sun(jd))
 /** East of the Sun = evening sky. */
 const evening = (p: V, jd: number) => { const s = sun(jd); return ((Math.atan2(p[1], p[0]) - Math.atan2(s[1], s[0]) + 4 * Math.PI) % (2 * Math.PI)) < Math.PI }
-const skyWhere = (p: V, jd: number) => (evening(p, jd) ? 'Worldwide · evening sky, low in the west after sunset' : 'Worldwide · morning sky, low in the east before sunrise')
+const skyWhere = (p: V, jd: number) => (evening(p, jd) ? L('Worldwide · evening sky, low in the west after sunset', 'Toàn cầu · bầu trời chiều, thấp ở phía tây sau hoàng hôn') : L('Worldwide · morning sky, low in the east before sunrise', 'Toàn cầu · bầu trời sáng, thấp ở phía đông trước bình minh'))
 const moonIllum = (jd: number) => (1 - Math.cos(angle(moonGeo(jd), sun(jd)) * DEG)) / 2
 
 /** Local maxima of f on [t0, t1], sampled every `step` days and refined by ternary search. */
@@ -91,30 +120,46 @@ function maxima(f: (t: number) => number, t0: number, t1: number, step: number) 
 /** Everything from `from` (JD) on: eclipses through 2030, meteor showers for a year, planets and Moon for two. */
 export function upcomingEvents(from: number): SkyEvent[] {
   const ev: SkyEvent[] = [], to = from + 730
-  for (const [iso, title, lat, lon, where, note] of SOLAR) ev.push({ jd: jdOf(iso), kind: 'solar', title, where, note, focus: 'earth', lat, lon })
+  SOLAR.forEach(([iso, title, lat, lon, where, note], i) => ev.push(VI
+    ? { jd: jdOf(iso), kind: 'solar', title: SOLAR_TITLE_VI[title], where: SOLAR_VI[i][0], note: SOLAR_VI[i][1], focus: 'earth', lat, lon }
+    : { jd: jdOf(iso), kind: 'solar', title, where, note, focus: 'earth', lat, lon }))
   for (const [iso, um, pm] of LUNAR) {
     const jd = jdOf(iso), [la, lo] = subPoint(moonGeo(jd), jd)
-    const title = um >= 1 ? 'Total lunar eclipse' : um > 0 ? 'Partial lunar eclipse' : 'Penumbral lunar eclipse'
-    const note = um >= 1 ? 'A “blood moon”: the Moon turns copper-red in Earth’s shadow.' : um > 0 ? `${Math.round(um * 100)}% of the Moon dips into Earth’s dark shadow.` : `A subtle shading only (${Math.round(pm * 100)}% into the faint outer shadow).`
-    ev.push({ jd, kind: 'lunar', title, where: `Visible from ${regionsFacing(la, lo)}, wherever the Moon is up.`, note, focus: 'moon' })
+    const title = um >= 1 ? L('Total lunar eclipse', 'Nguyệt thực toàn phần') : um > 0 ? L('Partial lunar eclipse', 'Nguyệt thực một phần') : L('Penumbral lunar eclipse', 'Nguyệt thực nửa tối')
+    const note = um >= 1 ? L('A “blood moon”: the Moon turns copper-red in Earth’s shadow.', '“Trăng máu”: Mặt Trăng chuyển màu đỏ đồng trong bóng Trái Đất.')
+      : um > 0 ? L(`${Math.round(um * 100)}% of the Moon dips into Earth’s dark shadow.`, `${Math.round(um * 100)}% Mặt Trăng đi vào vùng bóng tối của Trái Đất.`)
+      : L(`A subtle shading only (${Math.round(pm * 100)}% into the faint outer shadow).`, `Chỉ hơi sẫm đi (${Math.round(pm * 100)}% đi vào vùng bóng mờ bên ngoài).`)
+    ev.push({ jd, kind: 'lunar', title, where: L(`Visible from ${regionsFacing(la, lo)}, wherever the Moon is up.`, `Thấy được từ ${regionsFacing(la, lo)}, ở bất cứ đâu Mặt Trăng đã mọc.`), note, focus: 'moon' })
   }
   const y0 = new Date(fromJD(from)).getUTCFullYear()
   for (let y = y0; y <= y0 + 1; y++) for (const [name, m, d, zhr, radiant, who, when] of SHOWERS) {
     const jd = toJD(Date.UTC(y, m - 1, d)), il = moonIllum(jd)
     if (jd < from || jd > from + 365) continue
-    const moon = il < 0.35 ? 'dark skies' : il < 0.7 ? `a ${Math.round(il * 100)}% Moon` : `a bright ${Math.round(il * 100)}% Moon that hides fainter meteors`
-    ev.push({ jd, kind: 'meteor', title: `${name} meteor shower`, where: `${who} · look ${when}, away from city lights`, note: `Up to ~${zhr} meteors an hour from ${radiant}, with ${moon}.`, focus: 'earth' })
+    const pc = Math.round(il * 100)
+    ev.push(VI ? {
+      jd, kind: 'meteor', title: `Mưa sao băng ${name}`, where: `${who} · ngắm ${when}, tránh xa ánh đèn thành phố`,
+      note: `Tới ~${zhr} sao băng mỗi giờ từ ${radiant}, ${il < 0.35 ? 'trời tối, không trăng' : il < 0.7 ? `trăng sáng ${pc}%` : `trăng sáng ${pc}% làm lu mờ các sao băng yếu`}.`, focus: 'earth',
+    } : {
+      jd, kind: 'meteor', title: `${name} meteor shower`, where: `${who} · look ${when}, away from city lights`,
+      note: `Up to ~${zhr} meteors an hour from ${radiant}, with ${il < 0.35 ? 'dark skies' : il < 0.7 ? `a ${pc}% Moon` : `a bright ${pc}% Moon that hides fainter meteors`}.`, focus: 'earth',
+    })
   }
   // Oppositions: the planet opposite the Sun, up all night and at its closest.
   for (const id of ['mars', 'jupiter', 'saturn', 'uranus', 'neptune']) for (const jd of maxima((t) => elong(id, t), from, to, 2)) {
     if (elong(id, jd) < 170) continue
     const km = Math.hypot(...geo(id, jd)) * 149.6
-    ev.push({ jd, kind: 'planet', title: `${NAME[id]} at opposition`, where: 'Worldwide · up all night, rising at sunset', note: `Opposite the Sun and at its brightest, ${km < 1000 ? Math.round(km) : (km / 1000).toFixed(2) + ' billion'} ${km < 1000 ? 'million ' : ''}km away.${id === 'uranus' || id === 'neptune' ? ' Binoculars or a telescope needed.' : ''}`, focus: id })
+    const dist = km < 1000 ? `${Math.round(km)} ${L('million', 'triệu')} km` : `${(km / 1000).toFixed(2)} ${L('billion', 'tỷ')} km`, faint = id === 'uranus' || id === 'neptune'
+    ev.push(VI
+      ? { jd, kind: 'planet', title: `${NAME[id]} xung đối`, where: 'Toàn cầu · thấy suốt đêm, mọc lúc hoàng hôn', note: `Đối diện Mặt Trời và sáng nhất, cách ${dist}.${faint ? ' Cần ống nhòm hoặc kính thiên văn.' : ''}`, focus: id }
+      : { jd, kind: 'planet', title: `${NAME[id]} at opposition`, where: 'Worldwide · up all night, rising at sunset', note: `Opposite the Sun and at its brightest, ${dist} away.${faint ? ' Binoculars or a telescope needed.' : ''}`, focus: id })
   }
   // Greatest elongations: the best evenings or mornings to catch Mercury and Venus.
   for (const id of ['mercury', 'venus']) for (const jd of maxima((t) => elong(id, t), from, to, 1)) {
     const p = geo(id, jd)
-    ev.push({ jd, kind: 'planet', title: `${NAME[id]} at greatest ${evening(p, jd) ? 'eastern' : 'western'} elongation`, where: skyWhere(p, jd), note: `${Math.round(elong(id, jd))}° from the Sun: the best ${evening(p, jd) ? 'evenings' : 'mornings'} to spot it.`, focus: id })
+    const eve = evening(p, jd), deg = Math.round(elong(id, jd))
+    ev.push(VI
+      ? { jd, kind: 'planet', title: `${NAME[id]} ở ly giác cực đại phía ${eve ? 'đông' : 'tây'}`, where: skyWhere(p, jd), note: `Cách Mặt Trời ${deg}°: những ${eve ? 'buổi tối' : 'buổi sáng'} dễ ngắm nhất.`, focus: id }
+      : { jd, kind: 'planet', title: `${NAME[id]} at greatest ${eve ? 'eastern' : 'western'} elongation`, where: skyWhere(p, jd), note: `${deg}° from the Sun: the best ${eve ? 'evenings' : 'mornings'} to spot it.`, focus: id })
   }
   // Conjunctions: two bright planets within 1.5° of each other, away from the Sun's glare.
   const bright = ['mercury', 'venus', 'mars', 'jupiter', 'saturn']
@@ -123,13 +168,14 @@ export function upcomingEvents(from: number): SkyEvent[] {
     for (const jd of maxima((t) => -sep(t), from, to, 0.5)) {
       const s = sep(jd)
       if (s > 1.5 || Math.min(elong(a, jd), elong(b, jd)) < 15) continue
-      ev.push({ jd, kind: 'planet', title: `${NAME[a]} and ${NAME[b]} meet`, where: skyWhere(geo(a, jd), jd), note: `Only ${s < 0.5 ? s.toFixed(2) : s.toFixed(1)}° apart${s < 1 ? ', less than two full Moons' : ''}.`, focus: a })
+      const deg = s < 0.5 ? s.toFixed(2) : s.toFixed(1)
+      ev.push({ jd, kind: 'planet', title: L(`${NAME[a]} and ${NAME[b]} meet`, `${NAME[a]} gặp ${NAME[b]}`), where: skyWhere(geo(a, jd), jd), note: L(`Only ${deg}° apart${s < 1 ? ', less than two full Moons' : ''}.`, `Chỉ cách nhau ${deg.replace('.', ',')}°${s < 1 ? ', chưa tới hai lần đường kính trăng tròn' : ''}.`), focus: a })
     }
   }
   // Supermoons: full Moons closer than 360,000 km.
   for (const jd of maxima((t) => angle(moonGeo(t), sun(t)), from, to, 0.25)) {
     const km = Math.hypot(...moonGeo(jd))
-    if (km < 360000) ev.push({ jd, kind: 'moon', title: 'Supermoon', where: 'Worldwide · rises at sunset', note: `A full Moon only ${Math.round(km).toLocaleString('en')} km away, up to 14% larger and 30% brighter than at its farthest.`, focus: 'moon' })
+    if (km < 360000) ev.push({ jd, kind: 'moon', title: L('Supermoon', 'Siêu trăng'), where: L('Worldwide · rises at sunset', 'Toàn cầu · mọc lúc hoàng hôn'), note: L(`A full Moon only ${Math.round(km).toLocaleString('en')} km away, up to 14% larger and 30% brighter than at its farthest.`, `Trăng tròn chỉ cách ${Math.round(km).toLocaleString('vi')} km, to hơn tới 14% và sáng hơn 30% so với lúc xa nhất.`), focus: 'moon' })
   }
   return ev.filter((e) => e.jd >= from - 0.5).sort((a, b) => a.jd - b.jd)
 }
