@@ -911,7 +911,7 @@ milkyWay.view = galDir(-0.55, -0.3, 1)
 ABOUT.milkyway = MILKY_WAY_ABOUT
 
 // Other galaxies
-const bhs: { n: Node; bh: ReturnType<typeof G.blackHole> }[] = []
+const bhs: { n: Node; bh: ReturnType<typeof G.blackHole>; spin?: THREE.Quaternion }[] = []
 const extGals: { grp: THREE.Group; n: Node }[] = []
 for (const g of GALAXIES) {
   const pos = raDecToScene(g.ra, g.dec, g.ly)
@@ -1197,8 +1197,13 @@ function updateDeep() {
   }
   G.PX_PER_RAD.value = renderer.getDrawingBufferSize(_res).y / 2 / Math.tan((camera.fov * DEG) / 2)
   G.TIME.value = realT
-  for (const { n, bh } of bhs) {
-    bh.mesh.visible = camera.position.distanceTo(n.vis) < n.rVis * 2e5
+  for (const e of bhs) {
+    const { n, bh } = e
+    // a hole's spin axis stays fixed in space, like a gyroscope, while the galaxy carries it round in cosmic time
+    const pq = n.group.getWorldQuaternion(qTmp)
+    e.spin ??= pq.clone().multiply(bh.orient)
+    bh.orient.copy(pq.invert().multiply(e.spin))
+    bh.mesh.visible = camera.position.distanceTo(n.vis) < n.rVis * 2e5 && !(bh === col?.bh && cosmicYr < -1) // what-if hole: not there yet in the past
     if (bh.mesh.visible) bh.update(camera, _res)
   }
 }
@@ -2330,6 +2335,7 @@ function updateTDE(dt: number) {
   if (!tde) return
   if ((flight?.node ?? focus) !== tde.n) return stopTDE()
   const { sim, pts } = tde, s = sim.s
+  tde.grp.quaternion.copy(bhs.find((b) => b.n === tde!.n)!.bh.orient) // the gas orbits in the disk's plane
   const since = s.released < 0 ? 0 : s.tau - s.released
   // time runs ~4 min per second on the way in, then speeds up exponentially: two years of fallback in ~25 s
   const dT = tde.done ? 0 : (s.released < 0 ? 220 : 150 + 0.3 * since) * dt
@@ -2375,7 +2381,7 @@ function updateTDE(dt: number) {
 
 // Eta Carinae collapses: iron core gives way, the shock breaks out a day later and blows the star apart; a black hole stays.
 const COL_N = LITE ? 2000 : 5000
-let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number } | null = null
+let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number } | null = null
 function startCollapse() {
   const R = etacar.rVis
   flyTo(etacar, 14 * R, etacar.view, () => {
@@ -2390,7 +2396,7 @@ function startCollapse() {
       const clump = 0.5 + 0.5 * Math.sin(a * 5 + u * 7) * Math.cos(a * 3 - u * 4) // lumpy ejecta, as in real remnants
       v[i] = 3000 + 6000 * Math.random() ** 1.5 * (0.6 + 0.4 * clump) // km/s
     }
-    col = { t: 0, pts, grp, v, dir, bh: null, r0: R }
+    col = { t: 0, pts, grp, v, dir, bh: null, r0: R, rs: (2.953 * 30) / UNIT }
   })
   toast(LANG === 'vi' ? 'Mô phỏng: nếu Eta Carinae sụp đổ ngay bây giờ' : 'Simulation: if Eta Carinae collapsed right now')
 }
@@ -2409,7 +2415,9 @@ function updateCollapse(dt: number) {
   if ((flight?.node ?? focus) !== etacar) return stopCollapse()
   col.t += dt
   const s1 = col.t - 3, days = s1 < 0 ? 0 : 0.5 * (Math.exp(0.3 * s1) - 1)
-  etacarStar.group.visible = s1 < 0.3
+  const before = !!col.bh && cosmicYr < -1 // after the simulation the timeline works: the past has the star, now and later the hole
+  etacarStar.group.visible = s1 < 0.3 || before
+  if (col.bh) etacar.rVis = before ? col.r0 : col.rs * 2 // the follow camera keeps the framing across the swap
   const P = col.pts.geometry.attributes.position.array as Float32Array, C = col.pts.geometry.attributes.color.array as Float32Array
   const K = 4000 + 24000 * Math.exp(-days / 15), c = heat(K)
   for (let i = 0; i < COL_N; i++) {
@@ -2438,14 +2446,14 @@ function updateCollapse(dt: number) {
     else hud(`Day ${vnum(days)} · debris flying out at 3,000–9,000 km/s, now ${vnum((7000 * days * 86400) / AU)} AU from the centre`, `Ngày ${vnum(days)} · mảnh vỡ bay ra với tốc độ 3.000–9.000 km/s, đã cách tâm ${vnum((7000 * days * 86400) / AU)} AU`)
   } else if (!col.bh) {
     // what is left at the centre: a newborn black hole of ~30 M☉ (event horizon ~180 km), fed a little by fallback gas
-    const rs = (2.953 * 30) / UNIT
+    const rs = col.rs
     col.bh = G.blackHole(rs, 0.5)
     col.bh.orient.setFromUnitVectors(Y_UP, etacar.view!.clone().multiplyScalar(Math.cos(80 * DEG)).addScaledVector(V3().crossVectors(V3().crossVectors(etacar.view!, Y_UP).normalize(), etacar.view!).normalize(), Math.sin(80 * DEG)).normalize())
     etacar.group.add(col.bh.mesh)
     bhs.push({ n: etacar, bh: col.bh })
     col.pts.visible = false
     etacar.rVis = rs * 2
-    flyTo(etacar, rs * 18, etacar.view, () => ($('info').hidden = true))
+    flyTo(etacar, rs * 18, etacar.view, () => { $('info').hidden = true; setTimeout(() => col && toast(LANG === 'vi' ? 'Kéo thanh thời gian về trước để thấy lại Eta Carinae trước khi sụp đổ' : 'Drag the timeline back to see Eta Carinae before the collapse'), 5000) })
     toast(LANG === 'vi' ? 'Ở tâm còn lại một hố đen ~30 M☉ mới sinh, chân trời sự kiện rộng ~180 km' : 'Left at the centre: a newborn black hole of ~30 M☉, its event horizon ~180 km across')
   }
 }
