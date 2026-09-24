@@ -1,0 +1,6 @@
+// Cloudflare Workers: serve the Vite build as static assets (no server code).
+{
+  "name": "antrosphere",
+  "compatibility_date": "2026-09-21",
+  "assets": { "directory": "./dist" }
+}
