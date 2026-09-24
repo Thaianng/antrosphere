@@ -1538,6 +1538,7 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
     ensureSatGroups().then(() => { if (!n.sat) return; updateSats(); updateBodies(); flyTo(n, dist, dir, done) })
     return
   }
+  fovGoal = FOV
   const off = V3().subVectors(camera.position, controls.target)
   const d0 = off.length(), dir0 = off.normalize()
   const d1 = dist ?? viewDistance(n)
@@ -1565,7 +1566,14 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
   select(n)
 }
 const qI = new THREE.Quaternion()
+// Normal view is 45°; an event can narrow it like a telescope once the camera arrives (reset by the next flight).
+const FOV = camera.fov
+let fovGoal = FOV
 function updateCamera(dt: number) {
+  if (camera.fov !== fovGoal) {
+    camera.fov = Math.abs(camera.fov - fovGoal) < 0.01 ? fovGoal : camera.fov + (fovGoal - camera.fov) * Math.min(1, dt * 2.5)
+    camera.updateProjectionMatrix()
+  }
   if (flight) {
     const f = flight
     f.t = Math.min(1, f.t + dt / f.dur)
@@ -2140,8 +2148,8 @@ function evWhen(e: SkyEvent) {
 }
 function evIn(e: SkyEvent) {
   const days = (evMs(e) - Date.now()) / 864e5
-  if (LANG === 'vi') return days < 1 ? 'hôm nay' : days < 45 ? `còn ${Math.round(days)} ngày` : days < 540 ? `còn ${Math.round(days / 30.44)} tháng` : `còn ${(days / 365.25).toFixed(1).replace('.', ',')} năm`
-  return days < 1 ? 'today' : days < 45 ? `in ${Math.round(days)} days` : days < 540 ? `in ${Math.round(days / 30.44)} months` : `in ${(days / 365.25).toFixed(1)} years`
+  if (LANG === 'vi') return days < 1 ? 'hôm nay' : days < 1.5 ? 'ngày mai' : days < 45 ? `còn ${Math.round(days)} ngày` : days < 540 ? `còn ${Math.round(days / 30.44)} tháng` : `còn ${(days / 365.25).toFixed(1).replace('.', ',')} năm`
+  return days < 1 ? 'today' : days < 1.5 ? 'tomorrow' : days < 45 ? `in ${Math.round(days)} days` : days < 540 ? `in ${Math.round(days / 30.44)} months` : `in ${(days / 365.25).toFixed(1)} years`
 }
 function renderEvents() {
   const list = $('ev-list'), shown = skyEvents!.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
@@ -2180,12 +2188,21 @@ function openEvents(open: boolean) {
 }
 function showEvent(e: SkyEvent) {
   stopTour()
+  openEvents(false) // get the list out of the way; the Events button brings it back
   setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
   jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera
   const n = byId.get(e.focus)!
   if (e.lat !== undefined) flyToPlace(n, e.lat, e.lon!, 2.4) // the shadow sits under the camera
-  else if (n.b.kind === 'moon') flyTo(n, undefined, V3().subVectors(earth.vis, n.vis).normalize()) // the face we see from Earth
+  // Moon and planets as seen from Earth: full at opposition, half-lit at greatest elongation, the partner right behind at a conjunction.
+  else if (e.with) {
+    // A conjunction is about two planets side by side in our sky: stand next to Earth and zoom in like a telescope.
+    const toA = V3().subVectors(n.vis, earth.vis), toB = V3().subVectors(byId.get(e.with)!.vis, earth.vis)
+    const sep = toA.angleTo(toB) / DEG
+    flyTo(n, toA.length() - 4 * earth.rVis, toA.clone().normalize().negate(), () => (fovGoal = THREE.MathUtils.clamp(sep * 5, 1.5, 8)))
+  }
+  else if (n !== earth) flyTo(n, undefined, V3().subVectors(earth.vis, n.vis).normalize())
   else flyTo(n)
+  toast(`${e.title} · ${evWhen(e)}`)
 }
 evBtn.onclick = () => openEvents(eventsEl.hidden !== false)
 $('events-close').onclick = () => openEvents(false)

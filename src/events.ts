@@ -11,6 +11,7 @@ export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
+  with?: string // conjunctions: the other planet, shown together through a narrow "telescope" view from Earth
   lat?: number; lon?: number // solar eclipses: point of greatest eclipse
 }
 
@@ -169,7 +170,7 @@ export function upcomingEvents(from: number): SkyEvent[] {
       const s = sep(jd)
       if (s > 1.5 || Math.min(elong(a, jd), elong(b, jd)) < 15) continue
       const deg = s < 0.5 ? s.toFixed(2) : s.toFixed(1)
-      ev.push({ jd, kind: 'planet', title: L(`${NAME[a]} and ${NAME[b]} meet`, `${NAME[a]} gặp ${NAME[b]}`), where: skyWhere(geo(a, jd), jd), note: L(`Only ${deg}° apart${s < 1 ? ', less than two full Moons' : ''}.`, `Chỉ cách nhau ${deg.replace('.', ',')}°${s < 1 ? ', chưa tới hai lần đường kính trăng tròn' : ''}.`), focus: a })
+      ev.push({ jd, kind: 'planet', title: L(`${NAME[a]} and ${NAME[b]} meet`, `${NAME[a]} gặp ${NAME[b]}`), where: skyWhere(geo(a, jd), jd), note: L(`Only ${deg}° apart${s < 1 ? ', less than two full Moons' : ''}.`, `Chỉ cách nhau ${deg.replace('.', ',')}°${s < 1 ? ', chưa tới hai lần đường kính trăng tròn' : ''}.`), focus: a, with: b })
     }
   }
   // Supermoons: full Moons closer than 360,000 km.
