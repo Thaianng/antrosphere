@@ -2381,7 +2381,7 @@ function updateTDE(dt: number) {
 
 // Eta Carinae collapses: iron core gives way, the shock breaks out a day later and blows the star apart; a black hole stays.
 const COL_N = LITE ? 2000 : 5000
-let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number } | null = null
+let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number; snr: ReturnType<typeof G.nebula> | null; lastYr: number } | null = null
 function startCollapse() {
   const R = etacar.rVis
   flyTo(etacar, 14 * R, etacar.view, () => {
@@ -2396,7 +2396,7 @@ function startCollapse() {
       const clump = 0.5 + 0.5 * Math.sin(a * 5 + u * 7) * Math.cos(a * 3 - u * 4) // lumpy ejecta, as in real remnants
       v[i] = 3000 + 6000 * Math.random() ** 1.5 * (0.6 + 0.4 * clump) // km/s
     }
-    col = { t: 0, pts, grp, v, dir, bh: null, r0: R, rs: (2.953 * 30) / UNIT }
+    col = { t: 0, pts, grp, v, dir, bh: null, r0: R, rs: (2.953 * 30) / UNIT, snr: null, lastYr: 0 }
   })
   toast(LANG === 'vi' ? 'Mô phỏng: nếu Eta Carinae sụp đổ ngay bây giờ' : 'Simulation: if Eta Carinae collapsed right now')
 }
@@ -2404,10 +2404,38 @@ function stopCollapse() {
   if (!col) return
   col.grp.removeFromParent()
   col.pts.geometry.dispose(); (col.pts.material as THREE.Material).dispose()
+  col.snr?.object.removeFromParent()
   if (col.bh) { col.bh.mesh.removeFromParent(); const i = bhs.findIndex((b) => b.bh === col!.bh); if (i >= 0) bhs.splice(i, 1) }
   etacarStar.group.visible = true
   etacar.rVis = col.r0
   col = null
+}
+/** Radius (ly) of the blast wave `yr` years after the explosion: coasting at ~5,000 km/s, then slowed as it sweeps up gas (Sedov, R ∝ t^0.4). */
+const remnantLy = (yr: number) => (yr < 300 ? 0.0167 * yr : 5 * (yr / 300) ** 0.4)
+const SNR_END = 1e5 // years: by then the shell has merged into the surrounding gas
+/** After the what-if, the timeline tells the rest: the star before now, the remnant growing and fading, then the bare black hole. */
+function remnantTimeline(c: NonNullable<typeof col>, before: boolean) {
+  const y = cosmicYr, R = remnantLy(Math.max(0, y)), s = before ? 0 : smooth(y, 0, 30) * (1 - smooth(y, 0.6 * SNR_END, SNR_END))
+  if (s > 0 && !c.snr) {
+    c.snr = G.nebula(1, [1, 0.55, 0.35], [0.45, 0.7, 1], 3.3, 'ring')
+    c.snr.object.quaternion.setFromUnitVectors(Z_AXIS, etacar.view!) // looking down the shell, like the real remnants
+    etacar.group.add(c.snr.object)
+  }
+  if (c.snr) {
+    c.snr.object.visible = s > 0
+    if (s > 0) { c.snr.object.scale.setScalar(2 * R * LYU); c.snr.strength.value = s; c.snr.update(camera) }
+  }
+  // framing: the follow camera scales with rVis, so this zooms out with the shell and back in to the hole as it fades
+  // (pulling back slower than the shell grows, so you see it spread: R^0.6 of the way)
+  const shell = Math.log(Math.max(c.rs * 2, (R ** 0.6 * remnantLy(SNR_END) ** 0.4 * LYU) / 3)), k = smooth(y, 0.8 * SNR_END, SNR_END)
+  etacar.rVis = before ? c.r0 : Math.exp(THREE.MathUtils.lerp(shell, Math.log(c.rs * 2), k))
+  if (y !== c.lastYr) {
+    const yrs = vnum(Math.round(y))
+    if (before) hud('Eta Carinae before the collapse', 'Eta Carinae trước khi sụp đổ')
+    else if (s > 0.05) hud(`Supernova remnant · ${yrs} years on · ${vnum(2 * R, R < 5 ? 1 : 0)} ly across`, `Tàn dư siêu tân tinh · ${yrs} năm sau · rộng ${vnum(2 * R, R < 5 ? 1 : 0)} năm ánh sáng`)
+    else if (y > SNR_END) hud('The remnant has faded; the black hole remains, alone and nearly invisible', 'Tàn dư đã tan biến; chỉ còn lại hố đen, đơn độc và gần như vô hình')
+  }
+  c.lastYr = y
 }
 const SN_CURVE: [number, number][] = [[0, 0], [1, 1], [15, 0.8], [100, 0.55], [130, 0.15]] // relative glow after breakout
 function updateCollapse(dt: number) {
@@ -2417,7 +2445,7 @@ function updateCollapse(dt: number) {
   const s1 = col.t - 3, days = s1 < 0 ? 0 : 0.5 * (Math.exp(0.3 * s1) - 1)
   const before = !!col.bh && cosmicYr < -1 // after the simulation the timeline works: the past has the star, now and later the hole
   etacarStar.group.visible = s1 < 0.3 || before
-  if (col.bh) etacar.rVis = before ? col.r0 : col.rs * 2 // the follow camera keeps the framing across the swap
+  if (col.bh) remnantTimeline(col, before)
   const P = col.pts.geometry.attributes.position.array as Float32Array, C = col.pts.geometry.attributes.color.array as Float32Array
   const K = 4000 + 24000 * Math.exp(-days / 15), c = heat(K)
   for (let i = 0; i < COL_N; i++) {
@@ -2453,7 +2481,7 @@ function updateCollapse(dt: number) {
     bhs.push({ n: etacar, bh: col.bh })
     col.pts.visible = false
     etacar.rVis = rs * 2
-    flyTo(etacar, rs * 18, etacar.view, () => { $('info').hidden = true; setTimeout(() => col && toast(LANG === 'vi' ? 'Kéo thanh thời gian về trước để thấy lại Eta Carinae trước khi sụp đổ' : 'Drag the timeline back to see Eta Carinae before the collapse'), 5000) })
+    flyTo(etacar, rs * 18, etacar.view, () => { $('info').hidden = true; cIdx = COSMIC_STEPS.length; renderRate(); setTimeout(() => col && toast(LANG === 'vi' ? 'Bấm ▶ để xem tàn dư siêu tân tinh lan rộng, hoặc kéo thời gian về trước để thấy lại ngôi sao' : 'Press ▶ to watch the supernova remnant spread, or drag the timeline back to see the star'), 5000) })
     toast(LANG === 'vi' ? 'Ở tâm còn lại một hố đen ~30 M☉ mới sinh, chân trời sự kiện rộng ~180 km' : 'Left at the centre: a newborn black hole of ~30 M☉, its event horizon ~180 km across')
   }
 }
