@@ -1,0 +1,230 @@
+import { PLANET_EL, type PlanetEl, type SmallEl } from './astro'
+
+export interface Atmo {
+  height: number // km above surface
+  rayleigh: [number, number, number] // per metre
+  mie: number
+  hR: number // scale heights, metres
+  hM: number
+  g: number
+  sun: number
+}
+
+export interface Weather {
+  bands: [number, number][] // [south edge latitude°, m/s eastward] — each band drifts as a block; jets sit on the edges
+  edge: number // half-width of the jet between bands, degrees
+  loop?: boolean // transient clouds (Earth): drift is looped instead of accumulating
+  vort?: [number, number, number, number, number][] // long-lived vortices in the texture: u, v, radius u, radius v, spin rad/day (+ = CCW on map)
+  turb: number // eddy strength, texture-u per day
+  period: number // flow-map loop, days
+}
+
+export interface Body {
+  id: string
+  name: string
+  kind: 'star' | 'planet' | 'dwarf' | 'moon' | 'asteroid' | 'comet' | 'satellite' | 'stellar' | 'system' | 'exoplanet' | 'blackhole' | 'nebula' | 'galaxy'
+  parent?: string
+  radius: number // km (equatorial)
+  flat?: number // polar flattening
+  tex?: string
+  tint?: [number, number, number]
+  airless?: boolean // Lommel–Seeliger shading
+  pole?: [number, number, number, number] // IAU α0, δ0, W0, Ẇ (deg, deg/day)
+  el?: PlanetEl
+  small?: SmallEl
+  moon?: { a: number; P: number; L0: number; inc?: number } // km, days (neg = retrograde), deg
+  atmo?: Atmo
+  weather?: Weather
+  rings?: [number, number] // km
+  norad?: number // artificial satellites (position from TLE)
+  model?: { url: string; size: number } // glTF, longest dimension in metres
+  desc: string
+  facts: [string, string][]
+}
+
+const earthAtmo: Atmo = { height: 100, rayleigh: [5.5e-6, 13.0e-6, 22.4e-6], mie: 6e-6, hR: 8e3, hM: 1.2e3, g: 0.758, sun: 7 }
+
+// Real global maps (Steve Albers / Björn Jónsson, recentred on longitude 0). Others: tinted lunar texture.
+const REAL_MAPS = new Set(['ariel', 'callisto', 'charon', 'dione', 'enceladus', 'europa', 'ganymede', 'iapetus', 'io', 'mimas', 'miranda', 'oberon', 'rhea', 'tethys', 'titan', 'titania', 'triton'])
+
+/** Named surface features for search: [name, body, lat°, lon° (east +), description]. */
+export const FEATURES: [string, string, number, number, string][] = [
+  ['Mount Everest', 'earth', 27.988, 86.925, 'Highest mountain on Earth · 8,849 m'],
+  ['K2', 'earth', 35.881, 76.513, 'Karakoram · 8,611 m'],
+  ['Fansipan', 'earth', 22.303, 103.775, 'Roof of Indochina · 3,143 m'],
+  ['Grand Canyon', 'earth', 36.1, -112.1, 'Arizona · 1.8 km deep'],
+  ['Mount Fuji', 'earth', 35.361, 138.727, 'Japan · 3,776 m'],
+  ['Kilimanjaro', 'earth', -3.068, 37.356, 'Tanzania · 5,895 m'],
+  ['Aconcagua', 'earth', -32.653, -70.011, 'Andes · 6,961 m'],
+  ['Mont Blanc', 'earth', 45.833, 6.865, 'Alps · 4,806 m'],
+  ['Mauna Kea', 'earth', 19.821, -155.468, 'Hawaii · 4,207 m'],
+  ['Olympus Mons', 'mars', 18.65, -133.8, 'Tallest volcano in the Solar System · 21.9 km'],
+  ['Valles Marineris', 'mars', -13.9, -59.2, 'Canyon system · 4,000 km long, 7 km deep'],
+  ['Arsia Mons', 'mars', -8.26, -120.09, 'Tharsis shield volcano · 17.8 km'],
+  ['Hellas Planitia', 'mars', -42.4, 70.5, 'Impact basin · 7 km deep'],
+  ['Gale Crater', 'mars', -5.4, 137.8, 'Curiosity rover (2012–)'],
+  ['Jezero Crater', 'mars', 18.38, 77.58, 'Perseverance rover (2021–)'],
+  ['Tycho', 'moon', -43.31, -11.36, 'Young crater · 85 km wide'],
+  ['Copernicus', 'moon', 9.62, -20.08, 'Crater · 93 km wide'],
+  ['Aristarchus', 'moon', 23.7, -47.4, 'Brightest large crater on the Moon'],
+  ['Tranquility Base', 'moon', 0.674, 23.473, 'Apollo 11 landing site (1969)'],
+  ['Montes Apenninus', 'moon', 18.9, -3.7, 'Lunar mountain range · 5 km high'],
+  ['Caloris Planitia', 'mercury', 30.5, 170.2, 'Impact basin · 1,550 km wide'],
+  ['Rembrandt', 'mercury', -32.9, 87.9, 'Impact basin · 715 km wide'],
+  ['Occator', 'ceres', 19.82, -120.67, 'Crater with bright salt deposits'],
+  ['Ahuna Mons', 'ceres', -10.48, -43.8, 'Ice volcano · 4 km high'],
+  ['Rheasilvia', 'vesta', -75, -59, 'Giant impact basin with a 22 km central peak'],
+]
+
+export const BODIES: Body[] = [
+  {
+    id: 'sun', name: 'Sun', kind: 'star', radius: 695700, tex: '2k_sun.webp', pole: [286.13, 63.87, 84.176, 14.1844],
+    desc: 'G-type main-sequence star',
+    facts: [['Type', 'G2V star'], ['Radius', '695,700 km'], ['Mass', '1.989 × 10³⁰ kg'], ['Surface gravity', '274 m/s²'], ['Rotation', '25.4 d (equator)'], ['Surface temp.', '5,772 K'], ['Age', '4.6 billion yr']],
+  },
+  {
+    id: 'mercury', name: 'Mercury', kind: 'planet', radius: 2439.7, tex: '2k_mercury.webp', airless: true, el: PLANET_EL.mercury, pole: [281.0103, 61.4155, 329.5988, 6.1385108],
+    desc: '1st planet from the Sun',
+    facts: [['Type', 'Terrestrial'], ['Radius', '2,439.7 km'], ['Mass', '3.301 × 10²³ kg'], ['Gravity', '3.70 m/s²'], ['Day (sidereal)', '58.65 d'], ['Year', '87.97 d'], ['Moons', '0'], ['Mean temp.', '167 °C']],
+  },
+  {
+    id: 'venus', name: 'Venus', kind: 'planet', radius: 6051.8, tex: '2k_venus_atmosphere.webp', el: PLANET_EL.venus, pole: [272.76, 67.16, 160.2, -1.4813688],
+    atmo: { height: 250, rayleigh: [14e-6, 11e-6, 6e-6], mie: 8e-6, hR: 15.9e3, hM: 6e3, g: 0.7, sun: 18 },
+    weather: { bands: [[-90, -40], [-62, -100], [62, -40]], edge: 4, turb: 0.012, period: 1 },
+    desc: '2nd planet from the Sun',
+    facts: [['Type', 'Terrestrial'], ['Radius', '6,051.8 km'], ['Mass', '4.867 × 10²⁴ kg'], ['Gravity', '8.87 m/s²'], ['Day (sidereal)', '−243.0 d (retrograde)'], ['Year', '224.7 d'], ['Moons', '0'], ['Surface temp.', '464 °C'], ['Pressure', '92 bar']],
+  },
+  {
+    id: 'earth', name: 'Earth', kind: 'planet', radius: 6378.1, flat: 0.00335, tex: 'earth', el: PLANET_EL.earth, atmo: earthAtmo,
+    weather: { bands: [[-90, 4], [-60, 12], [-35, 5], [-25, -5], [25, 5], [35, 12], [60, 4]], edge: 6, loop: true, turb: 0.02, period: 0.6 },
+    desc: '3rd planet from the Sun',
+    facts: [['Type', 'Terrestrial'], ['Radius', '6,371 km'], ['Mass', '5.972 × 10²⁴ kg'], ['Gravity', '9.81 m/s²'], ['Day (sidereal)', '23 h 56 m'], ['Year', '365.25 d'], ['Moons', '1'], ['Axial tilt', '23.44°'], ['Mean temp.', '15 °C']],
+  },
+  {
+    id: 'moon', name: 'Moon', kind: 'moon', parent: 'earth', radius: 1737.4, tex: '2k_moon.webp', airless: true,
+    desc: "Earth's only natural satellite",
+    facts: [['Type', 'Natural satellite'], ['Radius', '1,737.4 km'], ['Mass', '7.342 × 10²² kg'], ['Gravity', '1.62 m/s²'], ['Orbit', '27.32 d'], ['Distance', '384,400 km'], ['Rotation', 'Tidally locked']],
+  },
+  {
+    id: 'mars', name: 'Mars', kind: 'planet', radius: 3396.2, flat: 0.00589, tex: '2k_mars.webp', el: PLANET_EL.mars, pole: [317.269, 54.432, 176.049, 350.891982443],
+    atmo: { height: 60, rayleigh: [19.9e-6, 13.6e-6, 5.8e-6], mie: 4e-6, hR: 11.1e3, hM: 3e3, g: 0.76, sun: 9 },
+    desc: '4th planet from the Sun',
+    facts: [['Type', 'Terrestrial'], ['Radius', '3,389.5 km'], ['Mass', '6.417 × 10²³ kg'], ['Gravity', '3.71 m/s²'], ['Day (sidereal)', '24 h 37 m'], ['Year', '687.0 d'], ['Moons', '2'], ['Axial tilt', '25.19°'], ['Mean temp.', '−65 °C']],
+  },
+  {
+    id: 'jupiter', name: 'Jupiter', kind: 'planet', radius: 71492, flat: 0.06487, tex: '2k_jupiter.webp', el: PLANET_EL.jupiter, pole: [268.056595, 64.495303, 284.95, 870.536],
+    atmo: { height: 600, rayleigh: [2e-6, 3e-6, 5e-6], mie: 0.5e-6, hR: 27e3, hM: 10e3, g: 0.7, sun: 5 },
+    weather: {
+      // Belt/zone edges measured on this texture; speeds are band means of the Cassini/Hubble wind profile.
+      bands: [[-90, 0], [-62, 20], [-52, 10], [-43, 20], [-36, 5], [-31, 25], [-24.5, -5], [-18.5, 10], [-7.5, 50], [7, 30], [16.5, 0], [22.5, 150], [25.5, 10], [30.5, 20], [35, 5], [50, 15], [66, 0]],
+      edge: 0.7,
+      vort: [[0.366, 0.609, 0.03, 0.024, 1.0]], // Great Red Spot, anticyclone, ~6-day rim period
+      turb: 0.012, period: 0.5,
+    },
+    desc: '5th planet · gas giant',
+    facts: [['Type', 'Gas giant'], ['Radius', '69,911 km'], ['Mass', '1.898 × 10²⁷ kg'], ['Gravity', '24.79 m/s²'], ['Day', '9 h 56 m'], ['Year', '11.86 yr'], ['Moons', '95'], ['Cloud-top temp.', '−110 °C']],
+  },
+  {
+    id: 'saturn', name: 'Saturn', kind: 'planet', radius: 60268, flat: 0.09796, tex: '2k_saturn.webp', el: PLANET_EL.saturn, pole: [40.589, 83.537, 38.9, 810.7939024],
+    atmo: { height: 600, rayleigh: [2e-6, 2.5e-6, 3.5e-6], mie: 0.5e-6, hR: 59.5e3, hM: 15e3, g: 0.7, sun: 5 },
+    weather: { bands: [[-90, 20], [-72, 60], [-60, 30], [-50, 60], [-40, 20], [-32, 200], [-22, 400], [22, 200], [32, 20], [40, 60], [48, 30], [58, 60], [72, 20], [78, 0]], edge: 1.5, turb: 0.004, period: 1 },
+    rings: [69700, 141700],
+    desc: '6th planet · ringed gas giant',
+    facts: [['Type', 'Gas giant'], ['Radius', '58,232 km'], ['Mass', '5.683 × 10²⁶ kg'], ['Gravity', '10.44 m/s²'], ['Day', '10 h 33 m'], ['Year', '29.46 yr'], ['Moons', '274'], ['Ring span', '~282,000 km']],
+  },
+  {
+    id: 'uranus', name: 'Uranus', kind: 'planet', radius: 25559, flat: 0.02293, tex: '2k_uranus.webp', el: PLANET_EL.uranus, pole: [257.311, -15.175, 203.81, -501.1600928],
+    atmo: { height: 800, rayleigh: [2.5e-6, 8e-6, 10e-6], mie: 0.5e-6, hR: 27.7e3, hM: 8e3, g: 0.7, sun: 7 },
+    weather: { bands: [[-90, 200], [-45, 60], [-20, -80], [20, 60], [45, 200]], edge: 4, turb: 0.002, period: 1 },
+    desc: '7th planet · ice giant',
+    facts: [['Type', 'Ice giant'], ['Radius', '25,362 km'], ['Mass', '8.681 × 10²⁵ kg'], ['Gravity', '8.87 m/s²'], ['Day', '−17 h 14 m (retrograde)'], ['Year', '84.0 yr'], ['Moons', '28'], ['Axial tilt', '97.77°']],
+  },
+  {
+    id: 'neptune', name: 'Neptune', kind: 'planet', radius: 24764, flat: 0.01708, tex: '2k_neptune.webp', el: PLANET_EL.neptune, pole: [299.36, 43.46, 249.978, 541.1397757],
+    atmo: { height: 800, rayleigh: [2e-6, 6e-6, 16e-6], mie: 0.5e-6, hR: 19.7e3, hM: 8e3, g: 0.7, sun: 7 },
+    weather: {
+      bands: [[-90, 200], [-60, 60], [-40, -150], [-28, -350], [28, -150], [40, 60], [60, 200]],
+      edge: 3,
+      vort: [[0.547, 0.586, 0.05, 0.025, 0.4]], // Great Dark Spot (Voyager 2 map), anticyclone
+      turb: 0.004, period: 1,
+    },
+    desc: '8th planet · ice giant',
+    facts: [['Type', 'Ice giant'], ['Radius', '24,622 km'], ['Mass', '1.024 × 10²⁶ kg'], ['Gravity', '11.15 m/s²'], ['Day', '16 h 6 m'], ['Year', '164.8 yr'], ['Moons', '16'], ['Wind speed', 'up to 2,100 km/h']],
+  },
+  {
+    id: 'pluto', name: 'Pluto', kind: 'dwarf', radius: 1188.3, tex: 'moons/pluto.webp', airless: true, el: PLANET_EL.pluto, pole: [132.993, -6.163, 302.695, -56.3625225],
+    desc: 'Dwarf planet · Kuiper Belt',
+    facts: [['Type', 'Dwarf planet'], ['Radius', '1,188 km'], ['Mass', '1.303 × 10²² kg'], ['Gravity', '0.62 m/s²'], ['Day', '−6.39 d'], ['Year', '248 yr'], ['Moons', '5'], ['Mission', 'New Horizons (2015)']],
+  },
+  {
+    id: 'ceres', name: 'Ceres', kind: 'dwarf', radius: 469.7, tex: 'moons/ceres.webp', airless: true, small: [2.545159361382861, 0.07969229514816586, 10.58802780183462, 80.24862682043221, 73.29421453021587, 2461599.841466614], pole: [291.418, 66.764, 170.65, 952.1532635],
+    desc: 'Dwarf planet · Asteroid Belt',
+    facts: [['Type', 'Dwarf planet'], ['Radius', '469.7 km'], ['Mass', '9.38 × 10²⁰ kg'], ['Gravity', '0.28 m/s²'], ['Day', '9 h 4 m'], ['Year', '4.60 yr'], ['Mission', 'Dawn (2015–18)']],
+  },
+  ...asteroid('vesta', 'Vesta', 262.7, [2.148361914524259, 0.09020374382834395, 7.143925545058711, 103.701293265032, 151.4686478221564, 2460901.587379843], 'Main-belt asteroid · Dawn (2011–12)'),
+  ...asteroid('pallas', 'Pallas', 256.5, [2.130621471209779, 0.2307000995648547, 34.93279321851542, 172.8866193357694, 310.9699161652136, 2461695.0311643827], 'Main-belt asteroid'),
+  ...asteroid('eros', 'Eros', 8.4, [1.133233327946397, 0.2228779627700761, 10.82854410314273, 304.2679713350896, 178.9181319135911, 2461088.8134940397], 'Near-Earth asteroid · NEAR Shoemaker'),
+  ...asteroid('bennu', 'Bennu', 0.245, [0.8968944004459729, 0.2037450762416414, 6.03494377024794, 2.06086619569642, 66.22306084084298, 2455439.1419408727], 'Near-Earth asteroid · OSIRIS-REx'),
+  ...asteroid('apophis', 'Apophis', 0.17, [0.7460509677535309, 0.1911492279663492, 3.340996879880978, 203.8936514240762, 126.6795706895841, 2461042.919201488], 'Near-Earth asteroid · Earth flyby 13 Apr 2029'),
+  ...comet('halley', '1P/Halley', 5.5, [0.5748638313743413, 0.9679359956953211, 162.1905300439129, 59.09894720612437, 112.2414314637764, 2446469.9736161467], 'Periodic comet · 75–79 yr'),
+  ...comet('encke', '2P/Encke', 2.4, [0.3394821819631164, 0.8470279034259183, 11.342270038, 334.0454694778515, 187.2630430521377, 2460240.009056779], 'Periodic comet · 3.3 yr'),
+  ...comet('halebopp', 'Hale-Bopp', 30, [0.890537663547794, 0.9949810027633206, 89.28759424740302, 282.7334213961641, 130.4146670659176, 2450537.1349071439], 'Great Comet of 1997'),
+  ...comet('ponsbrooks', '12P/Pons-Brooks', 15, [0.7808611331423883, 0.9545612442767357, 74.19091017013747, 255.8553510995133, 198.9879994677832, 2460421.631159499], 'Periodic comet · 71 yr'),
+  ...comet('67p', '67P/Churyumov–Gerasimenko', 2, [1.243265640702404, 0.6409081308996354, 7.040294937543767, 50.13557377155012, 12.79824970228189, 2457247.588657812], 'Periodic comet · Rosetta'),
+  ...comet('neowise', 'C/2020 F3 NEOWISE', 2.5, [0.2946512493809196, 0.9991780262531292, 128.9375027594809, 61.01042818536988, 37.2786584481257, 2459034.178898044], 'Great comet of 2020'),
+  // Moons: circular orbits in the parent's equatorial plane (phases approximate).
+  moon('phobos', 'Phobos', 'mars', 11.27, 9376, 0.31891023, 35, [0.55, 0.5, 0.46]),
+  moon('deimos', 'Deimos', 'mars', 6.2, 23463.2, 1.263, 220, [0.6, 0.55, 0.5]),
+  moon('io', 'Io', 'jupiter', 1821.6, 421700, 1.769137786, 163.8, [1.15, 1.0, 0.45]),
+  moon('europa', 'Europa', 'jupiter', 1560.8, 671034, 3.551181, 358.4, [1.1, 1.0, 0.85]),
+  moon('ganymede', 'Ganymede', 'jupiter', 2634.1, 1070412, 7.15455296, 5.7, [0.85, 0.8, 0.74]),
+  moon('callisto', 'Callisto', 'jupiter', 2410.3, 1882709, 16.6890184, 224.8, [0.6, 0.55, 0.5]),
+  moon('mimas', 'Mimas', 'saturn', 198.2, 185539, 0.942422, 10, [1, 1, 1]),
+  moon('enceladus', 'Enceladus', 'saturn', 252.1, 237948, 1.370218, 90, [1.25, 1.25, 1.3]),
+  moon('tethys', 'Tethys', 'saturn', 531.1, 294619, 1.887802, 200, [1.1, 1.1, 1.1]),
+  moon('dione', 'Dione', 'saturn', 561.4, 377396, 2.736915, 290, [1.05, 1.05, 1.05]),
+  moon('rhea', 'Rhea', 'saturn', 763.8, 527108, 4.518212, 30, [1, 1, 1]),
+  { ...moon('titan', 'Titan', 'saturn', 2574.7, 1221870, 15.945421, 120, [0.9, 0.62, 0.3]), tint: [1.0, 0.7, 0.36], atmo: { height: 600, rayleigh: [9e-6, 5e-6, 1.2e-6], mie: 3e-6, hR: 40e3, hM: 20e3, g: 0.7, sun: 14 }, airless: false },
+  { ...moon('iapetus', 'Iapetus', 'saturn', 734.5, 3560820, 79.3215, 250, [0.75, 0.68, 0.58]), moon: { a: 3560820, P: 79.3215, L0: 250, inc: 15.47 } },
+  moon('miranda', 'Miranda', 'uranus', 235.8, 129390, 1.413479, 40, [0.8, 0.8, 0.82]),
+  moon('ariel', 'Ariel', 'uranus', 578.9, 191020, 2.520379, 130, [0.85, 0.85, 0.87]),
+  moon('umbriel', 'Umbriel', 'uranus', 584.7, 266000, 4.144177, 250, [0.55, 0.55, 0.57]),
+  moon('titania', 'Titania', 'uranus', 788.9, 435910, 8.705872, 320, [0.8, 0.78, 0.76]),
+  moon('oberon', 'Oberon', 'uranus', 761.4, 583520, 13.463239, 60, [0.7, 0.66, 0.64]),
+  { ...moon('triton', 'Triton', 'neptune', 1353.4, 354759, 5.876854, 0, [1.0, 0.9, 0.85]), moon: { a: 354759, P: -5.876854, L0: 0, inc: 23 } },
+  moon('charon', 'Charon', 'pluto', 606, 19591, 6.38723, 0, [0.65, 0.62, 0.6]),
+  { ...sat('iss', 'ISS', 25544, 'International Space Station', [['Crew', '7 (typical)'], ['Mass', '~420,000 kg'], ['Size', '109 × 73 m'], ['Launched', '1998']]), radius: 0.0545, model: { url: 'models/iss.glb', size: 109 } },
+  { ...sat('css', 'Tiangong', 48274, 'Chinese Space Station', [['Crew', '3'], ['Mass', '~100,000 kg'], ['Launched', '2021']]), radius: 0.028 },
+  { ...sat('hst', 'Hubble', 20580, 'Hubble Space Telescope', [['Mirror', '2.4 m'], ['Mass', '11,110 kg'], ['Length', '13.2 m'], ['Launched', '1990']]), radius: 0.0066, model: { url: 'models/hubble.glb', size: 13.2 } },
+]
+
+function sat(id: string, name: string, norad: number, desc: string, facts: [string, string][]): Body {
+  return { id, name, kind: 'satellite', parent: 'earth', radius: 0.05, norad, desc, facts: [['Type', 'Artificial satellite'], ['NORAD ID', String(norad)], ...facts] }
+}
+
+function moon(id: string, name: string, parent: string, radius: number, a: number, P: number, L0: number, tint: [number, number, number]): Body {
+  const p = parent[0].toUpperCase() + parent.slice(1)
+  const real = REAL_MAPS.has(id)
+  return {
+    id, name, kind: 'moon', parent, radius, tex: real ? `moons/${id}.webp` : '2k_moon.webp', tint: real ? undefined : tint, airless: true, moon: { a, P, L0 },
+    desc: `Moon of ${p}`,
+    facts: [['Type', 'Natural satellite'], ['Parent', p], ['Radius', `${radius.toLocaleString('en')} km`], ['Orbit radius', `${a.toLocaleString('en')} km`], ['Orbital period', `${Math.abs(P).toFixed(2)} d${P < 0 ? ' (retrograde)' : ''}`], ['Rotation', 'Tidally locked']],
+  }
+}
+
+function asteroid(id: string, name: string, radius: number, small: SmallEl, desc: string): Body[] {
+  const a = small[0] / (1 - small[1])
+  return [{
+    id, name, kind: 'asteroid', radius, tex: id === 'vesta' ? 'moons/vesta.webp' : '2k_moon.webp', tint: id === 'vesta' ? undefined : [0.62, 0.6, 0.58], airless: true, small, desc,
+    facts: [['Type', desc.split(' · ')[0]], ['Diameter', radius >= 1 ? `${(radius * 2).toFixed(0)} km` : `${(radius * 2000).toFixed(0)} m`], ['Semi-major axis', `${a.toFixed(3)} AU`], ['Eccentricity', small[1].toFixed(3)], ['Inclination', `${small[2].toFixed(2)}°`], ['Period', `${Math.pow(a, 1.5).toFixed(2)} yr`]],
+  }]
+}
+
+function comet(id: string, name: string, radius: number, small: SmallEl, desc: string): Body[] {
+  const a = small[0] / (1 - small[1])
+  const peri = new Date((small[5] - 2440587.5) * 86400000).toISOString().slice(0, 10)
+  return [{
+    id, name, kind: 'comet', radius, small, desc,
+    facts: [['Type', 'Comet'], ['Nucleus', `~${(radius * 2).toFixed(0)} km`], ['Perihelion', `${small[0].toFixed(3)} AU`], ['Eccentricity', small[1].toFixed(4)], ['Inclination', `${small[2].toFixed(1)}°`], ['Period', a < 1000 ? `${Math.pow(a, 1.5).toFixed(1)} yr` : 'thousands of yr'], ['Last perihelion', peri]],
+  }]
+}

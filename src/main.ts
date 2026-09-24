@@ -1,0 +1,2208 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, eclToScene, eqToEcl, planetPos, planetElements, smallBodyPos, smallBodyElements, keplerPos, moonGeo, iauQuat, sunGalacticVelocityEq } from './astro'
+import { BODIES, FEATURES, type Body } from './bodies'
+import { ABOUT } from './about'
+import * as G from './galaxy'
+import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS } from './deepsky'
+import * as S from './shaders'
+import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
+import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
+import './style.css'
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const V3 = () => new THREE.Vector3()
+const R_SUN = 695700
+const AU_U = AU / UNIT // scene units per AU
+
+// ───────────── Renderer ─────────────
+// Lite mode: weak GPUs and metered 4G/5G. No bloom/MSAA, 1× pixels, 30 fps, no 8K maps, no streamed
+// surface tiles or live clouds, fewer satellites. Defaults on when the browser asks to save data or has ≤4 GB RAM.
+const nav = navigator as Navigator & { connection?: { saveData?: boolean }, deviceMemory?: number }
+const LITE = (() => {
+  try { const v = localStorage.getItem('lite'); if (v) return v === '1' } catch {}
+  return !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 4
+})()
+const canvas = $<HTMLCanvasElement>('view')
+let renderer: THREE.WebGLRenderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true, powerPreference: LITE ? 'low-power' : 'high-performance' })
+} catch (e) {
+  $('load-text').textContent = 'WEBGL 2 IS REQUIRED'
+  throw e
+}
+const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
+renderer.setPixelRatio(DPR)
+renderer.setSize(innerWidth, innerHeight, false)
+renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e14)
+const controls = new OrbitControls(camera, canvas)
+controls.enableDamping = true
+controls.dampingFactor = 0.07
+controls.rotateSpeed = 0.5
+controls.zoomSpeed = 1.1
+controls.screenSpacePanning = true
+controls.maxDistance = 2e12 // out to ~200,000 light years: the whole Milky Way
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 }))
+composer.addPass(new RenderPass(scene, camera))
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0)
+if (!LITE) composer.addPass(bloom)
+composer.addPass(new OutputPass())
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+  renderer.setSize(innerWidth, innerHeight, false)
+  composer.setSize(innerWidth, innerHeight)
+})
+
+// ───────────── Loading ─────────────
+const manager = new THREE.LoadingManager()
+const loader = new THREE.TextureLoader(manager)
+const maxAniso = renderer.capabilities.getMaxAnisotropy()
+const texCache = new Map<string, THREE.Texture>()
+const lazyLoader = new THREE.TextureLoader() // full-resolution maps stream in on demand, outside the loading bar
+function setupTex(t: THREE.Texture, color: boolean) {
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
+  t.anisotropy = maxAniso
+  t.wrapS = THREE.RepeatWrapping
+  return t
+}
+/** Startup textures (counted by the loading bar). */
+function tex(name: string, color = true) {
+  const key = name + color
+  if (!texCache.has(key)) texCache.set(key, setupTex(loader.load('textures/' + name), color))
+  return texCache.get(key)!
+}
+/** 128×64 preview shown until a body is big enough on screen to need its full map. */
+const thumb = (file: string) => tex('sm/' + file.split('/').pop())
+const fullCache = new Map<string, Promise<THREE.Texture>>()
+/** On-demand texture; resolves once decoded so the swap never shows a blank frame. */
+function full(name: string, color = true) {
+  const key = name + color
+  if (!fullCache.has(key)) fullCache.set(key, new Promise((ok) => { const t: THREE.Texture = lazyLoader.load('textures/' + name, () => ok(t)); setupTex(t, color) }))
+  return fullCache.get(key)!
+}
+const pixel = (r: number, g: number, b: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t }
+const BLACK = pixel(0, 0, 0), FLAT_NORMAL = pixel(128, 128, 255)
+manager.onProgress = (_u, done, total) => {
+  const pct = Math.round((done / total) * 100)
+  $('load-text').textContent = `Loading ${pct}%`
+  $('load-bar').style.width = pct + '%'
+  $('load-progress').setAttribute('aria-valuenow', String(pct))
+}
+manager.onLoad = () => {
+  const b = $<HTMLButtonElement>('start')
+  if (!b.disabled) return
+  document.querySelectorAll<HTMLButtonElement>('#start, .quick button').forEach((x) => (x.disabled = false))
+  $('load-text').textContent = 'Start exploring'
+  $('load-progress').classList.add('done')
+  $('load-status').innerHTML = 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
+  b.focus({ preventScroll: true })
+}
+
+// ───────────── Time ─────────────
+const STEPS: [number, string][] = [[1, 'REAL TIME'], [60, '1 MIN / S'], [600, '10 MIN / S'], [3600, '1 HOUR / S'], [21600, '6 HOURS / S'], [86400, '1 DAY / S'], [604800, '1 WEEK / S'], [2629800, '1 MONTH / S'], [31557600, '1 YEAR / S']]
+const LADDER = [...STEPS.map(([r, l]) => [-r, '− ' + l] as [number, string]).reverse(), ...STEPS]
+let rateIdx = STEPS.length // real time, forward
+let paused = false
+let simMs = Date.now()
+const MIN_MS = Date.UTC(1800, 0, 1), MAX_MS = Date.UTC(2200, 0, 1)
+let jd = toJD(simMs)
+
+// ───────────── Scale modes ─────────────
+type Scale = { k: number; x: number; body: number; sun: number; moon: number }
+const SCALES: Record<string, Scale> = {
+  explore: { k: 1, x: 1, body: 40, sun: 5, moon: 1 },
+  real: { k: 1, x: 1, body: 1, sun: 1, moon: 1 },
+  diagram: { k: 6, x: 0.5, body: 150, sun: 8, moon: 0.3 },
+}
+const sc: Scale = { ...SCALES.explore }
+let scTarget = SCALES.explore
+function stepScale(dt: number) {
+  const a = 1 - Math.exp(-dt * 3.5)
+  for (const k of ['k', 'body', 'sun', 'moon'] as const) sc[k] = Math.exp(THREE.MathUtils.lerp(Math.log(sc[k]), Math.log(scTarget[k]), a))
+  sc.x += (scTarget.x - sc.x) * a
+}
+const visOf = (phys: THREE.Vector3, out: THREE.Vector3) => {
+  const r = phys.length()
+  return out.copy(phys).multiplyScalar(r > 0 ? (sc.k * Math.pow(r, sc.x)) / r : 0)
+}
+const moonScale = () => sc.body * sc.moon
+
+// ───────────── Bodies ─────────────
+type Layer = 'core' | 'moons' | 'dwarfs' | 'asteroids' | 'comets' | 'satellites'
+interface Comet { coma: THREE.Mesh; ion: THREE.Mesh; dust: THREE.Mesh; activity: number }
+interface Node {
+  b: Body
+  parent?: Node
+  kids: Node[]
+  phys: THREE.Vector3 // heliocentric, physical scene units (1e6 km)
+  rel: THREE.Vector3 // moons & satellites: relative to parent, physical
+  vis: THREE.Vector3 // rendered world position
+  rVis: number
+  group: THREE.Group
+  mesh?: THREE.Mesh
+  mat?: THREE.ShaderMaterial
+  objMats: THREE.ShaderMaterial[] // need camObj/sunObj
+  occ: Node[]
+  label: HTMLDivElement
+  orbit?: THREE.Line
+  orbitPhase?: () => number
+  layer: Layer
+  comet?: Comet
+  sat?: Sat
+  hiRes?: boolean
+  tiles?: TileLayer
+  baseGeo?: THREE.BufferGeometry
+  groundGeo?: THREE.BufferGeometry // measured shape sunk a little under the tiles: gaps show ~1 km steps, not cliffs
+  model?: THREE.Group | null // spacecraft glTF (null while loading)
+  shown: boolean
+  view?: THREE.Vector3 // preferred arrival direction (from the object towards the camera)
+}
+
+// Weather clock: follows sim time but capped at 2 days per real second so jets and storms stay readable.
+const WT = { value: 0 }, RT = { value: 0 }
+const sphereHi = new THREE.SphereGeometry(1, 160, 80)
+const sphereLo = new THREE.SphereGeometry(1, 64, 32)
+const nodes: Node[] = []
+const byId = new Map<string, Node>()
+const labelLayer = $('labels')
+// Labels are clickable, but scrolling over one should still zoom the view.
+labelLayer.addEventListener('wheel', (e) => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)) }, { passive: false })
+
+// ───────────── Surface detail sources: imagery + elevation tiles ─────────────
+const TREK = (path: string, ext = 'jpg') => (z: number, r: number, c: number) => `https://trek.nasa.gov/tiles/${path}/1.0.0/default/default028mm/${z}/${r}/${c}.${ext}`
+const TILE_SOURCES: Record<string, TileSource & { credit: string; peak: number; shape?: boolean }> = {
+  earth: {
+    url: (z, r, c) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020/default/WGS84/${z}/${r}/${c}.jpg`, minLevel: 4, maxLevel: 13,
+    dem: { kind: 'terrarium' }, radiusM: 6371e3, sea: true, peak: 8849,
+    credit: 'Sentinel-2 cloudless 2020 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0 · Terrain: Mapzen/AWS Terrain Tiles',
+  },
+  moon: {
+    url: TREK('Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02'), minLevel: 3, maxLevel: 7, radiusM: 1737.4e3, peak: 10783,
+    dem: { kind: 'gray8', url: TREK('Moon/EQ/LRO_LOLA_DEM_Global_128ppd_v04', 'png'), min: -9129, max: 10783, maxLevel: 6 },
+    credit: 'NASA Moon Trek · LRO WAC mosaic, LOLA elevation (NASA/GSFC/ASU)',
+  },
+  mars: {
+    url: TREK('Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m'), minLevel: 3, maxLevel: 7, radiusM: 3389.5e3, peak: 21241,
+    dem: { kind: 'gray8', url: TREK('Mars/EQ/Mars_MGS_MOLA_DEM_mosaic_global_463m_8', 'png'), min: -8201, max: 21241, maxLevel: 6 },
+    credit: 'NASA Mars Trek · Viking MDIM 2.1 colour mosaic, MOLA elevation (NASA/USGS/GSFC)',
+  },
+  mercury: {
+    url: TREK('Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m'), minLevel: 3, maxLevel: 7, radiusM: 2439.4e3, peak: 8200,
+    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/mercury/arcgis/rest/services/mercury/Mercury_Messenger_USGS_DEM_Global_665m_v2/ImageServer', offset: 0 },
+    credit: 'NASA Mercury Trek · MESSENGER MDIS mosaic, USGS elevation (NASA/JHUAPL/CIW/USGS)',
+  },
+  vesta: {
+    url: TREK('Vesta/EQ/Vesta_Dawn_HAMO_TrueClr_DLR_global_74ppd_IAU'), minLevel: 3, maxLevel: 6, radiusM: 262.7e3, peak: 28000, shape: true,
+    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/vesta/trekarcgis/rest/services/vesta/Vesta_Dawn_HAMO_DTM_DLR_Global_48ppd_gcs/ImageServer', offset: 262.7e3 },
+    credit: 'NASA Vesta Trek · Dawn FC colour mosaic, DLR elevation model (NASA/JPL/DLR)',
+  },
+  ceres: {
+    url: TREK('Ceres/EQ/Ceres_Dawn_FC_DLR_global_59ppd_Feb2016'), minLevel: 4, maxLevel: 6, radiusM: 469.7e3, peak: 15000, shape: true,
+    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/ceres/arcgis/rest/services/ceres/Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016/ImageServer', offset: 0 },
+    credit: 'NASA Ceres Trek · Dawn FC mosaic, DLR elevation model (NASA/JPL/DLR)',
+  },
+}
+// Tiles with terrain dip below the reference sphere (Hellas, the Moon's South Pole–Aitken basin), so the base
+// sphere steps down out of their way while they are drawn.
+const DEPTH: Record<string, number> = { earth: 600, moon: 9200, mars: 8300, mercury: 11000, ceres: 26000, vesta: 45000 }
+const innerSphere: Record<string, THREE.SphereGeometry> = {}
+for (const [id, d] of Object.entries(DEPTH)) innerSphere[id] = new THREE.SphereGeometry(1 - d / TILE_SOURCES[id].radiusM - 2e-4, 160, 80)
+
+function planetMaterial(b: Body) {
+  const earth = b.tex === 'earth'
+  const defines: Record<string, string> = {}
+  if (earth) defines.EARTH = ''
+  if (b.rings) defines.RINGS = ''
+  if (b.weather) defines.FLOW = ''
+  const relief = !!TILE_SOURCES[b.id]?.dem && TILE_SOURCES[b.id].dem!.kind !== 'terrarium' // normal map computed from the body's DEM
+  if (relief) defines.NORMALMAP = ''
+  defines['BODY_' + b.id.toUpperCase()] = ''
+  const u: Record<string, THREE.IUniform> = {
+    map: { value: earth ? null : thumb(b.tex!) }, // Earth: monthly Blue Marble, set by updateEarthSeason()
+    tint: { value: new THREE.Vector3(...(b.tint ?? [1, 1, 1])) },
+    sunV: { value: V3() },
+    sunAng: { value: 0.0047 },
+    airless: { value: b.airless ? 1 : 0 },
+    occ: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+    nOcc: { value: 0 },
+    wrap: { value: b.atmo && b.kind === 'planet' && b.id !== 'earth' && b.id !== 'mars' ? 0.06 : 0 },
+    occRed: { value: b.id === 'moon' ? 1 : 0 }, // Earth's atmosphere reddens the umbra (blood moon)
+    sunObj: { value: V3() }, wT: WT, rt: RT,
+  }
+  if (b.weather) Object.assign(u, weatherUniforms(b))
+  if (relief) u.normalMap = { value: FLAT_NORMAL }
+  if (earth) {
+    u.map2 = { value: null }
+    u.mapMix = { value: 0 }
+    u.nightMap = { value: BLACK } // filled in by upgrade()
+    u.specMap = { value: BLACK }
+    u.normalMap = { value: FLAT_NORMAL }
+    u.cloudMap = { value: BLACK }
+    u.cloudCurve = { value: new THREE.Vector2(0.08, 0.9) }
+    u.cloudFade = { value: 1 }
+  }
+  if (b.rings) {
+    u.ringMap = { value: tex('2k_saturn_ring_alpha.png') } // 12 KB, keep eager
+    u.ringR = { value: new THREE.Vector2(b.rings[0] / b.radius, b.rings[1] / b.radius) }
+  }
+  return new THREE.ShaderMaterial({ vertexShader: S.planetVert, fragmentShader: S.planetFrag, uniforms: u, defines })
+}
+
+function weatherUniforms(b: Body): Record<string, THREE.IUniform> {
+  const w = b.weather!
+  // Each band turns as a solid block at the angular speed of its centre latitude.
+  const bLat = new Float32Array(24), bVel = new Float32Array(24)
+  w.bands.forEach(([lat, ms], i) => {
+    const mid = (lat + (w.bands[i + 1]?.[0] ?? 90)) / 2
+    bLat[i] = lat
+    bVel[i] = (ms * 86400) / (2 * Math.PI * b.radius * 1000 * Math.max(Math.cos(mid * DEG), 0.1)) // texture-u per day
+  })
+  const v = w.vort ?? []
+  return {
+    bLat: { value: bLat }, bVel: { value: bVel }, nB: { value: w.bands.length }, bW: { value: w.edge }, loopZ: { value: w.loop ? 1 : 0 }, turb: { value: w.turb }, period: { value: w.period }, nVort: { value: v.length },
+    vort: { value: [0, 1].map((i) => new THREE.Vector4(...(v[i] ?? [0, 0, 1, 1]).slice(0, 4))) },
+    vortSpin: { value: [0, 1].map((i) => v[i]?.[4] ?? 0) },
+  }
+}
+
+function atmosphere(b: Body) {
+  const a = b.atmo!
+  const Ra = 1 + a.height / b.radius
+  const m = new THREE.ShaderMaterial({
+    vertexShader: S.atmoVert, fragmentShader: S.atmoFrag, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: {
+      camObj: { value: V3() }, sunObj: { value: V3() }, Ra: { value: Ra }, Rm: { value: b.radius * 1000 }, inside: { value: 0 },
+      kR: { value: new THREE.Vector3(...a.rayleigh) }, kM: { value: a.mie }, hR: { value: a.hR }, hM: { value: a.hM }, g: { value: a.g }, iSun: { value: a.sun },
+    },
+  })
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(Ra, 128, 64), m)
+  mesh.renderOrder = 1
+  return mesh
+}
+
+function makeLabel(n: Node) {
+  const el = document.createElement('div')
+  el.className = 'label ' + n.b.kind
+  el.innerHTML = `<i></i><span>${n.b.name}</span><em></em>`
+  el.addEventListener('click', (e) => { e.stopPropagation(); flyTo(n) })
+  el.addEventListener('mouseenter', () => (el.querySelector('em')!.textContent = `${n.b.desc}\n${liveDistance(n)}`))
+  labelLayer.appendChild(el)
+  return el
+}
+
+for (const b of BODIES) {
+  const parent = b.parent ? byId.get(b.parent) : undefined
+  const n: Node = {
+    b, parent, kids: [], phys: V3(), rel: V3(), vis: V3(), rVis: 0, group: new THREE.Group(), objMats: [], occ: [],
+    label: null!, shown: true,
+    layer: b.kind === 'moon' ? 'moons' : b.kind === 'dwarf' ? 'dwarfs' : b.kind === 'asteroid' ? 'asteroids' : b.kind === 'comet' ? 'comets' : b.kind === 'satellite' ? 'satellites' : 'core',
+  }
+  n.label = makeLabel(n)
+  parent?.kids.push(n)
+  scene.add(n.group)
+  if (b.kind === 'star') {
+    n.mat = new THREE.ShaderMaterial({ vertexShader: S.sunVert, fragmentShader: S.sunFrag, uniforms: { map: { value: thumb(b.tex!) }, time: { value: 0 }, wT: WT, liveMap: { value: BLACK }, liveOn: { value: 0 }, lx: { value: V3() }, ly: { value: V3() }, lz: { value: V3() }, liveR: { value: 1 } } })
+    n.mesh = new THREE.Mesh(sphereHi, n.mat)
+  } else if (b.kind === 'comet') {
+    n.mat = planetMaterial({ ...b, tex: '2k_moon.webp', tint: [0.3, 0.28, 0.27], airless: true })
+    n.mesh = new THREE.Mesh(nucleusGeometry(b.id), n.mat)
+    n.comet = makeComet(n)
+  } else if (b.kind !== 'satellite') {
+    n.mat = planetMaterial(b)
+    n.mesh = new THREE.Mesh(b.kind === 'planet' || b.kind === 'dwarf' ? sphereHi : sphereLo, n.mat)
+    if (b.tex === 'earth') {
+      const cm = new THREE.ShaderMaterial({
+        vertexShader: S.planetVert, fragmentShader: S.planetFrag, defines: { CLOUDS: '', FLOW: '' }, transparent: true, depthWrite: false,
+        uniforms: { ...THREE.UniformsUtils.clone(n.mat.uniforms), map: { value: BLACK }, wT: WT, rt: RT, cloudCurve: n.mat.uniforms.cloudCurve, cloudFade: n.mat.uniforms.cloudFade },
+      })
+      n.objMats.push(cm) // shares per-frame lighting updates
+      n.mesh.add(new THREE.Mesh(new THREE.SphereGeometry(1.0045, 160, 80), cm))
+    }
+    if (b.atmo) {
+      const a = atmosphere(b)
+      n.objMats.push(a.material as THREE.ShaderMaterial)
+      n.mesh.add(a)
+    }
+    if (b.rings) {
+      const g = new THREE.RingGeometry(b.rings[0] / b.radius, b.rings[1] / b.radius, 256, 1).rotateX(-Math.PI / 2)
+      const m = new THREE.ShaderMaterial({
+        vertexShader: S.atmoVert, fragmentShader: S.ringFrag, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: { ringMap: n.mat.uniforms.ringMap, sunObj: n.mat.uniforms.sunObj, camObj: { value: V3() }, ringR: n.mat.uniforms.ringR },
+      })
+      n.objMats.push(m)
+      const ring = new THREE.Mesh(g, m)
+      ring.renderOrder = 2
+      n.mesh.add(ring)
+    }
+  }
+  if (n.mesh) {
+    n.mesh.userData.node = n
+    n.group.add(n.mesh)
+  }
+  nodes.push(n)
+  byId.set(b.id, n)
+}
+
+// Eclipse casters: planets ← their largest moons, moons ← their planet.
+for (const n of nodes) {
+  if (n.b.kind === 'moon' && n.parent) n.occ = [n.parent]
+  else n.occ = n.kids.filter((k) => k.b.kind === 'moon').sort((a, b) => b.b.radius - a.b.radius).slice(0, 4)
+}
+const sun = byId.get('sun')!
+const earth = byId.get('earth')!
+
+// Sun glow / corona billboard
+const glowMat = new THREE.ShaderMaterial({
+  vertexShader: S.glowVert, fragmentShader: S.glowFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 } },
+})
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat)
+glow.renderOrder = 3
+sun.group.add(glow)
+
+// ───────────── Comets ─────────────
+/** Ribbon of N segments: vertex pairs (left, right) along the tail, uv.x = 0 at the nucleus, uv.y across. */
+function strip(N = 1) {
+  const g = new THREE.BufferGeometry(), uv: number[] = [], idx: number[] = []
+  for (let i = 0; i <= N; i++) {
+    uv.push(i / N, 0, i / N, 1)
+    if (i < N) { const a = 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 6), 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  return g
+}
+function makeComet(n: Node): Comet {
+  const add = (frag: string, color: number[], ion: number, geo: THREE.BufferGeometry) => {
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      vertexShader: S.tailVert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { color: { value: new THREE.Vector3(...color) }, strength: { value: 1 }, time: { value: 0 }, ion: { value: ion } },
+    }))
+    m.frustumCulled = false
+    n.group.add(m)
+    return m
+  }
+  return {
+    coma: add(S.comaFrag, [0.62, 1.0, 0.82], 0, new THREE.PlaneGeometry(2, 2)), // C₂ gas glows green-cyan
+    ion: add(S.ionFrag, [0.3, 0.55, 1.0], 1, strip(48)),
+    dust: add(S.dustFrag, [1.0, 0.82, 0.55], 0, strip(48)),
+    activity: 0,
+  }
+}
+const _side = V3(), _a = V3(), _b = V3()
+/** Camera-facing ribbon from the origin along dir, widening w0 → w1 and bending towards `bend` (parabolic). */
+function setTail(m: THREE.Mesh, dir: THREE.Vector3, len: number, w0: number, toCam: THREE.Vector3, w1 = w0, bend?: THREE.Vector3, curve = 0) {
+  const p = m.geometry.getAttribute('position') as THREE.BufferAttribute, N = p.count / 2 - 1
+  for (let i = 0; i <= N; i++) {
+    const s = i / N
+    _a.copy(dir).multiplyScalar(len * s)
+    _b.copy(dir)
+    if (bend) { _a.addScaledVector(bend, len * curve * s * s); _b.addScaledVector(bend, 2 * curve * s) }
+    _side.crossVectors(_b, toCam).normalize().multiplyScalar(w0 + (w1 - w0) * Math.pow(s, 0.8))
+    p.setXYZ(2 * i, _a.x - _side.x, _a.y - _side.y, _a.z - _side.z)
+    p.setXYZ(2 * i + 1, _a.x + _side.x, _a.y + _side.y, _a.z + _side.z)
+  }
+  p.needsUpdate = true
+}
+/** Irregular "potato" nucleus: a unit sphere pushed in and out by a few seeded low-frequency waves. */
+function nucleusGeometry(id: string) {
+  let h = 7
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973
+  const ph = [1, 2, 3, 4, 5].map((k) => (h * k * 0.618) % 6.283)
+  const g = new THREE.SphereGeometry(1, 96, 48), pos = g.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const r = 1 + 0.16 * Math.sin(2.2 * x + ph[0]) * Math.cos(1.8 * y + ph[1]) + 0.1 * Math.sin(3.7 * z + 2 * x + ph[2]) + 0.05 * Math.sin(7 * y + 5 * z + ph[3]) + 0.025 * Math.sin(13 * x + 11 * z + ph[4])
+    pos.setXYZ(i, x * r * 1.3, y * r * 0.85, z * r)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+// Enceladus: water-ice geysers from the south-polar "tiger stripes", brightest when back-lit (forward scattering).
+const enceladus = byId.get('enceladus')!
+const plume = new THREE.Mesh(strip(), new THREE.ShaderMaterial({
+  vertexShader: S.tailVert, fragmentShader: S.tailFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { color: { value: new THREE.Vector3(0.75, 0.85, 1.0) }, strength: { value: 0.1 }, time: { value: 0 }, ion: { value: 0 } },
+}))
+plume.frustumCulled = false
+enceladus.group.add(plume)
+function updatePlume() {
+  if (!enceladus.group.visible) return
+  const r = enceladus.rVis
+  const dir = vA.set(0, -1, 0).applyQuaternion(enceladus.mesh!.quaternion)
+  plume.position.copy(dir).multiplyScalar(r * 0.92)
+  setTail(plume, dir, r * 3.2, r * 1.3, vB.copy(camera.position).sub(enceladus.vis).normalize())
+  const back = Math.max(0, vC.subVectors(enceladus.vis, camera.position).normalize().dot(vB.subVectors(sun.vis, enceladus.vis).normalize()))
+  ;(plume.material as THREE.ShaderMaterial).uniforms.strength.value = 0.06 + 1.1 * Math.pow(back, 6)
+}
+
+// ───────────── Orbits ─────────────
+const orbitGroup = new THREE.Group()
+scene.add(orbitGroup)
+function orbitMaterial(color: number[], opacity: number, mapped: boolean) {
+  return new THREE.ShaderMaterial({
+    vertexShader: S.orbitVert, fragmentShader: S.orbitFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, uPhase: { value: 0 }, mapped: { value: mapped ? 1 : 0 }, color: { value: new THREE.Vector3(...color) }, opacity: { value: opacity } },
+  })
+}
+const ORBIT_COLOR: Record<string, number[]> = { planet: [0.45, 0.65, 1], dwarf: [0.6, 0.6, 0.7], asteroid: [1, 0.75, 0.45], comet: [0.4, 0.95, 1], moon: [0.55, 0.7, 0.9] }
+let orbitJd = jd
+
+function elementsOf(b: Body, t: number) {
+  return b.el ? planetElements(b.el, t) : smallBodyElements(b.small!, t)
+}
+function buildOrbit(n: Node) {
+  const [a, e, i, node, w] = elementsOf(n.b, orbitJd)
+  const N = e > 0.5 ? 2048 : 1024
+  const pos = new Float32Array(N * 3), phase = new Float32Array(N)
+  const v = V3()
+  for (let k = 0; k < N; k++) {
+    const E = (k / N) * 2 * Math.PI - Math.PI
+    const M = E - e * Math.sin(E)
+    const [x, y, z] = keplerPos(a * AU_U, e, i, node, w, M)
+    eclToScene(x, y, z, v).toArray(pos, k * 3)
+    phase[k] = M / (2 * Math.PI) + 0.5
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('phase', new THREE.BufferAttribute(phase, 1))
+  if (n.orbit) { n.orbit.geometry.dispose(); n.orbit.geometry = g; return }
+  n.orbit = new THREE.LineLoop(g, orbitMaterial(ORBIT_COLOR[n.b.kind], n.b.kind === 'planet' ? 0.55 : 0.4, true))
+  n.orbit.frustumCulled = false
+  n.orbitPhase = () => {
+    const M = elementsOf(n.b, jd)[5]
+    return (((M / (2 * Math.PI) + 0.5) % 1) + 1) % 1
+  }
+  orbitGroup.add(n.orbit)
+}
+const MOON_N = 160
+function buildMoonOrbit(n: Node) {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOON_N * 3), 3))
+  g.setAttribute('phase', new THREE.BufferAttribute(Float32Array.from({ length: MOON_N }, (_, i) => i / (MOON_N - 1)), 1))
+  n.orbit = new THREE.Line(g, orbitMaterial(ORBIT_COLOR.moon, 0.5, false))
+  n.orbit.frustumCulled = false
+  n.orbitPhase = () => 1
+  orbitGroup.add(n.orbit)
+}
+for (const n of nodes) {
+  if (n.b.el || n.b.small) buildOrbit(n)
+  else if (n.b.kind === 'moon') buildMoonOrbit(n)
+}
+
+// Ecliptic grid: rings at round AU distances + 30° spokes.
+const gridGroup = new THREE.Group()
+{
+  const mat = orbitMaterial([0.5, 0.7, 1], 0.12, true)
+  for (const r of [1, 2, 5, 10, 20, 30, 40, 50]) {
+    const pts: number[] = []
+    for (let k = 0; k < 256; k++) { const t = (k / 256) * Math.PI * 2; pts.push(Math.cos(t) * r * AU_U, 0, -Math.sin(t) * r * AU_U) }
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)).setAttribute('phase', new THREE.Float32BufferAttribute(new Array(256).fill(0), 1))
+    gridGroup.add(new THREE.LineLoop(g, mat))
+  }
+  const spokes: number[] = []
+  for (let k = 0; k < 12; k++) {
+    const t = (k / 12) * Math.PI * 2
+    for (let s = 0; s < 40; s++) for (const q of [s, s + 1]) { const r = 0.4 * Math.pow(50 / 0.4, q / 40) * AU_U; spokes.push(Math.cos(t) * r, 0, -Math.sin(t) * r) }
+  }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(spokes, 3)).setAttribute('phase', new THREE.Float32BufferAttribute(new Array(spokes.length / 3).fill(0), 1))
+  gridGroup.add(new THREE.LineSegments(g, mat))
+  gridGroup.traverse((o) => (o.frustumCulled = false))
+  gridGroup.visible = false
+  scene.add(gridGroup)
+}
+
+// ───────────── Sky: Milky Way + real stars ─────────────
+let skyMat: THREE.ShaderMaterial
+{
+  const sceneToEcl = new THREE.Matrix3().set(1, 0, 0, 0, 0, -1, 0, 1, 0)
+  const c = Math.cos(OBLIQ), s = Math.sin(OBLIQ)
+  const eclToEq = new THREE.Matrix3().set(1, 0, 0, 0, c, -s, 0, s, c)
+  const eqToGal = new THREE.Matrix3().set(...(GAL_TO_EQ as [number, number, number, number, number, number, number, number, number])).transpose()
+  const toGal = eqToGal.multiply(eclToEq).multiply(sceneToEcl)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), skyMat = new THREE.ShaderMaterial({
+    vertexShader: S.skyVert, fragmentShader: S.skyFrag, side: THREE.BackSide, depthTest: false, depthWrite: false,
+    uniforms: { map: { value: tex('4k_stars_milky_way.webp') }, toGal: { value: toGal }, gain: { value: 1.1 } }, // 8K swapped in after start
+  }))
+  sky.renderOrder = -10
+  sky.frustumCulled = false
+  scene.add(sky)
+}
+function kelvinToRgb(k: number): [number, number, number] {
+  // Tanner Helland's blackbody fit, normalised to a white of ~6500 K.
+  const t = k / 100
+  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332)
+  const g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * Math.pow(t - 60, -0.0755)
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305
+  const c = (x: number) => Math.min(Math.max(x, 0), 255) / 255
+  return [c(r), c(g), c(b)]
+}
+const skyStarFade = { value: 1 } // fixed star dome hands over to the 3D catalogue as you leave the Sun
+manager.itemStart('stars')
+fetch('data/stars.json').then((r) => r.json()).then((d: number[]) => {
+  const n = d.length / 4
+  const pos = new Float32Array(n * 3), mag = new Float32Array(n), col = new Float32Array(n * 3)
+  const v = V3()
+  for (let i = 0; i < n; i++) {
+    const ra = d[i * 4] * DEG, dec = d[i * 4 + 1] * DEG
+    const [x, y, z] = eqToEcl(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec))
+    eclToScene(x, y, z, v).toArray(pos, i * 3)
+    mag[i] = d[i * 4 + 2]
+    col.set(kelvinToRgb(d[i * 4 + 3]).map((c) => c * c), i * 3) // sRGB-ish → linear
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('mag', new THREE.BufferAttribute(mag, 1))
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  const pts = new THREE.Points(g, new THREE.ShaderMaterial({
+    vertexShader: S.starVert, fragmentShader: S.starFrag, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, // opaque pass → drawn before planets
+    uniforms: { scale: { value: DPR }, limit: { value: 6.5 }, fade: skyStarFade },
+  }))
+  pts.renderOrder = -9
+  pts.frustumCulled = false
+  scene.add(pts)
+}).finally(() => manager.itemEnd('stars'))
+
+// ───────────── Asteroid belt, Jupiter trojans, Kuiper belt ─────────────
+const belt = (() => {
+  const rnd = Math.random, gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())
+  const el1: number[] = [], el2: number[] = [], br: number[] = []
+  const push = (a: number, e: number, i: number, node: number, w: number, M: number) => {
+    el1.push(a * AU_U, Math.min(Math.abs(e), 0.4), Math.abs(i)); el2.push(node, w, M); br.push(0.35 + 0.65 * rnd() ** 2)
+  }
+  const gaps = [2.502, 2.825, 2.958, 3.279] // Kirkwood gaps (3:1, 5:2, 7:3, 2:1)
+  for (let k = 0; k < 40000;) {
+    const a = 2.1 + 1.25 * (0.5 + 0.22 * gauss())
+    if (a < 2.06 || a > 3.4 || gaps.some((g) => Math.abs(a - g) < 0.018)) continue
+    push(a, gauss() * 0.08, gauss() * 9 * DEG, rnd() * 2 * Math.PI, rnd() * 2 * Math.PI, rnd() * 2 * Math.PI); k++
+  }
+  const Lj = 34.4 * DEG // Jupiter mean longitude at J2000; Trojans at L4/L5 (±60°)
+  for (let k = 0; k < 5000; k++) {
+    const node = rnd() * 2 * Math.PI, w = rnd() * 2 * Math.PI
+    const lam = Lj + (k % 2 ? 60 : -60) * DEG + gauss() * 14 * DEG
+    push(5.2 + gauss() * 0.06, gauss() * 0.06, gauss() * 12 * DEG, node, w, lam - node - w)
+  }
+  for (let k = 0; k < 14000; k++) {
+    const plutino = k % 3 === 0
+    push(plutino ? 39.4 + gauss() * 0.2 : 42 + rnd() * 6, plutino ? 0.1 + gauss() * 0.08 : gauss() * 0.06, gauss() * (plutino ? 12 : 5) * DEG, rnd() * 2 * Math.PI, rnd() * 2 * Math.PI, rnd() * 2 * Math.PI)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(br.length * 3), 3))
+  g.setAttribute('el1', new THREE.Float32BufferAttribute(el1, 3))
+  g.setAttribute('el2', new THREE.Float32BufferAttribute(el2, 3))
+  g.setAttribute('bright', new THREE.Float32BufferAttribute(br, 1))
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    vertexShader: S.beltVert, fragmentShader: S.beltFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, days: { value: 0 }, px: { value: DPR * 1.1 }, color: { value: new THREE.Vector3(0.8, 0.72, 0.62) }, opacity: { value: 0.3 } },
+  }))
+  p.frustumCulled = false
+  p.visible = false
+  scene.add(p)
+  return p
+})()
+
+// ───────────── Artificial satellites ─────────────
+const satRoot = new THREE.Group()
+scene.add(satRoot)
+const sats: Sat[] = []
+let satShown: Sat[] = []
+const loadedGroups = new Set<string>()
+let satPoints: THREE.Points | null = null
+let satCursor = 0
+function rebuildSatPoints() {
+  satShown = sats.filter((s) => s.group.on)
+  if (satPoints) { satRoot.remove(satPoints); satPoints.geometry.dispose() }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(satShown.length * 3), 3))
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(satShown.flatMap((s) => s.group.color)), 3))
+  satPoints = new THREE.Points(g, new THREE.ShaderMaterial({
+    vertexShader: S.pointsVert, fragmentShader: S.pointsFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { px: { value: DPR * 3 }, opacity: { value: 0.7 } },
+  }))
+  satPoints.frustumCulled = false
+  satRoot.add(satPoints)
+  satCursor = 0
+  for (const n of nodes) if (n.b.norad) n.sat = sats.find((s) => s.rec.satnum.trim() === String(n.b.norad))
+}
+let satLoading = Promise.resolve()
+function ensureSatGroups() {
+  return (satLoading = satLoading.then(async () => {
+    const todo = SAT_GROUPS.filter((g) => g.on && !loadedGroups.has(g.id))
+    todo.forEach((g) => loadedGroups.add(g.id))
+    for (const l of await Promise.all(todo.map(loadGroup))) sats.push(...l)
+    rebuildSatPoints()
+  }))
+}
+const satDate = new Date()
+const SAT_BUDGET = LITE ? 500 : 3000 // ponytail: round-robin SGP4 on the main thread; move to a Worker if all ~11k Starlinks must update every frame
+function updateSats() {
+  if (!satPoints) return
+  satDate.setTime(simMs)
+  const pos = satPoints.geometry.getAttribute('position') as THREE.BufferAttribute
+  const n = satShown.length
+  const count = Math.min(n, SAT_BUDGET)
+  for (let k = 0; k < count; k++) {
+    const i = (satCursor + k) % n
+    const s = satShown[i]
+    if (propagateSat(s, satDate)) {
+      const [x, y, z] = eqToEcl(s.pos[0] / UNIT, s.pos[1] / UNIT, s.pos[2] / UNIT)
+      pos.setXYZ(i, x, z, -y)
+    } else pos.setXYZ(i, 0, 0, 0)
+  }
+  satCursor = n ? (satCursor + count) % n : 0
+  pos.needsUpdate = true
+  for (const nd of nodes) if (nd.sat) propagateSat(nd.sat, satDate)
+}
+
+const mBasis = new THREE.Matrix4()
+
+// ───────────── Spacecraft models (NASA 3D Resources) ─────────────
+// Only glTF models use three's lights; planets have their own shaders.
+const sunLight = new THREE.DirectionalLight(0xfff3e6, 3.2)
+const earthShine = new THREE.AmbientLight(0x9db6e0, 0.08)
+scene.add(sunLight, sunLight.target, earthShine)
+// Loaders are fetched only when a spacecraft is first shown (keeps them out of the startup bundle).
+let gltfLoader: Promise<import('three/addons/loaders/GLTFLoader.js').GLTFLoader> | null = null
+const gltf = () => (gltfLoader ??= Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')])
+  .then(([{ GLTFLoader }, { DRACOLoader }]) => new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('draco/')))) // NASA models are Draco-compressed
+async function loadModel(n: Node) {
+  n.model = null
+  ;(await gltf()).load(n.b.model!.url, ({ scene: root }) => {
+    const box = new THREE.Box3().setFromObject(root)
+    const size = box.getSize(V3())
+    root.position.sub(box.getCenter(V3()))
+    root.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+      if (!m || !('metalness' in m)) return
+      m.metalness = Math.min(m.metalness, 0.35) // no environment map: keep metals from rendering black
+      m.roughness = Math.max(m.roughness, 0.4)
+      if (m.name === 'ISSSolarPanels') m.color.setRGB(0.3, 0.19, 0.09) // real ISS arrays are amber/copper, not blue
+    })
+    const wrap = new THREE.Group()
+    wrap.add(root)
+    wrap.userData.fit = n.b.model!.size / 1000 / UNIT / Math.max(size.x, size.y, size.z) // scene units per model unit
+    n.group.add(wrap)
+    n.model = wrap
+  })
+}
+const _r = V3(), _v = V3(), _x = V3()
+/** Flies the model in its real attitude (LVLH): model +Y along the velocity, −Z to zenith, X across the orbit.
+ *  Matches NASA's ISS model: truss on X, Russian segment trailing along −Y, truss mounted on the zenith side. */
+function updateSpacecraft(n: Node) {
+  if (n.model === undefined) loadModel(n)
+  if (!n.model) return
+  _r.copy(n.rel).normalize()
+  const [x, y, z] = eqToEcl(...n.sat!.v)
+  _v.set(x, z, -y).addScaledVector(_r, -_v.dot(_r)).normalize()
+  _r.negate() // model +Z points to nadir
+  _x.crossVectors(_v, _r)
+  n.model.quaternion.setFromRotationMatrix(mBasis.makeBasis(_x, _v, _r))
+  n.model.scale.setScalar(n.model.userData.fit * sc.body)
+}
+
+// ───────────── Layers ─────────────
+const layers: Record<string, boolean> = {}
+for (const el of document.querySelectorAll<HTMLInputElement>('[data-layer]')) {
+  layers[el.dataset.layer!] = el.checked
+  el.addEventListener('change', () => setLayer(el.dataset.layer!, el.checked))
+}
+function setLayer(name: string, on: boolean) {
+  layers[name] = on
+  const box = document.querySelector<HTMLInputElement>(`[data-layer="${name}"]`)
+  if (box) box.checked = on
+  if (name === 'satellites') { $('sat-groups').hidden = !on; if (on) ensureSatGroups() }
+}
+const layerOn = (n: Node) => n.layer === 'core' || (layers[n.layer] ?? true) && (n.parent?.layer !== 'dwarfs' || layers.dwarfs)
+{
+  const box = $('sat-groups')
+  for (const g of SAT_GROUPS) {
+    const b = document.createElement('button')
+    b.textContent = g.label
+    b.style.color = `rgb(${g.color.map((c) => Math.round(c * 255)).join(',')})`
+    b.classList.toggle('on', g.on)
+    b.onclick = () => { g.on = !g.on; b.classList.toggle('on', g.on); g.on && !loadedGroups.has(g.id) ? ensureSatGroups() : rebuildSatPoints() }
+    box.appendChild(b)
+  }
+}
+for (const el of document.querySelectorAll<HTMLInputElement>('input[name=scale]')) el.addEventListener('change', () => (scTarget = SCALES[el.value]))
+
+// ───────────── Galactic frame ─────────────
+const GAL_V = (() => {
+  const [x, y, z] = eqToEcl(...sunGalacticVelocityEq())
+  return eclToScene(x, y, z).multiplyScalar(86400 / UNIT) // scene units per day
+})()
+let galT0: number | null = null // JD when the mode was switched on; offsets are measured from here (no jump)
+const galOffset = V3()
+// Floating origin: when the camera strays far from (0,0,0) the whole world is shifted back under it. Light years out,
+// raw coordinates reach 1e10+ scene units, where even doubles only resolve ~1e-6 (a black hole's horizon is ~1e-5).
+const origin = V3()
+function rebase() {
+  if (camera.position.lengthSq() < 1e10) return
+  const d = V3().copy(camera.position).negate()
+  origin.add(d); camera.position.add(d); controls.target.add(d); lastFocusVis.add(d); flight?.from.add(d)
+}
+const TRAIL_N = 600
+const trailGroup = new THREE.Group()
+trailGroup.visible = false
+scene.add(trailGroup)
+const trails = nodes.filter((n) => n === sun || (n.b.el && n.b.kind === 'planet')).map((n) => {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3))
+  g.setAttribute('phase', new THREE.BufferAttribute(Float32Array.from({ length: TRAIL_N }, (_, i) => i / (TRAIL_N - 1)), 1))
+  const line = new THREE.Line(g, orbitMaterial(n === sun ? [1, 0.8, 0.5] : [0.55, 0.8, 1], 0.9, false))
+  line.frustumCulled = false
+  trailGroup.add(line)
+  // One orbit of history, capped at 2 years (a Jupiter helix would be ~580 AU long).
+  const days = n === sun ? 730 : Math.min(365.25 * Math.pow(n.b.el![0][0], 1.5), 730)
+  return { n, line, days }
+})
+const _p = V3()
+function updateTrails() {
+  trailGroup.visible = galT0 !== null
+  if (!trailGroup.visible) return
+  trailGroup.position.copy(sun.vis) // vertices stay small near the present → no float32 jitter up close
+  for (const { n, line, days } of trails) {
+    const pos = line.geometry.getAttribute('position') as THREE.BufferAttribute
+    for (let i = 0; i < TRAIL_N; i++) {
+      const t = jd - days * (1 - i / (TRAIL_N - 1))
+      if (n === sun) _p.set(0, 0, 0)
+      else { const [x, y, z] = planetPos(n.b.el!, t); visOf(eclToScene(x * AU_U, y * AU_U, z * AU_U, _p), _p) }
+      _p.addScaledVector(GAL_V, t - jd)
+      pos.setXYZ(i, _p.x, _p.y, _p.z)
+    }
+    pos.needsUpdate = true
+  }
+}
+function setGalactic(on: boolean) {
+  galT0 = on ? jd : null
+  $('gal-note').hidden = !on
+  if (!on) return
+  if (paused || Math.abs(LADDER[rateIdx][0]) < 604800) { rateIdx = LADDER.findIndex(([r]) => r === 604800); paused = false; renderRate() }
+  // Look perpendicular to the Sun's path so the (very stretched) helices read as waves.
+  if (focus === sun) {
+    const side = V3().crossVectors(GAL_V, UP).normalize()
+    const up = V3().crossVectors(side, GAL_V).normalize()
+    flyTo(sun, 6000, side.addScaledVector(up, 0.35).normalize())
+  }
+}
+$<HTMLInputElement>('galactic').addEventListener('change', (e) => setGalactic((e.target as HTMLInputElement).checked))
+
+// ───────────── Beyond the Solar System: Milky Way, stars, exoplanets, black holes ─────────────
+// Everything out here hangs off deepRoot (kept on the Sun) at true distances. Matrices are built in doubles on the
+// CPU, so a planet 1,000 light years away still renders without jitter.
+const LY_KM = 9.4607e12, LYU = LY_KM / UNIT // scene units per light year
+G.UNIT_LY.value = LYU
+const eqToScene = (x: number, y: number, z: number, out = V3()) => { const [a, b, c] = eqToEcl(x, y, z); return eclToScene(a, b, c, out) }
+const raDecToScene = (ra: number, dec: number, ly: number, out = V3()) => {
+  const r = ra * DEG, d = dec * DEG
+  return eqToScene(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d), out).multiplyScalar(ly * LYU)
+}
+/** Galactic (x → centre, y → rotation, z → north pole) → scene axes. */
+const GAL_TO_SCENE = (() => {
+  const c = Math.cos(OBLIQ), s = Math.sin(OBLIQ)
+  const g2q = new THREE.Matrix3().set(...(GAL_TO_EQ as [number, number, number, number, number, number, number, number, number]))
+  const q2e = new THREE.Matrix3().set(1, 0, 0, 0, c, s, 0, -s, c)
+  const e2s = new THREE.Matrix3().set(1, 0, 0, 0, 0, 1, 0, -1, 0)
+  return e2s.multiply(q2e).multiply(g2q)
+})()
+const galDir = (x: number, y: number, z: number) => V3().set(x, y, z).applyMatrix3(GAL_TO_SCENE).normalize()
+const fmtLy = (ly: number) => (ly >= 1e6 ? `${(ly / 1e6).toFixed(2)} million ly` : ly >= 100 ? `${Math.round(ly).toLocaleString('en')} ly` : `${ly.toFixed(ly < 10 ? 2 : 1)} ly`)
+const smooth = THREE.MathUtils.smoothstep
+const Y_UP = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1)
+// deepRoot holds the Milky Way and turns with it about the centre in cosmic time; extRoot holds other galaxies.
+const deepRoot = new THREE.Group(), extRoot = new THREE.Group()
+deepRoot.matrixAutoUpdate = extRoot.matrixAutoUpdate = false
+scene.add(deepRoot, extRoot)
+const deepNodes: Node[] = []
+const deepMeshes: THREE.Object3D[] = [] // raycast targets
+const builders = new Map<Node, () => void>() // 3D bodies are built the first time you fly to them
+const isDeep = (n: Node) => n.group.parent === deepRoot || n.group.parent === extRoot
+const C_KMS = 299792.458
+/** Deep nodes that move in cosmic time: position at t = 0 and velocity in scene units per year. */
+const drift = new Map<Node, { p0: THREE.Vector3; v: THREE.Vector3 }>()
+const buildDeep = (n: Node) => { const f = builders.get(n); if (f) { builders.delete(n); f() } }
+const KIND_LABEL: Partial<Record<Body['kind'], string>> = { dwarf: 'Dwarf planet', stellar: 'Star', system: 'Planetary system', exoplanet: 'Exoplanet', blackhole: 'Black hole', nebula: 'Nebula', galaxy: 'Galaxy' }
+const kindLabel = (n: Node) => (n.b.kind === 'nebula' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
+
+function deepNode(b: Body, phys: THREE.Vector3, rVis: number, parent?: Node, root = deepRoot): Node {
+  const n: Node = { b, parent, kids: [], phys, rel: V3(), vis: V3(), rVis, group: new THREE.Group(), objMats: [], occ: [], label: null!, shown: true, layer: 'core', hiRes: true }
+  n.label = makeLabel(n)
+  parent?.kids.push(n)
+  n.group.position.copy(phys)
+  root.add(n.group)
+  deepNodes.push(n)
+  byId.set(b.id, n)
+  return n
+}
+const SUN_R = 695700
+/** Star radius from absolute magnitude and temperature (Stefan–Boltzmann). */
+const starRadiusKm = (absMag: number, K: number) => SUN_R * Math.sqrt(Math.pow(10, -0.4 * (absMag - 4.83))) * Math.pow(5772 / K, 2)
+function addStarBody(n: Node, K: number, radiusKm: number, at = V3()) {
+  const s = G.starBody(kelvinToRgb(K), (radiusKm / UNIT) * SCALES.explore.sun)
+  s.group.position.copy(at)
+  s.surf.userData.node = n
+  n.group.add(s.group)
+  deepMeshes.push(s.surf)
+  return s
+}
+
+// The Milky Way: an illustrative particle model built on measured structure (bar, four arms, the Sun between
+// the Sagittarius and Perseus arms 26,670 ly from the centre, 65 ly above the plane).
+const GC_LY = 26670
+const gcPos = V3().set(GC_LY, 0, -65).applyMatrix3(GAL_TO_SCENE).multiplyScalar(LYU)
+function placeGalaxy(g: THREE.Group, pos: THREE.Vector3, basis: THREE.Matrix3, root = deepRoot) {
+  g.matrixAutoUpdate = false
+  g.matrix.setFromMatrix3(basis).scale(V3().setScalar(LYU)).setPosition(pos)
+  root.add(g)
+  return g
+}
+const galMats: THREE.ShaderMaterial[] = []
+const collectMats = (g: THREE.Object3D) => g.traverse((o) => { if (o instanceof THREE.Points) galMats.push(o.material as THREE.ShaderMaterial) })
+const milkyGroup = placeGalaxy(G.spiralGalaxy({
+  seed: 7, n: 170000, scale: 11000, pitch: 12, anchor: 21000, bulge: 3200, maxR: 55000, bar: [13500, -27 * DEG],
+  arms: [[0, 0.6], [Math.PI / 2, 1], [Math.PI, 0.6], [(3 * Math.PI) / 2, 1], [-1.125, 0.12]], // Sagittarius, Scutum–Centaurus, Norma, Perseus, Orion Spur
+}), gcPos, GAL_TO_SCENE)
+const milkyMats: THREE.ShaderMaterial[] = []
+milkyGroup.traverse((o) => { if (o instanceof THREE.Points) milkyMats.push(o.material as THREE.ShaderMaterial) })
+const milkyWay = deepNode({
+  id: 'milkyway', name: 'Milky Way', kind: 'galaxy', radius: 5e4 * LY_KM, desc: 'Our home galaxy · barred spiral',
+  facts: [['Type', 'Barred spiral (SBbc)'], ['Diameter', '~100,000 ly'], ['Stars', '100–400 billion'], ['Sun from centre', '26,670 ly'], ['Galactic year', '~230 million yr'], ['Age', '~13.6 billion yr']],
+}, gcPos.clone(), 5e4 * LYU)
+milkyWay.view = galDir(-0.55, -0.3, 1)
+ABOUT.milkyway = MILKY_WAY_ABOUT
+
+// Other galaxies
+const bhs: { n: Node; bh: ReturnType<typeof G.blackHole> }[] = []
+const extGals: { grp: THREE.Group; n: Node }[] = []
+for (const g of GALAXIES) {
+  const pos = raDecToScene(g.ra, g.dec, g.ly)
+  let basis = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().lookAt(V3(), pos, Y_UP)) // face-on to us
+  let grp: THREE.Group
+  if (g.incl !== undefined) {
+    // Disk tilted by its inclination around the major axis (position angle, measured from north through east).
+    const los = pos.clone().normalize(), north = eqToScene(0, 0, 1).projectOnPlane(los).normalize(), east = V3().crossVectors(north, los)
+    const major = north.clone().multiplyScalar(Math.cos(g.pa! * DEG)).addScaledVector(east, Math.sin(g.pa! * DEG))
+    const minor = V3().crossVectors(los, major)
+    const normal = los.clone().multiplyScalar(Math.cos(g.incl * DEG)).addScaledVector(minor, Math.sin(g.incl * DEG)).normalize()
+    const y = V3().crossVectors(normal, major).normalize()
+    basis = new THREE.Matrix3().set(major.x, y.x, normal.x, major.y, y.y, normal.y, major.z, y.z, normal.z)
+    grp = G.spiralGalaxy({ seed: 31, n: 90000, scale: 17000, pitch: 10, anchor: 30000, bulge: 6000, maxR: 85000, arms: [[0, 1], [Math.PI, 1], [Math.PI / 2, 0.35], [(3 * Math.PI) / 2, 0.35]] })
+  } else grp = G.irregularGalaxy(g.id.length * 97, g.size > 10000 ? 14000 : 7000, g.size)
+  placeGalaxy(grp, pos, basis, extRoot)
+  collectMats(grp)
+  const n = deepNode({ id: g.id, name: g.name, kind: 'galaxy', radius: g.size * LY_KM, desc: g.desc, facts: [['Distance', fmtLy(g.ly)], ['Diameter', `~${(Math.round((g.size * 2) / 1000) * 1000).toLocaleString('en')} ly`]] }, pos.clone(), g.size * LYU, undefined, extRoot)
+  extGals.push({ grp, n })
+  // Andromeda is falling toward us at ~110 km/s; they merge in ~4.5 billion years.
+  if (g.id === 'm31') drift.set(n, { p0: pos.clone(), v: pos.clone().normalize().multiplyScalar((-110 / C_KMS) * LYU) })
+  n.view = pos.clone().normalize().negate() // look at it from our side
+  ABOUT[g.id] = g.about
+}
+
+// Black holes: ray-traced, built when you first fly there.
+for (const d of BLACK_HOLES) {
+  const pos = d.id === 'sgra' ? gcPos.clone() : raDecToScene(d.ra, d.dec, d.ly)
+  const rsKm = 2.953 * d.mass
+  const n = deepNode({
+    id: d.id, name: d.name, kind: 'blackhole', radius: rsKm, desc: d.desc,
+    facts: [['Mass', d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk ? 'Feeding (accretion disk)' : 'Dormant']],
+  }, pos, rsKm / UNIT)
+  // Arrive from the Sun's side and see the disk almost edge-on, where lensing lifts its far side over the shadow.
+  n.view = pos.clone().normalize().negate()
+  ABOUT[d.id] = d.about
+  builders.set(n, () => {
+    const bh = G.blackHole(n.rVis, d.disk ? 1 : 0)
+    // disk normal ≈ screen-up on arrival, tipped 10° toward us: the classic lensed-disk view
+    const side = V3().crossVectors(n.view!, Y_UP).normalize(), up = V3().crossVectors(side, n.view!).normalize()
+    bh.orient.setFromUnitVectors(Y_UP, n.view!.clone().multiplyScalar(Math.cos(80 * DEG)).addScaledVector(up, Math.sin(80 * DEG)).normalize())
+    n.group.add(bh.mesh)
+    bh.mesh.userData.node = n
+    if (d.companion) addStarBody(n, d.companion.K, d.companion.R * SUN_R, side.clone().multiplyScalar(d.companion.au * AU_U))
+    bhs.push({ n, bh })
+  })
+}
+
+// Nebulae and clusters
+const nebs: { n: Node; d: (typeof NEBULAE)[number]; seed: number; neb: ReturnType<typeof G.nebula> | null }[] = []
+NEBULAE.forEach((d, i) => {
+  const pos = raDecToScene(d.ra, d.dec, d.ly)
+  const n = deepNode({ id: d.id, name: d.name, kind: 'nebula', radius: d.size * LY_KM, desc: d.desc, facts: [['Type', d.kind], ['Distance', fmtLy(d.ly)], ['Size', `~${d.size} ly across`]] }, pos, (d.size / 2) * LYU)
+  n.view = pos.clone().normalize().negate() // as we see it from Earth
+  nebs.push({ n, d, seed: i * 3.7 + 1, neb: null }) // the 3D cloud is generated the first time it comes into view
+  ABOUT[d.id] = d.about
+})
+
+// Real stars in 3D (HYG v4.1): every star to magnitude 7.5 plus all within 25 parsecs; ~400 carry proper names.
+let starCloud: THREE.Points | null = null
+const namedAbs = new Map<Node, number>()
+fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
+  const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
+  starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
+  deepRoot.add(starCloud)
+  for (const [i, name] of d.n) {
+    const [x, y, z, M, bv, vx, vy, vz] = d.s.slice(i * 8, i * 8 + 8)
+    const ly = Math.hypot(x, y, z), K = Math.round(G.bvToK(bv)), R = starRadiusKm(M, K)
+    const L = Math.pow(10, -0.4 * (M - 4.83))
+    const n = deepNode({
+      id: 'star:' + name.toLowerCase(), name, kind: 'stellar', radius: R, desc: `Star · ${fmtLy(ly)}`,
+      facts: [['Distance', fmtLy(ly)], ['Temperature', `~${K.toLocaleString('en')} K`], ['Luminosity', `${L < 10 ? L.toFixed(2) : Math.round(L).toLocaleString('en')} × Sun`], ['Radius (est.)', `${(R / SUN_R).toFixed(R < SUN_R * 10 ? 2 : 0)} × Sun`], ['Absolute mag.', M.toFixed(2)]],
+    }, eqToScene(x, y, z).multiplyScalar(LYU), (R / UNIT) * SCALES.explore.sun)
+    namedAbs.set(n, M)
+    drift.set(n, { p0: n.phys.clone(), v: kms(vx, vy, vz) })
+    builders.set(n, () => addStarBody(n, K, R))
+  }
+}).catch(() => {})
+
+// Exoplanets: all confirmed planets from the NASA Exoplanet Archive, grouped by host star.
+type Planet = [string, number | null, number | null, number | null, number | null, number | null, number, string, number | null, number | null]
+type Host = [string, number, number, number, number | null, number | null, string, Planet[], [number, number, number] | null]
+let hosts: Host[] = []
+let hostPos = new Float32Array(0), hostVel = new Float32Array(0)
+let hostMarks: THREE.Points | null = null
+const sysNodes = new Map<number, Node>()
+const orbits = new Map<Node, { sys: Node; a: number; P: number; ph: number; u: THREE.Vector3; v: THREE.Vector3 }>()
+const planetRadius = (p: Planet) => p[3] ?? (p[4] ? (p[4] < 2 ? Math.pow(p[4], 0.28) : p[4] < 130 ? 0.8 * Math.pow(p[4], 0.59) : 12) : 1)
+const planetKind = (R: number, T: number | null) => (R > 6 ? (T && T > 1000 ? 'hot Jupiter' : 'gas giant') : R > 2.2 ? (T && T > 800 ? 'warm Neptune' : 'Neptune-like world') : R > 1.25 ? 'super-Earth' : 'rocky, roughly Earth-sized world')
+function systemNode(i: number) {
+  const cached = sysNodes.get(i)
+  if (cached) return cached
+  const [host, ra, dec, ly, teff, srad, spec, pl] = hosts[i]
+  const K = teff ?? 5200, Rkm = (srad ?? 1) * SUN_R, Mstar = Math.pow(srad ?? 1, 1.25)
+  const aOf = (p: Planet) => p[1] ?? (p[2] ? Math.cbrt(Math.pow(p[2] / 365.25, 2) * Mstar) : 1)
+  const as = pl.map(aOf), aMin = Math.min(...as), aMax = Math.max(...as)
+  const first = pl.reduce((a, p) => (p[6] < a[6] ? p : a))
+  const sys = deepNode({
+    id: 'sys:' + host, name: host, kind: 'system', radius: Rkm, desc: `${pl.length} known planet${pl.length > 1 ? 's' : ''} · ${fmtLy(ly)}`,
+    facts: [['Star type', spec || '—'], ['Temperature', teff ? `${Math.round(teff).toLocaleString('en')} K` : 'unknown'], ['Star radius', srad ? `${srad} × Sun` : 'unknown'], ['Planets', String(pl.length)], ['First found', `${first[6]} · ${first[7]}`]],
+  }, raDecToScene(ra, dec, ly), aMax * AU_U)
+  drift.set(sys, { p0: sys.phys.clone(), v: V3().fromArray(hostVel, i * 3) })
+  ABOUT[sys.b.id] = NOTABLE_SYSTEMS[host] ?? {
+    text: `${host} is a ${spec ? spec + ' ' : ''}star ${fmtLy(ly)} from the Sun with ${pl.length} confirmed planet${pl.length > 1 ? 's' : ''}. The first was found in ${first[6]} by the ${first[7].toLowerCase()} method.`,
+    traits: pl.map((p) => `${p[0]}: ${planetKind(planetRadius(p), p[5])}, ${p[2] ? `year of ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} days` : 'period unknown'}`),
+  }
+  // Transiting systems are edge-on to us by definition; show others tilted so the orbits read.
+  const los = sys.phys.clone().normalize(), u = V3().crossVectors(los, Y_UP).normalize()
+  const transit = pl.some((p) => p[7] === 'Transit')
+  const v = los.clone().applyAxisAngle(u, transit ? 0 : 60 * DEG)
+  const starR = Math.min((Rkm / UNIT) * SCALES.explore.sun, aMin * AU_U * 0.45)
+  pl.forEach((p, k) => {
+    const R = planetRadius(p), a = as[k]
+    const n = deepNode({
+      id: 'pl:' + p[0], name: p[0], kind: 'exoplanet', radius: R * 6371, desc: `${planetKind(R, p[5])} · found ${p[6]}`,
+      facts: [['Radius', `${R.toFixed(2)} × Earth${p[3] ? '' : ' (est.)'}`], ['Mass', p[4] ? `${p[4] < 100 ? p[4].toFixed(2) : Math.round(p[4]).toLocaleString('en')} × Earth` : 'unknown'], ['Orbit', `${a.toFixed(a < 0.1 ? 4 : 2)} AU`], ['Year', p[2] ? `${p[2] < 2 ? p[2].toFixed(3) : p[2].toLocaleString('en', { maximumFractionDigits: 1 })} days` : 'unknown'], ['Temperature', p[5] ? `~${Math.round(p[5])} K (${Math.round(p[5] - 273)} °C)` : 'unknown'], ['Discovered', `${p[6]} · ${p[7]}`], ...(p[8] ? [['Eccentricity', p[8].toFixed(2)] as [string, string]] : [])],
+    }, sys.phys.clone(), Math.min((R * 6371 / UNIT) * SCALES.explore.body, a * AU_U * 0.3), sys)
+    orbits.set(n, { sys, a: a * AU_U, P: p[2] ?? 365.25 * Math.sqrt(Math.pow(a, 3) / Mstar), ph: (k * 2.399) % (2 * Math.PI), u, v })
+  })
+  builders.set(sys, () => {
+    addStarBody(sys, K, (starR * UNIT) / SCALES.explore.sun)
+    const light = new THREE.PointLight(0xffffff, 2.5, 0, 0)
+    sys.group.add(light)
+    for (const n of sys.kids) {
+      const o = orbits.get(n)!
+      const [R, T] = [n.b.radius / 6371, hosts[i][7].find((p) => p[0] === n.b.name)![5]]
+      const c = new THREE.Color(...G.planetLook(R, null, T))
+      const mesh = new THREE.Mesh(sphereLo, new THREE.MeshLambertMaterial({ color: c, emissive: T && T > 1000 ? c.clone().multiplyScalar(0.35) : 0x000000 }))
+      mesh.scale.setScalar(n.rVis)
+      mesh.userData.node = n
+      n.group.add(mesh)
+      deepMeshes.push(mesh)
+      const ring = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 129 }, (_, j) => { const t = (j / 128) * Math.PI * 2; return o.u.clone().multiplyScalar(Math.cos(t) * o.a).addScaledVector(o.v, Math.sin(t) * o.a) }))
+      sys.group.add(new THREE.Line(ring, new THREE.LineBasicMaterial({ color: 0x66ddcc, transparent: true, opacity: 0.35, depthWrite: false })))
+    }
+  })
+  sysNodes.set(i, sys)
+  return sys
+}
+fetch('data/exoplanets.json').then((r) => r.json()).then((d: Host[]) => {
+  hosts = d
+  hostPos = new Float32Array(d.length * 3)
+  hostVel = new Float32Array(d.length * 3)
+  d.forEach((h, i) => {
+    raDecToScene(h[1], h[2], h[3]).toArray(hostPos, i * 3)
+    if (h[8]) eqToScene(...h[8]).multiplyScalar(LYU / C_KMS).toArray(hostVel, i * 3)
+  })
+  hostMarks = G.hostMarkers(hostPos, hostVel, DPR)
+  deepRoot.add(hostMarks)
+  d.forEach((h, i) => { if (NOTABLE_SYSTEMS[h[0]]) systemNode(i) })
+}).catch(() => {})
+const _hv = V3()
+/** Nearest exoplanet host marker under the cursor (markers are points, so pick in screen space). */
+function pickHost(x: number, y: number) {
+  if (!hostMarks || !layers.exoplanets || (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value < 0.2) return -1
+  let best = -1, bd = 12 * 12
+  for (let i = 0; i < hosts.length; i++) {
+    proj.fromArray(hostPos, i * 3).addScaledVector(_hv.fromArray(hostVel, i * 3), cosmicYr).applyMatrix4(deepRoot.matrix).project(camera)
+    if (proj.z > 1) continue
+    const dx = ((proj.x + 1) / 2) * innerWidth - x, dy = ((1 - proj.y) / 2) * innerHeight - y, d2 = dx * dx + dy * dy
+    if (d2 < bd) { bd = d2; best = i }
+  }
+  return best
+}
+
+// ── Cosmic time ── Outside the Solar System the clock runs in thousands to millions of years: stars drift at
+// their measured space velocities, the Milky Way turns (Sun at 230 km/s, one lap in ~220 Myr) and Andromeda closes in.
+// Rotation is rigid, a simplification: the real disk shears, and nearby stars' straight-line drift only holds for a few Myr.
+const COSMIC_STEPS: [number, string][] = [[1e3, '1,000 YR / S'], [1e4, '10,000 YR / S'], [1e5, '100,000 YR / S'], [1e6, '1 MYR / S'], [1e7, '10 MYR / S'], [5e7, '50 MYR / S']]
+const COSMIC = [...COSMIC_STEPS.map(([r, l]) => [-r, '− ' + l] as [number, string]).reverse(), ...COSMIC_STEPS]
+const COSMIC_MAX = 1e9
+let cosmicYr = 0, cIdx = COSMIC_STEPS.length + 3, cPaused = true
+const cosmicMode = () => isDeep(flight?.node ?? focus)
+const OMEGA = 230 / C_KMS / GC_LY // rad per year
+const GAL_N = galDir(0, 0, 1), cosmicShift = V3(), galRot = new THREE.Matrix4(), _base = V3(), _m4 = new THREE.Matrix4()
+function updateCosmic(dt: number) {
+  if (!cosmicMode()) { cosmicYr = Math.abs(cosmicYr) < 1 ? 0 : cosmicYr * Math.exp(-dt * 4); cPaused = true } // home again: glide back to now
+  else if (!cPaused) {
+    cosmicYr += dt * COSMIC[cIdx][0]
+    if (Math.abs(cosmicYr) >= COSMIC_MAX) { cosmicYr = Math.sign(cosmicYr) * COSMIC_MAX; cPaused = true; renderRate() }
+  }
+  G.COSMIC_YR.value = cosmicYr
+  galRot.makeRotationAxis(GAL_N, -OMEGA * cosmicYr) // clockwise seen from the north galactic pole
+  cosmicShift.copy(gcPos).sub(vA.copy(gcPos).applyMatrix4(galRot)) // where the Sun has been carried to
+}
+
+const _res = new THREE.Vector2()
+function updateDeep() {
+  _base.copy(sun.vis).sub(cosmicShift)
+  deepRoot.matrix.makeTranslation(_base.x + gcPos.x, _base.y + gcPos.y, _base.z + gcPos.z).multiply(galRot).multiply(_m4.makeTranslation(-gcPos.x, -gcPos.y, -gcPos.z))
+  extRoot.matrix.makeTranslation(_base.x, _base.y, _base.z)
+  deepRoot.matrixWorldNeedsUpdate = extRoot.matrixWorldNeedsUpdate = true
+  for (const [n, d] of drift) { n.phys.copy(d.p0).addScaledVector(d.v, cosmicYr); n.group.position.copy(n.phys) }
+  for (const { grp, n } of extGals) grp.matrix.setPosition(n.phys)
+  for (const [n, o] of orbits) {
+    const th = (2 * Math.PI * (jd - J2000)) / o.P + o.ph
+    n.rel.copy(o.u).multiplyScalar(Math.cos(th) * o.a).addScaledVector(o.v, Math.sin(th) * o.a)
+    n.phys.copy(o.sys.phys).add(n.rel)
+    n.group.position.copy(n.phys)
+  }
+  for (const n of deepNodes) n.vis.copy(n.phys).applyMatrix4(n.group.parent!.matrix)
+  // Cross-fades: the photographed sky and fixed star dome near home, the 3D catalogue a little way out,
+  // and the particle galaxy once you're far enough out to see its shape.
+  const dSun = camera.position.distanceTo(sun.vis) / LYU
+  const out3D = smooth(dSun, 0.02, 0.3), galA = smooth(dSun, 150, 3000)
+  skyStarFade.value = 1 - out3D
+  const drifted = 1 - smooth(Math.abs(cosmicYr), 5e6, 2e7) // straight-line drift stops being meaningful after a few Myr
+  if (starCloud) (starCloud.material as THREE.ShaderMaterial).uniforms.fade.value = out3D * (1 - smooth(dSun, 20000, 60000)) * drifted
+  skyMat.uniforms.gain.value = 1.1 * (1 - galA)
+  // deep inside the galaxy every sight line crosses thousands of star clouds: dim them, as dust does
+  const inside = THREE.MathUtils.lerp(0.1, 1, smooth(camera.position.distanceTo(milkyWay.vis) / LYU, 8000, 70000))
+  // close-ups of something inside the galaxy (a nebula, a black hole) shouldn't drown in the bulge behind it
+  const closeUp = THREE.MathUtils.lerp(0.3, 1, smooth(camera.position.distanceTo(controls.target) / LYU, 2000, 20000))
+  for (const m of milkyMats) { m.uniforms.opacity.value = 0.55 * galA * inside * closeUp; m.uniforms.fadeNear.value = 1000; m.uniforms.fadeFar.value = 5000 }
+  for (const m of galMats) m.uniforms.opacity.value = 0.55
+  // host markers: for browsing the neighbourhood, not while you're looking at one system
+  const zoomOut = smooth(camera.position.distanceTo(controls.target) / LYU, 0.05, 2) * (focus.b.kind === 'nebula' || focus.b.kind === 'blackhole' ? 0.15 : 1)
+  if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted : 0
+  for (const e of nebs) {
+    const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
+    if (s > 0 && !e.neb) {
+      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : 'cloud')
+      e.neb.object.scale.setScalar(LYU)
+      if (e.d.ring) e.neb.object.quaternion.setFromUnitVectors(Z_AXIS, e.n.phys.clone().normalize().negate()) // we look down the ring's axis
+      e.n.group.add(e.neb.object)
+    }
+    if (!e.neb) continue
+    e.neb.strength.value = s
+    e.neb.object.visible = s > 0
+    if (s > 0) e.neb.update(camera)
+  }
+  G.PX_PER_RAD.value = renderer.getDrawingBufferSize(_res).y / 2 / Math.tan((camera.fov * DEG) / 2)
+  G.TIME.value = realT
+  for (const { n, bh } of bhs) {
+    bh.mesh.visible = camera.position.distanceTo(n.vis) < n.rVis * 2e5
+    if (bh.mesh.visible) bh.update(camera, _res)
+  }
+}
+/** Which far-away labels to show, so the sky doesn't drown in names. */
+function deepLabelVisible(n: Node) {
+  if (n === focus || n === flight?.node) return n !== milkyWay
+  const dSun = camera.position.distanceTo(sun.vis) / LYU, d = camera.position.distanceTo(n.vis) / LYU
+  if (dSun < 0.05 && n.b.kind !== 'exoplanet') return false // at home the Solar System has the stage
+  switch (n.b.kind) {
+    case 'galaxy': return n !== milkyWay && dSun > 5000
+    case 'blackhole': case 'nebula': return d < 40000
+    case 'stellar': { if (Math.abs(cosmicYr) > 5e6) return false; const M = namedAbs.get(n)!, m = M + 5 * Math.log10(d / 3.26156) - 5; return d < 3000 && (m < 1.8 || d < 12) }
+    case 'system': return d < (NOTABLE_SYSTEMS[n.b.name] ? 400 : 60)
+    case 'exoplanet': return camera.position.distanceTo(n.parent!.vis) < n.parent!.rVis * 60
+  }
+  return true
+}
+
+// ───────────── Simulation update ─────────────
+const qPole = new THREE.Quaternion(), qTmp = new THREE.Quaternion()
+const vA = V3(), vB = V3(), vC = V3(), UP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0)
+
+/** Moon position relative to its parent (physical scene units) at a given JD. */
+function moonRel(n: Node, t: number, out: THREE.Vector3) {
+  if (n.b.id === 'moon') { const [x, y, z] = moonGeo(t); return eclToScene(x / UNIT, y / UNIT, z / UNIT, out) }
+  const m = n.b.moon!
+  const th = (m.L0 + (360 * (t - J2000)) / m.P) * DEG
+  out.set(Math.cos(th), 0, -Math.sin(th)).multiplyScalar(m.a / UNIT)
+  if (m.inc) out.applyAxisAngle(XAX, m.inc * DEG)
+  const p = n.parent!.b.pole
+  return p ? out.applyQuaternion(iauQuat(p[0], p[1], 0, qPole)) : out
+}
+
+function updateBodies() {
+  const d = jd - J2000
+  for (const n of nodes) {
+    const b = n.b
+    if (b.kind === 'star') n.phys.set(0, 0, 0)
+    else if (b.el) { const [x, y, z] = planetPos(b.el, jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
+    else if (b.small) { const [x, y, z] = smallBodyPos(b.small, jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
+    else if (b.kind === 'moon') moonRel(n, jd, n.rel)
+    else if (n.sat) { const [x, y, z] = eqToEcl(n.sat.pos[0] / UNIT, n.sat.pos[1] / UNIT, n.sat.pos[2] / UNIT); n.rel.set(x, z, -y) }
+
+    if (n.parent) {
+      n.phys.copy(n.parent.phys).add(n.rel)
+      n.vis.copy(n.rel).multiplyScalar(moonScale()).add(n.parent.vis)
+    } else visOf(n.phys, n.vis).add(galOffset)
+    n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sc.sun : sc.body)
+    n.group.position.copy(n.vis)
+    n.shown = layerOn(n) && (!n.b.norad || !!n.sat)
+    n.group.visible = n.shown
+
+    if (n.sat && n.b.model) updateSpacecraft(n)
+    const mesh = n.mesh
+    if (!mesh) continue
+    mesh.scale.set(n.rVis, n.rVis * (1 - (b.flat ?? 0)), n.rVis)
+    if (b.id === 'earth') {
+      const gmst = 280.46061837 + 360.98564736629 * d
+      iauQuat(0, 90, gmst - 90, mesh.quaternion)
+    } else if (b.kind === 'moon' && n.parent) {
+      // Tidally locked: prime meridian faces the planet, pole along the planet's pole.
+      vA.copy(n.parent.vis).sub(n.vis).normalize()
+      const pp = n.parent.b.pole
+      vB.copy(UP)
+      if (pp) vB.applyQuaternion(iauQuat(pp[0], pp[1], 0, qTmp))
+      vC.crossVectors(vA, vB).normalize()
+      vB.crossVectors(vC, vA)
+      mesh.quaternion.setFromRotationMatrix(mBasis.makeBasis(vA, vB, vC))
+    } else if (b.pole) iauQuat(b.pole[0], b.pole[1], b.pole[2] + b.pole[3] * d, mesh.quaternion)
+    else mesh.rotation.y = d * 2.5
+  }
+}
+
+const tailLength = (c: Comet) => 22 * Math.pow(c.activity, 0.8)
+function updateComets(realT: number) {
+  for (const n of nodes) {
+    const c = n.comet
+    if (!c || !n.shown) continue
+    const r = n.phys.length() / AU_U
+    c.activity = THREE.MathUtils.clamp(1.3 / (r * r) - 0.1, 0, 4)
+    const on = c.activity > 0.001
+    c.coma.visible = c.ion.visible = c.dust.visible = on
+    if (!on) continue
+    const [x, y, z] = smallBodyPos(n.b.small!, jd + 1)
+    const vel = eclToScene(x * AU_U, y * AU_U, z * AU_U, vB).sub(n.phys).normalize()
+    const anti = vA.copy(n.phys).normalize()
+    const toCam = vC.copy(camera.position).sub(n.vis).normalize()
+    const L = tailLength(c)
+    // Ion tail: straight out from the Sun. Dust tail: lags behind the orbit and curves away from the ion tail.
+    setTail(c.ion, anti, L, L * 0.006, toCam, L * 0.06)
+    const lag = vel.clone().addScaledVector(anti, -vel.dot(anti)).normalize().negate()
+    setTail(c.dust, anti.clone().addScaledVector(lag, 0.2).normalize(), L * 0.75, L * 0.01, toCam, L * 0.13, lag, 0.28)
+    const coma = Math.max(0.25 * c.activity, n.rVis * 40)
+    c.coma.scale.setScalar(coma)
+    c.coma.quaternion.copy(camera.quaternion)
+    const s = Math.min(1, Math.sqrt(c.activity)) * 1.2
+    for (const m of [c.coma, c.ion, c.dust]) { const u = (m.material as THREE.ShaderMaterial).uniforms; u.strength.value = s; u.time.value = realT }
+  }
+}
+
+function updateOrbits() {
+  const show = layers.orbits
+  orbitGroup.visible = show
+  if (!show) return
+  const ms = moonScale()
+  const close = (focus !== sun && !flight && camera.position.distanceTo(focus.vis) < focus.rVis * 40) || galT0 !== null ? 0.3 : 1
+  for (const n of nodes) {
+    const o = n.orbit
+    if (!o) continue
+    const m = o.material as THREE.ShaderMaterial
+    m.uniforms.uDist.value.set(sc.k, sc.x)
+    m.uniforms.opacity.value = (n.b.kind === 'planet' ? 0.55 : 0.4) * (n === focus || n.parent === focus ? 1.25 : close)
+    if (n.b.kind === 'moon') {
+      // Show a moon's recent path only when its planet system is in view.
+      const p = n.parent!
+      const near = camera.position.distanceTo(p.vis) < Math.max(n.rel.length() * ms * 8, p.rVis * 60) || focus === p || focus === n
+      o.visible = n.shown && near
+      if (!o.visible) continue
+      o.position.copy(p.vis).sub(galOffset) // orbitGroup already carries galOffset
+      const P = n.b.id === 'moon' ? 27.32 : Math.abs(n.b.moon!.P)
+      const pos = o.geometry.getAttribute('position') as THREE.BufferAttribute
+      for (let i = 0; i < MOON_N; i++) {
+        moonRel(n, jd - P * 0.97 * (1 - i / (MOON_N - 1)), vA).multiplyScalar(ms)
+        pos.setXYZ(i, vA.x, vA.y, vA.z)
+      }
+      pos.needsUpdate = true
+    } else {
+      o.visible = n.shown
+      m.uniforms.uPhase.value = n.orbitPhase!()
+    }
+  }
+  if (Math.abs(jd - orbitJd) > 3650) { orbitJd = jd; for (const n of nodes) if (n.b.el || n.b.small) buildOrbit(n) }
+}
+
+// Per-frame shader inputs: Sun in view space, eclipse casters, object-space camera/Sun.
+const inv = new THREE.Matrix4()
+function updateUniforms(realT: number) {
+  const view = camera.matrixWorldInverse
+  const sunV = vA.copy(sun.vis).applyMatrix4(view)
+  for (const n of nodes) {
+    if (!n.mat || !n.group.visible) continue
+    const u = n.mat.uniforms
+    if (n.b.kind === 'star') { u.time.value = realT; continue }
+    u.sunV.value.copy(sunV)
+    u.sunAng.value = Math.asin(Math.min(1, R_SUN / Math.max(n.phys.length() * UNIT, R_SUN * 1.01)))
+    let k = 0
+    for (const o of n.occ) if (o.group.visible && k < 4) u.occ.value[k++].set(o.vis.x, o.vis.y, o.vis.z, 1).applyMatrix4(view).setW(o.rVis)
+    u.nOcc.value = k
+    if (n.mesh) {
+      n.mesh.updateMatrixWorld()
+      inv.copy(n.mesh.matrixWorld).invert()
+      const sunObj = vB.copy(sun.vis).applyMatrix4(inv).normalize()
+      const camObj = vC.copy(camera.position).applyMatrix4(inv)
+      u.sunObj.value.copy(sunObj)
+      for (const m of n.objMats) {
+        const mu = m.uniforms
+        if (mu.sunObj) mu.sunObj.value.copy(sunObj)
+        if (mu.camObj) mu.camObj.value.copy(camObj)
+        if (mu.inside) { // camera inside the air: march from the camera, draw the shell's inner faces
+          const inside = camObj.length() < mu.Ra.value
+          mu.inside.value = inside ? 1 : 0
+          m.side = inside ? THREE.BackSide : THREE.FrontSide
+        }
+        if (mu.sunV) { // clouds share the surface lighting inputs
+          mu.sunV.value.copy(sunV); mu.sunAng.value = u.sunAng.value; mu.nOcc.value = k
+          for (let i = 0; i < 4; i++) mu.occ.value[i].copy(u.occ.value[i])
+        }
+      }
+    }
+  }
+  // Sun glow: at least a few degrees wide so the Sun reads as a blazing star from Neptune.
+  const dist = camera.position.distanceTo(sun.vis)
+  const half = Math.max(sun.rVis * 16, dist * 0.06)
+  glow.scale.set(half, half, 1)
+  glow.quaternion.copy(camera.quaternion)
+  glowMat.uniforms.uSize.value = half / sun.rVis
+  glowMat.uniforms.time.value = realT
+
+  const bm = belt.material as THREE.ShaderMaterial
+  bm.uniforms.uDist.value.set(sc.k, sc.x)
+  bm.uniforms.days.value = jd - J2000
+  gridGroup.children.forEach((c) => ((c as THREE.Line).material as THREE.ShaderMaterial).uniforms.uDist.value.set(sc.k, sc.x))
+
+  for (const g of [belt, gridGroup, orbitGroup]) g.position.copy(galOffset)
+  satRoot.position.copy(earth.vis)
+  satRoot.scale.setScalar(moonScale())
+
+  // Spacecraft lighting: sunlight along Sun→Earth, cut off inside Earth's shadow (≈35 min of every ISS orbit).
+  sunLight.position.copy(sun.vis)
+  sunLight.target.position.copy(earth.vis)
+  const craft = focus.model ? focus : nodes.find((m) => m.model)
+  if (craft) {
+    const L = vA.subVectors(sun.vis, earth.vis).normalize(), d = vB.subVectors(craft.vis, earth.vis)
+    const along = d.dot(L)
+    const perp = d.addScaledVector(L, -along).length()
+    sunLight.intensity = along > 0 ? 3.2 : 3.2 * THREE.MathUtils.smoothstep(perp, earth.rVis * 0.99, earth.rVis * 1.02)
+  }
+}
+
+// Seasonal Earth: NASA Blue Marble Next Generation, one cloud-free mosaic per month (snow, ice and
+// vegetation change), cross-faded by date. 2K at start, full 5400 px once the camera gets close.
+let earthTier = 0 // 0 = 256 px preview, 1 = 2K (Earth on screen), 2 = 5400 px (close up)
+const monthTex = new Map<string, THREE.Texture | null>() // null while loading
+const hdOK = renderer.capabilities.maxTextureSize >= 5400
+function earthMonth(m: number) {
+  const id = String(m + 1).padStart(2, '0')
+  const keys = [earthTier >= 2 && hdOK ? id : '', earthTier >= 1 ? id + '_2k' : '', id + '_sm'].filter(Boolean)
+  for (const key of keys) {
+    if (monthTex.has(key)) continue
+    monthTex.set(key, null)
+    const t: THREE.Texture = (key.endsWith('_sm') ? loader : lazyLoader).load(`textures/earth/${key}.webp`, () => monthTex.set(key, t))
+    setupTex(t, true)
+  }
+  for (const key of keys) if (monthTex.get(key)) return monthTex.get(key)!
+  return null
+}
+function updateEarthSeason() {
+  const d = new Date(simMs)
+  const days = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+  const p = d.getUTCMonth() + (d.getUTCDate() - 1 + d.getUTCHours() / 24) / days - 0.5 // mosaics are mid-month
+  const a = (Math.floor(p) + 12) % 12, f = p - Math.floor(p)
+  const ta = earthMonth(a), tb = earthMonth((a + 1) % 12), u = earth.mat!.uniforms
+  if (ta && tb) { u.map.value = ta; u.map2.value = tb; u.mapMix.value = f }
+  else if (ta || tb) { u.map.value = u.map2.value = ta ?? tb; u.mapMix.value = 0 }
+}
+updateEarthSeason()
+
+function setEarthClouds(t: THREE.Texture) {
+  staticClouds = t // applied by updateClouds() unless live clouds are in use
+}
+function maybeLoadEarthHD() {
+  if (LITE || earthTier >= 2 || camera.position.distanceTo(earth.vis) > earth.rVis * 14) return
+  earthTier = 2
+  full('8k_earth_nightmap.webp').then((t) => (earth.mat!.uniforms.nightMap.value = t))
+  full('8k_earth_clouds.webp', false).then(setEarthClouds)
+}
+
+// Progressive textures: every body starts with a 128×64 preview; its full map loads the first time
+// it covers more than a few pixels on screen (or is flown to). Keeps the first load around 2 MB.
+function upgrade(n: Node) {
+  if (n.hiRes || !n.mat) return
+  n.hiRes = true
+  if (n === earth) {
+    earthTier = Math.max(earthTier, 1)
+    const u = earth.mat!.uniforms
+    full('2k_earth_nightmap.webp').then((t) => { if (earthTier < 2) u.nightMap.value = t })
+    full('earth_specular.webp', false).then((t) => (u.specMap.value = t))
+    full('earth_normal.webp', false).then((t) => (u.normalMap.value = t))
+    full('2k_earth_clouds.webp', false).then((t) => { if (earthTier < 2) setEarthClouds(t) })
+    loadLiveClouds()
+    return
+  }
+  if (n === sun) loadLiveSun()
+  const src = TILE_SOURCES[n.b.id]
+  if (src?.dem && src.dem.kind !== 'terrarium') globalHeights(src.dem).then((g) => {
+    // Relief shading at planet scale (Vesta/Ceres already carry their big relief in the mesh shape).
+    n.mat!.uniforms.normalMap.value = demNormalMap(g, src.radiusM, src.shape ? 0.7 : n.b.id === 'moon' ? 4 : 2.5)
+    if (src.shape) { // small worlds aren't spheres: give Vesta and Ceres their measured shape
+      const geo = shapeGeometry(g, src.radiusM)
+      if (n.mesh!.geometry === n.baseGeo) n.mesh!.geometry = geo
+      n.baseGeo = geo
+    }
+    n.groundGeo = shapeGeometry(g, src.radiusM, src.radiusM * 0.004)
+  }).catch(() => {})
+  const file = n.b.kind === 'comet' ? '2k_moon.webp' : n.b.tex
+  if (file) full(file).then((t) => (n.mat!.uniforms.map.value = t))
+}
+
+// ───────────── Surface detail: streamed tiles ─────────────
+for (const [id, src] of Object.entries(TILE_SOURCES)) {
+  const n = byId.get(id)!
+  n.tiles = new TileLayer(src, n.mat!)
+  n.baseGeo = n.mesh!.geometry
+  n.mesh!.add(n.tiles.group)
+}
+const _camObj = V3(), _inv = new THREE.Matrix4()
+function updateTiles(dt: number) {
+  if (LITE) return
+  const pxPerRad = innerHeight / 2 / Math.tan((camera.fov * DEG) / 2)
+  let credit = ''
+  for (const n of nodes) {
+    if (!n.tiles) continue
+    const near = n.group.visible && camera.position.distanceTo(n.vis) < n.rVis * 4
+    if (!near) { n.tiles.hide(); if (innerSphere[n.b.id]) n.mesh!.geometry = n.baseGeo!; continue }
+    _camObj.copy(camera.position).applyMatrix4(_inv.copy(n.mesh!.matrixWorld).invert())
+    n.tiles.update(_camObj, camera, n.mesh!, pxPerRad, dt)
+    const inner = innerSphere[n.b.id]
+    if (inner) n.mesh!.geometry = n.tiles.drawnCount ? n.groundGeo ?? inner : n.baseGeo!
+    credit = TILE_SOURCES[n.b.id].credit
+  }
+  const el = $('tile-credit')
+  if (el.textContent !== credit) el.textContent = credit
+}
+
+// ───────────── Real time: clouds and the Sun's face ─────────────
+// Clouds: infrared composite from EUMETSAT/NOAA geostationary satellites, refreshed every 3 h
+// (clouds.matteason.co.uk). Used while the simulated time is within 12 h of now.
+let liveClouds: THREE.Texture | null = null
+let staticClouds: THREE.Texture | null = null
+let liveCloudsAt = 0
+function loadLiveClouds() {
+  if (LITE) return
+  new THREE.TextureLoader().load(`https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg?t=${Math.floor(Date.now() / 3 / 3600e3)}`, (t) => {
+    liveClouds?.dispose()
+    liveClouds = setupTex(t, false)
+    liveCloudsAt = Date.now()
+  }, undefined, () => {}) // offline: keep the climatological cloud map
+}
+function updateClouds() {
+  const u = earth.mat!.uniforms
+  const alt = camera.position.distanceTo(earth.vis) / earth.rVis - 1
+  u.cloudFade.value = THREE.MathUtils.smoothstep(alt, 0.008, 0.05) // gone below ~50 km
+  const want = liveClouds && Math.abs(simMs - Date.now()) < 12 * 3600e3 ? liveClouds : staticClouds
+  if (!want || u.cloudMap.value === want) return
+  u.cloudMap.value = earth.objMats[0].uniforms.map.value = want
+  u.cloudCurve.value.set(...(want === liveClouds ? [0.36, 0.82] : [0.08, 0.9]))
+}
+setInterval(() => { if (liveClouds) loadLiveClouds() }, 3 * 3600e3)
+
+// The Sun: latest SDO/HMI white-light image (512 px, ~30 KB, every ~15 min) from NOAA SWPC, mapped onto the
+// hemisphere that faced Earth when it was taken; it rotates away with the Sun and fades after ~10 days.
+let liveSunJD = 0
+let liveSunDate = ''
+async function loadLiveSun() {
+  try {
+    const S = 'https://services.swpc.noaa.gov'
+    const list: { url: string }[] = await (await fetch(`${S}/products/animations/sdo-hmii.json`)).json()
+    for (const { url } of list.slice(-4).reverse()) { // the newest entry is sometimes listed before it is published
+      const m = url.match(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_/)
+      if (!m) continue
+      const t = await new THREE.TextureLoader().loadAsync(S + url).catch(() => null)
+      if (!t) continue
+      const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`
+      const jdImg = toJD(Date.parse(iso))
+      // Observer frame at image time, in the Sun's body-fixed frame. Image: solar north up, west to the right.
+      const e = planetPos(earth.b.el!, jdImg)
+      const toEarth = eclToScene(e[0], e[1], e[2]).normalize()
+      const p = sun.b.pole!
+      const lz = toEarth.applyQuaternion(iauQuat(p[0], p[1], p[2] + p[3] * (jdImg - J2000)).invert())
+      const ly = V3().set(0, 1, 0).addScaledVector(lz, -lz.y).normalize()
+      const u = sun.mat!.uniforms
+      u.liveMap.value = t
+      u.lx.value.crossVectors(ly, lz); u.ly.value.copy(ly); u.lz.value.copy(lz)
+      u.liveR.value = ((229.5 / 256) * 1.0035) / Math.hypot(...e) // disk radius measured on these frames at 1.0035 AU
+      liveSunJD = jdImg
+      liveSunDate = iso.slice(0, 16).replace('T', ' ') + ' UTC'
+      return
+    }
+  } catch { /* offline: procedural sunspots only */ }
+}
+
+// ───────────── Camera: focus & fly-to ─────────────
+let focus: Node = sun
+let lastFocusVis = V3(), lastFocusR = 0
+const lastFocusQ = new THREE.Quaternion()
+let lastQNode: Node | null = null
+interface Flight { node: Node; t: number; dur: number; from: THREE.Vector3; d0: number; d1: number; q: THREE.Quaternion; dir0: THREE.Vector3; hop: number; done?: () => void; local?: THREE.Vector3 }
+let flight: Flight | null = null
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+function viewDistance(n: Node) {
+  if (n.b.kind === 'star' || n.b.kind === 'stellar') return n.rVis * 7
+  if (n.b.kind === 'galaxy') return n.rVis * (n === milkyWay ? 2.3 : 3)
+  if (n.b.kind === 'nebula') return n.rVis * 3.5
+  if (n.b.kind === 'system') return n.rVis * 2.6
+  if (n.b.kind === 'blackhole') return n.rVis * 18
+  if (n.b.kind === 'satellite') return n.b.model ? n.rVis * 4.5 : (1500 / UNIT) * moonScale()
+  if (n.b.kind === 'comet') return n.comet!.activity > 0.05 ? tailLength(n.comet!) * 1.6 : Math.max(n.rVis * 400, 0.02)
+  return n.rVis * (n.b.rings ? 7 : 4.2)
+}
+/** local: arrival direction fixed to the body's surface (tracked while the planet spins during the flight). */
+function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, local?: THREE.Vector3) {
+  if (n.layer !== 'core' && !layers[n.layer]) setLayer(n.layer, true)
+  if (n.b.norad && !n.sat) {
+    ensureSatGroups().then(() => { if (!n.sat) return; updateSats(); updateBodies(); flyTo(n, dist, dir, done) })
+    return
+  }
+  const off = V3().subVectors(camera.position, controls.target)
+  const d0 = off.length(), dir0 = off.normalize()
+  const d1 = dist ?? viewDistance(n)
+  let dir1 = dir ?? n.view
+  if (!dir1) {
+    // Arrive at a three-quarter lit angle: mostly day side, terminator in view.
+    const toSun = V3().subVectors(sun.vis, n.vis).normalize()
+    if (n === sun || toSun.lengthSq() === 0) dir1 = dir0.clone()
+    else {
+      const side = V3().crossVectors(UP, toSun).normalize()
+      dir1 = toSun.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(UP, 0.28).normalize()
+      if (n.b.kind === 'satellite') dir1 = V3().subVectors(n.vis, earth.vis).normalize().multiplyScalar(0.45).addScaledVector(side, 0.8).addScaledVector(UP, 0.2).normalize()
+    }
+  }
+  const travel = controls.target.distanceTo(n.vis)
+  const hop = Math.max(0, Math.log(travel / Math.max(d0, d1))) * 0.55
+  flight = {
+    node: n, t: 0, dur: THREE.MathUtils.clamp(1.6 + 0.45 * Math.log10(1 + travel / Math.min(d0, d1)), 1.8, 5.5),
+    from: controls.target.clone(), d0, d1, dir0, q: new THREE.Quaternion().setFromUnitVectors(dir0, dir1), hop, done, local,
+  }
+  leaveGround()
+  zoomGoal = null
+  upgrade(n)
+  buildDeep(n)
+  select(n)
+}
+const qI = new THREE.Quaternion()
+function updateCamera(dt: number) {
+  if (flight) {
+    const f = flight
+    f.t = Math.min(1, f.t + dt / f.dur)
+    const e = ease(f.t)
+    if (f.local && f.node.mesh) f.q.setFromUnitVectors(f.dir0, vB.copy(f.local).applyQuaternion(f.node.mesh.quaternion))
+    controls.target.lerpVectors(f.from, f.node.vis, e)
+    const dist = Math.exp(THREE.MathUtils.lerp(Math.log(f.d0), Math.log(f.d1), e) + f.hop * Math.sin(Math.PI * e))
+    const dir = vA.copy(f.dir0).applyQuaternion(qTmp.copy(qI).slerp(f.q, e))
+    camera.position.copy(controls.target).addScaledVector(dir, dist)
+    if (f.t >= 1) { flight = null; focus = f.node; f.done?.() }
+  } else {
+    // Follow the focused body (camera and pivot relative to its centre); keep framing when the scale mode changes.
+    const rel = vA.subVectors(camera.position, lastFocusVis), piv = vC.subVectors(controls.target, lastFocusVis)
+    if (lastFocusR > 0 && focus.rVis > 0) { rel.multiplyScalar(focus.rVis / lastFocusR); piv.multiplyScalar(focus.rVis / lastFocusR) }
+    // Close to the ground, ride along with the planet's spin so the place under you stays put.
+    if (focus.mesh && lastQNode !== focus) { lastFocusQ.copy(focus.mesh.quaternion); lastQNode = focus }
+    if (focus.mesh && rel.length() < focus.rVis * 1.3) {
+      qTmp.copy(focus.mesh.quaternion).multiply(lastFocusQ.invert())
+      rel.applyQuaternion(qTmp); piv.applyQuaternion(qTmp)
+    }
+    if (focus.mesh) lastFocusQ.copy(focus.mesh.quaternion)
+    controls.target.copy(focus.vis).add(piv)
+    camera.position.copy(focus.vis).add(rel)
+  }
+  updateGroundMode()
+  lastFocusVis.copy(focus.vis)
+  lastFocusR = focus.rVis
+  const a = focus.b.atmo ? focus.b.atmo.height / focus.b.radius : 0
+  const k = focus.b.kind
+  controls.minDistance = flight ? 1e-9 : k === 'satellite' ? focus.rVis * 1.3 : k === 'comet' ? focus.rVis * 3
+    : k === 'galaxy' || k === 'nebula' || k === 'system' ? focus.rVis * 0.02 : k === 'blackhole' ? focus.rVis * 2.2
+    : focus.tiles ? focus.rVis * (1 + focus.tiles.minAltitude(innerWidth)) : focus.rVis * (1 + a) * 1.06
+  // Near the ground, turn the globe by what's under the cursor rather than by a fixed angle.
+  const alt = camera.position.distanceTo(focus.vis) / Math.max(focus.rVis, 1e-12) - 1
+  controls.rotateSpeed = ground ? 0.4 : 0.5 * THREE.MathUtils.clamp(alt * 1.4, 0.0005, 1)
+  controls.zoomSpeed = camera.position.distanceTo(controls.target) > 1e6 ? 3.5 : 1.1 // light years take fewer wheel turns
+  if (ground) controls.minDistance = focus.rVis * focus.tiles!.minAltitude(innerWidth) * 0.6
+  applyZoomGoal(dt)
+  controls.update()
+  if (ground) { // never below the highest peak around: keep a floor above the reference sphere
+    const floor = focus.rVis * (1 + Math.max(focus.tiles!.minAltitude(innerWidth) * 0.4, (TILE_SOURCES[focus.b.id].peak * 1.1) / TILE_SOURCES[focus.b.id].radiusM))
+    const r = vA.subVectors(camera.position, focus.vis)
+    if (r.length() < floor) camera.position.copy(focus.vis).addScaledVector(r.normalize(), floor)
+  }
+  // Near plane tracks the zoom so a 100 m station can be framed without clipping (log depth handles the range).
+  const near = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 1e-3, 1e-11, 1e-7)
+  if (Math.abs(near - camera.near) > near * 0.2) { camera.near = near; camera.updateProjectionMatrix() }
+  camera.updateMatrixWorld()
+}
+// Ground mode: close to a body with terrain, the camera orbits a point on the surface instead of the centre,
+// so you can tilt towards the horizon and see mountains and crater walls in 3D (Google-Earth style).
+let ground = false
+let pendingTilt = 0 // degrees from straight down, applied once ground mode engages after a fly-to
+let manualTilt = false // the user has tilted by hand: stop auto-tilting until ground mode is left
+let groundHintShown = false
+const WORLD_UP = new THREE.Vector3(0, 1, 0)
+function setUp(up: THREE.Vector3) {
+  camera.up.copy(up)
+  const c = controls as unknown as { _quat: THREE.Quaternion; _quatInverse: THREE.Quaternion } // OrbitControls caches camera.up
+  c._quat.setFromUnitVectors(up, WORLD_UP)
+  c._quatInverse.copy(c._quat).invert()
+}
+function leaveGround() {
+  if (!ground) return
+  ground = false
+  // Straighten up over the spot being looked at, so re-entering ground mode lands on the same place.
+  const d = camera.position.distanceTo(focus.vis)
+  camera.position.copy(focus.vis).addScaledVector(V3().subVectors(controls.target, focus.vis).normalize(), d)
+  controls.target.copy(focus.vis)
+  setUp(WORLD_UP)
+  controls.maxPolarAngle = Math.PI
+  controls.screenSpacePanning = true
+}
+function updateGroundMode() {
+  const terrain = !flight && focus.tiles?.hasTerrain
+  const alt = camera.position.distanceTo(focus.vis) / Math.max(focus.rVis, 1e-12) - 1
+  const enter = focus.tiles ? Math.max(0.12, focus.tiles.minAltitude(innerWidth) * 2.5) : 0.12
+  if (!ground && terrain && alt < enter) {
+    ground = true
+    manualTilt = false
+    if (!groundHintShown) { groundHintShown = true; toast('Terrain mode · drag to tilt and turn · right-drag to move · zoom in for more relief') }
+    const up = V3().subVectors(camera.position, focus.vis).normalize()
+    controls.target.copy(focus.vis).addScaledVector(up, focus.rVis)
+    controls.maxPolarAngle = Math.PI * 0.47 // stop just above the horizon
+    controls.screenSpacePanning = false // pan along the ground
+  }
+  if (ground && (!terrain || camera.position.distanceTo(controls.target) > focus.rVis * enter * 1.7)) leaveGround()
+  if (!ground) { if (!flight && !terrain) pendingTilt = 0; return }
+  // Keep the pivot on the ground and "up" pointing away from the centre as you pan around the globe.
+  const up = V3().subVectors(controls.target, focus.vis).normalize()
+  controls.target.copy(focus.vis).addScaledVector(up, focus.rVis)
+  setUp(up)
+  if (pendingTilt) {
+    // Lean over with the Sun to one side, so slopes and crater walls throw long shadows.
+    const toSun = V3().subVectors(sun.vis, controls.target).normalize()
+    const side = V3().crossVectors(up, toSun).normalize()
+    const d = camera.position.distanceTo(controls.target), a = pendingTilt * DEG
+    camera.position.copy(controls.target).addScaledVector(up, d * Math.cos(a)).addScaledVector(side, d * Math.sin(a))
+    pendingTilt = 0
+    manualTilt = true
+  }
+  if (!manualTilt) {
+    // Google-Earth style: the lower you go, the more the view leans towards the horizon, so relief shows.
+    const off = V3().subVectors(camera.position, controls.target), d = off.length()
+    const dMin = focus.rVis * focus.tiles!.minAltitude(innerWidth) * 0.6, dMax = focus.rVis * enter
+    const t = THREE.MathUtils.clamp(Math.log(d / dMax) / Math.log(dMin / dMax), 0, 1)
+    const pitch = 75 * DEG * Math.pow(t, 1.2) // at the lowest zoom the horizon and sky come into view
+    const horiz = off.addScaledVector(up, -off.dot(up))
+    if (horiz.length() < d * 1e-4) horiz.crossVectors(up, V3().subVectors(sun.vis, controls.target)) // Sun to the side
+    horiz.normalize()
+    camera.position.copy(controls.target).addScaledVector(up, d * Math.cos(pitch)).addScaledVector(horiz, d * Math.sin(pitch))
+  }
+}
+// Dragging with the left button (or one finger) while near the ground = the user is tilting by hand.
+canvas.addEventListener('pointermove', (e) => { if (ground && e.buttons & 1 && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) manualTilt = true })
+
+// ───────────── Zoom slider ─────────────
+// Logarithmic, measured as distance to the surface (orbit view) or to the ground pivot (terrain mode),
+// so the scale stays continuous when the camera switches between the two.
+const zoomEl = $<HTMLInputElement>('zoom')
+let zoomGoal: number | null = null
+let zoomDragging = false
+function zoomRange() {
+  const lift = ground ? 0 : focus.rVis
+  const min = Math.max(controls.minDistance - lift, 1e-9)
+  const max = Math.min(controls.maxDistance, focus === sun ? 1.5e12 : focus.rVis * 3000) - lift
+  return { lift, min, max }
+}
+function zoomValue() {
+  const { lift, min, max } = zoomRange(), m = Math.max(camera.position.distanceTo(controls.target) - lift, min)
+  return THREE.MathUtils.clamp((Math.log(max / m) / Math.log(max / min)) * 1000, 0, 1000)
+}
+function setZoomValue(v: number) {
+  const { min, max } = zoomRange()
+  zoomGoal = Math.exp(Math.log(max) + (Math.log(min) - Math.log(max)) * (THREE.MathUtils.clamp(v, 0, 1000) / 1000))
+}
+function applyZoomGoal(dt: number) {
+  if (zoomGoal === null || flight) return
+  const { lift, min, max } = zoomRange()
+  const goal = THREE.MathUtils.clamp(zoomGoal, min, max) + lift
+  const off = vA.subVectors(camera.position, controls.target), d = off.length()
+  const nd = Math.exp(THREE.MathUtils.lerp(Math.log(d), Math.log(goal), 1 - Math.exp(-dt * 7)))
+  camera.position.copy(controls.target).addScaledVector(off, nd / d)
+  if (Math.abs(Math.log(nd / goal)) < 0.003 && !zoomDragging) zoomGoal = null
+}
+const zoomStep = (k: number) => setZoomValue(zoomValue() + k)
+zoomEl.addEventListener('input', () => setZoomValue(+zoomEl.value))
+zoomEl.addEventListener('pointerdown', () => (zoomDragging = true))
+addEventListener('pointerup', () => (zoomDragging = false))
+$('zoom-in').onclick = () => zoomStep(90)
+$('zoom-out').onclick = () => zoomStep(-90)
+function updateZoomUI() { if (!zoomDragging && document.activeElement !== zoomEl) zoomEl.value = String(Math.round(zoomValue())) }
+
+controls.addEventListener('start', () => {
+  zoomGoal = null
+  if (flight) { focus = flight.node; flight = null }
+  stopTour()
+})
+
+// Click to focus (ignore drags).
+const ray = new THREE.Raycaster()
+let downAt = [0, 0]
+canvas.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]))
+canvas.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return
+  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera)
+  const hit = ray.intersectObjects([...nodes.filter((n) => n.mesh && n.group.visible).map((n) => n.mesh!), ...deepMeshes], false)[0]
+  if (!hit) { const h = pickHost(e.clientX, e.clientY); if (h >= 0) flyTo(systemNode(h)); return }
+  const n: Node = hit.object.userData.node
+  // Clicking the body you're already on just reopens its card; re-flying would reset the zoom.
+  if (n === (flight?.node ?? focus)) select(n)
+  else flyTo(n)
+})
+
+// ───────────── Labels ─────────────
+const proj = V3()
+function updateLabels() {
+  const H = innerHeight, W = innerWidth
+  const f = H / 2 / Math.tan((camera.fov * DEG) / 2)
+  const screen = new Map<Node, [number, number, number, number]>()
+  const discs: Node[] = [] // bodies big enough on screen to hide what's behind them
+  const all = nodes.concat(deepNodes)
+  const home = camera.position.distanceTo(sun.vis) < 3e5 // beyond that the planets' names would pile up on the Sun
+  for (const n of all) {
+    proj.copy(n.vis).applyMatrix4(camera.matrixWorldInverse)
+    if (proj.z >= 0) { screen.set(n, [0, 0, -1, 0]); continue }
+    const depth = -proj.z
+    proj.applyMatrix4(camera.projectionMatrix)
+    const r = (n.rVis / depth) * f
+    screen.set(n, [((proj.x + 1) / 2) * W, ((1 - proj.y) / 2) * H, r, depth])
+    if (r > 3 && n.mesh && n.shown && n.group.visible) discs.push(n)
+    if (r > 4 && n.shown && !n.hiRes) upgrade(n)
+  }
+  for (const n of all) {
+    const [x, y, r, z] = screen.get(n)!
+    let show = layers.labels && n.shown && r >= 0 && x > -50 && x < W + 50 && y > -50 && y < H + 50 && r < 90
+    if (show) show = isDeep(n) ? deepLabelVisible(n) : home || n === sun || n === focus
+    // Hidden behind a nearer planet's disc (labels are DOM, so the depth buffer can't do this for us).
+    if (show) show = !discs.some((o) => { if (o === n) return false; const [ox, oy, or, oz] = screen.get(o)!; return oz < z && Math.hypot(x - ox, y - oy) < or })
+    if (show && n.parent && n.parent.b.kind !== 'system') { // (a system's radius is its orbits, not a disc)
+      const [px, py, pr] = screen.get(n.parent)!
+      show = Math.hypot(x - px, y - py) > Math.max(28, pr + 16)
+    }
+    if (show && n.b.kind === 'comet' && n.comet!.activity < 0.001) show = n === focus || camera.position.distanceTo(n.vis) < 200
+    const el = n.label
+    if (!show) { if (el.style.display !== 'none') el.style.display = 'none'; continue }
+    if (el.style.display === 'none') el.style.display = ''
+    el.classList.toggle('big', r > 5)
+    el.style.transform = `translate(${x.toFixed(1)}px, ${(y - (r > 5 ? r : 0)).toFixed(1)}px)`
+  }
+}
+
+// City names near Earth (Natural Earth populated places). The lower the camera, the smaller the towns shown.
+type City = [string, number, number, number, number] // name, lat, lon, population, capital
+let cities: City[] | null = null
+let citiesLoading = false
+function loadCities() {
+  if (citiesLoading) return
+  citiesLoading = true
+  fetch('data/cities.json').then((r) => r.json()).then((d) => { cities = d; if (document.activeElement === search) renderResults() })
+}
+/** Fly above a place on a body (altitude in body radii); tilt > 0 then leans towards the horizon to show relief. */
+function flyToPlace(n: Node, lat: number, lon: number, alt: number, tilt = 0) {
+  const la = lat * DEG, lo = lon * DEG
+  const local = V3().set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo))
+  flyTo(n, n.rVis * (1 + alt), local.clone().applyQuaternion(n.mesh!.quaternion), () => (pendingTilt = tilt), local)
+}
+const flyToCity = ([, lat, lon]: City) => flyToPlace(earth, lat, lon, 0.006)
+const SYNODIC_DAYS: Record<string, number> = { earth: 1, mars: 1.0275, moon: 29.53, mercury: 175.94, ceres: 0.378, vesta: 0.2226 }
+function flyToFeature([name, id, lat, lon]: (typeof FEATURES)[number]) {
+  const n = byId.get(id)!
+  // Terrain reads best in low morning sun. If it is night (or noon-flat) there, move the clock to local morning.
+  const la = lat * DEG, lo = lon * DEG
+  const up = V3().set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)).applyQuaternion(n.mesh!.quaternion)
+  const pole = V3().set(0, 1, 0).applyQuaternion(n.mesh!.quaternion), toSun = V3().subVectors(sun.vis, n.vis).normalize()
+  const elev = (deg: number) => Math.asin(up.clone().applyAxisAngle(pole, deg * DEG).dot(toSun)) / DEG
+  if (elev(0) < 12 || elev(0) > 55) {
+    let deg = 1
+    while (deg < 360 && !(elev(deg) >= 25 && elev(deg - 1) < 25)) deg++
+    setTime(simMs + (deg / 360) * SYNODIC_DAYS[id] * 864e5)
+    toast(`Time moved to local morning at ${name} so the terrain is lit`)
+  }
+  flyToPlace(n, lat, lon, id === 'earth' ? 0.005 : n.tiles!.minAltitude(innerWidth) * 1.4, 62)
+}
+let toastTimer = 0
+function toast(msg: string) {
+  const el = $('toast')
+  el.textContent = msg
+  el.hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => (el.hidden = true), 5000)
+}
+const cityEls: HTMLDivElement[] = []
+const _c = V3(), _n = V3(), _toCam = V3()
+function updateCityLabels() {
+  const alt = camera.position.distanceTo(earth.vis) / earth.rVis - 1
+  const on = layers.labels && earth.shown && alt < 1.2 && !flight
+  if (on) loadCities()
+  let used = 0
+  if (on && cities) {
+    const minPop = 1e7 * Math.pow(Math.max(alt, 1e-4), 1.5)
+    const W = innerWidth, H = innerHeight, placed: number[][] = []
+    const m = earth.mesh!.matrixWorld
+    for (const [name, lat, lon, pop, cap] of cities) {
+      if (pop < minPop && !(cap && pop * 4 >= minPop)) continue
+      if (used >= 60) break
+      const la = lat * DEG, lo = lon * DEG
+      _n.set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo))
+      _c.copy(_n).multiplyScalar(1.00022).applyMatrix4(m)
+      _n.transformDirection(m)
+      if (_toCam.subVectors(camera.position, _c).dot(_n) <= 0) continue // far side of the globe
+      proj.copy(_c).project(camera)
+      if (proj.z > 1 || Math.abs(proj.x) > 1.05 || Math.abs(proj.y) > 1.05) continue
+      const x = ((proj.x + 1) / 2) * W, y = ((1 - proj.y) / 2) * H
+      if (placed.some(([px, py]) => Math.abs(px - x) < 90 && Math.abs(py - y) < 18)) continue // declutter, biggest first
+      placed.push([x, y])
+      let el = cityEls[used]
+      if (!el) { el = document.createElement('div'); el.className = 'label city'; el.innerHTML = '<i></i><span></span>'; labelLayer.appendChild(el); cityEls.push(el) }
+      const span = el.lastChild as HTMLElement
+      if (span.textContent !== name) span.textContent = name
+      el.classList.toggle('cap', !!cap)
+      el.style.display = ''
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      used++
+    }
+  }
+  for (let i = used; i < cityEls.length; i++) if (cityEls[i].style.display !== 'none') cityEls[i].style.display = 'none'
+}
+
+// ───────────── Info panel ─────────────
+const fmtKm = (km: number) => (km > 0.1 * LY_KM ? fmtLy(km / LY_KM) : km > 0.05 * AU ? `${(km / AU).toFixed(km > 10 * AU ? 2 : 3)} AU` : `${Math.round(km).toLocaleString('en')} km`)
+function liveDistance(n: Node) {
+  if (n.b.kind === 'satellite' && n.sat) return `altitude ${Math.round(n.rel.length() * UNIT - 6371).toLocaleString('en')} km`
+  if (n.b.kind === 'moon') return `${fmtKm(n.rel.length() * UNIT)} from ${n.parent!.b.name}`
+  return n === sun ? '' : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
+}
+function select(n: Node) {
+  $('info').hidden = false
+  $('info-kind').textContent = kindLabel(n)
+  $('info-name').textContent = n.b.name
+  $('info-desc').textContent = n.b.desc
+  $('info-facts').innerHTML = n.b.facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
+  const about = ABOUT[n.b.id]
+  $('info-about-sec').hidden = !about
+  if (about) {
+    $('info-about').textContent = about.text
+    $('info-traits').replaceChildren(...about.traits.map((t) => Object.assign(document.createElement('li'), { textContent: t })))
+  }
+  $('info').querySelector('.info-body')!.scrollTop = 0
+  renderCrumbs(n)
+  updateLive()
+}
+function updateLive() {
+  const n = flight?.node ?? focus
+  if ($('info').hidden) return
+  const rows: [string, string][] = []
+  const km = n.phys.length() * UNIT
+  if (n.b.kind === 'satellite' && n.sat) {
+    rows.push(['Altitude', `${Math.round(n.rel.length() * UNIT - 6371).toLocaleString('en')} km`], ['Speed', `${n.sat.vel.toFixed(2)} km/s`])
+  } else if (n !== sun) {
+    rows.push(['Distance from Sun', fmtKm(km)])
+    if (n.parent) rows.push([`Distance from ${n.parent.b.name}`, fmtKm(n.rel.length() * UNIT)])
+  }
+  if (n !== earth && n.parent !== earth) {
+    const e = vA.subVectors(n.phys, earth.phys).length() * UNIT
+    rows.push(['Distance from Earth', fmtKm(e)], ['Light time', lightTime(e)])
+  }
+  const caster = eclipsedBy(n)
+  if (caster) rows.push(['Sunlight', `Eclipsed by ${caster.b.name}`])
+  if (n === earth) rows.push(['Clouds', earth.mat!.uniforms.cloudMap.value === liveClouds && liveClouds ? `Live satellite · ${Math.round((Date.now() - liveCloudsAt) / 60000)} min ago` : 'Typical (not live)'])
+  if (n === sun && liveSunDate) rows.push(['Sunspots', sun.mat!.uniforms.liveOn.value > 0.5 ? `SDO image ${liveSunDate}` : 'Simulated (date far from SDO image)'])
+  if (n.comet) rows.push(['Activity', n.comet.activity > 0.05 ? 'Active — tail visible' : 'Dormant (far from Sun)'])
+  $('info-live').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
+  $('info-live').parentElement!.hidden = !rows.length
+}
+/** The body whose umbra currently covers n's centre, if any. */
+function eclipsedBy(n: Node) {
+  const L = vB.subVectors(sun.vis, n.vis).normalize()
+  return n.occ.find((o) => {
+    const d = vC.subVectors(o.vis, n.vis)
+    const along = d.dot(L)
+    return along > 0 && d.addScaledVector(L, -along).length() < o.rVis
+  })
+}
+const lightTime = (km: number) => {
+  const s = km / 299792.458, y = s / 31557600
+  return s < 120 ? `${s.toFixed(1)} s` : s < 7200 ? `${(s / 60).toFixed(1)} min` : s < 172800 ? `${(s / 3600).toFixed(2)} h` : y < 0.3 ? `${(s / 86400).toFixed(1)} days` : y < 1e6 ? `${y.toLocaleString('en', { maximumFractionDigits: y < 10 ? 2 : 0 })} years` : `${(y / 1e6).toFixed(2)} million years`
+}
+$('info-close').onclick = () => ($('info').hidden = true)
+
+function renderCrumbs(n: Node) {
+  const chain: Node[] = []
+  for (let p: Node | undefined = n; p && p !== sun; p = p.parent) chain.unshift(p)
+  const c = $('crumbs')
+  c.innerHTML = ''
+  const add = (label: string, go: () => void, last: boolean) => {
+    if (c.childNodes.length) c.append(' / ')
+    if (last) { const b = document.createElement('b'); b.textContent = label; c.append(b) } else { const b = document.createElement('button'); b.textContent = label; b.onclick = go; c.append(b) }
+  }
+  const deep = isDeep(n)
+  add('Milky Way', () => flyTo(milkyWay), n === milkyWay)
+  if (!deep) add('Solar System', overview, chain.length === 0)
+  if (n !== milkyWay) chain.forEach((p, i) => add(p.b.name, () => flyTo(p), i === chain.length - 1))
+}
+function overview() {
+  flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize())
+  $('info').hidden = true
+}
+
+// ───────────── Search ─────────────
+const search = $<HTMLInputElement>('search'), results = $<HTMLUListElement>('results')
+let hits: (() => void)[] = []
+let active = 0
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+function renderResults() {
+  const q = norm(search.value.trim())
+  results.innerHTML = ''
+  hits = []
+  const row = (n: Node, sub = false) => {
+    const li = document.createElement('li')
+    if (sub) li.className = 'sub'
+    li.innerHTML = `<span></span><small>${n.b.kind === 'moon' || n.b.kind === 'exoplanet' ? n.parent!.b.name : kindLabel(n)}</small>`
+    li.firstElementChild!.textContent = n.b.name
+    li.onmousedown = (e) => { e.preventDefault(); pick(() => flyTo(n)) }
+    hits.push(() => flyTo(n))
+    results.appendChild(li)
+  }
+  const cityRow = (c: City) => {
+    const li = document.createElement('li')
+    li.innerHTML = `<span></span><small>city · ${c[3] >= 1e6 ? (c[3] / 1e6).toFixed(1) + ' M' : Math.round(c[3] / 1e3) + ' k'}</small>`
+    li.firstElementChild!.textContent = c[0]
+    li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToCity(c)) }
+    hits.push(() => flyToCity(c))
+    results.appendChild(li)
+  }
+  const head = (t: string) => { const li = document.createElement('li'); li.className = 'hd'; li.textContent = t; results.appendChild(li) }
+  if (q) {
+    nodes.filter((n) => norm(n.b.name).includes(q) || norm(n.b.desc).includes(q)).slice(0, 14).forEach((n) => row(n))
+    const qs = q.replace(/[\s-]/g, '') // "Hà Nội" → "hanoi"
+    FEATURES.filter(([name, , , , desc]) => norm(name).replace(/[\s-]/g, '').includes(qs) || norm(desc).includes(q)).slice(0, 6).forEach((f) => {
+      const li = document.createElement('li')
+      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name} · terrain</small>`
+      li.firstElementChild!.textContent = f[0]
+      li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
+      hits.push(() => flyToFeature(f))
+      results.appendChild(li)
+    })
+    if (cities && qs.length >= 2) cities.filter((c) => norm(c[0]).replace(/[\s-]/g, '').startsWith(qs)).slice(0, 8).forEach(cityRow)
+    // Beyond the Solar System: named stars, black holes, nebulae, galaxies, then any exoplanet host or planet.
+    deepNodes.filter((n) => n.b.kind !== 'exoplanet' && n.b.kind !== 'system' && (norm(n.b.name).includes(q) || norm(n.b.desc).includes(q))).slice(0, 8).forEach((n) => row(n))
+    if (qs.length >= 2) {
+      let k = 0
+      for (let i = 0; i < hosts.length && k < 8; i++) {
+        const h = hosts[i], planet = h[7].find((p) => norm(p[0]).replace(/[\s-]/g, '').includes(qs))
+        if (!norm(h[0]).replace(/[\s-]/g, '').includes(qs) && !planet) continue
+        k++
+        const li = document.createElement('li')
+        li.innerHTML = `<span></span><small>${h[7].length} planet${h[7].length > 1 ? 's' : ''} · ${fmtLy(h[3])}</small>`
+        li.firstElementChild!.textContent = planet && !norm(h[0]).replace(/[\s-]/g, '').includes(qs) ? planet[0] : h[0]
+        const go = () => { const sys = systemNode(i); flyTo(planet ? byId.get('pl:' + planet[0])! : sys) }
+        li.onmousedown = (e) => { e.preventDefault(); pick(go) }
+        hits.push(go)
+        results.appendChild(li)
+      }
+    }
+  }
+  else {
+    head('SOLAR SYSTEM')
+    for (const n of nodes) if (n.b.kind === 'star' || n.b.kind === 'planet' || n.b.kind === 'dwarf') { row(n); n.kids.filter((k) => k.b.kind === 'moon').forEach((k) => row(k, true)) }
+    head('ASTEROIDS'); nodes.filter((n) => n.b.kind === 'asteroid').forEach((n) => row(n))
+    head('COMETS'); nodes.filter((n) => n.b.kind === 'comet').forEach((n) => row(n))
+    head('SPACECRAFT'); nodes.filter((n) => n.b.kind === 'satellite').forEach((n) => row(n))
+    head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole')].forEach((n) => row(n))
+    head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n))
+    head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
+    head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => row(n))
+    head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
+    head('TERRAIN (3D)')
+    for (const f of FEATURES) {
+      const li = document.createElement('li')
+      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name}</small>`
+      li.firstElementChild!.textContent = f[0]
+      li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
+      hits.push(() => flyToFeature(f))
+      results.appendChild(li)
+    }
+  }
+  active = 0
+  highlight()
+  results.hidden = false
+}
+function highlight() { [...results.querySelectorAll('li:not(.hd)')].forEach((li, i) => li.classList.toggle('on', i === active && !!search.value)) }
+function pick(go: () => void) { search.value = ''; results.hidden = true; search.blur(); go() }
+search.addEventListener('focus', () => { loadCities(); renderResults() })
+search.addEventListener('input', renderResults)
+search.addEventListener('blur', () => (results.hidden = true))
+search.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { active = Math.min(active + 1, hits.length - 1); highlight(); e.preventDefault() }
+  else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); highlight(); e.preventDefault() }
+  else if (e.key === 'Enter' && hits[active]) pick(hits[active])
+  else if (e.key === 'Escape') search.blur()
+})
+
+// ───────────── Time controls ─────────────
+const dateBtn = $<HTMLButtonElement>('t-date'), line = $<HTMLInputElement>('t-line')
+const pad = (x: number) => String(x).padStart(2, '0')
+const fmtDate = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` }
+const YEAR_MS = 365.25 * 864e5
+function renderRate() {
+  const cos = cosmicMode(), p = cos ? cPaused : paused
+  $('t-rate').textContent = p ? 'PAUSED' : cos ? COSMIC[cIdx][1] : LADDER[rateIdx][1]
+  $('t-pause').querySelector('use')!.setAttribute('href', p ? '#i-play' : '#i-pause')
+  $('t-pause').setAttribute('aria-label', p ? 'Play' : 'Pause')
+}
+const setTime = (ms: number) => (simMs = THREE.MathUtils.clamp(ms, MIN_MS, MAX_MS))
+const stepRate = (d: number) => {
+  if (cosmicMode()) { cIdx = THREE.MathUtils.clamp(cIdx + d, 0, COSMIC.length - 1); cPaused = false }
+  else { rateIdx = THREE.MathUtils.clamp(rateIdx + d, 0, LADDER.length - 1); paused = false }
+  renderRate()
+}
+const togglePause = () => { if (cosmicMode()) cPaused = !cPaused; else paused = !paused; renderRate() }
+$('t-slower').onclick = () => stepRate(-1)
+$('t-faster').onclick = () => stepRate(1)
+$('t-pause').onclick = togglePause
+$('t-now').onclick = () => {
+  if (cosmicMode()) cosmicYr = 0
+  else { setTime(Date.now()); rateIdx = STEPS.length; paused = false }
+  renderRate()
+}
+// Calendar popover: picking a day/time jumps the sim clock there, keeping the other part
+const cal = $('cal'), calGrid = $('cal-grid'), calTime = $<HTMLInputElement>('cal-time'), calYear = $<HTMLInputElement>('cal-year')
+let calView = new Date()
+function renderCal() {
+  const y = calView.getFullYear(), m = calView.getMonth(), sel = new Date(simMs), today = new Date()
+  $('cal-title').textContent = calView.toLocaleString('en', { month: 'long' })
+  if (document.activeElement !== calYear) calYear.value = String(y)
+  if (document.activeElement !== calTime) calTime.value = `${pad(sel.getHours())}:${pad(sel.getMinutes())}:${pad(sel.getSeconds())}`
+  calGrid.replaceChildren()
+  const start = new Date(y, m, 1 - ((new Date(y, m, 1).getDay() + 6) % 7))
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), b = document.createElement('button')
+    b.textContent = String(d.getDate())
+    b.setAttribute('aria-label', d.toDateString())
+    const same = (o: Date) => o.toDateString() === d.toDateString()
+    b.classList.toggle('out', d.getMonth() !== m)
+    b.classList.toggle('today', same(today))
+    if (same(sel)) b.setAttribute('aria-current', 'date')
+    b.onclick = () => { const t = new Date(simMs); t.setFullYear(d.getFullYear(), d.getMonth(), d.getDate()); setTime(t.getTime()); calView = d; renderCal(); updateTimeUI() }
+    calGrid.appendChild(b)
+  }
+}
+function openCal(open: boolean) {
+  cal.hidden = !open
+  dateBtn.setAttribute('aria-expanded', String(open))
+  if (open) { calView = new Date(simMs); renderCal() }
+}
+dateBtn.onclick = () => openCal(!!cal.hidden)
+for (const b of cal.querySelectorAll<HTMLButtonElement>('[data-nav]')) b.onclick = () => { calView = new Date(calView.getFullYear(), calView.getMonth() + +b.dataset.nav!, 1); renderCal() }
+calYear.addEventListener('change', () => { const y = +calYear.value; if (y >= 1800 && y < 2200) { calView = new Date(y, calView.getMonth(), 1); renderCal() } })
+calTime.addEventListener('change', () => { const [h, mi, se = 0] = calTime.value.split(':').map(Number); if (isNaN(h)) return; const t = new Date(simMs); t.setHours(h, mi, se); setTime(t.getTime()) })
+addEventListener('pointerdown', (e) => { if (!cal.hidden && !(e.target as Element).closest('.datepick')) openCal(false) })
+cal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openCal(false); dateBtn.focus() } })
+// In cosmic time the slider spans ±1 billion years on a cubic scale, fine near now and coarse at the ends.
+line.addEventListener('input', () => { if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
+const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
+let uiTick = 0, wasCosmic = false, cosmicHinted = false
+function updateTimeUI() {
+  const cos = cosmicMode()
+  if (cos !== wasCosmic) {
+    wasCosmic = cos
+    Object.assign(line, cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
+    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = (cos ? ['−1 Gyr', 'Now', '+1 Gyr'] : ['1950', '2025', '2100'])[i]))
+    dateBtn.disabled = cos
+    document.body.classList.toggle('cosmic', cos)
+    if (cos) openCal(false)
+    renderRate()
+    if (cos && !cosmicHinted) { cosmicHinted = true; toast('Cosmic time: ▶ to watch stars drift and the galaxy turn') }
+  }
+  $('t-date-text').textContent = cos ? fmtCosmic(cosmicYr) : fmtDate(simMs)
+  if (document.activeElement !== line) line.value = String(cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
+}
+renderRate()
+
+// ───────────── Tour, keys, misc UI ─────────────
+const TOUR = ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'titan', 'uranus', 'neptune']
+let touring = false, tourTimer = 0
+function tourStep(i: number) {
+  if (!touring) return
+  const n = byId.get(TOUR[i % TOUR.length])!
+  controls.autoRotate = false
+  flyTo(n, undefined, undefined, () => {
+    controls.autoRotate = true
+    controls.autoRotateSpeed = 0.35
+    tourTimer = window.setTimeout(() => tourStep(i + 1), 6500)
+  })
+}
+function startTour() { touring = true; document.body.classList.add('cine'); tourStep(0) }
+function stopTour() {
+  if (!touring) return
+  touring = false
+  clearTimeout(tourTimer)
+  controls.autoRotate = false
+  document.body.classList.remove('cine')
+}
+$('btn-tour').onclick = startTour
+$('btn-about').onclick = () => $<HTMLDialogElement>('about').showModal()
+const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+$('btn-full').onclick = toggleFull
+addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'radio' && e.target.type !== 'range') return
+  if (document.body.classList.contains('intro')) return
+  if (e.key === '/') { search.focus(); e.preventDefault() }
+  else if (e.key === ' ') { togglePause(); e.preventDefault() }
+  else if (e.key === ',') $('t-slower').click()
+  else if (e.key === '.') $('t-faster').click()
+  else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-ui')
+  else if (e.key === 't' || e.key === 'T') (touring ? stopTour() : startTour())
+  else if (e.key === 'f' || e.key === 'F') toggleFull()
+  else if (e.key === '+' || e.key === '=') zoomStep(90)
+  else if (e.key === '-' || e.key === '_') zoomStep(-90)
+  else if (e.key === 'Escape') { if (touring) stopTour(); else if (focus.parent) flyTo(focus.parent); else if (isDeep(focus) && focus !== milkyWay) flyTo(milkyWay); else overview() }
+})
+
+if (matchMedia('(max-width: 820px)').matches) document.querySelectorAll('details.panel').forEach((d) => d.removeAttribute('open'))
+
+// ───────────── Landing & main loop ─────────────
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+document.body.classList.add('intro')
+camera.position.set(900, 5200, 14000)
+controls.target.set(0, 0, 0)
+controls.autoRotate = !reduceMotion
+controls.autoRotateSpeed = 0.15
+controls.enabled = false
+// The copy sits on the left (bottom on phones), so render the scene off-centre until the user starts.
+const phone = () => innerWidth <= 820
+let introShift = 1
+function applyIntroShift(dt: number) {
+  if (!document.body.classList.contains('intro') && introShift > 0) introShift = Math.max(0, introShift - dt / 1.6)
+  const e = ease(introShift)
+  if (e <= 0) { if (camera.view?.enabled) camera.clearViewOffset(); return }
+  camera.setViewOffset(innerWidth, innerHeight, phone() ? 0 : -innerWidth * 0.2 * e, phone() ? innerHeight * 0.3 * e : 0, innerWidth, innerHeight)
+}
+let started = false
+function start(go?: string) {
+  if (started || $<HTMLButtonElement>('start').disabled) return
+  started = true
+  if (!LITE) full('8k_stars_milky_way.webp').then((t) => (skyMat.uniforms.map.value = t))
+  $('landing').classList.add('gone')
+  controls.autoRotate = false
+  controls.enabled = true
+  if (go === 'tour') startTour()
+  else if (go) flyTo(byId.get(go)!)
+  else { flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize()); $('info').hidden = true }
+  setTimeout(() => document.body.classList.remove('intro'), 1200)
+}
+$('start').onclick = () => start()
+const liteBtn = $('btn-lite')
+liteBtn.setAttribute('aria-pressed', String(LITE))
+liteBtn.onclick = () => { try { localStorage.setItem('lite', LITE ? '0' : '1') } catch {} location.reload() }
+document.querySelectorAll<HTMLButtonElement>('.quick button').forEach((b) => (b.onclick = () => start(b.dataset.go)))
+addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.target instanceof HTMLButtonElement)) start() })
+
+const PHASES = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent']
+function updateLandingFacts() {
+  $('landing-clock').textContent = new Date(simMs).toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
+  $('f-sun').textContent = `${((earth.phys.length() * UNIT) / AU).toFixed(4)} AU`
+  const moonRel = byId.get('moon')!.rel, toSun = vA.copy(earth.phys).negate()
+  const lon = (v: THREE.Vector3) => Math.atan2(-v.z, v.x) / DEG
+  const age = (((lon(moonRel) - lon(toSun)) % 360) + 360) % 360 // 0 = new, 180 = full
+  const lit = (1 - Math.cos(moonRel.angleTo(toSun))) / 2
+  $('f-moon').textContent = `${PHASES[Math.round(age / 45) % 8]} · ${Math.round(lit * 100)}%`
+  const a = planetPos(earth.b.el!, jd - 0.01), b = planetPos(earth.b.el!, jd + 0.01)
+  $('f-speed').textContent = `${((Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * AU) / (0.02 * 86400)).toFixed(2)} km/s`
+}
+
+const timer = new THREE.Timer()
+let realT = 0, lastFrame = 0
+renderer.setAnimationLoop((now) => {
+  if (LITE && now - lastFrame < 1000 / 30 - 2) return
+  lastFrame = now
+  timer.update()
+  const dt = Math.min(timer.getDelta(), 0.1)
+  realT += dt
+  RT.value = realT
+  if (!paused) WT.value += (dt * THREE.MathUtils.clamp(LADDER[rateIdx][0], -172800, 172800)) / 86400
+  if (!paused) setTime(simMs + dt * 1000 * LADDER[rateIdx][0])
+  jd = toJD(simMs)
+  stepScale(dt)
+  if (layers.satellites) updateSats()
+  updateCosmic(dt)
+  rebase()
+  galOffset.copy(GAL_V).multiplyScalar(galT0 === null ? 0 : jd - galT0).add(cosmicShift).add(origin)
+  updateBodies()
+  updateDeep()
+  updateCamera(dt)
+  updateComets(realT)
+  updatePlume()
+  updateOrbits()
+  updateTrails()
+  belt.visible = layers.asteroids
+  gridGroup.visible = layers.grid
+  satRoot.visible = layers.satellites && camera.position.distanceTo(earth.vis) < earth.rVis * 400
+  scene.updateMatrixWorld()
+  updateUniforms(realT)
+  updateLabels()
+  updateCityLabels()
+  maybeLoadEarthHD()
+  updateEarthSeason()
+  updateTiles(dt)
+  updateClouds()
+  sun.mat!.uniforms.liveOn.value = liveSunJD ? 1 - THREE.MathUtils.smoothstep(Math.abs(jd - liveSunJD), 7, 14) : 0
+  if (introShift > 0) applyIntroShift(dt)
+  updateZoomUI()
+  if ((uiTick += dt) > 0.12) { uiTick = 0; updateTimeUI(); updateLive(); if (!started) updateLandingFacts() }
+  composer.render()
+})
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+
+// Console / automation hook, e.g. atlas.go('saturn')
+Object.assign(window, { atlas: { go: (id: string) => flyTo(byId.get(id)!), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target) }) } })

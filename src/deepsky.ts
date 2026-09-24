@@ -1,0 +1,115 @@
+// Hand-picked objects beyond the Solar System (J2000 RA/Dec in degrees, distances in light years).
+type About = { text: string; traits: string[] }
+type RGB = [number, number, number]
+
+export interface BlackHoleDef { id: string; name: string; ra: number; dec: number; ly: number; mass: number; disk: boolean; desc: string; companion?: { K: number; R: number; au: number }; about: About }
+export const BLACK_HOLES: BlackHoleDef[] = [
+  {
+    id: 'sgra', name: 'Sagittarius A*', ra: 266.41683, dec: -29.00781, ly: 26670, mass: 4.3e6, disk: true, desc: 'Supermassive black hole · centre of the Milky Way',
+    about: {
+      text: 'The supermassive black hole at the heart of our galaxy, 4.3 million times the mass of the Sun. Stars racing around it on tight orbits revealed its mass, work that won the 2020 Nobel Prize in Physics. In 2022 the Event Horizon Telescope released the first image of its shadow.',
+      traits: ['Event horizon ~24 million km across, smaller than Mercury’s orbit', 'Star S2 orbits it every 16 years at up to 2.5% of light speed', 'Imaged by the Event Horizon Telescope (2022)', 'Quiet today: it swallows very little gas'],
+    },
+  },
+  {
+    id: 'gaiabh1', name: 'Gaia BH1', ra: 262.1712, dec: -0.581, ly: 1560, mass: 9.62, disk: false, desc: 'Dormant black hole · closest known', companion: { K: 5850, R: 1, au: 1.4 },
+    about: {
+      text: 'The nearest known black hole, found in 2022 by the wobble it gives a Sun-like star in the Gaia data. It is dormant: with no gas falling in, it gives off no X-rays and is only visible through gravity.',
+      traits: ['About 9.6 solar masses', 'Companion is a Sun-like star on a 186-day orbit', 'Discovered with ESA’s Gaia astrometry'],
+    },
+  },
+  {
+    id: 'gaiabh2', name: 'Gaia BH2', ra: 207.5693, dec: -59.2396, ly: 3800, mass: 8.94, disk: false, desc: 'Dormant black hole · red giant companion', companion: { K: 4600, R: 7.8, au: 4.96 },
+    about: {
+      text: 'A quiet black hole orbited by a red giant star every 3.5 years, found in Gaia data in 2023. Like Gaia BH1, it reveals itself only through the motion of its companion.',
+      traits: ['About 8.9 solar masses', 'Widest orbit of any known black-hole binary at discovery', 'Lies in the constellation Centaurus'],
+    },
+  },
+  {
+    id: 'gaiabh3', name: 'Gaia BH3', ra: 294.9988, dec: 14.9317, ly: 1926, mass: 32.7, disk: false, desc: 'Most massive stellar black hole in the Milky Way', companion: { K: 5200, R: 5, au: 16 },
+    about: {
+      text: 'At 33 times the Sun’s mass, the heaviest stellar black hole known in our galaxy, spotted in 2024 while checking Gaia data. Its companion is an ancient, metal-poor star, a clue that such heavy black holes form from primitive stars.',
+      traits: ['About 33 solar masses', 'Companion orbits every 11.6 years', 'Found in pre-release Gaia DR4 data'],
+    },
+  },
+  {
+    id: 'cygx1', name: 'Cygnus X-1', ra: 299.5903, dec: 35.2016, ly: 7200, mass: 21.2, disk: true, desc: 'First black hole ever identified · X-ray binary', companion: { K: 31000, R: 20, au: 0.2 },
+    about: {
+      text: 'The first object widely accepted as a black hole, discovered as a bright X-ray source in 1964. It pulls gas off a blue supergiant companion into a scorching accretion disk. Stephen Hawking famously bet it was not a black hole, and lost.',
+      traits: ['About 21 solar masses', 'Companion: blue supergiant HDE 226868', 'Orbit of 5.6 days', 'Subject of the 1974 Hawking–Thorne bet'],
+    },
+  },
+  {
+    id: 'v404cyg', name: 'V404 Cygni', ra: 306.0159, dec: 33.8672, ly: 7800, mass: 9, disk: true, desc: 'Outbursting X-ray binary',
+    about: {
+      text: 'A black hole that flares violently every few decades as gas from its companion floods its disk. Its 2015 outburst briefly made it the brightest X-ray source in the sky.',
+      traits: ['Outbursts in 1938, 1989 and 2015', 'Its jets wobble because the disk is tilted', 'About 9 solar masses'],
+    },
+  },
+  {
+    id: 'a0620', name: 'A0620-00', ra: 95.6854, dec: -0.3457, ly: 3300, mass: 6.6, disk: true, desc: 'X-ray nova in Monoceros',
+    about: {
+      text: 'An X-ray nova that flared in 1975, then one of the closest known black holes. Between outbursts its orange dwarf companion slowly feeds a faint disk.',
+      traits: ['About 6.6 solar masses', 'Orbit of 7.8 hours', 'Also known as V616 Monocerotis'],
+    },
+  },
+]
+
+export interface NebulaDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; a: RGB; b: RGB; ring?: boolean; kind: string; desc: string; about: About }
+export const NEBULAE: NebulaDef[] = [
+  { id: 'm42', name: 'Orion Nebula', ra: 83.822, dec: -5.391, ly: 1344, size: 24, a: [1, 0.42, 0.55], b: [0.3, 0.6, 0.95], kind: 'Nebula', desc: 'M42 · stellar nursery',
+    about: { text: 'The nearest large star-forming region, visible to the naked eye as the fuzzy middle "star" of Orion’s sword. Young, hot stars of the Trapezium cluster light up the gas around them.', traits: ['About 2,000 young stars', 'Protoplanetary disks seen by Hubble', 'Visible to the naked eye'] } },
+  { id: 'm1', name: 'Crab Nebula', ra: 83.633, dec: 22.0145, ly: 6500, size: 11, a: [0.55, 0.8, 1], b: [1, 0.45, 0.3], kind: 'Supernova remnant', desc: 'M1 · remnant of the 1054 supernova',
+    about: { text: 'The expanding wreck of a star whose explosion was recorded by Chinese astronomers in 1054, bright enough to see in daylight for weeks. A pulsar at its centre spins 30 times a second.', traits: ['Supernova seen in 1054 AD', 'Crab Pulsar: a neutron star spinning 30×/s', 'Expanding at ~1,500 km/s'] } },
+  { id: 'm16', name: 'Eagle Nebula', ra: 274.7, dec: -13.807, ly: 5700, size: 70, a: [1, 0.75, 0.45], b: [0.3, 0.55, 0.9], kind: 'Nebula', desc: 'M16 · Pillars of Creation',
+    about: { text: 'Home of the Pillars of Creation, towering columns of gas and dust where new stars are forming, made famous by Hubble in 1995 and re-imaged by JWST in 2022.', traits: ['Pillars about 4–5 ly tall', 'Young open cluster NGC 6611', 'Imaged by Hubble and JWST'] } },
+  { id: 'carina', name: 'Carina Nebula', ra: 161.265, dec: -59.867, ly: 8500, size: 230, a: [1, 0.55, 0.35], b: [0.4, 0.3, 0.85], kind: 'Nebula', desc: 'NGC 3372 · home of Eta Carinae',
+    about: { text: 'One of the largest and brightest nebulae in our sky, four times bigger than the Orion Nebula. It holds Eta Carinae, an unstable giant star that may soon explode.', traits: ['Contains Eta Carinae (~100 solar masses)', 'JWST’s "Cosmic Cliffs" image (2022)', 'Visible from the southern hemisphere'] } },
+  { id: 'm57', name: 'Ring Nebula', ra: 283.396, dec: 33.029, ly: 2570, size: 1.3, a: [0.4, 0.9, 0.8], b: [1, 0.4, 0.3], ring: true, kind: 'Planetary nebula', desc: 'M57 · a dying Sun-like star',
+    about: { text: 'The glowing shell cast off by a dying star, now a white dwarf at its centre. Our Sun will end its life in a similar way in about 5 billion years.', traits: ['White dwarf at the centre', 'About 4,000 years old', 'Classic target for small telescopes'] } },
+  { id: 'helix', name: 'Helix Nebula', ra: 337.411, dec: -20.837, ly: 655, size: 2.9, a: [0.35, 0.8, 1], b: [1, 0.35, 0.3], ring: true, kind: 'Planetary nebula', desc: 'NGC 7293 · "Eye of God"',
+    about: { text: 'One of the closest planetary nebulae, nicknamed the Eye of God. Thousands of comet-shaped knots of gas line its inner edge.', traits: ['Among the nearest planetary nebulae', 'Covers half the width of the full Moon in our sky'] } },
+  { id: 'm8', name: 'Lagoon Nebula', ra: 270.925, dec: -24.38, ly: 4100, size: 110, a: [1, 0.4, 0.55], b: [0.5, 0.5, 0.95], kind: 'Nebula', desc: 'M8 · star-forming cloud in Sagittarius',
+    about: { text: 'A giant cloud of glowing hydrogen crossed by a dark dust lane, visible to the naked eye from dark sites toward the centre of the Milky Way.', traits: ['Hosts the young cluster NGC 6530', 'Contains the Hourglass Nebula', 'Naked-eye from dark skies'] } },
+  { id: 'm45', name: 'Pleiades', ra: 56.75, dec: 24.117, ly: 444, size: 14, a: [0.5, 0.7, 1], b: [0.3, 0.42, 0.95], kind: 'Star cluster', desc: 'M45 · Seven Sisters',
+    about: { text: 'The most famous star cluster in the sky: hot blue stars about 100 million years old, drifting through a dust cloud that reflects their light as a blue haze.', traits: ['Over 1,000 member stars', 'About 100 million years old', 'Known as Subaru in Japan'] } },
+]
+
+export interface GalaxyDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; desc: string; incl?: number; pa?: number; about: About }
+export const GALAXIES: GalaxyDef[] = [
+  { id: 'lmc', name: 'Large Magellanic Cloud', ra: 80.894, dec: -69.756, ly: 163000, size: 14000, desc: 'Satellite galaxy of the Milky Way',
+    about: { text: 'The biggest satellite galaxy of the Milky Way, easily seen from the southern hemisphere. It holds the Tarantula Nebula, the most active star-forming region in the Local Group.', traits: ['About 10% of the Milky Way’s mass', 'Supernova 1987A exploded here', 'Home of the Tarantula Nebula'] } },
+  { id: 'smc', name: 'Small Magellanic Cloud', ra: 13.187, dec: -72.829, ly: 200000, size: 7000, desc: 'Dwarf irregular galaxy',
+    about: { text: 'A dwarf galaxy being slowly torn apart by the Milky Way and the Large Magellanic Cloud. Gas stripped from both clouds forms the Magellanic Stream.', traits: ['Visible to the naked eye in the south', 'Its Cepheid stars set the first cosmic distance scale'] } },
+  { id: 'm31', name: 'Andromeda Galaxy', ra: 10.6847, dec: 41.269, ly: 2537000, size: 70000, incl: 77, pa: 38, desc: 'M31 · nearest large spiral galaxy',
+    about: { text: 'The nearest large galaxy and the most distant object visible to the naked eye. Andromeda and the Milky Way are falling toward each other and will merge in roughly 4–5 billion years.', traits: ['About 1 trillion stars', 'Approaching at ~110 km/s', 'Edwin Hubble used it to prove other galaxies exist (1925)'] } },
+]
+
+export const MILKY_WAY_ABOUT: About = {
+  text: 'Our home galaxy: a barred spiral about 100,000 light years across holding 100–400 billion stars. The Sun sits in a small arm, the Orion Spur, about 26,700 light years from the centre, and takes around 230 million years to go once around it.',
+  traits: ['Central bar ~27,000 ly long', 'Two major arms (Scutum–Centaurus, Perseus) and two minor ones', 'Supermassive black hole Sagittarius A* at the centre', 'Galaxy model here is illustrative: stars and nebulae are placed from real data'],
+}
+
+/** Well-known exoplanet systems: always labelled when nearby, and listed first in search. */
+export const NOTABLE_SYSTEMS: Record<string, About> = {
+  'Proxima Cen': { text: 'The nearest star to the Sun, a small red dwarf with at least two planets. Proxima b orbits in the zone where liquid water could exist, though strong flares may strip its atmosphere.', traits: ['Nearest exoplanets to Earth', 'Proxima b: Earth-mass, in the habitable zone', 'Part of the Alpha Centauri triple system'] },
+  'TRAPPIST-1': { text: 'A tiny, cool red dwarf with seven Earth-sized rocky planets packed closer than Mercury is to the Sun. Three or four lie in the habitable zone, making it a prime target for JWST.', traits: ['Seven rocky planets, all found by transits', 'Orbits in a chain of resonances', 'Planets would look large in each other’s skies'] },
+  '51 Peg': { text: '51 Pegasi b was the first planet found around a Sun-like star (1995), a "hot Jupiter" orbiting in just 4.2 days. The discovery earned the 2019 Nobel Prize in Physics.', traits: ['First exoplanet around a Sun-like star', 'Nobel Prize 2019 (Mayor & Queloz)', 'Planet nicknamed Dimidium'] },
+  'Kepler-452': { text: 'Kepler-452 b was nicknamed "Earth’s cousin": a planet about 1.6 times Earth’s size orbiting a Sun-like star in a 385-day year.', traits: ['Year of 385 days', 'Host star 1.5 billion years older than the Sun'] },
+  'Kepler-186': { text: 'Kepler-186 f was the first Earth-sized planet found in the habitable zone of another star (2014).', traits: ['Five planets', 'Planet f gets about a third of Earth’s sunlight'] },
+  'HD 209458': { text: 'HD 209458 b, "Osiris", was the first exoplanet seen to transit its star and the first with a detected atmosphere. It is losing its atmosphere in a comet-like tail.', traits: ['First transiting exoplanet (1999)', 'Evaporating hydrogen tail'] },
+  'TOI-700': { text: 'A quiet red dwarf with four planets, two of them Earth-sized in the habitable zone, discovered by NASA’s TESS.', traits: ['TOI-700 d and e in the habitable zone', 'Found by the TESS space telescope'] },
+  '55 Cnc': { text: 'A five-planet system; 55 Cancri e is a scorching super-Earth that may be covered in a lava ocean with a thick atmosphere.', traits: ['55 Cnc e: dayside ~2,000 °C', 'Binary star system'] },
+  'HR 8799': { text: 'The first multi-planet system photographed directly: four giant planets glowing with the heat of their formation.', traits: ['Four directly imaged giant planets', 'Young system, about 30 million years old'] },
+  'bet Pic': { text: 'A young star with a huge debris disk and two giant planets imaged directly as they orbit.', traits: ['Edge-on debris disk', 'Beta Pictoris b imaged moving around its star'] },
+  'K2-18': { text: 'K2-18 b is a sub-Neptune in the habitable zone where JWST detected methane and carbon dioxide, hinting at a possible water ocean.', traits: ['JWST found CH₄ and CO₂', 'Possible "Hycean" ocean world'] },
+  'tau Cet': { text: 'A nearby Sun-like star with candidate super-Earths and a massive debris disk, long a favourite of science fiction.', traits: ['One of the nearest Sun-like stars', 'Planets found by radial velocity'] },
+  'eps Eri': { text: 'A young, nearby star with a Jupiter-like planet and dusty belts resembling our own asteroid and Kuiper belts.', traits: ['10.5 light years away', 'Debris rings imaged by JWST'] },
+  'Kepler-16': { text: 'Kepler-16 b orbits two stars at once, a real "Tatooine" with double sunsets.', traits: ['First confirmed circumbinary planet (2011)', 'Saturn-mass planet'] },
+  'WASP-12': { text: 'WASP-12 b is a hot Jupiter so close to its star that it is being stretched into an egg shape and its orbit is shrinking.', traits: ['Orbit decaying: will be destroyed in ~3 million years', 'One of the darkest planets known'] },
+  'PSR B1257+12': { text: 'The very first exoplanets ever confirmed (1992) orbit a pulsar, the dead core of an exploded star.', traits: ['First exoplanets discovered', 'Found from pulsar timing'] },
+  'LHS 1140': { text: 'LHS 1140 b is a dense super-Earth in the habitable zone, possibly a water world or snowball planet.', traits: ['Top target for atmosphere searches', 'Transiting red-dwarf system'] },
+  'Kepler-22': { text: 'Kepler-22 b was the first planet found by Kepler in a habitable-zone orbit around a Sun-like star (2011).', traits: ['Year of 290 days', 'About 2.4 times Earth’s size'] },
+  'KELT-9': { text: 'KELT-9 b is the hottest known planet, with a dayside hotter than many stars (~4,300 °C). Its atmosphere is boiling away.', traits: ['Hotter than most red dwarfs', 'Orbits a blue A-type star'] },
+  'HD 189733': { text: 'A hot Jupiter where glass rains sideways in 8,000 km/h winds. It was the first exoplanet to have its colour measured: deep blue.', traits: ['Deep blue colour from Hubble', 'Silicate rain in extreme winds'] },
+}
