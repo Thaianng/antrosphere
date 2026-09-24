@@ -2211,6 +2211,11 @@ function updateFuture() {
   glowMat.uniforms.tint.value.copy(tint)
   glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) : 1
   if (sunNow && sunNow.stage !== lastStage && lastStage && !cPaused) toast(sunNow.stage)
+  // following a planet the Sun has just engulfed: nothing left to look at, so go back to the Sun
+  if (!flight && swallowed(focus)) {
+    toast(LANG === 'vi' ? `${focus.b.name} đã bị Mặt Trời nuốt chửng` : `${focus.b.name} has been swallowed by the Sun`)
+    flyTo(sun, Math.max(sunScale(SCALES[scKey()].sun) * sun.b.radius / UNIT * 4, 3 * AU_U), V3().set(0.25, 0.5, 1).normalize())
+  }
   // the nebula is 1.3 ly across: step outside it once rather than sit in a green fog
   const inPN = sunNow?.stage === 'Planetary nebula'
   if (inPN && !pnOut && !cPaused && focus === sun && !flight) { pnOut = true; if (camera.position.distanceTo(sun.vis) < 0.3 * LYU) flyTo(sun, 90000 * AU_U, V3().set(0.25, 0.5, 1).normalize()) }
