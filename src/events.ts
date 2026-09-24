@@ -7,7 +7,7 @@ const VI = LANG === 'vi'
 /** English or Vietnamese copy. */
 const L = (en: string, vi: string) => (VI ? vi : en)
 
-export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'sun'
+export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'sun' | 'whatif'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
@@ -16,6 +16,7 @@ export interface SkyEvent {
   group?: string; when?: string // undated items: list heading and date text
   curve?: [number, number][] // novae / supernovae: light curve as seen from Earth, [days, magnitude]
   future?: number; span?: number // the Sun's future: years from now, and how much to show around the Sun (AU)
+  scenario?: 'tde' | 'collapse' // what-if simulations run in the 3D view
 }
 
 const jdOf = (iso: string) => toJD(Date.parse(iso))
@@ -224,5 +225,25 @@ export function starEvents(): SkyEvent[] {
     sunAt(7.65, L('Helium flash', 'Chớp heli'), L('Helium ignites in the core; the Sun shrinks to about 11 times today’s size and burns helium for ~100 million years.', 'Heli bùng cháy trong lõi; Mặt Trời co lại còn khoảng 11 lần hiện nay và đốt heli trong ~100 triệu năm.'), 2),
     sunAt(7.722, L('A planetary nebula', 'Tinh vân hành tinh'), L('The Sun puffs off its outer layers as a glowing shell, like the Ring Nebula. The real glow lasts only tens of thousands of years (stretched here).', 'Mặt Trời thổi bay lớp vỏ ngoài thành một vỏ khí phát sáng, giống Tinh vân Chiếc Nhẫn. Thực tế nó chỉ sáng vài chục nghìn năm (ở đây được kéo dài để dễ xem).'), 90000),
     sunAt(7.8, L('White dwarf', 'Sao lùn trắng'), L('What remains is an Earth-sized ember of carbon and oxygen, cooling for trillions of years.', 'Còn lại một "hòn than" cỡ Trái Đất bằng carbon và oxy, nguội dần trong hàng nghìn tỷ năm.'), 3),
+    ...whatIf(),
+  ]
+}
+
+/** Simulations of things that could happen but have not: clearly labelled, never dated. */
+function whatIf(): SkyEvent[] {
+  const group = L('Simulations (not real events)', 'Mô phỏng giả định (không phải sự kiện thật)'), when = L('Simulation', 'Mô phỏng')
+  return [
+    { jd: 0, kind: 'whatif', group, when, focus: 'sgra', scenario: 'tde', title: L('A black hole tears a star apart', 'Hố đen xé toạc một ngôi sao'),
+      where: L('Sagittarius A*, the centre of the Milky Way', 'Sagittarius A*, tâm Ngân Hà'),
+      note: L('A Sun-like star strays within 70 million km of the 4-million-solar-mass black hole. Tides stretch it into a stream; about half flies off, the rest swings back months later and lights up as a flare that fades over years. Such "tidal disruption events" are seen in other galaxies every few weeks; in ours, perhaps once in 10,000 years. Gas is followed particle by particle with an approximate relativistic potential; time is compressed.',
+        'Một ngôi sao như Mặt Trời đi lạc vào trong vòng 70 triệu km quanh hố đen nặng 4 triệu lần Mặt Trời. Lực triều kéo nó thành một dòng khí; khoảng một nửa văng đi, phần còn lại quay về sau vài tháng và bùng sáng rồi mờ dần trong nhiều năm. Những "sự kiện phá vỡ thủy triều" như vậy được thấy ở các thiên hà khác vài tuần một lần; ở Ngân Hà có lẽ 10.000 năm mới có một lần. Khí được mô phỏng từng hạt với thế hấp dẫn tương đối tính gần đúng; thời gian được nén lại.') },
+    { jd: 0, kind: 'whatif', group, when, focus: 'star:betelgeuse', curve: [[0, 0.5], [1, -9], [10, -10.9], [100, -10], [120, -6.5], [400, -3.5], [1000, 2.5]],
+      title: L('If Betelgeuse exploded tonight', 'Nếu Betelgeuse nổ tối nay'), where: L('Orion · visible from everywhere on Earth', 'Chòm Lạp Hộ · thấy được từ khắp Trái Đất'),
+      note: L('The red supergiant in Orion’s shoulder will go supernova within the next 100,000 years. From 500–650 light-years away it would shine at about magnitude −11, nearly as bright as a half Moon, visible by day for months and fading from view after a few years. Too far to harm us.',
+        'Sao siêu khổng lồ đỏ ở vai chòm Lạp Hộ sẽ nổ thành siêu tân tinh trong vòng 100.000 năm tới. Từ khoảng cách 500–650 năm ánh sáng, nó sẽ sáng cỡ cấp −11, gần bằng trăng bán nguyệt, thấy được cả ban ngày trong nhiều tháng và biến mất khỏi tầm mắt sau vài năm. Quá xa để gây hại cho chúng ta.') },
+    { jd: 0, kind: 'whatif', group, when, focus: 'etacar', scenario: 'collapse', title: L('Eta Carinae collapses into a black hole', 'Eta Carinae sụp đổ thành hố đen'),
+      where: L('Carina · Southern Hemisphere', 'Chòm Thuyền Để · Nam bán cầu'),
+      note: L('About 100 times the Sun’s mass, Eta Carinae is one of the likeliest stars nearby to end as a black hole. Its core caves in, the star blows apart in a supernova, and a black hole of a few tens of solar masses is left at the centre. Stars this heavy may also collapse with barely any explosion; here it explodes. Time is compressed.',
+        'Nặng khoảng 100 lần Mặt Trời, Eta Carinae là một trong những ngôi sao gần ta có khả năng cao nhất sẽ kết thúc thành hố đen. Lõi sao sụp đổ, ngôi sao nổ tung thành siêu tân tinh, và ở tâm còn lại một hố đen nặng vài chục lần Mặt Trời. Những sao nặng như vậy cũng có thể sụp đổ gần như không nổ; ở đây là kịch bản có nổ. Thời gian được nén lại.') },
   ]
 }

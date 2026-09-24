@@ -5,6 +5,7 @@ import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, A
 import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState } from './sunfuture.ts'
+import { makeTDE, TAU_S } from './tde.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
 const jd = (iso: string) => toJD(Date.parse(iso))
@@ -60,5 +61,16 @@ assert(Math.abs(sunState(0).R - 1) < 1e-9 && sunState(0).stage === 'Main sequenc
 assert(sunState(7.597).R * 695700 > 1.0 * 1.496e8 && sunState(7.597).R * 695700 < 1.52 * 1.496e8, 'tip swallows Earth, spares Mars')
 assert(sunState(7.8).stage === 'White dwarf' && sunState(7.8).R < 0.02 && sunState(7.8).maxR === 256)
 assert(sunState(3).L > 1.2 && sunState(3).L < 1.4, 'main-sequence brightening')
+
+// Tidal disruption: about half the star stays bound, and the first gas returns after weeks (PW potential: ~2 months).
+{
+  const t = makeTDE(1500)
+  while (t.s.released < 0) t.step(20)
+  let d = 100
+  while (t.s.tau - t.s.released < 6e5) { t.step(d); d = Math.min(d * 1.05, 5000) }
+  const days = ((t.s.firstReturn - t.s.released) * TAU_S) / 86400
+  assert(t.s.bound / t.N > 0.4 && t.s.bound / t.N < 0.65, `bound fraction ${t.s.bound / t.N}`)
+  assert(days > 35 && days < 100, `first return ${days} d`)
+}
 
 console.log('astro checks ok')

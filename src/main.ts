@@ -14,7 +14,8 @@ import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource 
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { sunState, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
-import { LANG, LOCALE, t, tv, translateDOM, setLang } from './i18n'
+import { makeTDE, TAU_S, RS_KM, St } from './tde'
+import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
 
@@ -985,10 +986,23 @@ ABOUT.tcrb = {
   traits: ['Erupted in 1866 and 1946', 'A pre-eruption dip, as seen before 1946, began in 2023', 'One of only ~10 known recurrent novae in our galaxy'],
 }
 
+// Eta Carinae: ~100 M☉ and unstable, one of the likeliest nearby stars to end as a black hole (the what-if collapse).
+const etacar = deepNode({
+  id: 'etacar', name: 'Eta Carinae', kind: 'stellar', radius: 100 * SUN_R, desc: 'Hypergiant binary · ~100 solar masses',
+  facts: [['Type', 'Luminous blue variable + companion'], ['Mass', '~100 M☉'], ['Distance', '~7,500 ly'], ['Great Eruption', '1837–1858']],
+}, raDecToScene(161.2648, -59.6844, 7500), (100 * SUN_R) / UNIT)
+etacar.view = etacar.phys.clone().normalize().negate()
+const etacarStar = addStarBody(etacar, 25000, (100 * SUN_R) / SCALES.explore.sun)
+ABOUT.etacar = {
+  text: 'A pair of huge stars wrapped in the Homunculus, a double cloud of gas thrown off in the Great Eruption of the 1840s, when it briefly became the second-brightest star in the sky. The main star, about 100 times the mass of the Sun, is expected to explode or collapse within the next million years.',
+  traits: ['Briefly outshone all stars but Sirius in 1843', 'Loses about a Sun’s worth of mass every thousand years', 'Inside the Carina Nebula'],
+}
+
 // Real stars in 3D (HYG v4.1): every star to magnitude 7.5 plus all within 25 parsecs; ~400 carry proper names.
 let starCloud: THREE.Points | null = null
 const namedAbs = new Map<Node, number>()
 namedAbs.set(tcrb, 0) // labelled like a bright named star
+namedAbs.set(etacar, -8)
 const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
   const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
   starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
@@ -2241,12 +2255,198 @@ function updateReplay(dt: number) {
   if (d !== r.shown) { r.shown = d; toast(LANG === 'vi' ? `Ngày ${d} · cấp sao ${m.replace('.', ',')} nhìn từ Trái Đất` : `Day ${d} · magnitude ${m} seen from Earth`) }
 }
 
+/** Fly to a star (named stars arrive with the deep-sky data) and replay its outburst. */
+function replayAt(id: string, curve: [number, number][], tries = 40) {
+  const n = byId.get(id)
+  if (!n) { loadDeepData(); if (tries) setTimeout(() => replayAt(id, curve, tries - 1), 300); return }
+  flyTo(n, undefined, n.view, () => (replay = { n, curve, t: 0, shown: -1 }))
+}
+
+// ───────────── What-if scenarios ─────────────
+// Simulations, not events (the calendar says so): a star torn apart by Sgr A*, and Eta Carinae collapsing into a black hole.
+function particles(N: number) {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3))
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3))
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+  pts.frustumCulled = false
+  pts.renderOrder = 5 // over the black hole's ray-traced quad (hidden behind its shadow on the CPU, below)
+  return pts
+}
+const HEAT = Array.from({ length: 64 }, (_, i) => kelvinToRgb(2500 + i * 600)) // 2,500 … 40,000 K
+const heat = (K: number) => HEAT[THREE.MathUtils.clamp(Math.round((K - 2500) / 600), 0, 63)]
+/** Ease the camera toward a distance from what it's looking at (the user can still turn it). */
+function easeDistance(want: number, dt: number) {
+  if (flight) return
+  const off = V3().subVectors(camera.position, controls.target), d = off.length()
+  off.setLength(d * Math.pow(want / d, Math.min(1, dt * 0.8)))
+  camera.position.copy(controls.target).add(off)
+}
+let hudAt = 0
+const hud = (en: string, vi: string) => { if (realT - hudAt > 0.4) { hudAt = realT; toast(LANG === 'vi' ? vi : en) } }
+const vnum = (x: number, d = 0) => { const s = x.toLocaleString('en', { maximumFractionDigits: d }); return LANG === 'vi' ? viNum(s) : s }
+
+// Tidal disruption at Sgr A*: physics in tde.ts (units of rs), drawn in the lensed disk's plane.
+const TDE_N = LITE ? 2500 : 6000
+let tde: { n: Node; sim: ReturnType<typeof makeTDE>; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean } | null = null
+function startTDE() {
+  const n = byId.get('sgra')!
+  buildDeep(n)
+  const bh = bhs.find((b) => b.n === n)!.bh
+  const normal = Y_UP.clone().applyQuaternion(bh.orient)
+  // nearly face-on to the orbit, so the whole plunge and the stream are in view
+  flyTo(n, 600 * n.rVis, n.view!.clone().multiplyScalar(0.35).addScaledVector(normal, 0.94).normalize(), () => {
+    $('info').hidden = true // the running captions tell the story; the panel would cover the stream
+    const grp = new THREE.Group(), pts = particles(TDE_N)
+    grp.quaternion.copy(bh.orient)
+    grp.scale.setScalar(n.rVis)
+    grp.add(pts)
+    n.group.add(grp)
+    const disk = (bh.mesh.material as THREE.ShaderMaterial).uniforms.disk
+    disk.value = 0.12 // Sgr A* today: barely feeding
+    tde = { n, sim: makeTDE(TDE_N), pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false }
+  })
+  toast(LANG === 'vi' ? 'Mô phỏng: một ngôi sao như Mặt Trời lạc quá gần Sagittarius A*' : 'Simulation: a Sun-like star strays too close to Sagittarius A*')
+}
+function stopTDE() {
+  if (!tde) return
+  tde.grp.removeFromParent()
+  tde.pts.geometry.dispose(); (tde.pts.material as THREE.Material).dispose()
+  tde.disk.value = 1
+  tde = null
+}
+const _cam = V3(), _q2 = V3()
+function updateTDE(dt: number) {
+  if (!tde) return
+  if ((flight?.node ?? focus) !== tde.n) return stopTDE()
+  const { sim, pts } = tde, s = sim.s
+  const since = s.released < 0 ? 0 : s.tau - s.released
+  // time runs ~4 min per second on the way in, then speeds up exponentially: two years of fallback in ~25 s
+  const dT = tde.done ? 0 : (s.released < 0 ? 220 : 150 + 0.3 * since) * dt
+  if (dT > 0) sim.step(dT)
+  if (since > 1.5e6) tde.done = true
+  // accretion-powered glow follows the fallback rate (the famous t^−5/3), shown on the lensed disk
+  tde.ema += ((dT > 0 ? s.conv / dT : 0) - tde.ema) * Math.min(1, dt * 1.5)
+  tde.peak = Math.max(tde.peak, tde.ema)
+  const flare = tde.ema / tde.peak
+  tde.disk.value = 0.12 + 2.5 * flare
+  // draw: gas colour from its temperature; hide what's behind the hole's shadow (the ray-traced quad draws first)
+  const P = pts.geometry.attributes.position.array as Float32Array, C = pts.geometry.attributes.color.array as Float32Array
+  tde.grp.worldToLocal(_cam.copy(camera.position))
+  const D = _cam.length(), cosShadow = Math.cos(Math.asin(Math.min(1, 2.6 / D)))
+  const radii: number[] = []
+  for (let i = 0; i < sim.N; i++) {
+    const o = i * 3, x = sim.pos[o], y = sim.pos[o + 1], z = sim.pos[o + 2], stt = sim.st[i]
+    P[o] = x; P[o + 1] = y; P[o + 2] = z
+    let k = 0, K = 5800
+    if (stt === St.Star) k = 5 / sim.N // thousands of points on one spot: together, one star
+    else if (stt === St.Free) { const r = Math.hypot(x, y, z); K = 3200 + 26000 * Math.min(1, 9 / r) ** 1.5; k = 0.9; if (i % 7 === 0) radii.push(r) }
+    else if (stt === St.Disk) { const r = Math.hypot(x, y, z); K = 12000 + 90000 / r; k = 1.1 }
+    if (k > 0) {
+      _q2.set(x - _cam.x, y - _cam.y, z - _cam.z)
+      const q = _q2.length()
+      if (q > D && -(_q2.x * _cam.x + _q2.y * _cam.y + _q2.z * _cam.z) / (q * D) > cosShadow) k = 0
+    }
+    const c = heat(K)
+    C[o] = c[0] * k; C[o + 1] = c[1] * k; C[o + 2] = c[2] * k
+  }
+  pts.geometry.attributes.position.needsUpdate = pts.geometry.attributes.color.needsUpdate = true
+  if (radii.length) { radii.sort((a, b) => a - b); tde.r50 = radii[radii.length >> 1]; tde.spread = radii[Math.floor(radii.length * 0.9)] }
+  // camera: follow the star in, pull back as the stream unrolls, come back in for the disk
+  const want = s.released < 0 ? Math.max(60, 4 * sim.comR()) : since < 2.5e5 ? THREE.MathUtils.clamp(2.6 * tde.spread, 60, 5000) : 90
+  easeDistance(want * tde.n.rVis, dt)
+  const days = (since * TAU_S) / 86400, au = (r: number) => (r * RS_KM) / AU
+  if (s.released < 0) hud(`The star plunges toward the hole · ${vnum(au(sim.comR()), 1)} AU away`, `Ngôi sao lao về phía hố đen · còn cách ${vnum(au(sim.comR()), 1)} AU`)
+  else if (since < 2500) hud('Past the tidal radius: tides stretch the star into a long stream ("spaghettification")', 'Vượt bán kính thủy triều: lực triều kéo ngôi sao thành một dòng khí dài ("spaghetti hóa")')
+  else if (s.firstReturn < 0) hud(`Day ${vnum(days)} · the stream spans ${vnum(au(tde.spread))} AU · about half escapes, half is bound`, `Ngày ${vnum(days)} · dòng khí dài ${vnum(au(tde.spread))} AU · khoảng một nửa thoát ra, một nửa bị giữ lại`)
+  else if (!tde.done) hud(`Day ${vnum(days)} · returning gas collides and forms an accretion disk · ${Math.round(flare * 100)}% of peak brightness`, `Ngày ${vnum(days)} · khí quay về va vào nhau, tạo đĩa bồi tụ · độ sáng ${Math.round(flare * 100)}% so với đỉnh`)
+  else hud(`After ${vnum(days / 365.25, 1)} years the flare has faded (as t^−5/3) · simulation over`, `Sau ${vnum(days / 365.25, 1)} năm, vụ bùng sáng mờ dần (theo t^−5/3) · kết thúc mô phỏng`)
+}
+
+// Eta Carinae collapses: iron core gives way, the shock breaks out a day later and blows the star apart; a black hole stays.
+const COL_N = LITE ? 2000 : 5000
+let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number } | null = null
+function startCollapse() {
+  const R = etacar.rVis
+  flyTo(etacar, 14 * R, etacar.view, () => {
+    $('info').hidden = true
+    const grp = new THREE.Group(), pts = particles(COL_N)
+    grp.add(pts)
+    etacar.group.add(grp)
+    const v = new Float32Array(COL_N), dir = new Float32Array(COL_N * 3)
+    for (let i = 0; i < COL_N; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, w = Math.sqrt(1 - u * u)
+      dir.set([w * Math.cos(a), u, w * Math.sin(a)], i * 3)
+      const clump = 0.5 + 0.5 * Math.sin(a * 5 + u * 7) * Math.cos(a * 3 - u * 4) // lumpy ejecta, as in real remnants
+      v[i] = 3000 + 6000 * Math.random() ** 1.5 * (0.6 + 0.4 * clump) // km/s
+    }
+    col = { t: 0, pts, grp, v, dir, bh: null, r0: R }
+  })
+  toast(LANG === 'vi' ? 'Mô phỏng: nếu Eta Carinae sụp đổ ngay bây giờ' : 'Simulation: if Eta Carinae collapsed right now')
+}
+function stopCollapse() {
+  if (!col) return
+  col.grp.removeFromParent()
+  col.pts.geometry.dispose(); (col.pts.material as THREE.Material).dispose()
+  if (col.bh) { col.bh.mesh.removeFromParent(); const i = bhs.findIndex((b) => b.bh === col!.bh); if (i >= 0) bhs.splice(i, 1) }
+  etacarStar.group.visible = true
+  etacar.rVis = col.r0
+  col = null
+}
+const SN_CURVE: [number, number][] = [[0, 0], [1, 1], [15, 0.8], [100, 0.55], [130, 0.15]] // relative glow after breakout
+function updateCollapse(dt: number) {
+  if (!col) return
+  if ((flight?.node ?? focus) !== etacar) return stopCollapse()
+  col.t += dt
+  const s1 = col.t - 3, days = s1 < 0 ? 0 : 0.5 * (Math.exp(0.3 * s1) - 1)
+  etacarStar.group.visible = s1 < 0.3
+  const P = col.pts.geometry.attributes.position.array as Float32Array, C = col.pts.geometry.attributes.color.array as Float32Array
+  const K = 4000 + 24000 * Math.exp(-days / 15), c = heat(K)
+  for (let i = 0; i < COL_N; i++) {
+    const r = s1 < 0 ? 0 : col.r0 + (col.v[i] * days * 86400) / UNIT, o = i * 3
+    P[o] = col.dir[o] * r; P[o + 1] = col.dir[o + 1] * r; P[o + 2] = col.dir[o + 2] * r
+    const k = s1 < 0 ? 0 : 0.35 + 0.65 * Math.exp(-days / 60)
+    C[o] = c[0] * k; C[o + 1] = c[1] * k; C[o + 2] = c[2] * k
+  }
+  col.pts.geometry.attributes.position.needsUpdate = col.pts.geometry.attributes.color.needsUpdate = true
+  // the flash itself (the replay sprite), bright at breakout and then on the supernova's own light curve
+  if (s1 >= 0 && days < 130) {
+    let i = 0
+    while (i < SN_CURVE.length - 2 && SN_CURVE[i + 1][0] <= days) i++
+    const [d0, a0] = SN_CURVE[i], [d1, a1] = SN_CURVE[i + 1], a = THREE.MathUtils.lerp(a0, a1, THREE.MathUtils.clamp((days - d0) / (d1 - d0), 0, 1))
+    flash.visible = true
+    flash.position.copy(etacar.vis)
+    flash.quaternion.copy(camera.quaternion)
+    flash.scale.setScalar(camera.position.distanceTo(etacar.vis) * (0.03 + 0.3 * a))
+    flashMat.uniforms.a.value = a
+  } else if (!replay) flash.visible = false
+  if (s1 < 22) {
+    const shell = col.r0 + (7000 * days * 86400) / UNIT
+    easeDistance(Math.max(14 * col.r0, 3 * shell), dt)
+    if (s1 < 0) hud('The iron core (~2 M☉) caves in in under a second; a burst of neutrinos escapes. The surface does not know yet.', 'Lõi sắt (~2 M☉) sụp đổ trong chưa tới một giây; một chớp neutrino thoát ra. Bề mặt sao chưa hề hay biết.')
+    else if (days < 2) hud('Shock breakout: the blast reaches the surface and the star tears open', 'Sóng xung kích xuyên ra bề mặt: ngôi sao bị xé toạc')
+    else hud(`Day ${vnum(days)} · debris flying out at 3,000–9,000 km/s, now ${vnum((7000 * days * 86400) / AU)} AU from the centre`, `Ngày ${vnum(days)} · mảnh vỡ bay ra với tốc độ 3.000–9.000 km/s, đã cách tâm ${vnum((7000 * days * 86400) / AU)} AU`)
+  } else if (!col.bh) {
+    // what is left at the centre: a newborn black hole of ~30 M☉ (event horizon ~180 km), fed a little by fallback gas
+    const rs = (2.953 * 30) / UNIT
+    col.bh = G.blackHole(rs, 0.5)
+    col.bh.orient.setFromUnitVectors(Y_UP, etacar.view!.clone().multiplyScalar(Math.cos(80 * DEG)).addScaledVector(V3().crossVectors(V3().crossVectors(etacar.view!, Y_UP).normalize(), etacar.view!).normalize(), Math.sin(80 * DEG)).normalize())
+    etacar.group.add(col.bh.mesh)
+    bhs.push({ n: etacar, bh: col.bh })
+    col.pts.visible = false
+    etacar.rVis = rs * 2
+    flyTo(etacar, rs * 18, etacar.view, () => ($('info').hidden = true))
+    toast(LANG === 'vi' ? 'Ở tâm còn lại một hố đen ~30 M☉ mới sinh, chân trời sự kiện rộng ~180 km' : 'Left at the centre: a newborn black hole of ~30 M☉, its event horizon ~180 km across')
+  }
+}
+function stopScenarios() { stopTDE(); stopCollapse(); replay = null }
+
 // ───────────── Sky events ─────────────
 // A calendar of what's coming (computed on first open). "Show in 3D" sets the clock to the moment and flies there:
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
 const eventsEl = $('events'), evBtn = $('btn-events')
 let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
-const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', sun: 'i-now' }
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', sun: 'i-now', whatif: 'i-bolt' }
 const STAR_EVENTS = starEvents()
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
@@ -2260,7 +2460,7 @@ function evIn(e: SkyEvent) {
 }
 function renderEvents() {
   // "All" is what's coming (T CrB may go any night); exploding stars and the Sun's future have their own tabs.
-  const pool = evFilter === 'nova' || evFilter === 'sun' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
+  const pool = evFilter === 'nova' || evFilter === 'sun' || evFilter === 'whatif' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
   const list = $('ev-list'), shown = pool.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
   let month = ''
   list.replaceChildren()
@@ -2299,7 +2499,10 @@ function openEvents(open: boolean) {
 function showEvent(e: SkyEvent) {
   stopTour()
   openEvents(false) // get the list out of the way; the Events button brings it back
-  if (e.kind === 'nova') { const n = byId.get(e.focus)!; flyTo(n, undefined, n.view, () => (replay = { n, curve: e.curve!, t: 0, shown: -1 })); return }
+  stopScenarios()
+  if (e.scenario === 'tde') return startTDE()
+  if (e.scenario === 'collapse') return startCollapse()
+  if (e.curve) return replayAt(e.focus, e.curve)
   if (e.kind === 'sun') { enterFuture(e.future!); flyTo(sun, Math.max(sunScale(SCALES[scKey()].sun) * sun.b.radius / UNIT * 5, e.span! * AU_U), V3().set(0.25, 0.5, 1).normalize()); toast(e.title); return }
   setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
   jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera
@@ -2486,6 +2689,8 @@ renderer.setAnimationLoop((now) => {
   updateDeep()
   updateFuture()
   updateReplay(dt)
+  updateTDE(dt)
+  updateCollapse(dt)
   updateCamera(dt)
   updateComets(realT)
   updatePlume()

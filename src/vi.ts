@@ -186,7 +186,7 @@ export const ABOUT_DIALOG_VI = `<h2>Atlas of Space</h2>
 
 // Exploding stars and the Sun's future
 Object.assign(VI, {
-  'Supernovae': 'Sao nổ', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
+  'Supernovae': 'Sao nổ', 'What if': 'Giả định', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
   "The Sun's future: drag the timeline or press ▶ · Now returns": 'Tương lai Mặt Trời: kéo thanh thời gian hoặc bấm ▶ · nút Hiện tại để quay về',
   'Stage': 'Giai đoạn', 'Swallowed': 'Đã bị nuốt', 'Eruptions': 'Các lần bùng nổ', 'Peak': 'Sáng nhất',
   'Main sequence': 'Dãy chính', 'Subgiant': 'Sao cận khổng lồ', 'Red giant': 'Sao khổng lồ đỏ', 'Helium flash': 'Chớp heli', 'Helium burning': 'Đốt heli',
@@ -196,9 +196,12 @@ Object.assign(VI, {
   'Remnant of the brightest supernova on record': 'Tàn dư của siêu tân tinh sáng nhất từng ghi nhận',
   'Remnant of the 1572 supernova': 'Tàn dư siêu tân tinh năm 1572', 'Remnant of the 1604 supernova': 'Tàn dư siêu tân tinh năm 1604',
   'Supernova of 1987 in the Large Magellanic Cloud': 'Siêu tân tinh năm 1987 trong Đám Mây Magellan Lớn',
+  'Hypergiant binary · ~100 solar masses': 'Cặp sao cực siêu khổng lồ · ~100 lần khối lượng Mặt Trời',
+  'Luminous blue variable + companion': 'Biến quang xanh sáng + sao đồng hành', 'Great Eruption': 'Đại bùng phát',
 })
 VI_UNITS.push([/× today/g, '× hiện nay'])
 Object.assign(ABOUT_VI, {
+  etacar: { text: 'Một cặp sao khổng lồ nằm trong Homunculus, đám mây khí hình quả tạ bị thổi ra trong Đại bùng phát thập niên 1840, khi nó từng là ngôi sao sáng thứ hai trên bầu trời. Sao chính nặng khoảng 100 lần Mặt Trời và được dự đoán sẽ nổ hoặc sụp đổ trong vòng một triệu năm tới.', traits: ['Năm 1843 chỉ thua mỗi sao Thiên Lang về độ sáng', 'Mất khoảng một khối lượng Mặt Trời sau mỗi nghìn năm', 'Nằm trong Tinh vân Carina'] },
   tcrb: { text: 'Một sao khổng lồ đỏ và một sao lùn trắng quay quanh nhau mỗi 228 ngày. Sao lùn trắng hút hydro từ bạn đồng hành; cứ khoảng 80 năm, lớp khí tích tụ lại bốc cháy trong một vụ nổ nhiệt hạch, và một ngôi sao bình thường quá mờ để nhìn thấy bỗng sáng lên cấp 2 trong vài ngày.', traits: ['Đã bùng nổ năm 1866 và 1946', 'Hiện tượng mờ đi trước khi nổ, giống trước năm 1946, bắt đầu từ 2023', 'Một trong khoảng 10 tân tinh tái phát đã biết trong Ngân Hà'] },
   sn1006: { text: 'Lớp vỏ đang giãn nở của một sao lùn trắng đã nổ tung năm 1006, ngôi sao sáng nhất trong lịch sử ghi chép. Ngày nay nó là một vòng mờ, sáng trong tia X, rộng khoảng 60 năm ánh sáng.', traits: ['Năm 1006 sáng tới cấp ~−7,5', 'Loại Ia: một sao lùn trắng nổ tung', 'Sóng xung kích vẫn lan ra với tốc độ ~5.000 km/s'] },
   tycho: { text: 'Tất cả những gì còn lại của "ngôi sao mới" mà Tycho Brahe quan sát năm 1572: một vỏ khí nóng rộng khoảng 20 năm ánh sáng, phát sáng trong tia X. Vụ nổ là một sao lùn trắng bị thổi tung.', traits: ['Tháng 11/1572 sáng tới cấp −4', 'Phép đo của Tycho cho thấy nó ở xa hơn Mặt Trăng rất nhiều', 'Siêu tân tinh loại Ia'] },
