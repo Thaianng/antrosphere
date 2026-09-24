@@ -22,11 +22,14 @@ const AU_U = AU / UNIT // scene units per AU
 // ───────────── Renderer ─────────────
 // Lite mode: weak GPUs and metered 4G/5G. No bloom/MSAA, 1× pixels, 30 fps, no 8K maps, no streamed
 // surface tiles or live clouds, fewer satellites. Defaults on when the browser asks to save data or has ≤4 GB RAM.
-const nav = navigator as Navigator & { connection?: { saveData?: boolean }, deviceMemory?: number }
+const nav = navigator as Navigator & { connection?: { saveData?: boolean; type?: string }, deviceMemory?: number }
 const LITE = (() => {
   try { const v = localStorage.getItem('lite'); if (v) return v === '1' } catch {}
   return !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 4
 })()
+// On mobile data even full mode skips the 8K maps and live cloud imagery (the 8K cloud map alone is 5.7 MB).
+// Browsers without the Network Information API (iOS Safari) count as metered when touch-first.
+const METERED = LITE || nav.connection?.type === 'cellular' || (matchMedia('(pointer: coarse)').matches && nav.connection?.type !== 'wifi')
 const canvas = $<HTMLCanvasElement>('view')
 let renderer: THREE.WebGLRenderer
 try {
@@ -946,7 +949,7 @@ NEBULAE.forEach((d, i) => {
 // Real stars in 3D (HYG v4.1): every star to magnitude 7.5 plus all within 25 parsecs; ~400 carry proper names.
 let starCloud: THREE.Points | null = null
 const namedAbs = new Map<Node, number>()
-fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
+const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
   const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
   starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
   deepRoot.add(starCloud)
@@ -962,6 +965,7 @@ fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [num
     drift.set(n, { p0: n.phys.clone(), v: kms(vx, vy, vz) })
     builders.set(n, () => addStarBody(n, K, R))
   }
+  if (document.activeElement === search) renderResults()
 }).catch(() => {})
 
 // Exoplanets: all confirmed planets from the NASA Exoplanet Archive, grouped by host star.
@@ -1024,7 +1028,7 @@ function systemNode(i: number) {
   sysNodes.set(i, sys)
   return sys
 }
-fetch('data/exoplanets.json').then((r) => r.json()).then((d: Host[]) => {
+const loadExoplanets = () => fetch('data/exoplanets.json').then((r) => r.json()).then((d: Host[]) => {
   hosts = d
   hostPos = new Float32Array(d.length * 3)
   hostVel = new Float32Array(d.length * 3)
@@ -1035,7 +1039,16 @@ fetch('data/exoplanets.json').then((r) => r.json()).then((d: Host[]) => {
   hostMarks = G.hostMarkers(hostPos, hostVel, DPR)
   deepRoot.add(hostMarks)
   d.forEach((h, i) => { if (NOTABLE_SYSTEMS[h[0]]) systemNode(i) })
+  if (document.activeElement === search) renderResults()
 }).catch(() => {})
+/** The star and exoplanet catalogues (~0.8 MB) load only once you head out of the Solar System or open search. */
+let deepData = false
+function loadDeepData() {
+  if (deepData) return
+  deepData = true
+  loadStars3D()
+  loadExoplanets()
+}
 const _hv = V3()
 /** Nearest exoplanet host marker under the cursor (markers are points, so pick in screen space). */
 function pickHost(x: number, y: number) {
@@ -1073,6 +1086,7 @@ function updateCosmic(dt: number) {
 
 const _res = new THREE.Vector2()
 function updateDeep() {
+  if (!deepData && (camera.position.distanceTo(sun.vis) > 0.002 * LYU || isDeep(flight?.node ?? focus))) loadDeepData()
   _base.copy(sun.vis).sub(cosmicShift)
   deepRoot.matrix.makeTranslation(_base.x + gcPos.x, _base.y + gcPos.y, _base.z + gcPos.z).multiply(galRot).multiply(_m4.makeTranslation(-gcPos.x, -gcPos.y, -gcPos.z))
   extRoot.matrix.makeTranslation(_base.x, _base.y, _base.z)
@@ -1351,7 +1365,7 @@ function setEarthClouds(t: THREE.Texture) {
   staticClouds = t // applied by updateClouds() unless live clouds are in use
 }
 function maybeLoadEarthHD() {
-  if (LITE || earthTier >= 2 || camera.position.distanceTo(earth.vis) > earth.rVis * 14) return
+  if (METERED || earthTier >= 2 || camera.position.distanceTo(earth.vis) > earth.rVis * 14) return
   earthTier = 2
   full('8k_earth_nightmap.webp').then((t) => (earth.mat!.uniforms.nightMap.value = t))
   full('8k_earth_clouds.webp', false).then(setEarthClouds)
@@ -1421,7 +1435,7 @@ let liveClouds: THREE.Texture | null = null
 let staticClouds: THREE.Texture | null = null
 let liveCloudsAt = 0
 function loadLiveClouds() {
-  if (LITE) return
+  if (METERED) return
   new THREE.TextureLoader().load(`https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg?t=${Math.floor(Date.now() / 3 / 3600e3)}`, (t) => {
     liveClouds?.dispose()
     liveClouds = setupTex(t, false)
@@ -1978,7 +1992,7 @@ function renderResults() {
 }
 function highlight() { [...results.querySelectorAll('li:not(.hd)')].forEach((li, i) => li.classList.toggle('on', i === active && !!search.value)) }
 function pick(go: () => void) { search.value = ''; results.hidden = true; search.blur(); go() }
-search.addEventListener('focus', () => { loadCities(); renderResults() })
+search.addEventListener('focus', () => { loadCities(); loadDeepData(); renderResults() })
 search.addEventListener('input', renderResults)
 search.addEventListener('blur', () => (results.hidden = true))
 search.addEventListener('keydown', (e) => {
@@ -2131,7 +2145,7 @@ let started = false
 function start(go?: string) {
   if (started || $<HTMLButtonElement>('start').disabled) return
   started = true
-  if (!LITE) full('8k_stars_milky_way.webp').then((t) => (skyMat.uniforms.map.value = t))
+  if (!METERED) full('8k_stars_milky_way.webp').then((t) => (skyMat.uniforms.map.value = t))
   $('landing').classList.add('gone')
   controls.autoRotate = false
   controls.enabled = true
