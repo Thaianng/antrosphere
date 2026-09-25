@@ -1047,6 +1047,21 @@ const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then(
   if (document.activeElement === search) renderResults()
 }).catch(() => {})
 
+// Galaxies beyond the Local Group: the 2MASS Redshift Survey, ~43,000 real galaxies out to ~1.4 billion ly (scripts/galaxies_data.py).
+// Stored as [x, y, z (million ly), absolute K mag, B−V]; drawn by the star shader, with K-band magnitudes.
+let galField: THREE.Points | null = null, galLoading = false
+function loadGalaxies() {
+  galLoading = true
+  fetch('data/galaxies.json').then((r) => r.json()).then((d: number[]) => {
+    const n = d.length / 5, flat = new Array<number>(n * 8).fill(0)
+    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) flat[i * 8 + k] = d[i * 5 + k] * 1e6; flat[i * 8 + 3] = d[i * 5 + 3]; flat[i * 8 + 4] = d[i * 5 + 4] }
+    galField = G.starField(flat, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), (_x, _y, _z, out) => out.set(0, 0, 0), kelvinToRgb, DPR)
+    const u = (galField.material as THREE.ShaderMaterial).uniforms
+    u.near.value = 30000 // within ~100,000 ly the galaxy itself (if drawn) takes over
+    extRoot.add(galField)
+  }).catch(() => (galLoading = false))
+}
+
 // Exoplanets: all confirmed planets from the NASA Exoplanet Archive, grouped by host star.
 type Planet = [string, number | null, number | null, number | null, number | null, number | null, number, string, number | null, number | null]
 type Host = [string, number, number, number, number | null, number | null, string, Planet[], [number, number, number] | null]
@@ -1194,6 +1209,12 @@ function updateDeep() {
   // and the particle galaxy once you're far enough out to see its shape.
   const dSun = camera.position.distanceTo(sun.vis) / LYU
   const out3D = smooth(dSun, 0.02, 0.3), galA = smooth(dSun, 150, 3000)
+  if (dSun > 50000 && !galLoading) loadGalaxies()
+  if (galField) {
+    const u = (galField.material as THREE.ShaderMaterial).uniforms
+    u.fade.value = smooth(dSun, 5e4, 1.5e5) // out past the Milky Way
+    u.limit.value = 10.5 + 3 * smooth(dSun, 2e8, 1.2e9) // K magnitude at full brightness: a longer exposure far out, where every galaxy is faint
+  }
   skyStarFade.value = 1 - out3D
   const drifted = 1 - smooth(Math.abs(cosmicYr), 5e6, 2e7) // straight-line drift stops being meaningful after a few Myr
   if (starCloud) (starCloud.material as THREE.ShaderMaterial).uniforms.fade.value = out3D * (1 - smooth(dSun, 20000, 60000)) * drifted
@@ -2610,7 +2631,7 @@ const gwNode = deepNode({
   id: 'gw150914', name: 'GW150914', kind: 'blackhole', radius: GW_L, desc: 'Black-hole merger · the first gravitational waves detected (2015)',
   facts: [['Masses', '36 + 29 → 62 M☉'], ['Radiated', '3 M☉ as gravitational waves'], ['Distance', '~1.3 billion ly'], ['Detected', '14 Sep 2015 · LIGO']],
 }, raDecToScene(120, -70, 1.3e9), GW_L / UNIT, undefined, extRoot) // position only roughly known: an arc across the southern sky
-gwNode.view = gwNode.phys.clone().normalize().negate()
+gwNode.view = gwNode.phys.clone().normalize() // from beyond, looking back toward home: the surveyed galaxies all lie that way
 ABOUT.gw150914 = {
   text: 'Two black holes of 36 and 29 solar masses, 1.3 billion light years away, spiralled together and merged into one of 62. The missing 3 solar masses left as gravitational waves in a fifth of a second. On 14 September 2015 the ripple passed through Earth, and both LIGO detectors, 3,000 km apart, felt it 7 ms apart: the first direct detection of gravitational waves.',
   traits: ['Nobel Prize in Physics 2017', 'Peak power ~50 times the light of all stars in the observable universe', 'Stretched LIGO’s 4 km arms by a thousandth of a proton’s width', 'No light: it was heard, not seen'],

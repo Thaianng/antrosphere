@@ -7,7 +7,7 @@ export const VI: Record<string, string> = {
   'Loading': 'Đang tải', 'Start exploring': 'Bắt đầu khám phá', 'WEBGL 2 IS REQUIRED': 'CẦN TRÌNH DUYỆT HỖ TRỢ WEBGL 2',
   'Preparing planets and 9,096 real stars…': 'Đang chuẩn bị các hành tinh và 9.096 ngôi sao thật…',
   'Or jump to': 'Hoặc đi tới', 'Guided tour': 'Tham quan có hướng dẫn', 'Jump straight to': 'Đi thẳng tới', 'Loading textures': 'Đang tải ảnh bề mặt',
-  'Data: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive': 'Dữ liệu: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive',
+  'Data: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive · 2MASS Redshift Survey': 'Dữ liệu: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive · 2MASS Redshift Survey',
   // ── Top bar ──
   'Search celestial objects…': 'Tìm kiếm…', 'Events': 'Sự kiện', 'Tour': 'Tham quan', 'Settings': 'Cài đặt', 'Settings (S)': 'Cài đặt (S)', 'About': 'Giới thiệu',
   'Upcoming sky events (E)': 'Sự kiện thiên văn sắp tới (E)', 'Cinematic tour (T)': 'Tham quan điện ảnh (T)', 'Fullscreen (F)': 'Toàn màn hình (F)', 'Fullscreen': 'Toàn màn hình', 'Close': 'Đóng',

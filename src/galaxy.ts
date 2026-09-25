@@ -132,7 +132,7 @@ export function irregularGalaxy(seed: number, n: number, size: number) {
 // Apparent magnitude is computed from the camera, so the constellations deform as you fly away from the Sun.
 const starVert = /* glsl */ `
 attribute float absMag; attribute vec3 color; attribute vec3 vel;
-uniform float scale; uniform float limit; uniform float unit; uniform float fade; uniform float years;
+uniform float scale; uniform float limit; uniform float unit; uniform float fade; uniform float years; uniform float near;
 varying vec3 vCol; varying float vA;
 void main(){
   vec4 mv = modelViewMatrix * vec4(position + vel * years, 1.0); // straight-line drift at the star's measured velocity
@@ -142,7 +142,7 @@ void main(){
   float f = pow(10.0, -0.4 * (m - limit));
   gl_PointSize = clamp(1.6 * sqrt(f) * scale, 1.2 * scale, 9.0 * scale);
   // close to a star its sphere takes over; beyond the catalogue's reach the particle galaxy does
-  vA = clamp(f * 0.35, 0.0, 1.0) * fade * smoothstep(0.002, 0.02, pc) * step(0.0, -mv.z);
+  vA = clamp(f * 0.35, 0.0, 1.0) * fade * smoothstep(near, near * 10.0, pc) * step(0.0, -mv.z);
   vCol = color * clamp(f * 0.1, 1.0, 3.0);
 }`
 const starFrag = /* glsl */ `
@@ -170,7 +170,7 @@ export function starField(flat: number[], toScene: (x: number, y: number, z: num
   g.setAttribute('vel', new THREE.BufferAttribute(vel, 3))
   const p = new THREE.Points(g, new THREE.ShaderMaterial({
     vertexShader: starVert, fragmentShader: starFrag, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true,
-    uniforms: { scale: { value: dpr }, limit: { value: 6.5 }, unit: UNIT_LY, fade: { value: 0 }, years: COSMIC_YR },
+    uniforms: { scale: { value: dpr }, limit: { value: 6.5 }, unit: UNIT_LY, fade: { value: 0 }, years: COSMIC_YR, near: { value: 0.002 } }, // near: parsecs within which a point gives way to the real object
   }))
   p.frustumCulled = false
   p.renderOrder = -9
