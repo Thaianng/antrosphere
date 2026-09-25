@@ -66,6 +66,19 @@ export const BLACK_HOLES: BlackHoleDef[] = [
     id: 'swj1644-bh', name: 'Swift J1644+57 black hole', ra: 251.2081, dec: 57.5832, ly: 3.9e9, mass: 3e6, disk: true, host: 'swj1644', desc: 'Supermassive black hole · launched a jet at Earth in 2011',
     about: { text: 'A black hole of a few million solar masses that tore a star apart and launched a jet at nearly light speed, pointed almost straight at Earth.', traits: ['Mass ~1–10 million M☉ (estimate)', 'The first tidal disruption seen with a jet'] },
   },
+  // Central black holes of the other galaxies drawn here
+  {
+    id: 'm31bh', name: 'M31*', ra: 10.6847, dec: 41.269, ly: 2537000, mass: 1.4e8, disk: false, host: 'm31', desc: 'Supermassive black hole · centre of Andromeda',
+    about: { text: 'The black hole at the centre of Andromeda, about 30 times heavier than our Sagittarius A*, measured from the stars whirling around it. It is quiet today, circled by a strange double nucleus: a disk of old stars on elongated orbits, plus a small cluster of young blue ones.', traits: ['Mass ~140 million M☉', 'Andromeda’s nucleus looks double: an eccentric disk of stars', 'Will merge with Sagittarius A* after the two galaxies collide'] },
+  },
+  {
+    id: 'm87bh', name: 'M87*', ra: 187.7059, dec: 12.3911, ly: 53.5e6, mass: 6.5e9, disk: true, host: 'm87', desc: 'Supermassive black hole · the first ever imaged (2019)',
+    about: { text: 'One of the heaviest black holes known, at the heart of the giant elliptical M87. In April 2019 the Event Horizon Telescope, radio dishes across the Earth working as one, showed its shadow: a dark disk inside a ring of glowing gas. It also drives a jet 5,000 light years long.', traits: ['Mass ~6.5 billion M☉', 'Event horizon ~4 times wider than Neptune’s orbit', 'Jet seen by Heber Curtis in 1918, long before anyone knew what it was'] },
+  },
+  {
+    id: 'ngc4993bh', name: 'NGC 4993 black hole', ra: 197.4488, dec: -23.3839, ly: 130e6, mass: 1e8, disk: false, host: 'ngc4993', desc: 'Supermassive black hole · centre of NGC 4993',
+    about: { text: 'The central black hole of NGC 4993, weighed only indirectly from how fast the stars in the galaxy’s core move. The neutron stars of GW170817 merged far from it, about 6,000 light years out.', traits: ['Mass ~100 million M☉ (estimate, uncertain by ~3×)', 'Feeds only weakly: a faint active nucleus'] },
+  },
 ]
 
 export interface NebulaDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; a: RGB; b: RGB; ring?: boolean; kind: string; desc: string; about: About }
@@ -115,6 +128,8 @@ export const GALAXIES: GalaxyDef[] = [
     about: { text: 'In April 2019 the Zwicky Transient Facility caught a star being torn apart by a black hole of several million solar masses. Half a year later the IceCube detector at the South Pole caught a high-energy neutrino from its direction, the first hint that these events can accelerate particles to extreme energies.', traits: ['Linked to neutrino IceCube-191001A', 'Neutrino arrived ~5 months after the flare peaked', 'Radio emission lasted more than a year'] } },
   { id: 'swj1644', name: 'Swift J1644+57', ra: 251.2081, dec: 57.5832, ly: 3.9e9, size: 4000, desc: 'Dwarf galaxy · a black hole’s jet aimed at Earth, 2011',
     about: { text: 'On 28 March 2011 NASA’s Swift satellite saw a gamma-ray and X-ray source that kept flaring for months instead of fading in minutes like a gamma-ray burst. A black hole had torn apart a star and launched a jet at nearly the speed of light, pointed almost straight at us, which made it ~10,000 times brighter in X-rays.', traits: ['Light left it ~3.9 billion years ago', 'First tidal disruption seen with a relativistic jet', 'X-rays stayed bright for ~500 days, then switched off'] } },
+  { id: 'm87', name: 'M87', ra: 187.7059, dec: 12.3911, ly: 53.5e6, size: 60000, desc: 'Giant elliptical galaxy · heart of the Virgo Cluster',
+    about: { text: 'A giant elliptical galaxy at the centre of the Virgo Cluster, with several trillion stars and some 12,000 globular clusters (the Milky Way has ~150). Its central black hole, M87*, was the first ever photographed.', traits: ['One of the most massive galaxies nearby', '~12,000 globular clusters', 'Home of M87*, imaged in 2019'] } },
   // Where two neutron stars merged: the first gravitational waves also seen as light (2017).
   { id: 'ngc4993', name: 'NGC 4993', ra: 197.4488, dec: -23.3839, ly: 130e6, size: 30000, desc: 'Galaxy · two neutron stars merged here (GW170817)',
     about: { text: 'An ageing lenticular galaxy in Hydra. On 17 August 2017, LIGO and Virgo heard two neutron stars spiral together; 1.7 seconds later the Fermi satellite caught a short gamma-ray burst, and within 11 hours telescopes found a new point of light in this galaxy: a kilonova, the glow of freshly made heavy elements. About 70 observatories followed it, on every wavelength.', traits: ['First event seen in both gravitational waves and light', 'Forged several Earth masses of gold and platinum', 'Proved gravitational waves travel at the speed of light, to 1 part in 10¹⁵'] } },

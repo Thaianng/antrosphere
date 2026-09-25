@@ -951,7 +951,7 @@ for (const d of BLACK_HOLES) {
   const rsKm = 2.953 * d.mass
   const n = deepNode({
     id: d.id, name: d.name, kind: 'blackhole', radius: rsKm, desc: d.desc,
-    facts: [['Mass', d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk ? 'Feeding (accretion disk)' : 'Dormant']],
+    facts: [['Mass', d.mass >= 1e9 ? `${(d.mass / 1e9).toFixed(1)} billion M☉` : d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e9 ? `${(rsKm / 1e9).toFixed(1)} billion km across` : rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk ? 'Feeding (accretion disk)' : 'Dormant']],
   }, pos, rsKm / UNIT, undefined, d.host ? extRoot : deepRoot)
   // Arrive from the Sun's side and see the disk almost edge-on, where lensing lifts its far side over the shadow.
   n.view = pos.clone().normalize().negate()
