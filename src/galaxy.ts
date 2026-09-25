@@ -364,7 +364,7 @@ void main(){
         float I = pow(3.0 / rr, 2.2) * smoothstep(3.0, 3.6, rr) * smoothstep(16.0, 10.0, rr) * swirl * pow(dop, 3.0);
         vec3 tint = mix(cool, hot, clamp(dop * 3.2 / rr, 0.0, 1.0));
         col += (1.0 - a) * tint * I * 0.8 * disk;
-        a += (1.0 - a) * clamp(I * 0.9, 0.0, 0.95);
+        a += (1.0 - a) * clamp(I * 0.9 * disk, 0.0, 0.95); // a faint flow is thin, too: the sky shows through it
       }
     }
     if (r > R + 1.0 && dot(p, d) > 0.0) break;

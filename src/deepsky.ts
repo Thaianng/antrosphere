@@ -2,52 +2,53 @@
 type About = { text: string; traits: string[] }
 type RGB = [number, number, number]
 
-export interface BlackHoleDef { id: string; name: string; ra: number; dec: number; ly: number; mass: number; disk: boolean; desc: string; companion?: { K: number; R: number; au: number }; host?: string; about: About } // host: the galaxy it sits in, if not ours
+/** disk: how bright its accretion flow is today, 1 = a bright disk, 0 = dormant. */
+export interface BlackHoleDef { id: string; name: string; ra: number; dec: number; ly: number; mass: number; disk: number; desc: string; companion?: { K: number; R: number; au: number }; host?: string; about: About } // host: the galaxy it sits in, if not ours
 export const BLACK_HOLES: BlackHoleDef[] = [
   {
-    id: 'sgra', name: 'Sagittarius A*', ra: 266.41683, dec: -29.00781, ly: 26670, mass: 4.3e6, disk: true, desc: 'Supermassive black hole · centre of the Milky Way',
+    id: 'sgra', name: 'Sagittarius A*', ra: 266.41683, dec: -29.00781, ly: 26670, mass: 4.3e6, disk: 0.12, desc: 'Supermassive black hole · centre of the Milky Way',
     about: {
       text: 'The supermassive black hole at the heart of our galaxy, 4.3 million times the mass of the Sun. Stars racing around it on tight orbits revealed its mass, work that won the 2020 Nobel Prize in Physics. In 2022 the Event Horizon Telescope released the first image of its shadow.',
       traits: ['Event horizon ~24 million km across, smaller than Mercury’s orbit', 'Star S2 orbits it every 16 years at up to 2.5% of light speed', 'Imaged by the Event Horizon Telescope (2022)', 'Quiet today: it swallows very little gas'],
     },
   },
   {
-    id: 'gaiabh1', name: 'Gaia BH1', ra: 262.1712, dec: -0.581, ly: 1560, mass: 9.62, disk: false, desc: 'Dormant black hole · closest known', companion: { K: 5850, R: 1, au: 1.4 },
+    id: 'gaiabh1', name: 'Gaia BH1', ra: 262.1712, dec: -0.581, ly: 1560, mass: 9.62, disk: 0, desc: 'Dormant black hole · closest known', companion: { K: 5850, R: 1, au: 1.4 },
     about: {
       text: 'The nearest known black hole, found in 2022 by the wobble it gives a Sun-like star in the Gaia data. It is dormant: with no gas falling in, it gives off no X-rays and is only visible through gravity.',
       traits: ['About 9.6 solar masses', 'Companion is a Sun-like star on a 186-day orbit', 'Discovered with ESA’s Gaia astrometry'],
     },
   },
   {
-    id: 'gaiabh2', name: 'Gaia BH2', ra: 207.5693, dec: -59.2396, ly: 3800, mass: 8.94, disk: false, desc: 'Dormant black hole · red giant companion', companion: { K: 4600, R: 7.8, au: 4.96 },
+    id: 'gaiabh2', name: 'Gaia BH2', ra: 207.5693, dec: -59.2396, ly: 3800, mass: 8.94, disk: 0, desc: 'Dormant black hole · red giant companion', companion: { K: 4600, R: 7.8, au: 4.96 },
     about: {
       text: 'A quiet black hole orbited by a red giant star every 3.5 years, found in Gaia data in 2023. Like Gaia BH1, it reveals itself only through the motion of its companion.',
       traits: ['About 8.9 solar masses', 'Widest orbit of any known black-hole binary at discovery', 'Lies in the constellation Centaurus'],
     },
   },
   {
-    id: 'gaiabh3', name: 'Gaia BH3', ra: 294.9988, dec: 14.9317, ly: 1926, mass: 32.7, disk: false, desc: 'Most massive stellar black hole in the Milky Way', companion: { K: 5200, R: 5, au: 16 },
+    id: 'gaiabh3', name: 'Gaia BH3', ra: 294.9988, dec: 14.9317, ly: 1926, mass: 32.7, disk: 0, desc: 'Most massive stellar black hole in the Milky Way', companion: { K: 5200, R: 5, au: 16 },
     about: {
       text: 'At 33 times the Sun’s mass, the heaviest stellar black hole known in our galaxy, spotted in 2024 while checking Gaia data. Its companion is an ancient, metal-poor star, a clue that such heavy black holes form from primitive stars.',
       traits: ['About 33 solar masses', 'Companion orbits every 11.6 years', 'Found in pre-release Gaia DR4 data'],
     },
   },
   {
-    id: 'cygx1', name: 'Cygnus X-1', ra: 299.5903, dec: 35.2016, ly: 7200, mass: 21.2, disk: true, desc: 'First black hole ever identified · X-ray binary', companion: { K: 31000, R: 20, au: 0.2 },
+    id: 'cygx1', name: 'Cygnus X-1', ra: 299.5903, dec: 35.2016, ly: 7200, mass: 21.2, disk: 1, desc: 'First black hole ever identified · X-ray binary', companion: { K: 31000, R: 20, au: 0.2 },
     about: {
       text: 'The first object widely accepted as a black hole, discovered as a bright X-ray source in 1964. It pulls gas off a blue supergiant companion into a scorching accretion disk. Stephen Hawking famously bet it was not a black hole, and lost.',
       traits: ['About 21 solar masses', 'Companion: blue supergiant HDE 226868', 'Orbit of 5.6 days', 'Subject of the 1974 Hawking–Thorne bet'],
     },
   },
   {
-    id: 'v404cyg', name: 'V404 Cygni', ra: 306.0159, dec: 33.8672, ly: 7800, mass: 9, disk: true, desc: 'Outbursting X-ray binary',
+    id: 'v404cyg', name: 'V404 Cygni', ra: 306.0159, dec: 33.8672, ly: 7800, mass: 9, disk: 0.3, desc: 'Outbursting X-ray binary',
     about: {
       text: 'A black hole that flares violently every few decades as gas from its companion floods its disk. Its 2015 outburst briefly made it the brightest X-ray source in the sky.',
       traits: ['Outbursts in 1938, 1989 and 2015', 'Its jets wobble because the disk is tilted', 'About 9 solar masses'],
     },
   },
   {
-    id: 'a0620', name: 'A0620-00', ra: 95.6854, dec: -0.3457, ly: 3300, mass: 6.6, disk: true, desc: 'X-ray nova in Monoceros',
+    id: 'a0620', name: 'A0620-00', ra: 95.6854, dec: -0.3457, ly: 3300, mass: 6.6, disk: 0.2, desc: 'X-ray nova in Monoceros',
     about: {
       text: 'An X-ray nova that flared in 1975, then one of the closest known black holes. Between outbursts its orange dwarf companion slowly feeds a faint disk.',
       traits: ['About 6.6 solar masses', 'Orbit of 7.8 hours', 'Also known as V616 Monocerotis'],
@@ -55,28 +56,28 @@ export const BLACK_HOLES: BlackHoleDef[] = [
   },
   // Holes seen tearing stars apart, at the centres of the galaxies below (masses are estimates, good to a factor of ~3)
   {
-    id: 'asassn14li-bh', name: 'ASASSN-14li black hole', ra: 192.0635, dec: 17.774, ly: 290e6, mass: 1e6, disk: true, host: 'asassn14li', desc: 'Supermassive black hole · tore a star apart in 2014',
+    id: 'asassn14li-bh', name: 'ASASSN-14li black hole', ra: 192.0635, dec: 17.774, ly: 290e6, mass: 1e6, disk: 0, host: 'asassn14li', desc: 'Supermassive black hole · tore a star apart in 2014',
     about: { text: 'The black hole at the heart of galaxy PGC 43234, about a million times the Sun’s mass. Lighter holes tear stars apart farther out and swallow the debris sooner.', traits: ['Mass ~1 million M☉ (estimate)', 'Flare seen in X-rays, radio and visible light'] },
   },
   {
-    id: 'at2019dsg-bh', name: 'AT2019dsg black hole', ra: 314.2624, dec: 14.2044, ly: 750e6, mass: 5e6, disk: true, host: 'at2019dsg', desc: 'Supermassive black hole · tore a star apart in 2019',
+    id: 'at2019dsg-bh', name: 'AT2019dsg black hole', ra: 314.2624, dec: 14.2044, ly: 750e6, mass: 5e6, disk: 0, host: 'at2019dsg', desc: 'Supermassive black hole · tore a star apart in 2019',
     about: { text: 'A black hole of about five million solar masses that shredded a star in 2019, possibly sending a high-energy neutrino our way.', traits: ['Mass ~5 million M☉ (estimate)', 'Neutrino IceCube-191001A may come from here'] },
   },
   {
-    id: 'swj1644-bh', name: 'Swift J1644+57 black hole', ra: 251.2081, dec: 57.5832, ly: 3.9e9, mass: 3e6, disk: true, host: 'swj1644', desc: 'Supermassive black hole · launched a jet at Earth in 2011',
+    id: 'swj1644-bh', name: 'Swift J1644+57 black hole', ra: 251.2081, dec: 57.5832, ly: 3.9e9, mass: 3e6, disk: 0, host: 'swj1644', desc: 'Supermassive black hole · launched a jet at Earth in 2011',
     about: { text: 'A black hole of a few million solar masses that tore a star apart and launched a jet at nearly light speed, pointed almost straight at Earth.', traits: ['Mass ~1–10 million M☉ (estimate)', 'The first tidal disruption seen with a jet'] },
   },
   // Central black holes of the other galaxies drawn here
   {
-    id: 'm31bh', name: 'M31*', ra: 10.6847, dec: 41.269, ly: 2537000, mass: 1.4e8, disk: false, host: 'm31', desc: 'Supermassive black hole · centre of Andromeda',
+    id: 'm31bh', name: 'M31*', ra: 10.6847, dec: 41.269, ly: 2537000, mass: 1.4e8, disk: 0, host: 'm31', desc: 'Supermassive black hole · centre of Andromeda',
     about: { text: 'The black hole at the centre of Andromeda, about 30 times heavier than our Sagittarius A*, measured from the stars whirling around it. It is quiet today, circled by a strange double nucleus: a disk of old stars on elongated orbits, plus a small cluster of young blue ones.', traits: ['Mass ~140 million M☉', 'Andromeda’s nucleus looks double: an eccentric disk of stars', 'Will merge with Sagittarius A* after the two galaxies collide'] },
   },
   {
-    id: 'm87bh', name: 'M87*', ra: 187.7059, dec: 12.3911, ly: 53.5e6, mass: 6.5e9, disk: true, host: 'm87', desc: 'Supermassive black hole · the first ever imaged (2019)',
+    id: 'm87bh', name: 'M87*', ra: 187.7059, dec: 12.3911, ly: 53.5e6, mass: 6.5e9, disk: 1, host: 'm87', desc: 'Supermassive black hole · the first ever imaged (2019)',
     about: { text: 'One of the heaviest black holes known, at the heart of the giant elliptical M87. In April 2019 the Event Horizon Telescope, radio dishes across the Earth working as one, showed its shadow: a dark disk inside a ring of glowing gas. It also drives a jet 5,000 light years long.', traits: ['Mass ~6.5 billion M☉', 'Event horizon ~4 times wider than Neptune’s orbit', 'Jet seen by Heber Curtis in 1918, long before anyone knew what it was'] },
   },
   {
-    id: 'ngc4993bh', name: 'NGC 4993 black hole', ra: 197.4488, dec: -23.3839, ly: 130e6, mass: 1e8, disk: false, host: 'ngc4993', desc: 'Supermassive black hole · centre of NGC 4993',
+    id: 'ngc4993bh', name: 'NGC 4993 black hole', ra: 197.4488, dec: -23.3839, ly: 130e6, mass: 1e8, disk: 0, host: 'ngc4993', desc: 'Supermassive black hole · centre of NGC 4993',
     about: { text: 'The central black hole of NGC 4993, weighed only indirectly from how fast the stars in the galaxy’s core move. The neutron stars of GW170817 merged far from it, about 6,000 light years out.', traits: ['Mass ~100 million M☉ (estimate, uncertain by ~3×)', 'Feeds only weakly: a faint active nucleus'] },
   },
 ]

@@ -105,7 +105,7 @@ export const VI: Record<string, string> = {
   // ── Fact values ──
   'G2V star': 'Sao G2V', 'Terrestrial': 'Hành tinh đá', 'Natural satellite': 'Vệ tinh tự nhiên', 'Tidally locked': 'Khóa thủy triều', 'Gas giant': 'Khí khổng lồ', 'Ice giant': 'Băng khổng lồ',
   'Near-Earth asteroid': 'Tiểu hành tinh gần Trái Đất', 'Comet': 'Sao chổi', 'Artificial satellite': 'Vệ tinh nhân tạo', 'Barred spiral (SBbc)': 'Xoắn ốc có thanh chắn (SBbc)',
-  'Feeding (accretion disk)': 'Đang hút vật chất (có đĩa bồi tụ)', 'Dormant': 'Ngủ yên', 'unknown': 'chưa rõ', 'Typical (not live)': 'Điển hình (không trực tiếp)',
+  'Feeding (bright accretion disk)': 'Đang hút vật chất (đĩa bồi tụ sáng)', 'Feeding faintly': 'Hút vật chất rất ít (dòng khí mờ)', 'Dormant again (feeding only during the flare)': 'Đã ngủ yên trở lại (chỉ hút vật chất lúc bùng sáng)', 'Dormant': 'Ngủ yên', 'unknown': 'chưa rõ', 'Typical (not live)': 'Điển hình (không trực tiếp)',
   'Simulated (date far from SDO image)': 'Mô phỏng (ngày xa ảnh SDO)', 'Active — tail visible': 'Đang hoạt động — thấy đuôi', 'Dormant (far from Sun)': 'Ngủ yên (xa Mặt Trời)',
   // ── Moon phases, exoplanet kinds ──
   'New moon': 'Trăng non', 'Waxing crescent': 'Trăng lưỡi liềm đầu tháng', 'First quarter': 'Bán nguyệt đầu tháng', 'Waxing gibbous': 'Trăng gần tròn đầu tháng', 'Full moon': 'Trăng tròn',

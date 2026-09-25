@@ -953,13 +953,13 @@ for (const d of BLACK_HOLES) {
   const rsKm = 2.953 * d.mass
   const n = deepNode({
     id: d.id, name: d.name, kind: 'blackhole', radius: rsKm, desc: d.desc,
-    facts: [['Mass', d.mass >= 1e9 ? `${(d.mass / 1e9).toFixed(1)} billion M☉` : d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e9 ? `${(rsKm / 1e9).toFixed(1)} billion km across` : rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk ? 'Feeding (accretion disk)' : 'Dormant']],
+    facts: [['Mass', d.mass >= 1e9 ? `${(d.mass / 1e9).toFixed(1)} billion M☉` : d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e9 ? `${(rsKm / 1e9).toFixed(1)} billion km across` : rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk >= 0.9 ? 'Feeding (bright accretion disk)' : d.disk > 0 ? 'Feeding faintly' : d.host ? 'Dormant again (feeding only during the flare)' : 'Dormant']],
   }, pos, rsKm / UNIT, undefined, d.host ? extRoot : deepRoot)
   // Arrive from the Sun's side and see the disk almost edge-on, where lensing lifts its far side over the shadow.
   n.view = pos.clone().normalize().negate()
   ABOUT[d.id] = d.about
   builders.set(n, () => {
-    const bh = G.blackHole(n.rVis, d.disk ? 1 : 0)
+    const bh = G.blackHole(n.rVis, d.disk)
     // disk normal ≈ screen-up on arrival, tipped 10° toward us: the classic lensed-disk view
     const side = V3().crossVectors(n.view!, Y_UP).normalize(), up = V3().crossVectors(side, n.view!).normalize()
     bh.orient.setFromUnitVectors(Y_UP, n.view!.clone().multiplyScalar(Math.cos(80 * DEG)).addScaledVector(up, Math.sin(80 * DEG)).normalize())
@@ -2200,7 +2200,7 @@ const SPEEDS = [0.25, 0.5, 1, 2, 4]
 const scenDt = (dt: number) => (scenPaused ? 0 : dt * scenSpeed)
 type TdeSim = ReturnType<typeof makeTDE>
 // tt: story time in seconds (what the time bar shows); snaps: the state every story second, to scrub back to
-let tde: { n: Node; sim: TdeSim; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<TdeSim['budget']>
+let tde: { rest: number; n: Node; sim: TdeSim; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<TdeSim['budget']>
   tt: number; dur: number; snap?: boolean; snaps: { tt: number; k: ReturnType<TdeSim['snapshot']>; ema: number; peak: number }[] } | null = null
 // GW150914: see the merger section below
 let gw: { n: Node; b: ReturnType<typeof gw150914>; t: number; dur: number; grp: THREE.Group; holes: ReturnType<typeof G.blackHole>[]; mat: THREE.ShaderMaterial; sheet: THREE.Mesh; audio: AudioContext | null; played: boolean } | null = null
@@ -2460,12 +2460,12 @@ function startTDE(id = 'sgra') {
     grp.add(pts)
     n.group.add(grp)
     const disk = (bh.mesh.material as THREE.ShaderMaterial).uniforms.disk
-    disk.value = 0.12 // barely feeding before the star arrives (Sgr A* today)
+    disk.value = Math.min(d.disk, 0.12) // barely feeding, if at all, before the star arrives
     // how long the plunge takes (it depends on the hole's mass), then 2 years of fallback: ln(1 + 1.5e6/500)/0.3 s
     const probe = makeTDE(1, 7, d.mass)
     while (probe.s.released < 0) probe.step(20)
     const sim = makeTDE(TDE_N, 7, d.mass)
-    tde = { n, sim, pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false, tt: 0, dur: probe.s.released / 220 + Math.log(3001) / 0.3, snaps: [] }
+    tde = { rest: d.disk, n, sim, pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false, tt: 0, dur: probe.s.released / 220 + Math.log(3001) / 0.3, snaps: [] }
   })
   const who = t(d.name)
   toast(d.host
@@ -2476,7 +2476,7 @@ function stopTDE() {
   if (!tde) return
   tde.grp.removeFromParent()
   tde.pts.geometry.dispose(); (tde.pts.material as THREE.Material).dispose()
-  tde.disk.value = 1
+  tde.disk.value = tde.rest // back to how it feeds today
   tde = null
 }
 const _cam = V3(), _q2 = V3()
