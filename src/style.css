@@ -134,12 +134,13 @@ details:not([open]) > summary.ph::after { content: '▸'; }
 .search { position: relative; }
 #search { width: 240px; height: 36px; padding: 0 12px 0 34px; border: 1px solid var(--faint); border-radius: 8px; background: var(--glass); backdrop-filter: blur(10px); color: var(--fg); font: inherit; font-size: 13px; outline: none; }
 #search:focus { border-color: rgba(127, 227, 255, 0.5); box-shadow: var(--glow); }
-#results { position: absolute; top: 42px; right: 0; width: 280px; max-height: 60vh; overflow: auto; margin: 0; padding: 6px; list-style: none; background: rgba(6, 10, 20, 0.92); border: 1px solid var(--faint); border-radius: 10px; backdrop-filter: blur(12px); }
+#results { position: absolute; top: 42px; right: 0; width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; margin: 0; padding: 6px; list-style: none; background: rgba(6, 10, 20, 0.92); border: 1px solid var(--faint); border-radius: 10px; backdrop-filter: blur(12px); }
 #results li { padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 #results li small { color: var(--dim); font-size: 11px; }
 #results li.sub { padding-left: 24px; }
 #results li.hd { color: var(--dim); font-size: 10px; letter-spacing: 0.25em; cursor: default; padding-top: 10px; }
-#results li.on, #results li:not(.hd):hover { background: rgba(127, 227, 255, 0.1); color: var(--accent); }
+#results li.on, #results li:not(.hd):not(.chips):hover { background: rgba(127, 227, 255, 0.1); color: var(--accent); }
+#results li.chips { justify-content: flex-start; padding: 4px 4px 8px; cursor: default; position: sticky; top: -6px; z-index: 1; background: rgb(6, 10, 20); } /* stays on top while the list scrolls */
 
 /* Info card: fixed size, header stays put, body scrolls */
 #info, #events, #settings { position: absolute; top: 70px; right: 72px; width: 340px; height: min(580px, calc(100vh - 260px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; border: 1px solid rgba(127, 227, 255, 0.2);

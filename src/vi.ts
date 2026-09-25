@@ -15,7 +15,7 @@ export const VI: Record<string, string> = {
   'Preferences': 'Tùy chỉnh', 'Language': 'Ngôn ngữ', 'Performance': 'Hiệu năng', 'Lite mode': 'Chế độ nhẹ (Lite)',
   'Lighter graphics and less mobile data: no bloom, 30 fps, no 8K maps or streamed terrain. Reloads the page.': 'Đồ họa nhẹ hơn, tốn ít dữ liệu di động hơn: tắt hiệu ứng phát sáng, 30 khung hình/giây, không tải ảnh 8K và địa hình chi tiết. Trang sẽ tải lại.',
   'Layers': 'Lớp hiển thị', 'Orbits': 'Quỹ đạo', 'Labels': 'Nhãn tên', 'Moons': 'Vệ tinh tự nhiên', 'Dwarf planets': 'Hành tinh lùn', 'Asteroids': 'Tiểu hành tinh',
-  'Comets': 'Sao chổi', 'Probe paths': 'Đường bay tàu thăm dò', 'Satellites': 'Vệ tinh nhân tạo', 'Exoplanets': 'Ngoại hành tinh', 'Ecliptic grid': 'Lưới hoàng đạo',
+  'Comets': 'Sao chổi', 'Probe paths': 'Đường bay tàu thăm dò', 'Satellites': 'Vệ tinh nhân tạo', 'Asteroids & comets': 'Tiểu hành tinh & sao chổi', 'Galaxies & nebulae': 'Thiên hà & tinh vân', 'Spacecraft': 'Tàu vũ trụ', 'Star list': 'Các ngôi sao', 'On Earth': 'Trên Trái Đất', 'SPACE PROBES': 'TÀU THĂM DÒ', 'SPACE STATIONS': 'TRẠM VŨ TRỤ', 'BLACK HOLES': 'HỐ ĐEN', 'Exoplanets': 'Ngoại hành tinh', 'Ecliptic grid': 'Lưới hoàng đạo',
   'Scale': 'Tỉ lệ', 'Explore': 'Khám phá', 'Real': 'Thực tế', 'Diagram': 'Sơ đồ', 'Frame': 'Hệ quy chiếu', 'Galactic motion': 'Chuyển động trong Ngân Hà',
   'Show the Solar System moving through the Milky Way': 'Hiện Hệ Mặt Trời di chuyển xuyên Ngân Hà',
   'Sun → 245 km/s toward Cygnus': 'Mặt Trời → 245 km/s về phía chòm Thiên Nga', 'trails: one orbit, max 2 yr': 'vệt: một vòng quỹ đạo, tối đa 2 năm',

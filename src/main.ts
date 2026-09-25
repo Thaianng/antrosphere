@@ -2186,14 +2186,19 @@ let hits: (() => void)[] = []
 let active = 0
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase()
 const named = (n: Node, q: string) => norm(n.b.name).includes(q) || norm(n.b.desc).includes(q) || (!!n.b.en && norm(n.b.en).includes(q))
+// Filter chips over the browse list (empty search)
+type Cat = 'all' | 'planets' | 'moons' | 'small' | 'bh' | 'exo' | 'stars' | 'deep' | 'craft' | 'ground'
+const CATS: [Cat, string][] = [['all', 'All'], ['planets', 'Planets'], ['moons', 'Moons'], ['small', 'Asteroids & comets'], ['bh', 'Black holes'], ['exo', 'Exoplanets'],
+  ['stars', 'Star list'], ['deep', 'Galaxies & nebulae'], ['craft', 'Spacecraft'], ['ground', 'On Earth']]
+let listCat: Cat = 'all'
 function renderResults() {
   const q = norm(search.value.trim())
   results.innerHTML = ''
   hits = []
-  const row = (n: Node, sub = false) => {
+  const row = (n: Node, sub = false, note?: string) => {
     const li = document.createElement('li')
     if (sub) li.className = 'sub'
-    li.innerHTML = `<span></span><small>${n.b.kind === 'moon' || n.b.kind === 'exoplanet' ? n.parent!.b.name : kindLabel(n)}</small>`
+    li.innerHTML = `<span></span><small>${note ?? (n.b.kind === 'moon' || n.b.kind === 'exoplanet' ? n.parent!.b.name : kindLabel(n))}</small>`
     li.firstElementChild!.textContent = n.b.name
     li.onmousedown = (e) => { e.preventDefault(); pick(() => flyTo(n)) }
     hits.push(() => flyTo(n))
@@ -2208,6 +2213,7 @@ function renderResults() {
     results.appendChild(li)
   }
   const head = (s: string) => { const li = document.createElement('li'); li.className = 'hd'; li.textContent = t(s); results.appendChild(li) }
+  const on = (c: Cat) => listCat === 'all' || listCat === c
   if (q) {
     nodes.filter((n) => named(n, q)).slice(0, 14).forEach((n) => row(n))
     const qs = q.replace(/[\s-]/g, '') // "Hà Nội" → "hanoi"
@@ -2239,19 +2245,46 @@ function renderResults() {
     }
   }
   else {
-    head('SOLAR SYSTEM')
-    for (const n of nodes) if (n.b.kind === 'star' || n.b.kind === 'planet' || n.b.kind === 'dwarf') { row(n); n.kids.filter((k) => k.b.kind === 'moon').forEach((k) => row(k, true)) }
-    head('ASTEROIDS'); nodes.filter((n) => n.b.kind === 'asteroid').forEach((n) => row(n))
-    head('COMETS'); nodes.filter((n) => n.b.kind === 'comet').forEach((n) => row(n))
-    head('SPACECRAFT'); nodes.filter((n) => n.b.kind === 'satellite').forEach((n) => row(n))
-    head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole' && n.group.parent === deepRoot)].forEach((n) => row(n))
-    head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n))
-    head('WHITE DWARFS'); wdNodes.forEach((n) => row(n))
-    head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
-    head('LARGE-SCALE STRUCTURE'); structNodes.forEach((n) => row(n))
-    head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
-    head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
-    head('SPACE TELESCOPES'); nodes.filter((n) => n.b.facts[0]?.[1] === 'Space telescope' || n.b.id === 'hst').forEach((n) => row(n))
+    const chips = document.createElement('li')
+    chips.className = 'chips'
+    for (const [c, label] of CATS) {
+      const b = document.createElement('button')
+      b.textContent = t(label)
+      b.classList.toggle('on', c === listCat)
+      b.onmousedown = (e) => { e.preventDefault(); listCat = c; renderResults() } // (keeps the search focused, so the list stays open)
+      chips.appendChild(b)
+    }
+    results.appendChild(chips)
+    const planets = nodes.filter((n) => n.b.kind === 'star' || n.b.kind === 'planet' || n.b.kind === 'dwarf')
+    if (listCat === 'all') { head('SOLAR SYSTEM'); for (const n of planets) { row(n); n.kids.filter((k) => k.b.kind === 'moon').forEach((k) => row(k, true)) } }
+    if (listCat === 'planets') { head('SOLAR SYSTEM'); planets.forEach((n) => row(n)) }
+    if (listCat === 'moons') for (const n of planets) { const m = n.kids.filter((k) => k.b.kind === 'moon'); if (m.length) { head(n.b.name.toUpperCase()); m.forEach((k) => row(k)) } }
+    if (on('small')) {
+      head('ASTEROIDS'); nodes.filter((n) => n.b.kind === 'asteroid').forEach((n) => row(n))
+      head('COMETS'); nodes.filter((n) => n.b.kind === 'comet').forEach((n) => row(n))
+    }
+    if (on('craft')) {
+      head('SPACE PROBES'); nodes.filter((n) => n.b.probe).forEach((n) => row(n))
+      head('SPACE STATIONS'); nodes.filter((n) => n.b.kind === 'satellite' && !n.b.probe && n.b.facts[0]?.[1] !== 'Space telescope' && n.b.id !== 'hst').forEach((n) => row(n))
+      head('SPACE TELESCOPES'); nodes.filter((n) => n.b.facts[0]?.[1] === 'Space telescope' || n.b.id === 'hst').forEach((n) => row(n))
+    }
+    if (listCat === 'all') { head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole' && n.group.parent === deepRoot)].forEach((n) => row(n)) }
+    if (listCat === 'bh') {
+      head('BLACK HOLES')
+      for (const d of BLACK_HOLES) { const n = byId.get(d.id); if (n) row(n, false, d.host ? byId.get(d.host)?.b.name : milkyWay.b.name) }
+    }
+    if (on('exo')) { head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n)) }
+    if (on('stars')) {
+      head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
+      head('WHITE DWARFS'); wdNodes.forEach((n) => row(n))
+    }
+    if (on('deep')) {
+      head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
+      head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
+      head('LARGE-SCALE STRUCTURE'); structNodes.forEach((n) => row(n))
+    }
+  }
+  if (!q && on('ground')) {
     head('OBSERVATORIES ON EARTH')
     for (const f of OBSERVATORIES) {
       const li = document.createElement('li')
@@ -2275,7 +2308,7 @@ function renderResults() {
   highlight()
   results.hidden = false
 }
-function highlight() { [...results.querySelectorAll('li:not(.hd)')].forEach((li, i) => li.classList.toggle('on', i === active && !!search.value)) }
+function highlight() { [...results.querySelectorAll('li:not(.hd):not(.chips)')].forEach((li, i) => li.classList.toggle('on', i === active && !!search.value)) }
 function pick(go: () => void) { search.value = ''; results.hidden = true; search.blur(); go() }
 search.addEventListener('focus', () => { loadCities(); loadDeepData(); renderResults() })
 search.addEventListener('input', renderResults)

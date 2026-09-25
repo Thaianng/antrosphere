@@ -13,7 +13,7 @@ Usage: python3 scripts/probes_data.py [id ...]   (downloads from ssd.jpl.nasa.go
 import hashlib, json, os, sys, tempfile, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 
-CENTER = {'sun': '500@10', 'venus': '500@299', 'earth': '500@399', 'jupiter': '500@599', 'saturn': '500@699', 'uranus': '500@799',
+CENTER = {'sun': '500@10', 'mercury': '500@199', 'venus': '500@299', 'earth': '500@399', 'mars': '500@499', '67p': '500@1000012', 'jupiter': '500@599', 'saturn': '500@699', 'uranus': '500@799',
           'neptune': '500@899', 'pluto': '500@999'}
 # id: Horizons id, first, last (UTC), coarse step around the Sun,
 #     flybys [(centre, closest approach, ± days, step minutes)], orbits [(centre, start, stop, step)]
@@ -33,6 +33,16 @@ PROBES = {
                 [('saturn', '2004-06-20', '2017-09-15 10:30', '1d')]),
     'galileo': (-77, '1989-10-19 02:00', '2003-09-21 18:00', '10d', [('venus', '1990-02-10 05:58', 2, 10), ('earth', '1990-12-08 20:34', 1, 5), ('earth', '1992-12-08 15:09', 1, 5)],
                 [('jupiter', '1995-11-25', '2003-09-21 18:00', '1d')]),
+    # Later missions: flyby windows ±6 days at 1 h (two-body motion between rows keeps the pass itself sharp)
+    'rosetta': (-226, '2004-03-03', '2016-09-30 10:30', '5d', [('earth', '2005-03-04 22:09', 6, 60), ('mars', '2007-02-25 01:58', 6, 60), ('earth', '2007-11-13 20:57', 6, 60), ('earth', '2009-11-13 07:45', 6, 60)],
+                [('67p', '2014-08-01', '2016-09-30 10:30', '6h')]),
+    'bepicolombo': (-121, '2018-10-21', '2027-04-10', '5d', [('earth', '2020-04-10 04:25', 6, 60), ('venus', '2020-10-15 03:58', 6, 60), ('venus', '2021-08-10 13:51', 6, 60), ('mercury', '2021-10-01 23:34', 6, 60), ('mercury', '2022-06-23 09:44', 6, 60), ('mercury', '2023-06-19 19:34', 6, 60), ('mercury', '2024-09-05 21:48', 6, 60), ('mercury', '2024-12-01 14:23', 6, 60), ('mercury', '2025-01-08 05:59', 6, 60)],
+                    [('mercury', '2026-10-15', '2027-04-10', '2h')]),
+    'juice': (-28, '2023-04-15', '2031-07-20', '5d', [('earth', '2024-08-20 21:56', 6, 60), ('venus', '2025-08-31 05:28', 6, 60), ('earth', '2026-09-29 12:00', 6, 60), ('earth', '2029-01-18 12:00', 6, 60)], []),
+    'europaclipper': (-159, '2024-10-15', '2034-09-02', '5d', [('mars', '2025-03-01 17:57', 6, 60), ('earth', '2026-12-03 12:00', 6, 60)],
+                      [('jupiter', '2030-03-20', '2034-09-02', '1d')]),
+    'lucy': (-49, '2021-10-17', '2033-04-01', '5d', [('earth', '2022-10-16 11:04', 6, 60), ('earth', '2024-12-12 12:15', 6, 60)], []),
+    'psyche': (-255, '2023-10-14', '2029-02-10', '5d', [('mars', '2026-05-15 12:00', 6, 60)], []),
 }
 
 
