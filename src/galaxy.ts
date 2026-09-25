@@ -381,11 +381,12 @@ function fbm3(x: number, y: number, z: number, s: number, oct = 4) {
 }
 const sstep = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
 type RGB = [number, number, number]
-export type NebulaShape = 'cloud' | 'ring' | 'cluster'
+export type NebulaShape = 'cloud' | 'ring' | 'cluster' | 'snr' | 'plerion'
 const VOX = 64
 /** A nebula in light-year units (radius = size / 2); for rings, local +z is the axis we look down. */
 export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: NebulaShape = 'cloud') {
   const r = rng(Math.round(seed * 1000) + 11), R = size / 2, S = Math.round(seed * 7)
+  const D = [gauss(r), gauss(r), gauss(r)], dl = Math.hypot(...D) || 1 // the side where the surroundings are thinnest: the shell runs out further there
   const data = new Uint8Array(VOX * VOX * VOX * 4)
   const b = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255)
   for (let k = 0, o = 0; k < VOX; k++) for (let j = 0; j < VOX; j++) for (let i = 0; i < VOX; i++, o += 4) {
@@ -397,6 +398,21 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
       const clump = fbm3(x * 4, y * 4, zz * 4, S, 3)
       gas = Math.exp(-(((rad - 0.6) / 0.1) ** 2)) * (0.05 + 0.95 * waist) * sstep(0.25, 0.65, clump) * 1.3 + 0.12 * sstep(0.5, 0.2, rad)
       t = sstep(0.7, 0.5, rad)
+    } else if (shape === 'snr' || shape === 'plerion') {
+      // Supernova remnant: a lopsided blast shell (the gas around was never uniform), broken into Rayleigh–Taylor
+      // clumps and thin filaments where the ejecta pile into the shocked gas, a few knots punching out beyond it.
+      // A plerion (the Crab) is instead filled by its pulsar's wind: a blue synchrotron glow in a cage of red filaments.
+      const rad = Math.hypot(x, y, z) || 1e-6, ux = x / rad, uy = y / rad, uz = z / rad
+      const rs = 0.6 * (1 + (0.14 * (ux * D[0] + uy * D[1] + uz * D[2])) / dl + 0.3 * (fbm3(ux * 1.6, uy * 1.6, uz * 1.6, S + 3, 2) - 0.5))
+      const w = (fbm3(x * 2, y * 2, z * 2, S + 5, 2) - 0.5) * 0.6
+      const ridge = (1 - Math.abs(2 * fbm3(x * 3.2 + w, y * 3.2 - w, z * 3.2 + w, S + 21, 4) - 1)) ** 7 // thin threads
+      const clump = sstep(0.48, 0.72, fbm3(x * 6, y * 6, z * 6, S + 11, 3))
+      const shell = Math.exp(-(((rad - rs) / (shape === 'plerion' ? 0.16 : 0.07)) ** 2))
+      const knot = sstep(0.72, 0.85, vnoise(ux * 4 + 9, uy * 4, uz * 4, S + 31)) * Math.exp(-(((rad - rs * 1.18) / 0.06) ** 2))
+      gas = shell * (0.08 + 0.5 * clump + 1.3 * ridge) + knot * (0.4 + clump)
+      if (shape === 'plerion') gas += 0.5 * sstep(rs, rs * 0.3, rad) * (0.55 + 0.45 * fbm3(x * 3, y * 3, z * 3, S + 41, 3))
+      else gas += 0.06 * sstep(rs, 0.2, rad) * clump // ejecta still coasting inside
+      t = sstep(0.25, 0.75, ridge * 1.5 + 0.3 * clump) * sstep(rs * 0.5, rs * 0.85, rad) // filaments in the second colour
     } else {
       const rr = x * x + y * y + z * z
       const w = fbm3(x * 1.3 + 3, y * 1.3, z * 1.3, S + 50, 2) * 1.3
@@ -421,19 +437,19 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
   const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
     vertexShader: volVert, fragmentShader: volFrag, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { vol: { value: tex }, camL: { value: new THREE.Vector3() }, colA: { value: new THREE.Vector3(...colA) }, colB: { value: new THREE.Vector3(...(cluster ? colA : colB)) }, opacity: strength, gain: { value: shape === 'ring' ? 2.2 : cluster ? 2.2 : 1.6 }, dustK: { value: 7 }, seed: { value: seed } },
+    uniforms: { vol: { value: tex }, camL: { value: new THREE.Vector3() }, colA: { value: new THREE.Vector3(...colA) }, colB: { value: new THREE.Vector3(...(cluster ? colA : colB)) }, opacity: strength, gain: { value: shape === 'ring' || shape === 'snr' ? 2.2 : cluster ? 2.2 : 1.6 }, dustK: { value: 7 }, seed: { value: seed } },
   }))
   box.frustumCulled = false
   box.renderOrder = -6
-  const squash = shape === 'ring' ? [1, 1, 1] : [0.8 + 0.4 * r(), 0.7 + 0.3 * r(), 0.55 + 0.3 * r()] // no nebula is a perfect ball
+  const squash = shape === 'ring' ? [1, 1, 1] : shape === 'snr' ? [1, 0.9 + 0.2 * r(), 0.9 + 0.15 * r()] : [0.8 + 0.4 * r(), 0.7 + 0.3 * r(), 0.55 + 0.3 * r()] // no nebula is a perfect ball
   box.scale.set(R * squash[0], R * squash[1], R * squash[2])
   // the young, hot stars whose ultraviolet makes the gas glow (in a cluster, the cluster itself; in a ring, the white dwarf)
   const P: number[] = [], C: number[] = [], Z: number[] = []
-  const nStars = shape === 'ring' ? 1 : cluster ? 160 : 70, spread = cluster ? 0.35 : 0.22
+  const nStars = shape === 'ring' || shape === 'plerion' ? 1 : shape === 'snr' ? 0 : cluster ? 160 : 70, spread = cluster ? 0.35 : 0.22
   for (let i = 0; i < nStars; i++) {
-    const hot = shape === 'ring' || r() < 0.6, br = shape === 'ring' ? 3 : (cluster ? 2.5 : 1.6) * (0.3 + r() ** 3 * 2)
+    const hot = shape === 'ring' || shape === 'plerion' || r() < 0.6, br = shape === 'ring' || shape === 'plerion' ? 3 : (cluster ? 2.5 : 1.6) * (0.3 + r() ** 3 * 2)
     const c = hot ? [0.7, 0.82, 1] : [1, 0.92, 0.8]
-    if (shape === 'ring') P.push(0, 0, 0); else P.push(gauss(r) * spread * R, gauss(r) * spread * R, gauss(r) * spread * 0.8 * R)
+    if (shape === 'ring' || shape === 'plerion') P.push(0, 0, 0); else // the white dwarf / the pulsar P.push(gauss(r) * spread * R, gauss(r) * spread * R, gauss(r) * spread * 0.8 * R)
     C.push(c[0] * br, c[1] * br, c[2] * br); Z.push((0.004 + 0.003 * r()) * R)
   }
   const stars = particles(P, C, Z)

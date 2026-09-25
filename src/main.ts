@@ -1240,7 +1240,7 @@ function updateDeep() {
   for (const e of nebs) {
     const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
     if (s > 0 && !e.neb) {
-      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : 'cloud')
+      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : 'cloud')
       e.neb.object.scale.setScalar(LYU)
       if (e.d.ring) e.neb.object.quaternion.setFromUnitVectors(Z_AXIS, e.n.phys.clone().normalize().negate()) // we look down the ring's axis
       e.n.group.add(e.neb.object)
@@ -2562,7 +2562,7 @@ const SNR_END = 1e5 // years: by then the shell has merged into the surrounding 
 function remnantTimeline(c: NonNullable<typeof col>, before: boolean) {
   const y = cosmicYr, R = remnantLy(Math.max(0, y)), s = before ? 0 : smooth(y, 0, 30) * (1 - smooth(y, 0.6 * SNR_END, SNR_END))
   if (s > 0 && !c.snr) {
-    c.snr = G.nebula(1, [1, 0.55, 0.35], [0.45, 0.7, 1], 3.3, 'ring')
+    c.snr = G.nebula(1, [1, 0.55, 0.35], [0.45, 0.7, 1], 3.3, 'snr')
     c.snr.object.quaternion.setFromUnitVectors(Z_AXIS, etacar.view!) // looking down the shell, like the real remnants
     etacar.group.add(c.snr.object)
   }
