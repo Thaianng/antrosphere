@@ -169,7 +169,7 @@ export function starField(flat: number[], toScene: (x: number, y: number, z: num
   g.setAttribute('color', new THREE.BufferAttribute(col, 3))
   g.setAttribute('vel', new THREE.BufferAttribute(vel, 3))
   const p = new THREE.Points(g, new THREE.ShaderMaterial({
-    vertexShader: starVert, fragmentShader: starFrag, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, transparent: true,
+    vertexShader: starVert, fragmentShader: starFrag, depthWrite: false, // depth-tested (they sit at the far plane) so a planet hides the stars behind it, blending: THREE.AdditiveBlending, transparent: true,
     uniforms: { scale: { value: dpr }, limit: { value: 6.5 }, unit: UNIT_LY, fade: { value: 0 }, years: COSMIC_YR, near: { value: 0.002 } }, // near: parsecs within which a point gives way to the real object
   }))
   p.frustumCulled = false

@@ -866,7 +866,7 @@ const isDeep = (n: Node) => n.group.parent === deepRoot || n.group.parent === ex
 const C_KMS = 299792.458
 /** Deep nodes that move in cosmic time: position at t = 0 and velocity in scene units per year. */
 const drift = new Map<Node, { p0: THREE.Vector3; v: THREE.Vector3 }>()
-const buildDeep = (n: Node) => { const f = builders.get(n); if (f) { builders.delete(n); f() } }
+const buildDeep = (n: Node): void => { if (n.parent) buildDeep(n.parent); const f = builders.get(n); if (f) { builders.delete(n); f() } } // an exoplanet's mesh is built with its system
 const KIND_LABEL: Partial<Record<Body['kind'], string>> = { dwarf: 'Dwarf planet', stellar: 'Star', system: 'Planetary system', exoplanet: 'Exoplanet', blackhole: 'Black hole', nebula: 'Nebula', galaxy: 'Galaxy' }
 const kindLabel = (n: Node) => t(n.b.kind === 'nebula' || n.b.kind === 'cluster' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
 
@@ -1273,6 +1273,7 @@ function deepLabelVisible(n: Node) {
   if (dSun < 0.05 && n.b.kind !== 'exoplanet') return false // at home the Solar System has the stage
   switch (n.b.kind) {
     case 'galaxy': return n !== milkyWay && dSun > 5000
+    case 'cluster': return dSun > 5e5 // out past the Local Group
     case 'blackhole': case 'nebula': return d < 40000
     case 'stellar': { if (Math.abs(cosmicYr) > 5e6) return false; const M = namedAbs.get(n)!, m = M + 5 * Math.log10(d / 3.26156) - 5; return d < 3000 && (m < 1.8 || d < 12) }
     case 'system': return d < (NOTABLE_SYSTEMS[n.b.name] ? 400 : 60)
