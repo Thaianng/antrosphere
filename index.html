@@ -49,6 +49,7 @@
       <symbol id="i-sat" viewBox="0 0 24 24"><rect x="9.5" y="9.5" width="5" height="5" rx="1" transform="rotate(45 12 12)"/><path d="m5.5 5.5 3 3M15.5 15.5l3 3"/><rect x="2" y="2" width="5" height="5" rx="1" transform="rotate(45 4.5 4.5)"/><rect x="17" y="17" width="5" height="5" rx="1" transform="rotate(45 19.5 19.5)"/></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17"/></symbol>
       <symbol id="i-exo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-25 12 12)"/><circle cx="19.5" cy="8.6" r="1.6"/></symbol>
+      <symbol id="i-sky" viewBox="0 0 24 24"><path d="M2.5 19.5h19"/><path d="M5 19.5a7 7 0 0 1 14 0"/><path d="M8 5.5l.6 1.4 1.4.6-1.4.6L8 9.5l-.6-1.4-1.4-.6 1.4-.6zM16.5 3.5l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z" fill="currentColor" stroke="none"/></symbol>
       <symbol id="i-scale" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.5"/><circle cx="17" cy="12" r="1.5"/><path d="M11 12h2" stroke-dasharray="1 2"/></symbol>
       <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></symbol>
       <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4"/></symbol>
@@ -109,6 +110,7 @@
         <input id="search" type="search" placeholder="Search celestial objects…" autocomplete="off" spellcheck="false" />
         <ul id="results" hidden></ul>
       </div>
+      <button class="icon" id="btn-sky" title="The sky from where you are (N)" aria-label="Night sky"><svg aria-hidden="true"><use href="#i-sky"/></svg><span>Night sky</span></button>
       <button class="icon" id="btn-events" title="Upcoming sky events (E)" aria-label="Events" aria-expanded="false" aria-controls="events"><svg aria-hidden="true"><use href="#i-eclipse"/></svg><span>Events</span></button>
       <button class="icon" id="btn-tour" title="Cinematic tour (T)" aria-label="Tour"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Tour</span></button>
       <button class="icon" id="btn-settings" title="Settings (S)" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -159,6 +161,7 @@
         <label class="tog"><svg aria-hidden="true"><use href="#i-sat"/></svg>Satellites<input type="checkbox" role="switch" data-layer="satellites" /></label>
         <div id="sat-groups" hidden></div>
         <label class="tog"><svg aria-hidden="true"><use href="#i-exo"/></svg>Exoplanets<input type="checkbox" role="switch" data-layer="exoplanets" checked /></label>
+        <label class="tog"><svg aria-hidden="true"><use href="#i-sky"/></svg>Constellations<input type="checkbox" role="switch" data-layer="constellations" /></label>
         <label class="tog"><svg aria-hidden="true"><use href="#i-grid"/></svg>Ecliptic grid<input type="checkbox" role="switch" data-layer="grid" /></label>
         </section>
         <section><h3><svg aria-hidden="true"><use href="#i-scale"/></svg>Scale</h3>
@@ -174,6 +177,23 @@
         </section>
       </div>
     </aside>
+
+    <div id="skybar" class="panel" hidden>
+      <button id="sky-place" title="Change location"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></button>
+      <label class="tog"><span>Constellations</span><input type="checkbox" role="switch" data-layer="constellations" /></label>
+      <p id="sky-now" aria-live="polite"></p>
+      <button class="close" id="sky-exit" aria-label="Leave the night sky"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div id="skyloc" class="panel" hidden role="dialog" aria-labelledby="skyloc-title">
+      <h2 id="skyloc-title">Where are you?</h2>
+      <p class="set-note">To show the sky above you. Your location stays in this browser.</p>
+      <button class="ev-go" id="sky-gps"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-pin"/></svg><span>Use my location</span></button>
+      <input id="sky-city" type="search" placeholder="…or search for a city" autocomplete="off" spellcheck="false" />
+      <ul id="sky-cities"></ul>
+      <p id="sky-err" class="set-note" hidden></p>
+      <button class="close" id="skyloc-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
 
     <aside id="events" hidden aria-labelledby="events-title">
       <header class="info-hd">
@@ -242,8 +262,8 @@
     <h2>Atlas of Space</h2>
     <p>Positions are computed live in your browser: planets from JPL Keplerian elements, the Moon from the Astronomical Almanac series, asteroids and comets from the JPL Small-Body Database, satellites from CelesTrak TLEs propagated with SGP4. Planet orientations follow the IAU rotation models, so Saturn's ring tilt, Earth's day/night line and eclipses match the real sky (approximately).</p>
     <p>Exploration scale enlarges bodies ×40 (Sun ×5) while keeping true distances; moons keep their true distance in parent radii so eclipses stay correct.</p>
-    <p class="small">Earth surface: NASA Earth Observatory Blue Marble Next Generation (R. Stöckli), one mosaic per month. Other planet textures © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0), based on NASA data. Moon, dwarf-planet and Vesta maps: <a href="https://stevealbers.net/albers/sos/sos.html" target="_blank" rel="noopener">Steve Albers</a> and <a href="https://bjj.mmedia.is/data/planetary_maps.html" target="_blank" rel="noopener">Björn Jónsson</a> (non-commercial use), from NASA Galileo, Cassini, Voyager, New Horizons and Dawn imagery. Close-up surfaces are streamed: Earth from EOX Sentinel-2 cloudless 2020 (CC BY-NC-SA 4.0), the Moon, Mars, Mercury, Vesta and Ceres from NASA Trek, with 3D terrain from LOLA, MOLA, MESSENGER/USGS and Dawn/DLR elevation models; Vesta and Ceres are drawn in their measured shapes. Live clouds: EUMETSAT/NOAA infrared composite via clouds.matteason.co.uk (every 3 h). Live Sun: NASA SDO/HMI images via NOAA SWPC. ISS and Hubble 3D models: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>. Earth normal/specular maps from three.js examples. Stars: Yale Bright Star Catalogue; 3D star positions from the HYG database v4.1 (Hipparcos/Yale/Gliese, CC BY-SA 4.0). Exoplanets: NASA Exoplanet Archive (Planetary Systems Composite). The Milky Way and Andromeda are illustrative particle models built on measured structure; stars, nebulae, black holes and exoplanet hosts are placed at their catalogued positions. Orbital data: NASA JPL. TLE: CelesTrak.</p>
-    <p class="small">Keys: <b>/</b> search · <b>Space</b> pause · <b>, .</b> time speed · <b>E</b> events · <b>H</b> hide UI · <b>T</b> tour · <b>S</b> settings · <b>F</b> fullscreen · <b>Esc</b> back</p>
+    <p class="small">Earth surface: NASA Earth Observatory Blue Marble Next Generation (R. Stöckli), one mosaic per month. Other planet textures © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0), based on NASA data. Moon, dwarf-planet and Vesta maps: <a href="https://stevealbers.net/albers/sos/sos.html" target="_blank" rel="noopener">Steve Albers</a> and <a href="https://bjj.mmedia.is/data/planetary_maps.html" target="_blank" rel="noopener">Björn Jónsson</a> (non-commercial use), from NASA Galileo, Cassini, Voyager, New Horizons and Dawn imagery. Close-up surfaces are streamed: Earth from EOX Sentinel-2 cloudless 2020 (CC BY-NC-SA 4.0), the Moon, Mars, Mercury, Vesta and Ceres from NASA Trek, with 3D terrain from LOLA, MOLA, MESSENGER/USGS and Dawn/DLR elevation models; Vesta and Ceres are drawn in their measured shapes. Live clouds: EUMETSAT/NOAA infrared composite via clouds.matteason.co.uk (every 3 h). Live Sun: NASA SDO/HMI images via NOAA SWPC. ISS and Hubble 3D models: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>. Earth normal/specular maps from three.js examples. Stars: Yale Bright Star Catalogue; 3D star positions from the HYG database v4.1 (Hipparcos/Yale/Gliese, CC BY-SA 4.0). Exoplanets: NASA Exoplanet Archive (Planetary Systems Composite). Constellation figures: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD, © Olaf Frohn). City list: Natural Earth. The Milky Way and Andromeda are illustrative particle models built on measured structure; stars, nebulae, black holes and exoplanet hosts are placed at their catalogued positions. Orbital data: NASA JPL. TLE: CelesTrak.</p>
+    <p class="small">Keys: <b>/</b> search · <b>Space</b> pause · <b>, .</b> time speed · <b>E</b> events · <b>N</b> night sky · <b>H</b> hide UI · <b>T</b> tour · <b>S</b> settings · <b>F</b> fullscreen · <b>Esc</b> back</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
 

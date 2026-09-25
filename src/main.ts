@@ -312,7 +312,7 @@ function makeLabel(n: Node) {
   const el = document.createElement('div')
   el.className = 'label ' + n.b.kind
   el.innerHTML = `<i></i><span>${n.b.name}</span><em></em>`
-  el.addEventListener('click', (e) => { e.stopPropagation(); flyTo(n) })
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (sky) select(n); else flyTo(n) }) // under the night sky: just say what it is
   el.addEventListener('mouseenter', () => (el.querySelector('em')!.textContent = `${n.b.desc}\n${liveDistance(n)}`))
   labelLayer.appendChild(el)
   return el
@@ -746,10 +746,14 @@ for (const el of document.querySelectorAll<HTMLInputElement>('[data-layer]')) {
 }
 function setLayer(name: string, on: boolean) {
   layers[name] = on
-  const box = document.querySelector<HTMLInputElement>(`[data-layer="${name}"]`)
-  if (box) box.checked = on
+  for (const box of document.querySelectorAll<HTMLInputElement>(`[data-layer="${name}"]`)) box.checked = on
   if (name === 'satellites') { $('sat-groups').hidden = !on; if (on) ensureSatGroups() }
 }
+/** Standing on Earth under the real sky (planetarium view); null otherwise. */
+let sky: {
+  lat: number; lon: number; name: string; az: number; alt: number; fov: number
+  up: THREE.Vector3; north: THREE.Vector3; east: THREE.Vector3; saved: { scale: Scale; layers: Record<string, boolean> }
+} | null = null
 const layerOn = (n: Node) => n.layer === 'core' || (layers[n.layer] ?? true) && (n.parent?.layer !== 'dwarfs' || layers.dwarfs)
 {
   const box = $('sat-groups')
@@ -1209,6 +1213,10 @@ function updateDeep() {
 }
 /** Which far-away labels to show, so the sky doesn't drown in names. */
 function deepLabelVisible(n: Node) {
+  if (sky) { // from the ground: the brightest named stars
+    const M = namedAbs.get(n), d = camera.position.distanceTo(n.vis) / LYU
+    return n.b.kind === 'stellar' && M !== undefined && M + 5 * Math.log10(d / 3.26156) - 5 < 2.1
+  }
   if (n === focus || n === flight?.node) return n !== milkyWay
   const dSun = camera.position.distanceTo(sun.vis) / LYU, d = camera.position.distanceTo(n.vis) / LYU
   if (dSun < 0.05 && n.b.kind !== 'exoplanet') return false // at home the Solar System has the stage
@@ -1486,7 +1494,7 @@ function updateTiles(dt: number) {
   let credit = ''
   for (const n of nodes) {
     if (!n.tiles) continue
-    const near = n.group.visible && camera.position.distanceTo(n.vis) < n.rVis * 4
+    const near = n.group.visible && camera.position.distanceTo(n.vis) < n.rVis * 4 && !(sky && n === earth)
     if (!near) { n.tiles.hide(); if (innerSphere[n.b.id]) n.mesh!.geometry = n.baseGeo!; continue }
     _camObj.copy(camera.position).applyMatrix4(_inv.copy(n.mesh!.matrixWorld).invert())
     n.tiles.update(_camObj, camera, n.mesh!, pxPerRad, dt)
@@ -1576,6 +1584,7 @@ function viewDistance(n: Node) {
 }
 /** local: arrival direction fixed to the body's surface (tracked while the planet spins during the flight). */
 function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, local?: THREE.Vector3) {
+  if (sky) exitSky()
   // The address bar tracks the destination, so a reload or a shared link comes back here.
   if ($('landing').classList.contains('gone')) history.replaceState(null, '', n === sun ? location.pathname + location.search : '#' + encodeURIComponent(n.b.id))
   if (n.layer !== 'core' && !layers[n.layer]) setLayer(n.layer, true)
@@ -1616,6 +1625,7 @@ const qI = new THREE.Quaternion()
 const FOV = camera.fov
 let fovGoal = FOV
 function updateCamera(dt: number) {
+  if (sky) return updateSky()
   if (camera.fov !== fovGoal) {
     camera.fov = Math.abs(camera.fov - fovGoal) < 0.01 ? fovGoal : camera.fov + (fovGoal - camera.fov) * Math.min(1, dt * 2.5)
     camera.updateProjectionMatrix()
@@ -1695,6 +1705,7 @@ function leaveGround() {
   controls.screenSpacePanning = true
 }
 function updateGroundMode() {
+  if (sky) return
   const terrain = !flight && focus.tiles?.hasTerrain
   const alt = camera.position.distanceTo(focus.vis) / Math.max(focus.rVis, 1e-12) - 1
   const enter = focus.tiles ? Math.max(0.12, focus.tiles.minAltitude(innerWidth) * 2.5) : 0.12
@@ -1788,6 +1799,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera)
   const hit = ray.intersectObjects([...nodes.filter((n) => n.mesh && n.group.visible).map((n) => n.mesh!), ...deepMeshes], false)[0]
+  if (sky) { if (hit) select(hit.object.userData.node); return }
   if (!hit) { const h = pickHost(e.clientX, e.clientY); if (h >= 0) flyTo(systemNode(h)); return }
   const n: Node = hit.object.userData.node
   // Clicking the body you're already on just reopens its card; re-flying would reset the zoom.
@@ -1819,6 +1831,7 @@ function updateLabels() {
     const [x, y, r, z] = screen.get(n)!
     let show = layers.labels && n.shown && r >= 0 && x > -50 && x < W + 50 && y > -50 && y < H + 50 && r < 90
     if (show) show = isDeep(n) ? deepLabelVisible(n) : home || n === sun || n === focus
+    if (show && sky) show = skyLabel(n)
     // Hidden behind a nearer planet's disc (labels are DOM, so the depth buffer can't do this for us).
     if (show) show = !discs.some((o) => { if (o === n) return false; const [ox, oy, or, oz] = screen.get(o)!; return oz < z && Math.hypot(x - ox, y - oy) < or })
     if (show && n.parent && n.parent.b.kind !== 'system') { // (a system's radius is its orbits, not a disc)
@@ -1893,7 +1906,7 @@ const cityEls: HTMLDivElement[] = []
 const _c = V3(), _n = V3(), _toCam = V3()
 function updateCityLabels() {
   const alt = camera.position.distanceTo(earth.vis) / earth.rVis - 1
-  const on = layers.labels && earth.shown && alt < 1.2 && !flight
+  const on = layers.labels && earth.shown && alt < 1.2 && !flight && !sky
   if (on) loadCities()
   let used = 0
   if (on && cities) {
@@ -2487,6 +2500,324 @@ function updateCollapse(dt: number) {
 }
 function stopScenarios() { stopTDE(); stopCollapse(); replay = null }
 
+// ───────────── The night sky from where you stand ─────────────
+// A planetarium view: the camera stands on the real, turning Earth (real scale, so the Sun and Moon have their true size),
+// the ground hides everything below the horizon, the air scatters daylight, and stars come out as the Sun sets.
+type Place = { lat: number; lon: number; name: string }
+let skyPlace: Place | null = null
+try { skyPlace = JSON.parse(localStorage.getItem('skyPlace') ?? 'null') } catch {}
+const skyDir = (az: number, alt: number, out: THREE.Vector3) =>
+  out.copy(sky!.north).multiplyScalar(Math.cos(alt) * Math.cos(az)).addScaledVector(sky!.east, Math.cos(alt) * Math.sin(az)).addScaledVector(sky!.up, Math.sin(alt))
+/** Altitude and azimuth (degrees, azimuth from north through east) of a direction. */
+function altAz(d: THREE.Vector3): [number, number] {
+  const { up, north, east } = sky!
+  return [Math.asin(THREE.MathUtils.clamp(d.dot(up), -1, 1)) / DEG, ((Math.atan2(d.dot(east), d.dot(north)) / DEG) + 360) % 360]
+}
+const _sd = V3()
+const skyLabel = (n: Node) => n !== earth && _sd.subVectors(n.vis, camera.position).dot(sky!.up) > 0 &&
+  (n === sun || n.b.id === 'moon' || n.b.kind === 'planet' || n.b.kind === 'satellite' || n.b.kind === 'comet' || (isDeep(n) && skyNight > 0.3)) // star names once stars are out
+
+// Ground: everything below the horizon, drawn last so it hides what has set.
+const groundMat = new THREE.ShaderMaterial({
+  vertexShader: S.skyVert, transparent: true, depthTest: false, depthWrite: false, side: THREE.BackSide,
+  uniforms: { up: { value: V3() }, day: { value: 0 } },
+  fragmentShader: /* glsl */ `uniform vec3 up; uniform float day; varying vec3 vDir;
+void main(){ float h = dot(normalize(vDir), up); float a = smoothstep(0.004, -0.004, h); if (a <= 0.0) discard;
+  vec3 c = mix(vec3(0.010, 0.012, 0.018), vec3(0.09, 0.10, 0.08), day) * (1.0 + 1.5 * exp(h * 30.0)); // hazier toward the horizon
+  gl_FragColor = vec4(c, a); }`,
+})
+const groundMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), groundMat)
+groundMesh.renderOrder = 50
+groundMesh.frustumCulled = false
+groundMesh.visible = false
+scene.add(groundMesh)
+
+// Planets as the bright points they are to the eye (at real scale their discs are far below a pixel).
+const SKY_PLANETS: [string, number, [number, number, number]][] = [ // id, absolute magnitude H, colour
+  ['mercury', -0.6, [0.9, 0.85, 0.8]], ['venus', -4.47, [1, 0.97, 0.88]], ['mars', -1.52, [1, 0.6, 0.4]], ['jupiter', -9.4, [1, 0.93, 0.82]],
+  ['saturn', -8.88, [1, 0.9, 0.7]], ['uranus', -7.19, [0.75, 0.95, 1]], ['neptune', -6.87, [0.6, 0.75, 1]],
+]
+const skyPlanetFade = { value: 1 }
+const skyPlanets = (() => {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SKY_PLANETS.length * 3), 3))
+  g.setAttribute('mag', new THREE.BufferAttribute(new Float32Array(SKY_PLANETS.length), 1))
+  g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(SKY_PLANETS.flatMap(([, , c]) => c)), 3))
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    vertexShader: S.starVert, fragmentShader: S.starFrag, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { scale: { value: DPR }, limit: { value: 6.5 }, fade: skyPlanetFade },
+  }))
+  p.renderOrder = -8
+  p.frustumCulled = false
+  p.visible = false
+  scene.add(p)
+  return p
+})()
+/** Apparent magnitude from distances alone (no phase term). ponytail: Venus and Mercury read up to ~1 mag too bright near crescent. */
+function planetMag(n: Node, H: number) {
+  const r = (n.phys.length() * UNIT) / AU, d = (n.phys.distanceTo(earth.phys) * UNIT) / AU
+  return H + 5 * Math.log10(r * d)
+}
+
+// Compass points on the horizon.
+const COMPASS = LANG === 'vi' ? ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+const compassEls = COMPASS.map((c, i) => {
+  const el = document.createElement('div')
+  el.className = 'label compass' + (i % 2 ? ' minor' : '')
+  el.innerHTML = `<span>${c}</span>`
+  el.style.display = 'none'
+  labelLayer.appendChild(el)
+  return el
+})
+const dirName = (az: number) => COMPASS[Math.round(az / 45) % 8]
+
+function skyFrame() {
+  const s = sky!, q = earth.mesh!.quaternion, la = s.lat * DEG, lo = s.lon * DEG
+  s.up.set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)).applyQuaternion(q)
+  const pole = V3().set(0, 1, 0).applyQuaternion(q)
+  s.north.copy(pole).addScaledVector(s.up, -pole.dot(s.up)).normalize()
+  s.east.crossVectors(s.north, s.up)
+}
+let skyHudAt = 0, skyNight = 1
+function updateSky() {
+  const s = sky!
+  skyFrame()
+  camera.position.copy(earth.vis).addScaledVector(s.up, earth.rVis * 1.0002)
+  controls.target.copy(camera.position).add(skyDir(s.az * DEG, s.alt * DEG, vA))
+  setUp(s.up)
+  camera.lookAt(controls.target)
+  if (camera.fov !== s.fov) { camera.fov = s.fov; camera.updateProjectionMatrix() }
+  // daylight: stars come out through twilight, the Milky Way only once it's properly dark
+  const [sunAlt] = altAz(vB.subVectors(sun.vis, camera.position).normalize())
+  const night = (skyNight = smooth(-sunAlt, 1, 12))
+  skyStarFade.value *= night
+  skyMat.uniforms.gain.value *= smooth(-sunAlt, 10, 18)
+  skyPlanetFade.value = 0.25 + 0.75 * night
+  constFade.value = 0.35 + 0.65 * night
+  groundMat.uniforms.up.value.copy(s.up)
+  groundMat.uniforms.day.value = smooth(sunAlt, -8, 6)
+  // planets
+  const P = skyPlanets.geometry.attributes.position.array as Float32Array, M = skyPlanets.geometry.attributes.mag.array as Float32Array
+  SKY_PLANETS.forEach(([id, H], i) => {
+    const n = byId.get(id)!
+    vC.subVectors(n.vis, camera.position).normalize().toArray(P, i * 3)
+    M[i] = planetMag(n, H)
+  })
+  skyPlanets.geometry.attributes.position.needsUpdate = skyPlanets.geometry.attributes.mag.needsUpdate = true
+  // compass
+  const W = innerWidth, Hh = innerHeight
+  compassEls.forEach((el, i) => {
+    proj.copy(camera.position).add(skyDir(i * 45 * DEG, 1.5 * DEG, vC)).project(camera)
+    const on = proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05
+    el.style.display = on ? '' : 'none'
+    if (on) el.style.transform = `translate(${(((proj.x + 1) / 2) * W).toFixed(1)}px, ${(((1 - proj.y) / 2) * Hh).toFixed(1)}px)`
+  })
+  if (realT - skyHudAt > 0.5) { skyHudAt = realT; skyHud(sunAlt) }
+}
+function skyHud(sunAlt: number) {
+  const vi = LANG === 'vi'
+  const state = sunAlt > 0 ? (vi ? 'Ban ngày' : 'Daytime') : sunAlt > -12 ? (vi ? 'Chạng vạng' : 'Twilight') : vi ? 'Ban đêm' : 'Night'
+  const up: [number, string][] = []
+  const moon = byId.get('moon')!
+  const [ma, mz] = altAz(vA.subVectors(moon.vis, camera.position).normalize())
+  if (ma > 0) {
+    const lit = (1 - Math.cos(moon.rel.angleTo(vB.copy(earth.phys).negate()))) / 2
+    up.push([-12, `${moon.b.name} ${dirName(mz)} ${Math.round(ma)}° (${Math.round(lit * 100)}%)`])
+  }
+  SKY_PLANETS.slice(0, 5).forEach(([id, H]) => { // the five you can see by eye
+    const n = byId.get(id)!, [a, z] = altAz(vA.subVectors(n.vis, camera.position).normalize())
+    if (a > 0) up.push([planetMag(n, H), `${n.b.name} ${dirName(z)} ${Math.round(a)}°`])
+  })
+  up.sort((a, b) => a[0] - b[0])
+  $('sky-now').textContent = `${state} · ` + (up.length ? (vi ? 'Đang ở trên trời: ' : 'Up now: ') + up.map((u) => u[1]).join(', ') : vi ? 'Không có hành tinh nào trên đường chân trời' : 'No planets above the horizon')
+}
+
+function enterSky() {
+  const p = skyPlace!
+  stopTour(); stopScenarios(); openEvents(false); openSettings(false)
+  if (future) exitFuture()
+  // fly down to the spot first, then step out onto the ground
+  const la = p.lat * DEG, lo = p.lon * DEG, local = V3().set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo))
+  flyTo(earth, earth.rVis * 0.8, local.clone().applyQuaternion(earth.mesh!.quaternion), () => startSky(p), local)
+}
+function startSky(p: Place) { // start facing the equator, horizon in view
+  leaveGround()
+  sky = { ...p, az: p.lat >= 0 ? 180 : 0, alt: 20, fov: 70, up: V3(), north: V3(), east: V3(), saved: { scale: scTarget, layers: { ...layers } } }
+  scTarget = SCALES.real
+  document.querySelector<HTMLInputElement>('input[name=scale][value=real]')!.checked = true
+  for (const l of ['orbits', 'asteroids', 'grid', 'exoplanets']) setLayer(l, false) // they'd streak across the sky
+  setLayer('constellations', true)
+  controls.enabled = false
+  earth.mat!.visible = false // the ground and the air take over
+  earth.mesh!.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.defines?.CLOUDS !== undefined) o.visible = false })
+  groundMesh.visible = skyPlanets.visible = true
+  loadDeepData() // named stars
+  $('info').hidden = true
+  $('skybar').hidden = false
+  $('sky-place').querySelector('span')!.textContent = p.name
+  document.body.classList.add('sky')
+  toast(LANG === 'vi' ? 'Kéo để nhìn quanh · cuộn để phóng to · bấm vào thiên thể để xem thông tin' : 'Drag to look around · scroll to zoom · click anything to see what it is')
+}
+function exitSky() {
+  if (!sky) return
+  const s = sky
+  sky = null
+  scTarget = s.saved.scale
+  Object.assign(sc, scTarget) // snap back: a fly-out sized at real scale would end inside the re-enlarged Earth
+  document.querySelector<HTMLInputElement>(`input[name=scale][value=${Object.keys(SCALES).find((k) => SCALES[k] === s.saved.scale)}]`)!.checked = true
+  for (const l of ['orbits', 'asteroids', 'grid', 'exoplanets', 'constellations']) setLayer(l, !!s.saved.layers[l])
+  controls.enabled = true
+  earth.mat!.visible = true
+  earth.mesh!.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.defines?.CLOUDS !== undefined) o.visible = true })
+  groundMesh.visible = skyPlanets.visible = false
+  skyStarFade.value = 1
+  compassEls.forEach((el) => (el.style.display = 'none'))
+  $('skybar').hidden = true
+  document.body.classList.remove('sky')
+  camera.fov = fovGoal = FOV
+  camera.updateProjectionMatrix()
+  setUp(WORLD_UP)
+  focus = earth
+  controls.target.copy(earth.vis)
+  lastFocusVis.copy(earth.vis)
+  lastFocusR = earth.rVis
+  flyTo(earth, (earth.b.radius / UNIT) * sc.body * 4, s.up.clone())
+}
+
+// Pointer: drag the sky, wheel or pinch to zoom.
+{
+  const pts = new Map<number, [number, number]>()
+  let pinch = 0
+  canvas.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0 })
+  addEventListener('pointerup', (e) => pts.delete(e.pointerId))
+  addEventListener('pointercancel', (e) => pts.delete(e.pointerId))
+  canvas.addEventListener('pointermove', (e) => {
+    const last = pts.get(e.pointerId)
+    if (!sky || !last) return
+    pts.set(e.pointerId, [e.clientX, e.clientY])
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1])
+      if (pinch) sky.fov = THREE.MathUtils.clamp((sky.fov * pinch) / d, 5, 100)
+      pinch = d
+      return
+    }
+    const k = sky.fov / innerHeight
+    sky.az = (sky.az - (e.clientX - last[0]) * k + 360) % 360
+    sky.alt = THREE.MathUtils.clamp(sky.alt + (e.clientY - last[1]) * k, -10, 89.5)
+  })
+  canvas.addEventListener('wheel', (e) => { if (sky) { e.preventDefault(); sky.fov = THREE.MathUtils.clamp(sky.fov * Math.exp(e.deltaY * 0.001), 5, 100) } }, { passive: false })
+}
+
+// Where you are: the browser's location (with permission) or a city from the list.
+function openSkyLoc(open: boolean) {
+  $('skyloc').hidden = !open
+  if (!open) return
+  loadCities()
+  $('sky-err').hidden = true
+  ;($('sky-city') as HTMLInputElement).value = ''
+  $('sky-cities').replaceChildren()
+  $('sky-gps').focus()
+}
+function setSkyPlace(p: Place) {
+  skyPlace = p
+  try { localStorage.setItem('skyPlace', JSON.stringify(p)) } catch {}
+  openSkyLoc(false)
+  if (sky) { Object.assign(sky, { lat: p.lat, lon: p.lon, name: p.name }); $('sky-place').querySelector('span')!.textContent = p.name }
+  else enterSky()
+}
+function nearestCity(lat: number, lon: number) {
+  let best = '', bd = Infinity
+  for (const [name, la, lo, pop] of cities ?? []) {
+    if (pop < 5e4) continue
+    const d = (la - lat) ** 2 + ((lo - lon) * Math.cos(lat * DEG)) ** 2
+    if (d < bd) { bd = d; best = name }
+  }
+  return bd < 1 ? best : `${lat.toFixed(2)}°, ${lon.toFixed(2)}°` // within ~100 km, else just the coordinates
+}
+$('sky-gps').onclick = () => {
+  const err = (m: string) => { const el = $('sky-err'); el.textContent = m; el.hidden = false }
+  if (!navigator.geolocation) return err(LANG === 'vi' ? 'Trình duyệt không hỗ trợ định vị. Hãy chọn một thành phố.' : 'This browser can’t share its location. Pick a city instead.')
+  err(LANG === 'vi' ? 'Đang lấy vị trí…' : 'Finding you…')
+  navigator.geolocation.getCurrentPosition(
+    (g) => setSkyPlace({ lat: g.coords.latitude, lon: g.coords.longitude, name: nearestCity(g.coords.latitude, g.coords.longitude) }),
+    (e) => err(e.code === e.PERMISSION_DENIED
+      ? LANG === 'vi' ? 'Bạn đã chặn quyền vị trí. Hãy chọn một thành phố bên dưới.' : 'Location permission was denied. Pick a city below.'
+      : LANG === 'vi' ? 'Không lấy được vị trí. Hãy chọn một thành phố bên dưới.' : 'Couldn’t get your location. Pick a city below.'),
+    { timeout: 15000, maximumAge: 600000 },
+  )
+}
+$('sky-city').addEventListener('input', () => {
+  const q = norm(($('sky-city') as HTMLInputElement).value.trim()), list = $('sky-cities')
+  list.replaceChildren()
+  if (!q || !cities) return
+  for (const [name, lat, lon] of cities.filter((c) => norm(c[0]).startsWith(q)).sort((a, b) => b[3] - a[3]).slice(0, 6)) {
+    const li = document.createElement('li'), b = document.createElement('button')
+    b.innerHTML = `<span></span><small>${lat.toFixed(1)}°, ${lon.toFixed(1)}°</small>`
+    b.firstElementChild!.textContent = name
+    b.onclick = () => setSkyPlace({ lat, lon, name })
+    li.append(b)
+    list.append(li)
+  }
+})
+$('skyloc-close').onclick = () => openSkyLoc(false)
+$('sky-place').onclick = () => openSkyLoc(true)
+$('sky-exit').onclick = () => exitSky()
+$('btn-sky').onclick = () => (sky ? exitSky() : skyPlace ? enterSky() : openSkyLoc(true))
+
+// Constellations: stick figures and names (d3-celestial, after Stellarium), on the sky dome.
+let constData: [string, string, number, number, number, number[][]][] | null = null, constLoading = false
+const constFade = { value: 1 }
+const constEls: HTMLDivElement[] = []
+const raDec = (ra: number, dec: number, out: THREE.Vector3) => {
+  const r = ra * DEG, d = dec * DEG, [x, y, z] = eqToEcl(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d))
+  return eclToScene(x, y, z, out)
+}
+function buildConstellations(d: NonNullable<typeof constData>) {
+  constData = d
+  const pos: number[] = [], v = V3()
+  for (const [, , , , , lines] of d) for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
+    raDec(l[i], l[i + 1], v).toArray(pos, pos.length)
+    raDec(l[i + 2], l[i + 3], v).toArray(pos, pos.length)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  const lines = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+    vertexShader: S.skyVert, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade },
+    fragmentShader: /* glsl */ `uniform float a; void main(){ gl_FragColor = vec4(vec3(0.16, 0.28, 0.48) * a, 1.0); }`,
+  }))
+  lines.renderOrder = -8.5
+  lines.frustumCulled = false
+  lines.name = 'constellations'
+  scene.add(lines)
+  for (const [en, vi, rank] of d) {
+    const el = document.createElement('div')
+    el.className = 'label constellation' + (rank > 1 ? ' minor' : '')
+    el.innerHTML = '<span></span>'
+    el.firstElementChild!.textContent = LANG === 'vi' ? vi : en
+    el.style.display = 'none'
+    labelLayer.appendChild(el)
+    constEls.push(el)
+  }
+}
+function updateConstellations() {
+  const on = !!layers.constellations && camera.position.distanceTo(sun.vis) < 0.02 * LYU // the figures only hold from near the Sun
+  if (on && !constData && !constLoading) { constLoading = true; fetch('data/constellations.json').then((r) => r.json()).then(buildConstellations) }
+  const lines = scene.getObjectByName('constellations')
+  if (lines) lines.visible = on
+  if (!sky) constFade.value = 1
+  const W = innerWidth, H = innerHeight, placed: number[][] = []
+  constData?.forEach(([, , rank, ra, dec], i) => {
+    const el = constEls[i]
+    raDec(ra, dec, vC)
+    let show = on && layers.labels && (rank < 3 || camera.fov < 40) && (!sky || vC.dot(sky.up) > 0.02)
+    if (show) { proj.copy(camera.position).add(vC).project(camera); show = proj.z < 1 && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1 }
+    const x = ((proj.x + 1) / 2) * W, y = ((1 - proj.y) / 2) * H
+    if (show) show = !placed.some(([px, py]) => Math.abs(px - x) < 70 && Math.abs(py - y) < 14)
+    el.style.display = show ? '' : 'none'
+    if (show) { placed.push([x, y]); el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }
+  })
+}
+
 // ───────────── Sky events ─────────────
 // A calendar of what's coming (computed on first open). "Show in 3D" sets the clock to the moment and flies there:
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
@@ -2632,6 +2963,9 @@ addEventListener('keydown', (e) => {
   else if (e.key === '+' || e.key === '=') zoomStep(90)
   else if (e.key === '-' || e.key === '_') zoomStep(-90)
   else if (e.key === 'Escape' && (!eventsEl.hidden || !settingsEl.hidden)) { openEvents(false); openSettings(false) }
+  else if (e.key === 'n' || e.key === 'N') $('btn-sky').click()
+  else if (e.key === 'Escape' && !$('skyloc').hidden) openSkyLoc(false)
+  else if (e.key === 'Escape' && sky) exitSky()
   else if (e.key === 'Escape') { if (touring) stopTour(); else if (focus.parent) flyTo(focus.parent); else if (isDeep(focus) && focus !== milkyWay) flyTo(milkyWay); else overview() }
 })
 
@@ -2749,6 +3083,7 @@ renderer.setAnimationLoop((now) => {
   updateUniforms(realT)
   updateLabels()
   updateCityLabels()
+  updateConstellations()
   maybeLoadEarthHD()
   updateEarthSeason()
   updateTiles(dt)
