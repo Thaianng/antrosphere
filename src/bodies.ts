@@ -110,6 +110,7 @@ export const FEATURES: [string, string, number, number, string][] = [
   ['Rheasilvia', 'vesta', -75, -59, 'Giant impact basin with a 22 km central peak'],
 ]
 
+const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
 export const BODIES: Body[] = [
   {
     id: 'sun', name: 'Sun', kind: 'star', radius: 695700, tex: '2k_sun.webp', pole: [286.13, 63.87, 84.176, 14.1844],
@@ -237,10 +238,11 @@ export const BODIES: Body[] = [
   scope('fermi', 'Fermi', 33053, 'Fermi Gamma-ray Space Telescope (NASA)', 'Gamma rays', '2008', 0.0014, [['Known for', 'Saw the gamma-ray burst 1.7 s after GW170817']]),
   scope('nustar', 'NuSTAR', 38358, 'Nuclear Spectroscopic Telescope Array (NASA)', 'Hard X-rays', '2012', 0.0054, [['Mast', '10 m, unfolded in orbit']]),
   scope('ixpe', 'IXPE', 49954, 'Imaging X-ray Polarimetry Explorer (NASA/ASI)', 'X-ray polarisation', '2021', 0.0026, []),
-  scope('sdo', 'SDO', 36395, 'Solar Dynamics Observatory (NASA)', 'The Sun, UV and visible', '2010', 0.0023, [['Orbit', 'Geosynchronous, 36,000 km'], ['Known for', 'The live sunspot map on this site\'s Sun']]),
+  scope('sdo', 'SDO', 36395, 'Solar Dynamics Observatory (NASA)', 'The Sun, UV and visible', '2010', 0.0032, [['Orbit', 'Geosynchronous, 36,000 km'], ['Known for', 'The live sunspot map on this site\'s Sun']]),
   scope('hinode', 'Hinode', 29479, 'Hinode, Solar-B (JAXA)', 'The Sun, X-ray to visible', '2006', 0.002, []),
   scope('iris', 'IRIS', 39197, 'Interface Region Imaging Spectrograph (NASA)', 'The Sun, UV', '2013', 0.0011, []),
   scope('astrosat', 'AstroSat', 40930, 'AstroSat (ISRO), India\'s first space observatory', 'UV to X-rays', '2015', 0.0011, []),
+  scope('tess', 'TESS', 43435, 'Transiting Exoplanet Survey Satellite (NASA)', 'Visible (planet transits)', '2018', 0.002, [['Orbit', '13.7 days, in step with the Moon'], ['Found', 'Over 600 confirmed planets, including TOI-700 d']]),
   scope('hxmt', 'Insight-HXMT', 42758, 'Hard X-ray Modulation Telescope (CNSA)', 'Hard X-rays', '2017', 0.0012, []),
   // Beyond the Moon, circling the Sun–Earth L2 point 1.5 million km out, where Earth and Sun stay behind them
   l2('jwst', 'JWST', 'James Webb Space Telescope (NASA/ESA/CSA)', 'Infrared', '25 Dec 2021', 0.0107, [['Mirror', '6.5 m, 18 gold-coated segments'], ['Sunshield', '21 × 14 m, five layers'], ['Cold side', '~40 K (−233 °C)']]),
@@ -251,11 +253,11 @@ export const BODIES: Body[] = [
 function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {
   const b = sat(id, name, norad, desc, [['Observes', band], ...facts, ['Launched', year]])
   b.facts[0] = ['Type', 'Space telescope']
-  return { ...b, radius }
+  return { ...b, radius, ...(MODELS[id] && { model: { url: `models/${id}.glb`, size: MODELS[id] } }) }
 }
 /** A telescope near L2: its position comes from a JPL Horizons table (scripts/l2_data.py), not a TLE. */
 function l2(id: string, name: string, desc: string, band: string, launched: string, radius: number, facts: [string, string][]): Body {
-  return { id, name, kind: 'satellite', parent: 'earth', radius, eph: id, desc, facts: [['Type', 'Space telescope'], ['Observes', band], ['Where', 'Around Sun–Earth L2, 1.5 million km out'], ...facts, ['Launched', launched]] }
+  return { id, name, kind: 'satellite', parent: 'earth', radius, eph: id, ...(MODELS[id] && { model: { url: `models/${id}.glb`, size: MODELS[id] } }), desc, facts: [['Type', 'Space telescope'], ['Observes', band], ['Where', 'Around Sun–Earth L2, 1.5 million km out'], ...facts, ['Launched', launched]] }
 }
 
 

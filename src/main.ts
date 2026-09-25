@@ -1342,6 +1342,10 @@ function updateBodies() {
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
+    else if (n.b.eph && n.b.model && n.shown) { // far out at L2: no orbital velocity to fly along, so face the Sun (JWST's sunshield always does)
+      if (n.model === undefined) loadModel(n)
+      if (n.model) { n.model.lookAt(sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
+    }
     const mesh = n.mesh
     if (!mesh) continue
     mesh.scale.set(n.rVis, n.rVis * (1 - (b.flat ?? 0)), n.rVis)

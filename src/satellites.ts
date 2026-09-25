@@ -18,14 +18,14 @@ export interface Sat { name: string; norad: number; rec: SatRec; group: SatGroup
 
 const TTL = 2 * 3600e3 // CelesTrak asks clients not to refetch more often than every 2 h
 
-async function fetchTle(id: string) {
+async function fetchTle(id: string, query = `GROUP=${id}`) {
   const key = 'tle:' + id
   try {
     const c = JSON.parse(localStorage.getItem(key) || 'null')
     if (c && Date.now() - c.t < TTL) return c.text as string
   } catch { /* storage unavailable */ }
   try {
-    const r = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${id}&FORMAT=tle`)
+    const r = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`)
     const text = await r.text()
     if (!r.ok || !text.includes('\n1 ')) throw new Error('bad tle')
     try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), text })) } catch { /* quota */ }
@@ -38,7 +38,9 @@ async function fetchTle(id: string) {
 export async function loadGroup(g: SatGroup): Promise<Sat[]> {
   sgp4 ??= await import('satellite.js')
   const { twoline2satrec } = sgp4
-  const lines = (await fetchTle(g.id)).split(/\r?\n/).filter((l) => l.trim())
+  // TESS's 13.7-day orbit to the Moon's distance isn't in CelesTrak's science group: fetched on its own
+  const text = await fetchTle(g.id) + (g.id === 'science' ? '\n' + await fetchTle('tess', 'CATNR=43435').catch(() => '') : '')
+  const lines = text.split(/\r?\n/).filter((l) => l.trim())
   const out: Sat[] = []
   for (let i = 0; i + 2 < lines.length; i += 3) {
     try {
