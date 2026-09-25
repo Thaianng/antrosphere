@@ -189,7 +189,7 @@ Object.assign(VI, {
   'Supernovae': 'Sao nổ', 'What if': 'Giả định',
   'Night sky': 'Bầu trời đêm', 'The sky from where you are (N)': 'Bầu trời nơi bạn đứng (N)', 'Change location': 'Đổi vị trí', 'Constellations': 'Chòm sao',
   'Leave the night sky': 'Rời bầu trời đêm', 'Where are you?': 'Bạn đang ở đâu?', 'To show the sky above you. Your location stays in this browser.': 'Để hiện bầu trời trên đầu bạn. Vị trí chỉ được lưu trong trình duyệt này.',
-  'Use my location': 'Dùng vị trí của tôi', '…or search for a city': '…hoặc tìm thành phố', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
+  'Use my location': 'Dùng vị trí của tôi', 'ISS passes': 'ISS bay qua', '…or search for a city': '…hoặc tìm thành phố', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
   "The Sun's future: drag the timeline or press ▶ · Now returns": 'Tương lai Mặt Trời: kéo thanh thời gian hoặc bấm ▶ · nút Hiện tại để quay về',
   'Stage': 'Giai đoạn', 'Swallowed': 'Đã bị nuốt', 'Eruptions': 'Các lần bùng nổ', 'Peak': 'Sáng nhất',
   'Main sequence': 'Dãy chính', 'Subgiant': 'Sao cận khổng lồ', 'Red giant': 'Sao khổng lồ đỏ', 'Helium flash': 'Chớp heli', 'Helium burning': 'Đốt heli',

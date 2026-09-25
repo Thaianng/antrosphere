@@ -2536,6 +2536,7 @@ scene.add(groundMesh)
 const SKY_PLANETS: [string, number, [number, number, number]][] = [ // id, absolute magnitude H, colour
   ['mercury', -0.6, [0.9, 0.85, 0.8]], ['venus', -4.47, [1, 0.97, 0.88]], ['mars', -1.52, [1, 0.6, 0.4]], ['jupiter', -9.4, [1, 0.93, 0.82]],
   ['saturn', -8.88, [1, 0.9, 0.7]], ['uranus', -7.19, [0.75, 0.95, 1]], ['neptune', -6.87, [0.6, 0.75, 1]],
+  ['iss', 0, [1, 1, 1]], // (the last point: the ISS, placed from its look angles, not the scene)
 ]
 const skyPlanetFade = { value: 1 }
 const skyPlanets = (() => {
@@ -2570,6 +2571,64 @@ const compassEls = COMPASS.map((c, i) => {
   return el
 })
 const dirName = (az: number) => COMPASS[Math.round(az / 45) % 8]
+const issEl = document.createElement('div')
+issEl.className = 'label satellite'
+issEl.innerHTML = '<i></i><span>ISS</span>'
+issEl.style.display = 'none'
+labelLayer.appendChild(issEl)
+
+// ISS passes over the chosen place (SGP4 from CelesTrak's latest elements, cached 2 h; a bundled snapshot offline).
+let passes: typeof import('./passes') | null = null, issRec: import('satellite.js').SatRec | null = null
+async function loadIss() {
+  if (issRec) return
+  const [p, list] = await Promise.all([import('./passes'), loadGroup(SAT_GROUPS.find((g) => g.id === 'stations')!)])
+  passes = p
+  issRec = list.find((s) => s.norad === 25544)?.rec ?? null
+}
+async function renderPasses() {
+  const list = $('iss-list'), vi = LANG === 'vi', s = sky!
+  list.innerHTML = `<li class="note">${vi ? 'Đang tính…' : 'Working it out…'}</li>`
+  await loadIss()
+  if (!issRec || !passes || !sky) { list.innerHTML = `<li class="note">${vi ? 'Không tải được quỹ đạo ISS.' : 'Couldn’t load the ISS orbit.'}</li>`; return }
+  const all = passes.findPasses(issRec, s.lat, s.lon, simMs - 5 * 60e3, 10).filter((p) => p.maxEl >= 10)
+  const seen = all.filter((p) => p.visible)
+  const when = (t: number) => new Date(t).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+  list.replaceChildren()
+  const note = (txt: string) => list.append(Object.assign(document.createElement('li'), { className: 'note', textContent: txt }))
+  note(seen.length
+    ? vi ? `${seen.length} lần thấy được bằng mắt trong 10 ngày tới (giờ trên máy bạn):` : `${seen.length} naked-eye passes in the next 10 days (your device's time):`
+    : vi ? 'Không có lần nào thấy được trong 10 ngày tới: ISS chỉ sáng khi trời đã tối mà nó vẫn còn nắng. Các lần bay qua khác:' : 'No visible passes in the next 10 days: the ISS only shines when your sky is dark but it is still in sunlight. Other passes:')
+  for (const p of (seen.length ? seen : all).slice(0, 8)) {
+    const v = p.visible, li = document.createElement('li'), b = document.createElement('button')
+    const from = v ? v.from : p.rise, to = v ? v.to : p.set
+    b.className = 'ev-go'
+    b.textContent = vi ? 'Xem' : 'Show'
+    b.onclick = () => showPass(p)
+    li.innerHTML = `<div><b></b><small></small></div>`
+    li.querySelector('b')!.textContent = when(from)
+    li.querySelector('small')!.textContent = `${Math.max(1, Math.round((to - from) / 60e3))} ${vi ? 'phút' : 'min'} · ${vi ? 'cao nhất' : 'max'} ${Math.round(v ? v.maxEl : p.maxEl)}° · ${dirName(v ? v.fromAz : p.riseAz)} → ${dirName(v ? v.toAz : p.setAz)}`
+      + (v ? '' : ` · ${vi ? 'không thấy được' : 'not visible'}`)
+    li.append(b)
+    list.append(li)
+  }
+}
+function showPass(p: import('./passes').Pass) {
+  const v = p.visible, from = v ? v.from : p.rise
+  setTime(from - 45e3)
+  rateIdx = LADDER.findIndex((r) => r[0] === 1); paused = false; renderRate()
+  // look at the middle of the part you can see (the whole pass if none), wide enough to follow it across
+  const a0 = (v ? v.fromAz : p.riseAz) * DEG, a1 = (v ? v.toAz : p.setAz) * DEG, mid = Math.atan2(Math.sin(a0) + Math.sin(a1), Math.cos(a0) + Math.cos(a1)) / DEG
+  Object.assign(sky!, { az: v ? mid : p.maxAz, alt: Math.min(v ? v.maxEl : p.maxEl, 55) * 0.6, fov: 100 })
+  $('iss-list').hidden = true
+  $('sky-iss').setAttribute('aria-expanded', 'false')
+  toast(LANG === 'vi' ? `ISS xuất hiện ở hướng ${dirName(v ? v.fromAz : p.riseAz)} sau 45 giây, bay về hướng ${dirName(v ? v.toAz : p.setAz)}` : `The ISS appears in the ${dirName(v ? v.fromAz : p.riseAz)} in 45 s, heading ${dirName(v ? v.toAz : p.setAz)}`)
+}
+$('sky-iss').onclick = () => {
+  const list = $('iss-list'), open = list.hidden
+  list.hidden = !open
+  $('sky-iss').setAttribute('aria-expanded', String(open))
+  if (open) renderPasses()
+}
 
 function skyFrame() {
   const s = sky!, q = earth.mesh!.quaternion, la = s.lat * DEG, lo = s.lon * DEG
@@ -2599,11 +2658,22 @@ function updateSky() {
   // planets
   const P = skyPlanets.geometry.attributes.position.array as Float32Array, M = skyPlanets.geometry.attributes.mag.array as Float32Array
   SKY_PLANETS.forEach(([id, H], i) => {
+    if (id === 'iss') return
     const n = byId.get(id)!
     vC.subVectors(n.vis, camera.position).normalize().toArray(P, i * 3)
     M[i] = planetMag(n, H)
   })
-  skyPlanets.geometry.attributes.position.needsUpdate = skyPlanets.geometry.attributes.mag.needsUpdate = true
+  // the ISS: bright (magnitude ~ −1.8 at 1,000 km) only while sunlit above a dark sky
+  const iss = issRec && passes ? passes.lookAt(issRec, s.lat, s.lon, simMs) : null, k = SKY_PLANETS.length - 1
+  const issOn = !!iss && iss.el > 0 && iss.lit && sunAlt < -4
+  const C = skyPlanets.geometry.attributes.color.array as Float32Array
+  C.fill(issOn ? 1 : 0, k * 3, k * 3 + 3)
+  if (iss) { skyDir(iss.az * DEG, iss.el * DEG, vC).toArray(P, k * 3); M[k] = -1.8 + 5 * Math.log10(Math.max(iss.range, 400) / 1000) }
+  skyPlanets.geometry.attributes.position.needsUpdate = skyPlanets.geometry.attributes.mag.needsUpdate = skyPlanets.geometry.attributes.color.needsUpdate = true
+  proj.copy(camera.position).add(vC).project(camera)
+  const issLabelOn = issOn && proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05
+  issEl.style.display = issLabelOn ? '' : 'none'
+  if (issLabelOn) issEl.style.transform = `translate(${(((proj.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - proj.y) / 2) * innerHeight).toFixed(1)}px)`
   // compass
   const W = innerWidth, Hh = innerHeight
   compassEls.forEach((el, i) => {
@@ -2622,11 +2692,11 @@ function skyHud(sunAlt: number) {
   const [ma, mz] = altAz(vA.subVectors(moon.vis, camera.position).normalize())
   if (ma > 0) {
     const lit = (1 - Math.cos(moon.rel.angleTo(vB.copy(earth.phys).negate()))) / 2
-    up.push([-12, `${moon.b.name} ${dirName(mz)} ${Math.round(ma)}° (${Math.round(lit * 100)}%)`])
+    up.push([-12, `${moon.b.name} ${dirName(mz)} ${Math.max(1, Math.round(ma))}° (${Math.round(lit * 100)}%)`])
   }
   SKY_PLANETS.slice(0, 5).forEach(([id, H]) => { // the five you can see by eye
     const n = byId.get(id)!, [a, z] = altAz(vA.subVectors(n.vis, camera.position).normalize())
-    if (a > 0) up.push([planetMag(n, H), `${n.b.name} ${dirName(z)} ${Math.round(a)}°`])
+    if (a > 0) up.push([planetMag(n, H), `${n.b.name} ${dirName(z)} ${Math.max(1, Math.round(a))}°`])
   })
   up.sort((a, b) => a[0] - b[0])
   $('sky-now').textContent = `${state} · ` + (up.length ? (vi ? 'Đang ở trên trời: ' : 'Up now: ') + up.map((u) => u[1]).join(', ') : vi ? 'Không có hành tinh nào trên đường chân trời' : 'No planets above the horizon')
@@ -2652,6 +2722,7 @@ function startSky(p: Place) { // start facing the equator, horizon in view
   earth.mesh!.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.defines?.CLOUDS !== undefined) o.visible = false })
   groundMesh.visible = skyPlanets.visible = true
   loadDeepData() // named stars
+  loadIss()
   $('info').hidden = true
   $('skybar').hidden = false
   $('sky-place').querySelector('span')!.textContent = p.name
@@ -2672,6 +2743,8 @@ function exitSky() {
   groundMesh.visible = skyPlanets.visible = false
   skyStarFade.value = 1
   compassEls.forEach((el) => (el.style.display = 'none'))
+  issEl.style.display = 'none'
+  $('iss-list').hidden = true
   $('skybar').hidden = true
   document.body.classList.remove('sky')
   camera.fov = fovGoal = FOV
@@ -2722,7 +2795,7 @@ function setSkyPlace(p: Place) {
   skyPlace = p
   try { localStorage.setItem('skyPlace', JSON.stringify(p)) } catch {}
   openSkyLoc(false)
-  if (sky) { Object.assign(sky, { lat: p.lat, lon: p.lon, name: p.name }); $('sky-place').querySelector('span')!.textContent = p.name }
+  if (sky) { Object.assign(sky, { lat: p.lat, lon: p.lon, name: p.name }); $('sky-place').querySelector('span')!.textContent = p.name; if (!$('iss-list').hidden) renderPasses() }
   else enterSky()
 }
 function nearestCity(lat: number, lon: number) {

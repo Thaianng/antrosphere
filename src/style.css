@@ -327,3 +327,11 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
 body.sky .zoom, body.sky #crumbs { display: none; }
 @media (max-width: 640px) { #skybar { top: 112px; left: 16px; width: calc(100vw - 32px); } }
 #skybar[hidden], #skyloc[hidden] { display: none; }
+#sky-iss { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); }
+#sky-iss svg { width: 14px; height: 14px; }
+#iss-list { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
+#iss-list[hidden] { display: none; }
+#iss-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--faint); font-size: 12px; }
+#iss-list li.note { display: block; border: 0; color: var(--dim); line-height: 1.5; }
+#iss-list b { display: block; font-weight: 500; }
+#iss-list small { color: var(--dim); font-size: 11px; }

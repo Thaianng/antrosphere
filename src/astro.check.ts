@@ -6,6 +6,8 @@ import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate } from './sunfuture.ts'
 import { makeTDE, TAU_S } from './tde.ts'
+import { twoline2satrec } from 'satellite.js'
+import { findPasses } from './passes.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
 const jd = (iso: string) => toJD(Date.parse(iso))
@@ -72,6 +74,16 @@ assert(sunState(3).L > 1.2 && sunState(3).L < 1.4, 'main-sequence brightening')
   const days = ((t.s.firstReturn - t.s.released) * TAU_S) / 86400
   assert(t.s.bound / t.N > 0.4 && t.s.bound / t.N < 0.65, `bound fraction ${t.s.bound / t.N}`)
   assert(days > 35 && days < 100, `first return ${days} d`)
+}
+
+// ISS passes over Hanoi, from a fixed TLE: one every orbit or two, each a few minutes, rise < peak < set
+{
+  const rec = twoline2satrec('1 25544U 98067A   26265.85181744  .00007689  00000+0  14639-3 0  9994', '2 25544  51.6316 176.7315 0004733 169.8211 190.2874 15.49234213586890')
+  const ps = findPasses(rec, 21.03, 105.85, Date.parse('2026-09-25T00:00:00Z'), 5)
+  assert(ps.length > 15 && ps.length < 40, `${ps.length} passes`)
+  for (const p of ps) assert(p.rise <= p.max && p.max <= p.set && p.set - p.rise < 15 * 60e3 && p.maxEl <= 90, 'pass shape')
+  assert(ps.some((p) => p.maxEl > 50), 'some high passes')
+  assert(ps.some((p) => p.visible), 'at least one visible pass in 5 days')
 }
 
 console.log('astro checks ok')
