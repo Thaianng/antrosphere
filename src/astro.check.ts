@@ -80,6 +80,14 @@ const firstReturn = (mass?: number) => {
   assert(days > 35 && days < 100, `first return ${days} d`)
   assert(light < days * 0.7 && light > days * 0.3, `1e6 M☉ returns in ${light} d vs ${days} d`)
 }
+// After the ~2 years the 3D view shows, the star is far from all swallowed: some is still falling back, a lot is leaving.
+{
+  const t = makeTDE(1500)
+  while (t.s.released < 0) t.step(20)
+  while (t.s.tau - t.s.released < 1.5e6) t.step((150 + 0.3 * (t.s.tau - t.s.released)) / 60)
+  const b = t.budget()
+  assert(b.swallowed > 0.25 && b.swallowed < 0.6 && b.back > 0.05 && b.away > 0.3, `2-year budget ${JSON.stringify(b)}`)
+}
 
 // ISS passes over Hanoi, from a fixed TLE: one every orbit or two, each a few minutes, rise < peak < set
 {

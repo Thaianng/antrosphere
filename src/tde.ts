@@ -110,5 +110,18 @@ export function makeTDE(N: number, seed = 7, mass = 4.3e6) {
     }
   }
   const comR = () => Math.hypot(com[0], com[1], com[2])
-  return { N, pos, st, s, step, comR, rp, rsKm, tauS }
+  /** Where the star has gone, as fractions: swallowed (or draining through the disk), still falling back, leaving for good. */
+  function budget() {
+    let disk = 0, back = 0
+    for (let i = 0; i < N; i++) {
+      if (st[i] === St.Disk) disk++
+      else if (st[i] === St.Free) {
+        const o = i * 3, r = Math.hypot(pos[o], pos[o + 1], pos[o + 2])
+        if ((vel[o] ** 2 + vel[o + 1] ** 2 + vel[o + 2] ** 2) / 2 - GM / (r - 1) < 0) back++
+      }
+    }
+    const swallowed = (s.consumed + disk) / N
+    return { swallowed, back: back / N, away: 1 - swallowed - back / N }
+  }
+  return { N, pos, st, s, step, comR, rp, rsKm, tauS, budget }
 }

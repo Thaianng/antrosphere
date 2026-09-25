@@ -2317,7 +2317,7 @@ const vnum = (x: number, d = 0) => { const s = x.toLocaleString('en', { maximumF
 
 // Tidal disruption at Sgr A*: physics in tde.ts (units of rs), drawn in the lensed disk's plane.
 const TDE_N = LITE ? 2500 : 6000
-let tde: { n: Node; sim: ReturnType<typeof makeTDE>; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean } | null = null
+let tde: { n: Node; sim: ReturnType<typeof makeTDE>; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<ReturnType<typeof makeTDE>['budget']> } | null = null
 function startTDE(id = 'sgra') {
   const n = byId.get(id)!, d = BLACK_HOLES.find((b) => b.id === id)!
   buildDeep(n)
@@ -2357,7 +2357,7 @@ function updateTDE(dt: number) {
   // time runs ~4 min per second on the way in, then speeds up exponentially: two years of fallback in ~25 s
   const dT = tde.done ? 0 : (s.released < 0 ? 220 : 150 + 0.3 * since) * dt
   if (dT > 0) sim.step(dT)
-  if (since > 1.5e6) tde.done = true
+  if (since > 1.5e6 && !tde.done) { tde.done = true; tde.budget = sim.budget() }
   // accretion-powered glow follows the fallback rate (the famous t^−5/3), shown on the lensed disk
   tde.ema += ((dT > 0 ? s.conv / dT : 0) - tde.ema) * Math.min(1, dt * 1.5)
   tde.peak = Math.max(tde.peak, tde.ema)
@@ -2367,13 +2367,15 @@ function updateTDE(dt: number) {
   const P = pts.geometry.attributes.position.array as Float32Array, C = pts.geometry.attributes.color.array as Float32Array
   tde.grp.worldToLocal(_cam.copy(camera.position))
   const D = _cam.length(), cosShadow = Math.cos(Math.asin(Math.min(1, 2.6 / D)))
+  // stream gas far from the hole has cooled and gone dark within months; only what falls back close in lights up again
+  const cool = 1 - 0.85 * smooth(since, 1e5, 6e5)
   const radii: number[] = []
   for (let i = 0; i < sim.N; i++) {
     const o = i * 3, x = sim.pos[o], y = sim.pos[o + 1], z = sim.pos[o + 2], stt = sim.st[i]
     P[o] = x; P[o + 1] = y; P[o + 2] = z
     let k = 0, K = 5800
     if (stt === St.Star) k = 5 / sim.N // thousands of points on one spot: together, one star
-    else if (stt === St.Free) { const r = Math.hypot(x, y, z); K = 3200 + 26000 * Math.min(1, 9 / r) ** 1.5; k = 0.9; if (i % 7 === 0) radii.push(r) }
+    else if (stt === St.Free) { const r = Math.hypot(x, y, z); K = 3200 + 26000 * Math.min(1, 9 / r) ** 1.5; k = 0.9 * Math.max(cool, Math.min(1, 30 / r)); if (i % 7 === 0) radii.push(r) }
     else if (stt === St.Disk) { const r = Math.hypot(x, y, z); K = 12000 + 90000 / r; k = 1.1 }
     if (k > 0) {
       _q2.set(x - _cam.x, y - _cam.y, z - _cam.z)
@@ -2393,7 +2395,11 @@ function updateTDE(dt: number) {
   else if (since < 2500) hud('Past the tidal radius: tides stretch the star into a long stream ("spaghettification")', 'Vượt bán kính thủy triều: lực triều kéo ngôi sao thành một dòng khí dài ("spaghetti hóa")')
   else if (s.firstReturn < 0) hud(`Day ${vnum(days)} · the stream spans ${vnum(au(tde.spread))} AU · about half escapes, half is bound`, `Ngày ${vnum(days)} · dòng khí dài ${vnum(au(tde.spread))} AU · khoảng một nửa thoát ra, một nửa bị giữ lại`)
   else if (!tde.done) hud(`Day ${vnum(days)} · returning gas collides and forms an accretion disk · ${Math.round(flare * 100)}% of peak brightness`, `Ngày ${vnum(days)} · khí quay về va vào nhau, tạo đĩa bồi tụ · độ sáng ${Math.round(flare * 100)}% so với đỉnh`)
-  else hud(`After ${vnum(days / 365.25, 1)} years the flare has faded (as t^−5/3) · simulation over`, `Sau ${vnum(days / 365.25, 1)} năm, vụ bùng sáng mờ dần (theo t^−5/3) · kết thúc mô phỏng`)
+  else {
+    const b = tde.budget!, pc = (x: number) => Math.round(x * 100), y = vnum(days / 365.25, 1)
+    hud(`After ${y} years the flare has faded (as t^−5/3). The star is not all gone: ${pc(b.swallowed)}% swallowed, ${pc(b.away)}% flung out for good, ${pc(b.back)}% still falling back, a trickle for decades · simulation over`,
+      `Sau ${y} năm, vụ bùng sáng đã mờ (theo t^−5/3). Ngôi sao không bị nuốt hết: ${pc(b.swallowed)}% đã bị nuốt, ${pc(b.away)}% văng ra vĩnh viễn, ${pc(b.back)}% vẫn đang rơi về, nhỏ giọt thêm hàng chục năm · kết thúc mô phỏng`)
+  }
 }
 
 // Eta Carinae collapses: iron core gives way, the shock breaks out a day later and blows the star apart; a black hole stays.
@@ -2450,7 +2456,7 @@ function remnantTimeline(c: NonNullable<typeof col>, before: boolean) {
     const yrs = vnum(Math.round(y))
     if (before) hud('Eta Carinae before the collapse', 'Eta Carinae trước khi sụp đổ')
     else if (s > 0.05) hud(`Supernova remnant · ${yrs} years on · ${vnum(2 * R, R < 5 ? 1 : 0)} ly across`, `Tàn dư siêu tân tinh · ${yrs} năm sau · rộng ${vnum(2 * R, R < 5 ? 1 : 0)} năm ánh sáng`)
-    else if (y > SNR_END) hud('The remnant has faded; the black hole remains, alone and nearly invisible', 'Tàn dư đã tan biến; chỉ còn lại hố đen, đơn độc và gần như vô hình')
+    else if (y > SNR_END) hud('The remnant has faded; the black hole remains, alone and nearly invisible (unless its companion star survived to feed it)', 'Tàn dư đã tan biến; chỉ còn lại hố đen, đơn độc và gần như vô hình (trừ khi sao bạn đồng hành còn sống sót để nuôi nó)')
   }
   c.lastYr = y
 }
@@ -2462,7 +2468,11 @@ function updateCollapse(dt: number) {
   const s1 = col.t - 3, days = s1 < 0 ? 0 : 0.5 * (Math.exp(0.3 * s1) - 1)
   const before = !!col.bh && cosmicYr < -1 // after the simulation the timeline works: the past has the star, now and later the hole
   etacarStar.group.visible = s1 < 0.3 || before
-  if (col.bh) remnantTimeline(col, before)
+  if (col.bh) {
+    remnantTimeline(col, before)
+    // fed only by gas falling back, which dies off as t^−5/3 (we arrive ~1 year after the blast): dark within a few years
+    ;(col.bh.mesh.material as THREE.ShaderMaterial).uniforms.disk.value = 0.5 * (1 + Math.max(0, cosmicYr)) ** (-5 / 3)
+  }
   const P = col.pts.geometry.attributes.position.array as Float32Array, C = col.pts.geometry.attributes.color.array as Float32Array
   const K = 4000 + 24000 * Math.exp(-days / 15), c = heat(K)
   for (let i = 0; i < COL_N; i++) {
@@ -2486,7 +2496,7 @@ function updateCollapse(dt: number) {
   if (s1 < 22) {
     const shell = col.r0 + (7000 * days * 86400) / UNIT
     easeDistance(Math.max(14 * col.r0, 3 * shell), dt)
-    if (s1 < 0) hud('The iron core (~2 M☉) caves in in under a second; a burst of neutrinos escapes. The surface does not know yet.', 'Lõi sắt (~2 M☉) sụp đổ trong chưa tới một giây; một chớp neutrino thoát ra. Bề mặt sao chưa hề hay biết.')
+    if (s1 < 0) hud('The iron core (~2 M☉) caves in in under a second and becomes a black hole, hidden inside the star. A burst of neutrinos escapes; the surface does not know yet.', 'Lõi sắt (~2 M☉) sụp đổ trong chưa tới một giây và trở thành hố đen, nằm khuất trong lòng ngôi sao. Một chớp neutrino thoát ra; bề mặt sao chưa hề hay biết.')
     else if (days < 2) hud('Shock breakout: the blast reaches the surface and the star tears open', 'Sóng xung kích xuyên ra bề mặt: ngôi sao bị xé toạc')
     else hud(`Day ${vnum(days)} · debris flying out at 3,000–9,000 km/s, now ${vnum((7000 * days * 86400) / AU)} AU from the centre`, `Ngày ${vnum(days)} · mảnh vỡ bay ra với tốc độ 3.000–9.000 km/s, đã cách tâm ${vnum((7000 * days * 86400) / AU)} AU`)
   } else if (!col.bh) {
@@ -2499,7 +2509,7 @@ function updateCollapse(dt: number) {
     col.pts.visible = false
     etacar.rVis = rs * 2
     flyTo(etacar, rs * 18, etacar.view, () => { $('info').hidden = true; cIdx = COSMIC_STEPS.length; renderRate(); setTimeout(() => col && toast(LANG === 'vi' ? 'Bấm ▶ để xem tàn dư siêu tân tinh lan rộng, hoặc kéo thời gian về trước để thấy lại ngôi sao' : 'Press ▶ to watch the supernova remnant spread, or drag the timeline back to see the star'), 5000) })
-    toast(LANG === 'vi' ? 'Ở tâm còn lại một hố đen ~30 M☉ mới sinh, chân trời sự kiện rộng ~180 km' : 'Left at the centre: a newborn black hole of ~30 M☉, its event horizon ~180 km across')
+    toast(LANG === 'vi' ? 'Mảnh vỡ đã tản ra, lộ ra hố đen ~30 M☉ (rộng ~180 km). Khí rơi ngược vào còn nuôi đĩa bồi tụ, nhưng tắt dần trong vài năm' : 'The debris has cleared, revealing the ~30 M☉ black hole (~180 km across). Gas falling back still feeds a disk, fading within a few years')
   }
 }
 function stopScenarios() { stopTDE(); stopCollapse(); replay = null; flash.visible = false }
