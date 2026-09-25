@@ -2670,7 +2670,7 @@ function downloadIcs(p: import('./passes').Pass, place: string) {
   const v = p.visible!, { title, body } = passText(p, place)
   const ts = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   const esc = (x: string) => x.replace(/[\;,]/g, (c) => '\\' + c)
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atlas of Space//ISS passes//EN', 'BEGIN:VEVENT', `UID:iss-${v.from}@atlas-of-space`, `DTSTAMP:${ts(Date.now())}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atlas of Space//ISS passes//EN', 'BEGIN:VEVENT', `UID:iss-${Math.round(v.from)}@atlas-of-space`, `DTSTAMP:${ts(Date.now())}`,
     `DTSTART:${ts(v.from - 60e3)}`, `DTEND:${ts(v.to + 60e3)}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(body)}`, `LOCATION:${esc(place)}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT10M', `DESCRIPTION:${esc(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: `iss-${new Date(v.from).toISOString().slice(0, 10)}.ics` })
