@@ -1,14 +1,10 @@
-// A Sun-like star torn apart by Sagittarius A* (4.3 million M☉): a tidal disruption event.
-// Units: the hole's Schwarzschild radius rs (12.7 million km) and rs/c (42.4 s), so GM = 1/2.
+// A Sun-like star torn apart by a supermassive black hole (Sagittarius A*, 4.3 million M☉, unless told otherwise).
+// Units: the hole's Schwarzschild radius rs (12.7 million km for Sgr A*) and rs/c (42.4 s), so GM = 1/2.
 // The star falls in on a parabola and holds together until the tidal radius; from there every parcel of gas is a test
 // particle in the Paczyński–Wiita potential (ISCO at 3 rs, strong apsidal precession near the hole). About half the gas
 // is bound and comes back months later; where the returning stream crosses itself it shocks and settles into a disk
 // at ~2 pericentre radii (modelled as: circularise on the second pericentre passage), then drains into the hole.
-export const TAU_S = 42.4 // seconds per time unit
-export const RS_KM = 1.27e7
 const GM = 0.5
-const R_STAR = 695700 / RS_KM // 0.055 rs
-export const R_T = R_STAR * Math.cbrt(4.3e6) // tidal radius, ~8.9 rs
 const BETA = 1.2 // penetration factor: pericentre = R_T / β
 const R0 = 150 // start of the plunge
 
@@ -17,7 +13,11 @@ export const St = { Star: 0, Free: 1, Disk: 2, Gone: 3 } as const
 /** Pseudo-random numbers with a seed, so the self-check is repeatable. */
 function rng(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646 }
 
-export function makeTDE(N: number, seed = 7) {
+/** mass in M☉. A lighter hole has a smaller rs, so the star and its tidal radius are bigger in rs units. */
+export function makeTDE(N: number, seed = 7, mass = 4.3e6) {
+  const rsKm = 2.953 * mass, tauS = rsKm / 299792.458 // km, and seconds per time unit
+  const R_STAR = 695700 / rsKm // 0.055 rs for Sgr A*
+  const R_T = R_STAR * Math.cbrt(mass) // tidal radius, ~8.9 rs for Sgr A*
   const rand = rng(seed)
   const pos = new Float64Array(N * 3), vel = new Float64Array(N * 3), off = new Float64Array(N * 3)
   const st = new Uint8Array(N), peri = new Uint8Array(N), rv = new Float64Array(N)
@@ -110,5 +110,5 @@ export function makeTDE(N: number, seed = 7) {
     }
   }
   const comR = () => Math.hypot(com[0], com[1], com[2])
-  return { N, pos, st, s, step, comR, rp }
+  return { N, pos, st, s, step, comR, rp, rsKm, tauS }
 }

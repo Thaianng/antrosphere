@@ -14,7 +14,7 @@ import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource 
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
-import { makeTDE, TAU_S, RS_KM, St } from './tde'
+import { makeTDE, St } from './tde'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
@@ -948,7 +948,7 @@ for (const d of BLACK_HOLES) {
   const n = deepNode({
     id: d.id, name: d.name, kind: 'blackhole', radius: rsKm, desc: d.desc,
     facts: [['Mass', d.mass >= 1e6 ? `${(d.mass / 1e6).toFixed(1)} million M☉` : `${d.mass} M☉`], ['Event horizon', rsKm > 1e6 ? `${(rsKm / 1e6).toFixed(1)} million km across` : `${Math.round(rsKm * 2)} km across`], ['Distance', fmtLy(d.ly)], ['State', d.disk ? 'Feeding (accretion disk)' : 'Dormant']],
-  }, pos, rsKm / UNIT)
+  }, pos, rsKm / UNIT, undefined, d.host ? extRoot : deepRoot)
   // Arrive from the Sun's side and see the disk almost edge-on, where lensing lifts its far side over the shadow.
   n.view = pos.clone().normalize().negate()
   ABOUT[d.id] = d.about
@@ -1182,7 +1182,7 @@ function updateDeep() {
   // close-ups of something inside the galaxy (a nebula, a black hole) shouldn't drown in the bulge behind it
   const closeUp = THREE.MathUtils.lerp(0.3, 1, smooth(camera.position.distanceTo(controls.target) / LYU, 2000, 20000))
   for (const m of milkyMats) { m.uniforms.opacity.value = 0.55 * galA * inside * closeUp; m.uniforms.fadeNear.value = 1000; m.uniforms.fadeFar.value = 5000 }
-  for (const m of galMats) m.uniforms.opacity.value = 0.55
+  for (const m of galMats) m.uniforms.opacity.value = 0.55 * closeUp * closeUp // no dust model here: dim harder around a black hole's close-up
   // host markers: for browsing the neighbourhood, not while you're looking at one system
   const zoomOut = smooth(camera.position.distanceTo(controls.target) / LYU, 0.05, 2) * (focus.b.kind === 'nebula' || focus.b.kind === 'blackhole' ? 0.15 : 1)
   if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted * (future ? 0 : 1) : 0
@@ -2092,10 +2092,10 @@ function renderResults() {
     head('ASTEROIDS'); nodes.filter((n) => n.b.kind === 'asteroid').forEach((n) => row(n))
     head('COMETS'); nodes.filter((n) => n.b.kind === 'comet').forEach((n) => row(n))
     head('SPACECRAFT'); nodes.filter((n) => n.b.kind === 'satellite').forEach((n) => row(n))
-    head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole')].forEach((n) => row(n))
+    head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole' && n.group.parent === deepRoot)].forEach((n) => row(n))
     head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n))
     head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
-    head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => row(n))
+    head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
     head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
     head('TERRAIN (3D)')
     for (const f of FEATURES) {
@@ -2263,13 +2263,13 @@ const flash = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), flashMat)
 flash.renderOrder = 4
 flash.visible = false
 scene.add(flash)
-let replay: { n: Node; curve: [number, number][]; t: number; shown: number } | null = null
+let replay: { n: Node; curve: [number, number][]; t: number; shown: number; then?: () => void } | null = null
 function updateReplay(dt: number) {
   if (!replay) return // the collapse what-if drives the flash itself
   flash.visible = true
   const r = replay, c = r.curve
   r.t += dt
-  if (r.t >= REPLAY_S) { replay = null; flash.visible = false; return }
+  if (r.t >= REPLAY_S) { replay = null; flash.visible = false; r.then?.(); return }
   const day = c[c.length - 1][0] * (r.t / REPLAY_S) ** 2
   let i = 0
   while (i < c.length - 2 && c[i + 1][0] <= day) i++
@@ -2284,11 +2284,11 @@ function updateReplay(dt: number) {
   if (d !== r.shown) { r.shown = d; toast(LANG === 'vi' ? `Ngày ${d} · cấp sao ${m.replace('.', ',')} nhìn từ Trái Đất` : `Day ${d} · magnitude ${m} seen from Earth`) }
 }
 
-/** Fly to a star (named stars arrive with the deep-sky data) and replay its outburst. */
-function replayAt(id: string, curve: [number, number][], tries = 40) {
+/** Fly to a star (named stars arrive with the deep-sky data) and replay its outburst; `then` runs when it's over. */
+function replayAt(id: string, curve: [number, number][], then?: () => void, tries = 40) {
   const n = byId.get(id)
-  if (!n) { loadDeepData(); if (tries) setTimeout(() => replayAt(id, curve, tries - 1), 300); return }
-  flyTo(n, undefined, n.view, () => (replay = { n, curve, t: 0, shown: -1 }))
+  if (!n) { loadDeepData(); if (tries) setTimeout(() => replayAt(id, curve, then, tries - 1), 300); return }
+  flyTo(n, undefined, n.view, () => (replay = { n, curve, t: 0, shown: -1, then }))
 }
 
 // ───────────── What-if scenarios ─────────────
@@ -2318,8 +2318,8 @@ const vnum = (x: number, d = 0) => { const s = x.toLocaleString('en', { maximumF
 // Tidal disruption at Sgr A*: physics in tde.ts (units of rs), drawn in the lensed disk's plane.
 const TDE_N = LITE ? 2500 : 6000
 let tde: { n: Node; sim: ReturnType<typeof makeTDE>; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean } | null = null
-function startTDE() {
-  const n = byId.get('sgra')!
+function startTDE(id = 'sgra') {
+  const n = byId.get(id)!, d = BLACK_HOLES.find((b) => b.id === id)!
   buildDeep(n)
   const bh = bhs.find((b) => b.n === n)!.bh
   const normal = Y_UP.clone().applyQuaternion(bh.orient)
@@ -2332,10 +2332,13 @@ function startTDE() {
     grp.add(pts)
     n.group.add(grp)
     const disk = (bh.mesh.material as THREE.ShaderMaterial).uniforms.disk
-    disk.value = 0.12 // Sgr A* today: barely feeding
-    tde = { n, sim: makeTDE(TDE_N), pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false }
+    disk.value = 0.12 // barely feeding before the star arrives (Sgr A* today)
+    tde = { n, sim: makeTDE(TDE_N, 7, d.mass), pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false }
   })
-  toast(LANG === 'vi' ? 'Mô phỏng: một ngôi sao như Mặt Trời lạc quá gần Sagittarius A*' : 'Simulation: a Sun-like star strays too close to Sagittarius A*')
+  const who = t(d.name)
+  toast(d.host
+    ? LANG === 'vi' ? `Mô phỏng lại: ngôi sao bị ${who.replace('Hố đen', 'hố đen')} xé (giả định giống Mặt Trời)` : `Re-enactment: the star torn apart by the ${who} (assumed Sun-like)`
+    : LANG === 'vi' ? 'Mô phỏng: một ngôi sao như Mặt Trời lạc quá gần Sagittarius A*' : 'Simulation: a Sun-like star strays too close to Sagittarius A*')
 }
 function stopTDE() {
   if (!tde) return
@@ -2385,7 +2388,7 @@ function updateTDE(dt: number) {
   // camera: follow the star in, pull back as the stream unrolls, come back in for the disk
   const want = s.released < 0 ? Math.max(60, 4 * sim.comR()) : since < 2.5e5 ? THREE.MathUtils.clamp(2.6 * tde.spread, 60, 5000) : 90
   easeDistance(want * tde.n.rVis, dt)
-  const days = (since * TAU_S) / 86400, au = (r: number) => (r * RS_KM) / AU
+  const days = (since * sim.tauS) / 86400, au = (r: number) => (r * sim.rsKm) / AU
   if (s.released < 0) hud(`The star plunges toward the hole · ${vnum(au(sim.comR()), 1)} AU away`, `Ngôi sao lao về phía hố đen · còn cách ${vnum(au(sim.comR()), 1)} AU`)
   else if (since < 2500) hud('Past the tidal radius: tides stretch the star into a long stream ("spaghettification")', 'Vượt bán kính thủy triều: lực triều kéo ngôi sao thành một dòng khí dài ("spaghetti hóa")')
   else if (s.firstReturn < 0) hud(`Day ${vnum(days)} · the stream spans ${vnum(au(tde.spread))} AU · about half escapes, half is bound`, `Ngày ${vnum(days)} · dòng khí dài ${vnum(au(tde.spread))} AU · khoảng một nửa thoát ra, một nửa bị giữ lại`)
@@ -3019,7 +3022,8 @@ function showEvent(e: SkyEvent) {
   stopScenarios()
   if (e.scenario === 'tde') return startTDE()
   if (e.scenario === 'collapse') return startCollapse()
-  if (e.curve) return replayAt(e.focus, e.curve)
+  // a real tidal disruption: its light curve first, then the simulation at the galaxy's own black hole
+  if (e.curve) return replayAt(e.focus, e.curve, e.kind === 'tde' ? () => startTDE(BLACK_HOLES.find((d) => d.host === e.focus)!.id) : undefined)
   if (e.kind === 'sun') { enterFuture(e.future!); flyTo(sun, Math.max(sunScale(SCALES[scKey()].sun) * sun.b.radius / UNIT * 5, e.span! * AU_U), V3().set(0.25, 0.5, 1).normalize()); toast(e.title); return }
   setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
   jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera

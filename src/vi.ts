@@ -52,6 +52,9 @@ export const VI: Record<string, string> = {
   'Small Magellanic Cloud': 'Đám Mây Magellan Nhỏ', 'Andromeda Galaxy': 'Thiên hà Andromeda',
   'Galaxy PGC 43234 · black hole tore a star apart in 2014': 'Thiên hà PGC 43234 · hố đen xé một ngôi sao năm 2014', 'Galaxy 2MASX J20570298+1412165 · star torn apart in 2019': 'Thiên hà 2MASX J20570298+1412165 · ngôi sao bị xé năm 2019',
   'Dwarf galaxy · a black hole’s jet aimed at Earth, 2011': 'Thiên hà lùn · tia vật chất của hố đen chĩa về Trái Đất, 2011',
+  'ASASSN-14li black hole': 'Hố đen ASASSN-14li', 'AT2019dsg black hole': 'Hố đen AT2019dsg', 'Swift J1644+57 black hole': 'Hố đen Swift J1644+57',
+  'Supermassive black hole · tore a star apart in 2014': 'Hố đen siêu khối lượng · xé một ngôi sao năm 2014', 'Supermassive black hole · tore a star apart in 2019': 'Hố đen siêu khối lượng · xé một ngôi sao năm 2019',
+  'Supermassive black hole · launched a jet at Earth in 2011': 'Hố đen siêu khối lượng · phóng tia vật chất về phía Trái Đất năm 2011',
   // ── Short descriptions ──
   'G-type main-sequence star': 'Sao dãy chính loại G', '1st planet from the Sun': 'Hành tinh thứ 1 tính từ Mặt Trời', '2nd planet from the Sun': 'Hành tinh thứ 2 tính từ Mặt Trời',
   '3rd planet from the Sun': 'Hành tinh thứ 3 tính từ Mặt Trời', "Earth's only natural satellite": 'Vệ tinh tự nhiên duy nhất của Trái Đất', '4th planet from the Sun': 'Hành tinh thứ 4 tính từ Mặt Trời',
@@ -206,6 +209,9 @@ Object.assign(VI, {
 })
 VI_UNITS.push([/× today/g, '× hiện nay'])
 Object.assign(ABOUT_VI, {
+  'asassn14li-bh': { text: 'Hố đen ở tâm thiên hà PGC 43234, nặng khoảng một triệu lần Mặt Trời. Hố đen càng nhẹ thì xé sao ở càng xa và nuốt mảnh vụn càng sớm.', traits: ['Khối lượng ~1 triệu M☉ (ước tính)', 'Vụ bùng sáng thấy được ở tia X, sóng vô tuyến và ánh sáng nhìn thấy'] },
+  'at2019dsg-bh': { text: 'Hố đen nặng khoảng năm triệu lần Mặt Trời, đã xé nát một ngôi sao năm 2019 và có thể đã gửi về phía chúng ta một hạt neutrino năng lượng cao.', traits: ['Khối lượng ~5 triệu M☉ (ước tính)', 'Neutrino IceCube-191001A có thể đến từ đây'] },
+  'swj1644-bh': { text: 'Hố đen nặng vài triệu lần Mặt Trời, đã xé một ngôi sao và phóng ra tia vật chất gần bằng tốc độ ánh sáng, chĩa gần như thẳng về Trái Đất.', traits: ['Khối lượng ~1–10 triệu M☉ (ước tính)', 'Vụ hố đen xé sao đầu tiên thấy có tia vật chất'] },
   asassn14li: { text: 'Một thiên hà nhỏ có hố đen trung tâm nặng khoảng một triệu lần Mặt Trời, đã xé nát một ngôi sao đi ngang qua vào năm 2014. Được ASAS-SN, một mạng lưới kính thiên văn robot nhỏ, phát hiện; đây là một trong những vụ hố đen xé sao được nghiên cứu kỹ nhất: kính tia X, vô tuyến và quang học theo dõi nó suốt nhiều năm.', traits: ['Vụ hố đen xé sao gần nhất trong thập niên đó', 'Tia X của nó nhịp đều mỗi 131 giây, có thể do vật chất quay sát chân trời sự kiện', 'Phóng ra một luồng khí phát sóng vô tuyến với tốc độ ~12.000 km/s'] },
   at2019dsg: { text: 'Tháng 4/2019, đài Zwicky Transient Facility bắt gặp một ngôi sao bị xé toạc bởi hố đen nặng vài triệu lần Mặt Trời. Nửa năm sau, máy dò IceCube ở Nam Cực bắt được một hạt neutrino năng lượng cao đến từ đúng hướng đó: gợi ý đầu tiên rằng những vụ như vậy có thể gia tốc hạt tới năng lượng cực lớn.', traits: ['Gắn với neutrino IceCube-191001A', 'Neutrino tới ~5 tháng sau khi vụ bùng sáng đạt đỉnh', 'Sóng vô tuyến kéo dài hơn một năm'] },
   swj1644: { text: 'Ngày 28/3/2011, vệ tinh Swift của NASA thấy một nguồn tia gamma và tia X cứ bùng sáng liên tục hàng tháng trời, thay vì tắt sau vài phút như chớp gamma. Một hố đen đã xé một ngôi sao và phóng ra tia vật chất gần bằng tốc độ ánh sáng, chĩa gần như thẳng vào chúng ta, khiến nó sáng hơn ~10.000 lần ở tia X.', traits: ['Ánh sáng rời nó cách đây ~3,9 tỷ năm', 'Vụ hố đen xé sao đầu tiên thấy có tia vật chất tương đối tính', 'Tia X sáng suốt ~500 ngày rồi tắt hẳn'] },

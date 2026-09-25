@@ -233,7 +233,8 @@ export function starEvents(): SkyEvent[] {
 /** Stars really seen being torn apart by black holes, all in other galaxies. The curves are rough optical magnitudes. */
 function tdes(): SkyEvent[] {
   const group = L('Real stars torn apart by black holes', 'Hố đen xé sao có thật')
-  const tde = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][]): SkyEvent => ({ jd: 0, kind: 'tde', title, when, where, note, focus, curve, group })
+  const tde = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][]): SkyEvent => ({ jd: 0, kind: 'tde', title, when, where, focus, curve, group,
+      note: note + L(' "Show in 3D" replays the light seen from Earth, then re-enacts the disruption at the black hole.', ' "Xem 3D" phát lại ánh sáng nhìn từ Trái Đất, rồi mô phỏng lại cảnh ngôi sao bị xé tại hố đen.') })
   return [
     tde('asassn14li', 'ASASSN-14li', L('November 2014', 'Tháng 11/2014'), L('Coma Berenices · 290 million ly · telescopes only (peak magnitude ~16)', 'Chòm Hậu Phát · 290 triệu năm ánh sáng · chỉ thấy qua kính thiên văn (sáng nhất cấp ~16)'),
       L('A star wandered too close to a black hole of about a million solar masses and was pulled into a stream of gas. For a few months the galaxy’s core outshone the rest of the galaxy, then faded over years as the debris was swallowed.',

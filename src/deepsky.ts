@@ -2,7 +2,7 @@
 type About = { text: string; traits: string[] }
 type RGB = [number, number, number]
 
-export interface BlackHoleDef { id: string; name: string; ra: number; dec: number; ly: number; mass: number; disk: boolean; desc: string; companion?: { K: number; R: number; au: number }; about: About }
+export interface BlackHoleDef { id: string; name: string; ra: number; dec: number; ly: number; mass: number; disk: boolean; desc: string; companion?: { K: number; R: number; au: number }; host?: string; about: About } // host: the galaxy it sits in, if not ours
 export const BLACK_HOLES: BlackHoleDef[] = [
   {
     id: 'sgra', name: 'Sagittarius A*', ra: 266.41683, dec: -29.00781, ly: 26670, mass: 4.3e6, disk: true, desc: 'Supermassive black hole · centre of the Milky Way',
@@ -52,6 +52,19 @@ export const BLACK_HOLES: BlackHoleDef[] = [
       text: 'An X-ray nova that flared in 1975, then one of the closest known black holes. Between outbursts its orange dwarf companion slowly feeds a faint disk.',
       traits: ['About 6.6 solar masses', 'Orbit of 7.8 hours', 'Also known as V616 Monocerotis'],
     },
+  },
+  // Holes seen tearing stars apart, at the centres of the galaxies below (masses are estimates, good to a factor of ~3)
+  {
+    id: 'asassn14li-bh', name: 'ASASSN-14li black hole', ra: 192.0635, dec: 17.774, ly: 290e6, mass: 1e6, disk: true, host: 'asassn14li', desc: 'Supermassive black hole · tore a star apart in 2014',
+    about: { text: 'The black hole at the heart of galaxy PGC 43234, about a million times the Sun’s mass. Lighter holes tear stars apart farther out and swallow the debris sooner.', traits: ['Mass ~1 million M☉ (estimate)', 'Flare seen in X-rays, radio and visible light'] },
+  },
+  {
+    id: 'at2019dsg-bh', name: 'AT2019dsg black hole', ra: 314.2624, dec: 14.2044, ly: 750e6, mass: 5e6, disk: true, host: 'at2019dsg', desc: 'Supermassive black hole · tore a star apart in 2019',
+    about: { text: 'A black hole of about five million solar masses that shredded a star in 2019, possibly sending a high-energy neutrino our way.', traits: ['Mass ~5 million M☉ (estimate)', 'Neutrino IceCube-191001A may come from here'] },
+  },
+  {
+    id: 'swj1644-bh', name: 'Swift J1644+57 black hole', ra: 251.2081, dec: 57.5832, ly: 3.9e9, mass: 3e6, disk: true, host: 'swj1644', desc: 'Supermassive black hole · launched a jet at Earth in 2011',
+    about: { text: 'A black hole of a few million solar masses that tore a star apart and launched a jet at nearly light speed, pointed almost straight at Earth.', traits: ['Mass ~1–10 million M☉ (estimate)', 'The first tidal disruption seen with a jet'] },
   },
 ]
 

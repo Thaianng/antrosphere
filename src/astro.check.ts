@@ -5,7 +5,7 @@ import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, A
 import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate } from './sunfuture.ts'
-import { makeTDE, TAU_S } from './tde.ts'
+import { makeTDE } from './tde.ts'
 import { twoline2satrec } from 'satellite.js'
 import { findPasses } from './passes.ts'
 
@@ -66,14 +66,19 @@ assert(sunState(7.8).stage === 'White dwarf' && sunState(7.8).R < 0.02 && sunSta
 assert(sunState(3).L > 1.2 && sunState(3).L < 1.4, 'main-sequence brightening')
 
 // Tidal disruption: about half the star stays bound, and the first gas returns after weeks (PW potential: ~2 months).
-{
-  const t = makeTDE(1500)
+// A lighter hole brings the gas back sooner (fallback time ∝ M^½).
+const firstReturn = (mass?: number) => {
+  const t = makeTDE(1500, 7, mass)
   while (t.s.released < 0) t.step(20)
   let d = 100
-  while (t.s.tau - t.s.released < 6e5) { t.step(d); d = Math.min(d * 1.05, 5000) }
-  const days = ((t.s.firstReturn - t.s.released) * TAU_S) / 86400
+  while (t.s.firstReturn < 0 || t.s.tau - t.s.released < 6e5) { t.step(d); d = Math.min(d * 1.05, 5000) }
   assert(t.s.bound / t.N > 0.4 && t.s.bound / t.N < 0.65, `bound fraction ${t.s.bound / t.N}`)
+  return ((t.s.firstReturn - t.s.released) * t.tauS) / 86400
+}
+{
+  const days = firstReturn(), light = firstReturn(1e6)
   assert(days > 35 && days < 100, `first return ${days} d`)
+  assert(light < days * 0.7 && light > days * 0.3, `1e6 M☉ returns in ${light} d vs ${days} d`)
 }
 
 // ISS passes over Hanoi, from a fixed TLE: one every orbit or two, each a few minutes, rise < peak < set
