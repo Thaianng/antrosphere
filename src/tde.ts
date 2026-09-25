@@ -123,5 +123,12 @@ export function makeTDE(N: number, seed = 7, mass = 4.3e6) {
     const swallowed = (s.consumed + disk) / N
     return { swallowed, back: back / N, away: 1 - swallowed - back / N }
   }
-  return { N, pos, st, s, step, comR, rp, rsKm, tauS, budget }
+  /** The whole state, to come back to when scrubbing backwards (one copy is ~0.5 MB for 6,000 particles). */
+  const arrays = [pos, vel, st, peri, rv, dr, dphi, dw, dy]
+  const snapshot = () => ({ a: arrays.map((x) => x.slice()), s: { ...s }, com: com.slice(), cv: cv.slice() })
+  function restore(k: ReturnType<typeof snapshot>) {
+    arrays.forEach((x, i) => x.set(k.a[i] as never))
+    Object.assign(s, k.s); com.splice(0, 3, ...k.com); cv.splice(0, 3, ...k.cv)
+  }
+  return { N, pos, st, s, step, comR, rp, rsKm, tauS, budget, snapshot, restore }
 }

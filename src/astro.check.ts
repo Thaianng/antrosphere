@@ -86,6 +86,10 @@ const firstReturn = (mass?: number) => {
   while (t.s.released < 0) t.step(20)
   while (t.s.tau - t.s.released < 1.5e6) t.step((150 + 0.3 * (t.s.tau - t.s.released)) / 60)
   const b = t.budget()
+  // scrubbing back: a snapshot brings the whole state back
+  const k = t.snapshot(), x0 = t.pos[30]
+  t.step(5000); t.restore(k)
+  assert(t.pos[30] === x0 && t.s.tau === k.s.tau, 'snapshot restores the state')
   assert(b.swallowed > 0.25 && b.swallowed < 0.6 && b.back > 0.05 && b.away > 0.3, `2-year budget ${JSON.stringify(b)}`)
 }
 

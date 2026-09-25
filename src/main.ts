@@ -2123,28 +2123,42 @@ search.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') search.blur()
 })
 
+// The simulations (what-ifs and replays); declared up here because the time bar hands itself over to them
+let replay: { n: Node; curve: [number, number][]; t: number; shown: number; then?: () => void } | null = null
+// Simulations run on their own clock, which the time bar drives while one is running
+let scenPaused = false, scenSpeed = 1
+const SPEEDS = [0.25, 0.5, 1, 2, 4]
+const scenDt = (dt: number) => (scenPaused ? 0 : dt * scenSpeed)
+type TdeSim = ReturnType<typeof makeTDE>
+// tt: story time in seconds (what the time bar shows); snaps: the state every story second, to scrub back to
+let tde: { n: Node; sim: TdeSim; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<TdeSim['budget']>
+  tt: number; dur: number; snap?: boolean; snaps: { tt: number; k: ReturnType<TdeSim['snapshot']>; ema: number; peak: number }[] } | null = null
+let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number; snr: ReturnType<typeof G.nebula> | null; lastYr: number } | null = null
+
 // ───────────── Time controls ─────────────
 const dateBtn = $<HTMLButtonElement>('t-date'), line = $<HTMLInputElement>('t-line')
 const pad = (x: number) => String(x).padStart(2, '0')
 const fmtDate = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` }
 const YEAR_MS = 365.25 * 864e5
 function renderRate() {
-  const cos = cosmicMode(), p = cos ? cPaused : paused
-  $('t-rate').textContent = t(p ? 'PAUSED' : cos ? COSMIC[cIdx][1] : LADDER[rateIdx][1])
+  const clk = scenClock(), cos = cosmicMode(), p = clk ? scenPaused : cos ? cPaused : paused
+  $('t-rate').textContent = p ? t('PAUSED') : clk ? `${t('SIMULATION')} ×${vnum(scenSpeed, 2)}` : t(cos ? COSMIC[cIdx][1] : LADDER[rateIdx][1])
   $('t-pause').querySelector('use')!.setAttribute('href', p ? '#i-play' : '#i-pause')
   $('t-pause').setAttribute('aria-label', t(p ? 'Play' : 'Pause'))
 }
 const setTime = (ms: number) => (simMs = THREE.MathUtils.clamp(ms, MIN_MS, MAX_MS))
 const stepRate = (d: number) => {
-  if (cosmicMode()) { cIdx = THREE.MathUtils.clamp(cIdx + d, 0, COSMIC.length - 1); cPaused = false }
+  if (scenClock()) { scenSpeed = SPEEDS[THREE.MathUtils.clamp(SPEEDS.indexOf(scenSpeed) + d, 0, SPEEDS.length - 1)]; scenPaused = false }
+  else if (cosmicMode()) { cIdx = THREE.MathUtils.clamp(cIdx + d, 0, COSMIC.length - 1); cPaused = false }
   else { rateIdx = THREE.MathUtils.clamp(rateIdx + d, 0, LADDER.length - 1); paused = false }
   renderRate()
 }
-const togglePause = () => { if (cosmicMode()) cPaused = !cPaused; else paused = !paused; renderRate() }
+const togglePause = () => { if (scenClock()) scenPaused = !scenPaused; else if (cosmicMode()) cPaused = !cPaused; else paused = !paused; renderRate() }
 $('t-slower').onclick = () => stepRate(-1)
 $('t-faster').onclick = () => stepRate(1)
 $('t-pause').onclick = togglePause
 $('t-now').onclick = () => {
+  if (scenClock()) return
   if (future) exitFuture()
   if (cosmicMode()) cosmicYr = 0
   else { setTime(Date.now()); rateIdx = STEPS.length; paused = false }
@@ -2184,13 +2198,29 @@ calTime.addEventListener('change', () => { const [h, mi, se = 0] = calTime.value
 addEventListener('pointerdown', (e) => { if (!cal.hidden && !(e.target as Element).closest('.datepick')) openCal(false) })
 cal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openCal(false); dateBtn.focus() } })
 // In cosmic time the slider spans ±1 billion years on a cubic scale, fine near now and coarse at the ends.
-line.addEventListener('input', () => { if (future) futureYr = FUTURE_MAX * (1 - (1 - +line.value) ** 2); else if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
+line.addEventListener('input', () => { const clk = scenClock(); if (clk) clk.seek(+line.value); else if (future) futureYr = FUTURE_MAX * (1 - (1 - +line.value) ** 2); else if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
 const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) >= 1e9 ? `${(Math.abs(y) / 1e9).toFixed(3)} Gyr` : Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
 let uiTick = 0, wasCosmic = '', cosmicHinted = false
 function updateTimeUI() {
-  const cos = cosmicMode(), mode = future ? 'future' : cos ? 'cosmic' : 'time'
+  const clk = scenClock(), cos = cosmicMode(), mode = clk ? 'sim' : future ? 'future' : cos ? 'cosmic' : 'time'
+  if (clk) {
+    // a simulation owns the bar: it scrubs the simulation, and real / cosmic time wait until it's over
+    if (mode !== wasCosmic) {
+      wasCosmic = mode
+      line.min = '0'; line.step = '0.01'
+      document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = [t('Start'), '', t('End')][i]))
+      dateBtn.disabled = true; $<HTMLButtonElement>('t-now').disabled = true
+      openCal(false)
+      renderRate()
+    }
+    line.max = String(clk.dur)
+    $('t-date-text').textContent = clk.label
+    if (document.activeElement !== line) line.value = String(clk.t)
+    return
+  }
   if (mode !== wasCosmic) {
     wasCosmic = mode
+    $<HTMLButtonElement>('t-now').disabled = false
     Object.assign(line, future ? { min: '0', max: '1', step: '0.0001' } : cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
     document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((future ? [t('Now'), '+5.85 Gyr', '+7.8 Gyr'] : cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
     dateBtn.disabled = cos
@@ -2263,12 +2293,11 @@ const flash = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), flashMat)
 flash.renderOrder = 4
 flash.visible = false
 scene.add(flash)
-let replay: { n: Node; curve: [number, number][]; t: number; shown: number; then?: () => void } | null = null
 function updateReplay(dt: number) {
   if (!replay) return // the collapse what-if drives the flash itself
   flash.visible = true
   const r = replay, c = r.curve
-  r.t += dt
+  r.t += scenDt(dt)
   if (r.t >= REPLAY_S) { replay = null; flash.visible = false; r.then?.(); return }
   const day = c[c.length - 1][0] * (r.t / REPLAY_S) ** 2
   let i = 0
@@ -2317,7 +2346,29 @@ const vnum = (x: number, d = 0) => { const s = x.toLocaleString('en', { maximumF
 
 // Tidal disruption at Sgr A*: physics in tde.ts (units of rs), drawn in the lensed disk's plane.
 const TDE_N = LITE ? 2500 : 6000
-let tde: { n: Node; sim: ReturnType<typeof makeTDE>; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<ReturnType<typeof makeTDE>['budget']> } | null = null
+/** Story time: ~4 min of the star's time per second on the way in, then exponentially faster: two years of fallback in ~27 s. */
+function tdeAdvance(h: number) {
+  const T = tde!, s = T.sim.s
+  if (T.tt >= T.snaps.length) T.snaps.push({ tt: T.tt, k: T.sim.snapshot(), ema: T.ema, peak: T.peak })
+  const dT = (s.released < 0 ? 220 : 150 + 0.3 * (s.tau - s.released)) * h
+  T.sim.step(dT)
+  T.tt += h
+  // accretion-powered glow follows the fallback rate (the famous t^−5/3), shown on the lensed disk
+  T.ema += (s.conv / dT - T.ema) * Math.min(1, h * 1.5)
+  T.peak = Math.max(T.peak, T.ema)
+}
+function tdeSeek(x: number) {
+  const T = tde!, target = THREE.MathUtils.clamp(x, 0, T.dur)
+  if (target < T.tt) {
+    let i = T.snaps.length - 1
+    while (i > 0 && T.snaps[i].tt > target) i--
+    const k = T.snaps[i]
+    T.sim.restore(k.k); T.tt = k.tt; T.ema = k.ema; T.peak = k.peak
+  }
+  while (T.tt < target - 1e-6) tdeAdvance(Math.min(1 / 30, target - T.tt))
+  T.done = false
+  T.snap = true // reframe at once rather than drift from wherever the camera was
+}
 function startTDE(id = 'sgra') {
   const n = byId.get(id)!, d = BLACK_HOLES.find((b) => b.id === id)!
   buildDeep(n)
@@ -2333,7 +2384,11 @@ function startTDE(id = 'sgra') {
     n.group.add(grp)
     const disk = (bh.mesh.material as THREE.ShaderMaterial).uniforms.disk
     disk.value = 0.12 // barely feeding before the star arrives (Sgr A* today)
-    tde = { n, sim: makeTDE(TDE_N, 7, d.mass), pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false }
+    // how long the plunge takes (it depends on the hole's mass), then 2 years of fallback: ln(1 + 1.5e6/500)/0.3 s
+    const probe = makeTDE(1, 7, d.mass)
+    while (probe.s.released < 0) probe.step(20)
+    const sim = makeTDE(TDE_N, 7, d.mass)
+    tde = { n, sim, pts, grp, disk, ema: 0, peak: 1e-12, spread: 0, r50: 0, done: false, tt: 0, dur: probe.s.released / 220 + Math.log(3001) / 0.3, snaps: [] }
   })
   const who = t(d.name)
   toast(d.host
@@ -2353,14 +2408,9 @@ function updateTDE(dt: number) {
   if ((flight?.node ?? focus) !== tde.n) return stopTDE()
   const { sim, pts } = tde, s = sim.s
   tde.grp.quaternion.copy(bhs.find((b) => b.n === tde!.n)!.bh.orient) // the gas orbits in the disk's plane
+  for (let left = Math.min(scenDt(dt), tde.dur - tde.tt); left > 1e-9; left -= 1 / 30) tdeAdvance(Math.min(left, 1 / 30))
+  if (tde.tt >= tde.dur - 1e-6 && !tde.done) { tde.done = true; tde.budget = sim.budget() }
   const since = s.released < 0 ? 0 : s.tau - s.released
-  // time runs ~4 min per second on the way in, then speeds up exponentially: two years of fallback in ~25 s
-  const dT = tde.done ? 0 : (s.released < 0 ? 220 : 150 + 0.3 * since) * dt
-  if (dT > 0) sim.step(dT)
-  if (since > 1.5e6 && !tde.done) { tde.done = true; tde.budget = sim.budget() }
-  // accretion-powered glow follows the fallback rate (the famous t^−5/3), shown on the lensed disk
-  tde.ema += ((dT > 0 ? s.conv / dT : 0) - tde.ema) * Math.min(1, dt * 1.5)
-  tde.peak = Math.max(tde.peak, tde.ema)
   const flare = tde.ema / tde.peak
   tde.disk.value = 0.12 + 2.5 * flare
   // draw: gas colour from its temperature; hide what's behind the hole's shadow (the ray-traced quad draws first)
@@ -2389,7 +2439,8 @@ function updateTDE(dt: number) {
   if (radii.length) { radii.sort((a, b) => a - b); tde.r50 = radii[radii.length >> 1]; tde.spread = radii[Math.floor(radii.length * 0.9)] }
   // camera: follow the star in, pull back as the stream unrolls, come back in for the disk
   const want = s.released < 0 ? Math.max(60, 4 * sim.comR()) : since < 2.5e5 ? THREE.MathUtils.clamp(2.6 * tde.spread, 60, 5000) : 90
-  easeDistance(want * tde.n.rVis, dt)
+  easeDistance(want * tde.n.rVis, tde.snap ? 1.25 : dt)
+  tde.snap = false
   const days = (since * sim.tauS) / 86400, au = (r: number) => (r * sim.rsKm) / AU
   if (s.released < 0) hud(`The star plunges toward the hole · ${vnum(au(sim.comR()), 1)} AU away`, `Ngôi sao lao về phía hố đen · còn cách ${vnum(au(sim.comR()), 1)} AU`)
   else if (since < 2500) hud('Past the tidal radius: tides stretch the star into a long stream ("spaghettification")', 'Vượt bán kính thủy triều: lực triều kéo ngôi sao thành một dòng khí dài ("spaghetti hóa")')
@@ -2404,7 +2455,6 @@ function updateTDE(dt: number) {
 
 // Eta Carinae collapses: iron core gives way, the shock breaks out a day later and blows the star apart; a black hole stays.
 const COL_N = LITE ? 2000 : 5000
-let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number; snr: ReturnType<typeof G.nebula> | null; lastYr: number } | null = null
 function startCollapse() {
   const R = etacar.rVis
   flyTo(etacar, 14 * R, etacar.view, () => {
@@ -2464,7 +2514,7 @@ const SN_CURVE: [number, number][] = [[0, 0], [1, 1], [15, 0.8], [100, 0.55], [1
 function updateCollapse(dt: number) {
   if (!col) return
   if ((flight?.node ?? focus) !== etacar) return stopCollapse()
-  col.t += dt
+  col.t += scenDt(dt)
   const s1 = col.t - 3, days = s1 < 0 ? 0 : 0.5 * (Math.exp(0.3 * s1) - 1)
   const before = !!col.bh && cosmicYr < -1 // after the simulation the timeline works: the past has the star, now and later the hole
   etacarStar.group.visible = s1 < 0.3 || before
@@ -2512,7 +2562,26 @@ function updateCollapse(dt: number) {
     toast(LANG === 'vi' ? 'Mảnh vỡ đã tản ra, lộ ra hố đen ~30 M☉ (rộng ~180 km). Khí rơi ngược vào còn nuôi đĩa bồi tụ, nhưng tắt dần trong vài năm' : 'The debris has cleared, revealing the ~30 M☉ black hole (~180 km across). Gas falling back still feeds a disk, fading within a few years')
   }
 }
-function stopScenarios() { stopTDE(); stopCollapse(); replay = null; flash.visible = false }
+function stopScenarios() { stopTDE(); stopCollapse(); replay = null; flash.visible = false; scenPaused = false; scenSpeed = 1 }
+const COL_END = 25 // s: the debris has cleared and the black hole is revealed (s1 = 22); the cosmic timeline takes over
+
+/** The running simulation, if any: it takes over the time bar (scrub, pause, speed) until it's done. */
+function scenClock(): { t: number; dur: number; label: string; seek: (x: number) => void } | null {
+  const vi = LANG === 'vi', day = (d: number) => (vi ? `Ngày ${vnum(d)}` : `Day ${vnum(d)}`)
+  if (tde) {
+    const s = tde.sim.s
+    return { t: tde.tt, dur: tde.dur, label: s.released < 0 ? (vi ? 'Lao vào' : 'Plunging in') : day(((s.tau - s.released) * tde.sim.tauS) / 86400), seek: tdeSeek }
+  }
+  if (col && !col.bh) {
+    const s1 = col.t - 3
+    return { t: col.t, dur: COL_END, label: s1 < 0 ? (vi ? 'Lõi sụp đổ' : 'Core collapse') : day(0.5 * (Math.exp(0.3 * s1) - 1)), seek: (x) => (col!.t = Math.min(x, COL_END)) }
+  }
+  if (replay) {
+    const c = replay.curve
+    return { t: replay.t, dur: REPLAY_S, label: day(c[c.length - 1][0] * (replay.t / REPLAY_S) ** 2), seek: (x) => { replay!.t = x; replay!.shown = -1 } }
+  }
+  return null
+}
 
 // ───────────── The night sky from where you stand ─────────────
 // A planetarium view: the camera stands on the real, turning Earth (real scale, so the Sun and Moon have their true size),

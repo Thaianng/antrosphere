@@ -29,7 +29,7 @@ export const VI: Record<string, string> = {
   'city': 'thành phố', 'terrain': 'địa hình', 'Gyr': 'tỷ năm',
   // ── Time ──
   'Slower / reverse (,)': 'Chậm lại / tua ngược (,)', 'Slower': 'Chậm lại', 'Faster (.)': 'Nhanh hơn (.)', 'Faster': 'Nhanh hơn', 'Pause (Space)': 'Tạm dừng (Space)',
-  'Pause': 'Tạm dừng', 'Play': 'Phát', 'NOW': 'HIỆN TẠI', 'Now': 'Hiện tại', 'REAL TIME': 'THỜI GIAN THỰC', 'PAUSED': 'ĐÃ DỪNG',
+  'Pause': 'Tạm dừng', 'Play': 'Phát', 'NOW': 'HIỆN TẠI', 'Now': 'Hiện tại', 'REAL TIME': 'THỜI GIAN THỰC', 'PAUSED': 'ĐÃ DỪNG', 'SIMULATION': 'MÔ PHỎNG', 'Start': 'Bắt đầu', 'End': 'Kết thúc',
   'Choose date and time': 'Chọn ngày giờ', 'Previous year': 'Năm trước', 'Previous month': 'Tháng trước', 'Next month': 'Tháng sau', 'Next year': 'Năm sau',
   'Mo': 'T2', 'Tu': 'T3', 'We': 'T4', 'Th': 'T5', 'Fr': 'T6', 'Sa': 'T7', 'Su': 'CN', 'Time': 'Giờ', 'Year': 'Năm',
   'Zoom': 'Thu phóng', 'Zoom in': 'Phóng to', 'Zoom out': 'Thu nhỏ', 'Zoom in (+)': 'Phóng to (+)', 'Zoom out (−)': 'Thu nhỏ (−)', 'Zoom level': 'Mức thu phóng',
