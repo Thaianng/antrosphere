@@ -6,7 +6,7 @@ import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
-import { APOPHIS_2029, flybyGeo } from './flyby.ts'
+import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
 import { gw150914, binary } from './gw.ts'
 import { twoline2satrec } from 'satellite.js'
 import { findPasses } from './passes.ts'
@@ -134,4 +134,18 @@ console.log('astro checks ok')
   assert(g.at(0).sep > 800 && g.at(0).sep < 1300, `sep at 30 Hz ${g.at(0).sep}`)
   const m = g.at(g.tMerge - 1e-4)
   assert(m.f > 250 && m.f < 450 && Math.abs(m.sep - g.rs1 - g.rs2) < 20 && g.at(g.tMerge).merged, `merger at ${m.f} Hz`)
+}
+
+// Probe tables: two-body propagation keeps a circular orbit on its circle and brings it round in one period.
+{
+  const mu = 398600.4, r = 7000, v = Math.sqrt(mu / r), P = 2 * Math.PI * Math.sqrt(r ** 3 / mu)
+  const q = kepler([r, 0, 0], [0, v, 0], P / 4, mu)
+  assert(Math.abs(q[0]) < 1e-3 && Math.abs(q[1] - r) < 1e-3, 'kepler quarter orbit')
+  const h = kepler([r, 0, 0], [0, 1.5 * Math.sqrt(2 * mu / r), 0], 3600, mu), hb = kepler(h, [0, 0, 0], 0, mu) // hyperbolic: moves outward, dt 0 is identity
+  assert(Math.hypot(...h) > r * 5 && Math.hypot(...hb) === Math.hypot(...h), 'kepler hyperbola')
+  const nh = kepler([13685, 0, 0], [0, 14, 0], 300, 869.6) // New Horizons past Pluto: nearly a straight line
+  assert(Math.abs(Math.hypot(...nh) - Math.hypot(13685, 4200)) < 50, 'kepler fast hyperbola')
+  const th = (2 * Math.PI * 3600) / P
+  const s = { t0: 0, step: 3600e3, rows: [[r, 0, 0, 0, v, 0], [r * Math.cos(th), r * Math.sin(th), 0, -v * Math.sin(th), v * Math.cos(th), 0]] }
+  assert(Math.abs(Math.hypot(...tableAt(s, mu, 1800e3)!) - r) < 1, 'table stays on the orbit between rows')
 }

@@ -112,8 +112,8 @@ export const FEATURES: [string, string, number, number, string][] = [
 ]
 
 const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
-// Dish axis onto +Z (the model is turned to face Earth): Voyager's dish looks along +Y in NASA's model, Pioneer's along −Z
-const PROBE_ROT: Record<string, [number, number, number]> = { voyager: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0] }
+// Dish (Parker: heat shield) onto +Z, the side turned to Earth (Parker: the Sun): NASA's Voyager and Juno look along +Y, Pioneer and Parker along −Z
+const PROBE_ROT: Record<string, [number, number, number]> = { voyager: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0], parker: [0, Math.PI, 0], juno: [Math.PI / 2, 0, 0] }
 export const BODIES: Body[] = [
   {
     id: 'sun', name: 'Sun', kind: 'star', radius: 695700, tex: '2k_sun.webp', pole: [286.13, 63.87, 84.176, 14.1844],
@@ -264,6 +264,18 @@ export const BODIES: Body[] = [
     ['Flybys', 'Jupiter (3 Dec 1974), Saturn (1 Sep 1979)'], ['Carries', 'The Pioneer plaque'], ['Last signal', '30 Sep 1995, at 44 AU'], ['Heading', 'Towards the constellation Aquila']]),
   probe('newhorizons', 'New Horizons', 'First to Pluto, then Arrokoth in the Kuiper belt', '19 Jan 2006', '', 0.0014, [
     ['Flybys', 'Jupiter (28 Feb 2007), Pluto (14 Jul 2015, 12,500 km), Arrokoth (1 Jan 2019, 3,500 km)'], ['Speed at launch', '16.3 km/s, the fastest ever from Earth'], ['Status', 'Still working, in the Kuiper belt']]),
+  probe('parker', 'Parker Solar Probe', 'Flying through the Sun\'s outer atmosphere, the closest any craft has come to a star', '12 Aug 2018', 'parker', 3, [
+    ['Closest pass', '24 Dec 2024, 6.1 million km above the surface'], ['Top speed', '~192 km/s, the fastest human-made object'], ['Venus flybys', 'Seven, 2018–2024, each pulling it closer'],
+    ['Heat shield', '11.4 cm carbon foam, faces ~1,400 °C']]),
+  probe('juno', 'Juno', 'In polar orbit around Jupiter since 2016', '5 Aug 2011', 'juno', 20, [
+    ['Arrived', '5 Jul 2016'], ['Orbit', 'Polar, skimming ~4,000 km over the cloud tops'], ['Power', 'Three 9 m solar panels, the farthest solar-powered craft'],
+    ['Moons', 'Close passes of Ganymede (2021), Europa (2022), Io (2023–24)']]),
+  probe('cassini', 'Cassini', 'Thirteen years around Saturn, 2004–2017', '15 Oct 1997', 'cassini', 6.8, [
+    ['Arrived', '1 Jul 2004'], ['Huygens', 'Landed on Titan, 14 Jan 2005'], ['Found', 'Water jets from Enceladus, seas of methane on Titan'],
+    ['Grand Finale', '22 dives between Saturn and its rings'], ['End', 'Plunged into Saturn, 15 Sep 2017']]),
+  probe('galileo', 'Galileo', 'First spacecraft to orbit Jupiter, 1995–2003', '18 Oct 1989', 'galileo', 9, [
+    ['On the way', 'Asteroids Gaspra (1991) and Ida with its moon Dactyl (1993); watched comet Shoemaker–Levy 9 hit Jupiter (1994)'],
+    ['Arrived', '7 Dec 1995, dropping a probe into Jupiter\'s atmosphere'], ['Found', 'Signs of an ocean under Europa\'s ice'], ['End', 'Plunged into Jupiter, 21 Sep 2003']]),
 ]
 
 function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {

@@ -467,26 +467,6 @@ void main(){
   #include <logdepthbuf_fragment>
   gl_FragColor = vec4(color * opacity * (0.12 + 0.88 * vA), 1.0); }`
 
-// Heliosphere shells: blunt towards the interstellar wind, stretched downwind; only the limb glows.
-export const helioVert = /* glsl */ `${LOGV}
-${VIS}
-uniform vec3 nose; uniform float rNose;
-varying vec3 vN; varying vec3 vV;
-void main(){
-  vec3 d = normalize(position);
-  float k = 0.5 * (1.0 - dot(d, nose)); // 0 at the nose, 1 straight downwind
-  vec4 mv = modelViewMatrix * vec4(vis(d * rNose * (1.0 + 1.3 * k * k)), 1.0);
-  vN = normalize(normalMatrix * d); vV = -mv.xyz;
-  gl_Position = projectionMatrix * mv;
-  #include <logdepthbuf_vertex>
-}`
-export const helioFrag = /* glsl */ `${LOGF}
-uniform vec3 color; uniform float opacity; varying vec3 vN; varying vec3 vV;
-void main(){
-  #include <logdepthbuf_fragment>
-  float rim = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-  gl_FragColor = vec4(color * opacity * pow(rim, 4.0), 1.0); }`
-
 // Asteroid / Kuiper belt: Kepler equation solved per vertex.
 export const beltVert = /* glsl */ `${LOGV}
 ${VIS}

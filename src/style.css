@@ -171,10 +171,12 @@ details:not([open]) > summary.ph::after { content: '▸'; }
 #info dd { margin: 0; text-align: right; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 #info-live dd { color: var(--accent); }
 
-#sat-groups { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 6px 22px; }
-#sat-groups[hidden] { display: none; }
-#sat-groups button { font-size: 10px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--faint); color: var(--dim); }
-#sat-groups button.on { color: var(--fg); border-color: currentColor; }
+/* toggle chips under a layer: satellite groups, probe paths */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 6px 22px; }
+.chips[hidden] { display: none; }
+.chips button { font-size: 10px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--faint); color: var(--dim); }
+.chips button.on { color: var(--fg); border-color: currentColor; }
+.chips-title { font-size: 11px; color: var(--dim); margin: 6px 0 0 22px; }
 .zoom { position: absolute; right: 20px; top: 45%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; }
 .zoom button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--dim); }
 .zoom button:hover { color: var(--accent); background: rgba(127, 227, 255, 0.08); }

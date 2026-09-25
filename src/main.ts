@@ -15,7 +15,7 @@ import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR, sliderToFuture, futureToSlider } from './sunfuture'
 import { makeTDE, St } from './tde'
-import { flybyGeo } from './flyby'
+import { flybyGeo, tableAt, GM } from './flyby'
 import { gw150914, C_KMS as C_GW } from './gw'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
@@ -485,18 +485,6 @@ function orbitMaterial(color: number[], opacity: number, mapped: boolean) {
     uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, uPhase: { value: 0 }, mapped: { value: mapped ? 1 : 0 }, color: { value: new THREE.Vector3(...color) }, opacity: { value: opacity } },
   })
 }
-// Where the solar wind ends: it drops below sound speed at the termination shock (Voyager 1: 94 AU, Voyager 2: 84 AU)
-// and meets the interstellar medium at the heliopause (121.6 and 119 AU). Interstellar wind from ecliptic λ 255.7°, β 5.1°.
-const helioMats = ([[90, [0.9, 0.55, 0.3]], [120, [0.35, 0.6, 1]]] as const).map(([r, c]) => {
-  const m = new THREE.ShaderMaterial({
-    vertexShader: S.helioVert, fragmentShader: S.helioFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, nose: { value: eclToScene(Math.cos(5.1 * DEG) * Math.cos(255.7 * DEG), Math.cos(5.1 * DEG) * Math.sin(255.7 * DEG), Math.sin(5.1 * DEG)) }, rNose: { value: r * AU_U }, color: { value: new THREE.Vector3(...c) }, opacity: { value: 0.16 } },
-  })
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), m)
-  mesh.frustumCulled = false
-  orbitGroup.add(mesh)
-  return m
-})
 const ORBIT_COLOR: Record<string, number[]> = { planet: [0.45, 0.65, 1], dwarf: [0.6, 0.6, 0.7], asteroid: [1, 0.75, 0.45], comet: [0.4, 0.95, 1], moon: [0.55, 0.7, 0.9], probe: [1, 0.85, 0.35] }
 let orbitJd = jd
 
@@ -782,6 +770,14 @@ const layerOn = (n: Node) => n.layer === 'core' || (layers[n.layer] ?? true) && 
     b.onclick = () => { g.on = !g.on; b.classList.toggle('on', g.on); g.on && !loadedGroups.has(g.id) ? ensureSatGroups() : rebuildSatPoints() }
     box.appendChild(b)
   }
+}
+// Probe paths: off until picked, one chip per probe
+const pathsOn = new Set<string>()
+for (const n of nodes.filter((n) => n.b.probe)) {
+  const b = document.createElement('button')
+  b.textContent = n.b.name
+  b.onclick = () => { if (!pathsOn.delete(n.b.id)) pathsOn.add(n.b.id); b.classList.toggle('on', pathsOn.has(n.b.id)) }
+  $('probe-paths').appendChild(b)
 }
 for (const el of document.querySelectorAll<HTMLInputElement>('input[name=scale]')) el.addEventListener('change', () => (scTarget = SCALES[el.value]))
 
@@ -1328,14 +1324,14 @@ function ephAt(e: Eph | undefined, ms: number, out: THREE.Vector3) {
 }
 const ephOk = new Set<Node>()
 // Deep-space probes (scripts/probes_data.py): segments of Horizons rows, around the Sun or centred on a planet near a flyby
-type ProbeSeg = { c: string; t0: number; step: number; rows: number[][] }
-let probes: Record<string, ProbeSeg[]> = {}
-fetch('data/probes.json').then((r) => r.json()).then((d) => { probes = d; for (const n of nodes) if (n.b.probe) buildTrail(n) }).catch(() => {})
-const helio = (n: Node) => probes[n.b.probe!]?.find((s) => s.c === 'sun')
+// or while in orbit; the last one is the whole flight around the Sun
+type ProbeSeg = { c: string; t0: number; step: number; rows: number[][]; last?: number }
+const probes: Record<string, ProbeSeg[]> = {}
+for (const n of nodes) if (n.b.probe) fetch(`data/probes/${n.b.probe}.json`).then((r) => r.json()).then((d) => { probes[n.b.probe!] = d; buildTrail(n) }).catch(() => {})
+const segEnd = (s: ProbeSeg) => s.last ?? s.t0 + (s.rows.length - 1) * s.step
 /** The probe's flight so far as an orbit line, fading back towards launch. */
 function buildTrail(n: Node) {
-  const s = helio(n)
-  if (!s) return
+  const s = probes[n.b.probe!].at(-1)!
   const pos = new Float32Array(s.rows.length * 3), phase = Float32Array.from(s.rows, (_, i) => i / s.rows.length)
   s.rows.forEach((r, i) => eclToScene(r[0] / UNIT, r[1] / UNIT, r[2] / UNIT, vA).toArray(pos, i * 3))
   const g = new THREE.BufferGeometry()
@@ -1350,15 +1346,27 @@ function buildTrail(n: Node) {
   }
   orbitGroup.add(n.orbit)
 }
-const BLEND = 2 * 864e5 // eased from the heliocentric path into a planet-centred one over two days
-/** Near a flyby: position relative to the planet (km), how much to trust it, and the planet. */
-function probeFly(n: Node, ms: number) {
-  for (const s of probes[n.b.probe!] ?? []) {
-    if (s.c === 'sun') continue
-    const g = flybyGeo({ ...s, blend: BLEND }, ms)
-    if (g) return { ...g, c: byId.get(s.c)! }
-  }
+/** Heliocentric position (km): the finest Sun-centred segment covering ms. */
+function probeHelio(n: Node, ms: number) {
+  for (const s of probes[n.b.probe!] ?? []) if (s.c === 'sun') { const p = tableAt(s, GM.sun, ms); if (p) return p }
   return null
+}
+const BLEND = 2 * 864e5 // eased from the heliocentric path into a planet-centred one over two days (at most)
+/** Near a planet: position relative to it (km) from the finest segment, how much to trust it over the heliocentric
+ *  path (1 wherever any segment around that planet covers, not blended where the flight itself ends), and the planet. */
+function probeFly(n: Node, ms: number) {
+  const segs = probes[n.b.probe!] ?? [], end = segs.length ? segEnd(segs.at(-1)!) : 0
+  let best: { p: number[]; w: number; c: Node } | null = null
+  for (const s of segs) {
+    if (s.c === 'sun' || (best && best.c.b.id !== s.c)) continue
+    const p = tableAt(s, GM[s.c], ms)
+    if (!p) continue
+    const bl = Math.min(BLEND, (segEnd(s) - s.t0) / 4) // short windows ease in faster
+    const w = Math.min(1, (ms - s.t0) / bl, segEnd(s) >= end - segs.at(-1)!.step ? 1 : (segEnd(s) - ms) / bl)
+    if (!best) best = { p, w, c: byId.get(s.c)! }
+    else best.w = Math.max(best.w, w)
+  }
+  return best
 }
 function updateBodies() {
   const d = jd - J2000
@@ -1371,8 +1379,8 @@ function updateBodies() {
     else if (n.sat) { const [x, y, z] = eqToEcl(n.sat.pos[0] / UNIT, n.sat.pos[1] / UNIT, n.sat.pos[2] / UNIT); n.rel.set(x, z, -y) }
     else if (b.eph) { if (ephAt(ephs[b.eph], simMs, n.rel)) ephOk.add(n); else ephOk.delete(n) }
     else if (b.probe) {
-      const s = helio(n), g = s && flybyGeo({ ...s, blend: 1 }, simMs)
-      if (g) { eclToScene(g.p[0] / UNIT, g.p[1] / UNIT, g.p[2] / UNIT, n.phys); ephOk.add(n) } else ephOk.delete(n) // before launch or past the table
+      const p = probeHelio(n, simMs)
+      if (p) { eclToScene(p[0] / UNIT, p[1] / UNIT, p[2] / UNIT, n.phys); ephOk.add(n) } else ephOk.delete(n) // before launch or past the table
     }
 
     if (n.parent) {
@@ -1393,9 +1401,9 @@ function updateBodies() {
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
-    else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home
+    else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home (Parker its heat shield at the Sun)
       if (n.model === undefined) loadModel(n)
-      if (n.model) { n.model.lookAt(n.b.probe ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
+      if (n.model) { n.model.lookAt(n.b.probe && n.b.id !== 'parker' ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
     }
     const mesh = n.mesh
     if (!mesh) continue
@@ -1448,7 +1456,6 @@ function updateOrbits() {
   const show = layers.orbits
   orbitGroup.visible = show
   if (!show) return
-  for (const m of helioMats) m.uniforms.uDist.value.set(sc.k, sc.x)
   const ms = moonScale()
   const close = (focus !== sun && !flight && camera.position.distanceTo(focus.vis) < focus.rVis * 40) || galT0 !== null ? 0.3 : 1
   for (const n of nodes) {
@@ -1472,7 +1479,7 @@ function updateOrbits() {
       }
       pos.needsUpdate = true
     } else {
-      o.visible = n.shown
+      o.visible = n.shown && (!n.b.probe || pathsOn.has(n.b.id))
       m.uniforms.uPhase.value = n.orbitPhase!()
     }
   }
@@ -1740,6 +1747,11 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
     else {
       const side = V3().crossVectors(UP, toSun).normalize()
       dir1 = toSun.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(UP, 0.28).normalize()
+      if (n.b.probe) { // side on, with the Sun, or the planet it's passing, in the frame behind it
+        const c = probeFly(n, simMs)?.c
+        dir1 = c ? V3().subVectors(n.vis, c.vis).normalize().multiplyScalar(0.5).addScaledVector(side, 0.8).addScaledVector(UP, 0.2).normalize()
+          : V3().subVectors(sun.vis, n.vis).normalize().multiplyScalar(0.25).addScaledVector(side, 0.95).addScaledVector(UP, 0.2).normalize()
+      }
       if (n.parent === earth && n.b.kind === 'satellite') dir1 = V3().subVectors(n.vis, earth.vis).normalize().multiplyScalar(0.45).addScaledVector(side, 0.8).addScaledVector(UP, 0.2).normalize()
     }
   }

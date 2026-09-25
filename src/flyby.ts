@@ -194,3 +194,37 @@ export const APOPHIS_2029: Flyby = {
   [1501137,440416,334451,5.58311,1.46227,1.18992],
   ],
 }
+
+/** Two-body motion (universal variable, Curtis alg. 3.4): position (km) dt s after state r0 (km), v0 (km/s), for GM mu. */
+export function kepler(r0: number[], v0: number[], dt: number, mu: number): number[] {
+  const R = Math.hypot(r0[0], r0[1], r0[2]), vr = (r0[0] * v0[0] + r0[1] * v0[1] + r0[2] * v0[2]) / R
+  const alpha = 2 / R - (v0[0] ** 2 + v0[1] ** 2 + v0[2] ** 2) / mu, sq = Math.sqrt(mu)
+  const C = (z: number) => (z > 1e-6 ? (1 - Math.cos(Math.sqrt(z))) / z : z < -1e-6 ? (Math.cosh(Math.sqrt(-z)) - 1) / -z : 0.5 - z / 24)
+  const S = (z: number) => (z > 1e-6 ? (Math.sqrt(z) - Math.sin(Math.sqrt(z))) / z ** 1.5 : z < -1e-6 ? (Math.sinh(Math.sqrt(-z)) - Math.sqrt(-z)) / (-z) ** 1.5 : 1 / 6 - z / 120)
+  let x = alpha > 0 ? sq * alpha * dt : (sq * dt) / R // (fast hyperbolic passes: the elliptic guess overflows cosh)
+  for (let k = 0; k < 60; k++) {
+    const z = alpha * x * x, c = C(z), s = S(z)
+    const F = ((R * vr) / sq) * x * x * c + (1 - alpha * R) * x ** 3 * s + R * x - sq * dt
+    const dF = ((R * vr) / sq) * x * (1 - z * s) + (1 - alpha * R) * x * x * c + R
+    x -= F / dF
+    if (Math.abs(F / dF) < 1e-9 * (Math.abs(x) + 1)) break
+  }
+  const z = alpha * x * x, f = 1 - (x * x / R) * C(z), g = dt - (x ** 3 / sq) * S(z)
+  return [0, 1, 2].map((k) => f * r0[k] + g * v0[k])
+}
+
+/** GM (km³/s²) of the bodies probe tables are centred on. */
+export const GM: Record<string, number> = { sun: 1.32712440018e11, venus: 324859, earth: 398600.4, jupiter: 1.26686534e8, saturn: 3.7931187e7, uranus: 5.793939e6, neptune: 6.836529e6, pluto: 869.6 }
+
+/** A table of [x, y, z, vx, vy, vz] rows every step ms from t0 (the last one may instead fall at `last`, where the
+ *  flight ends): between rows, orbits run forward from the row before and back from the row after, blended, so
+ *  periapsis passes stay sharp at coarse steps. null outside the table. */
+export function tableAt(s: { t0: number; step: number; rows: number[][]; last?: number }, mu: number, ms: number): number[] | null {
+  const n = s.rows.length, end = s.last ?? s.t0 + (n - 1) * s.step
+  if (ms < s.t0 || ms > end || n < 2) return null
+  const i = Math.min(Math.floor((ms - s.t0) / s.step), n - 2), ta = s.t0 + i * s.step, tb = i === n - 2 ? end : ta + s.step
+  const a = s.rows[i], b = s.rows[i + 1], u = (ms - ta) / (tb - ta)
+  const p = kepler(a.slice(0, 3), a.slice(3), (ms - ta) / 1000, mu), q = kepler(b.slice(0, 3), b.slice(3), (ms - tb) / 1000, mu)
+  const w = u * u * (3 - 2 * u)
+  return [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * w)
+}
