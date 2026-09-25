@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToEcl, planetPos, planetElements, smallBodyPos, smallBodyElements, keplerPos, moonGeo, iauQuat, sunGalacticVelocityEq } from './astro'
-import { BODIES, FEATURES, type Body } from './bodies'
+import { BODIES, FEATURES, OBSERVATORIES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
 import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
@@ -868,7 +868,7 @@ const C_KMS = 299792.458
 const drift = new Map<Node, { p0: THREE.Vector3; v: THREE.Vector3 }>()
 const buildDeep = (n: Node): void => { if (n.parent) buildDeep(n.parent); const f = builders.get(n); if (f) { builders.delete(n); f() } } // an exoplanet's mesh is built with its system
 const KIND_LABEL: Partial<Record<Body['kind'], string>> = { dwarf: 'Dwarf planet', stellar: 'Star', system: 'Planetary system', exoplanet: 'Exoplanet', blackhole: 'Black hole', nebula: 'Nebula', galaxy: 'Galaxy' }
-const kindLabel = (n: Node) => t(n.b.kind === 'nebula' || n.b.kind === 'cluster' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
+const kindLabel = (n: Node) => t(n.b.kind === 'nebula' || n.b.kind === 'cluster' || n.b.kind === 'satellite' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
 
 function deepNode(b: Body, phys: THREE.Vector3, rVis: number, parent?: Node, root = deepRoot): Node {
   localize(b)
@@ -1302,6 +1302,18 @@ function moonRel(n: Node, t: number, out: THREE.Vector3) {
 }
 
 const _fly = V3(), _flyP = V3()
+// Telescopes around L2: daily Horizons positions (scripts/l2_data.py), straight lines between days
+type Eph = { t0: number; step: number; rows: [number, number, number][] }
+let ephs: Record<string, Eph> = {}
+fetch('data/l2.json').then((r) => r.json()).then((d) => (ephs = d)).catch(() => {})
+function ephAt(e: Eph | undefined, ms: number, out: THREE.Vector3) {
+  const x = e ? (ms - e.t0) / e.step : -1, i = Math.floor(x)
+  if (!e || x < 0 || i >= e.rows.length - 1) return false // before launch, or past the table
+  const a = e.rows[i], b = e.rows[i + 1], s = x - i
+  eclToScene((a[0] + (b[0] - a[0]) * s) / UNIT, (a[1] + (b[1] - a[1]) * s) / UNIT, (a[2] + (b[2] - a[2]) * s) / UNIT, out)
+  return true
+}
+const ephOk = new Set<Node>()
 function updateBodies() {
   const d = jd - J2000
   for (const n of nodes) {
@@ -1311,6 +1323,7 @@ function updateBodies() {
     else if (b.small) { const [x, y, z] = smallBodyPos(smallEl(b, simMs), jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
     else if (b.kind === 'moon') moonRel(n, jd, n.rel)
     else if (n.sat) { const [x, y, z] = eqToEcl(n.sat.pos[0] / UNIT, n.sat.pos[1] / UNIT, n.sat.pos[2] / UNIT); n.rel.set(x, z, -y) }
+    else if (b.eph) { if (ephAt(ephs[b.eph], simMs, n.rel)) ephOk.add(n); else ephOk.delete(n) }
 
     if (n.parent) {
       n.phys.copy(n.parent.phys).add(n.rel)
@@ -1325,7 +1338,7 @@ function updateBodies() {
     }
     n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sunScale(sc.sun) : sc.body)
     n.group.position.copy(n.vis)
-    n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && !swallowed(n)
+    n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && (!n.b.eph || ephOk.has(n)) && !swallowed(n)
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
@@ -1960,6 +1973,8 @@ function flyToFeature([name, id, lat, lon]: (typeof FEATURES)[number]) {
     toast(`Time moved to local morning at ${name} so the terrain is lit`)
   }
   flyToPlace(n, lat, lon, id === 'earth' ? 0.005 : n.tiles!.minAltitude(innerWidth) * 1.4, 62)
+  const obs = OBSERVATORIES.find((o) => o[0] === name)
+  if (obs) toast(`${t(name)} · ${t(obs[4])}`)
 }
 let toastTimer = 0
 function toast(msg: string) {
@@ -1976,11 +1991,12 @@ function updateCityLabels() {
   const on = layers.labels && earth.shown && alt < 1.2 && !flight && !sky
   if (on) loadCities()
   let used = 0
-  if (on && cities) {
+  if (on) {
     const minPop = 1e7 * Math.pow(Math.max(alt, 1e-4), 1.5)
+    const obs: [string, number, number, number, number][] = alt < 0.3 ? OBSERVATORIES.map(([name, , lat, lon]) => [name, lat, lon, Infinity, 2]) : []
     const W = innerWidth, H = innerHeight, placed: number[][] = []
     const m = earth.mesh!.matrixWorld
-    for (const [name, lat, lon, pop, cap] of cities) {
+    for (const [name, lat, lon, pop, cap] of [...obs, ...(cities ?? [])]) {
       if (pop < minPop && !(cap && pop * 4 >= minPop)) continue
       if (used >= 60) break
       const la = lat * DEG, lo = lon * DEG
@@ -1997,7 +2013,8 @@ function updateCityLabels() {
       if (!el) { el = document.createElement('div'); el.className = 'label city'; el.innerHTML = '<i></i><span></span>'; labelLayer.appendChild(el); cityEls.push(el) }
       const span = el.lastChild as HTMLElement
       if (span.textContent !== name) span.textContent = name
-      el.classList.toggle('cap', !!cap)
+      el.classList.toggle('cap', cap === 1)
+      el.classList.toggle('obs', cap === 2) // an observatory
       el.style.display = ''
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       used++
@@ -2126,9 +2143,9 @@ function renderResults() {
   if (q) {
     nodes.filter((n) => named(n, q)).slice(0, 14).forEach((n) => row(n))
     const qs = q.replace(/[\s-]/g, '') // "Hà Nội" → "hanoi"
-    FEATURES.filter(([name, , , , desc]) => norm(name).replace(/[\s-]/g, '').includes(qs) || norm(desc).includes(q)).slice(0, 6).forEach((f) => {
+    ;[...OBSERVATORIES, ...FEATURES].filter(([name, , , , desc]) => norm(name).replace(/[\s-]/g, '').includes(qs) || norm(desc).includes(q)).slice(0, 6).forEach((f) => {
       const li = document.createElement('li')
-      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name} · ${t('terrain')}</small>`
+      li.innerHTML = `<span></span><small>${byId.get(f[1])!.b.name} · ${t(OBSERVATORIES.includes(f) ? 'observatory' : 'terrain')}</small>`
       li.firstElementChild!.textContent = f[0]
       li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
       hits.push(() => flyToFeature(f))
@@ -2166,6 +2183,16 @@ function renderResults() {
     head('LARGE-SCALE STRUCTURE'); structNodes.forEach((n) => row(n))
     head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
     head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
+    head('SPACE TELESCOPES'); nodes.filter((n) => n.b.facts[0]?.[1] === 'Space telescope' || n.b.id === 'hst').forEach((n) => row(n))
+    head('OBSERVATORIES ON EARTH')
+    for (const f of OBSERVATORIES) {
+      const li = document.createElement('li')
+      li.innerHTML = `<span></span><small>${t('observatory')}</small>`
+      li.firstElementChild!.textContent = f[0]
+      li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
+      hits.push(() => flyToFeature(f))
+      results.appendChild(li)
+    }
     head('TERRAIN (3D)')
     for (const f of FEATURES) {
       const li = document.createElement('li')

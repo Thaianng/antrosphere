@@ -33,6 +33,7 @@ export interface Body {
   airless?: boolean // Lommel–Seeliger shading
   pole?: [number, number, number, number] // IAU α0, δ0, W0, Ẇ (deg, deg/day)
   el?: PlanetEl
+  eph?: string // position from a Horizons table in data/l2.json (craft far beyond Earth orbit, e.g. at L2)
   flyby?: Flyby // a close pass that two-body elements can't follow (small bodies)
   small?: SmallEl
   moon?: { a: number; P: number; L0: number; inc?: number } // km, days (neg = retrograde), deg
@@ -51,6 +52,36 @@ const earthAtmo: Atmo = { height: 100, rayleigh: [5.5e-6, 13.0e-6, 22.4e-6], mie
 const REAL_MAPS = new Set(['ariel', 'callisto', 'charon', 'dione', 'enceladus', 'europa', 'ganymede', 'iapetus', 'io', 'mimas', 'miranda', 'oberon', 'rhea', 'tethys', 'titan', 'titania', 'triton'])
 
 /** Named surface features for search: [name, body, lat°, lon° (east +), description]. */
+/** Observatories on the ground: name, lat, lon, what it is. Flown to like the terrain features, and labelled on the globe. */
+export const OBSERVATORIES: [string, string, number, number, string][] = [
+  ['Mauna Kea Observatories', 'earth', 19.8207, -155.4681, 'Hawaiʻi, 4,207 m · Keck (2 × 10 m), Subaru, Gemini North, JCMT'],
+  ['Very Large Telescope', 'earth', -24.6275, -70.4044, 'Cerro Paranal, Chile · four 8.2 m telescopes (ESO)'],
+  ['Extremely Large Telescope', 'earth', -24.5892, -70.1922, 'Cerro Armazones, Chile · 39 m mirror, under construction (ESO)'],
+  ['ALMA', 'earth', -23.0193, -67.7532, 'Chajnantor plateau, Chile, 5,000 m · 66 radio dishes working as one'],
+  ['Vera C. Rubin Observatory', 'earth', -30.2446, -70.7494, 'Cerro Pachón, Chile · 8.4 m, the whole southern sky every few nights'],
+  ['Gran Telescopio Canarias', 'earth', 28.7564, -17.8917, 'La Palma, Spain · 10.4 m, the largest single optical mirror'],
+  ['FAST', 'earth', 25.6529, 106.8566, 'Guizhou, China · 500 m radio dish, the largest filled aperture'],
+  ['Arecibo Observatory', 'earth', 18.3464, -66.7528, 'Puerto Rico · 305 m dish, collapsed December 2020'],
+  ['Green Bank Telescope', 'earth', 38.4331, -79.8398, 'West Virginia · 100 m, the largest steerable radio dish'],
+  ['Very Large Array', 'earth', 34.0784, -107.6184, 'New Mexico · 27 radio dishes on rails'],
+  ['Parkes (Murriyang)', 'earth', -32.9984, 148.2635, 'Australia · 64 m dish, relayed the Apollo 11 moonwalk'],
+  ['MeerKAT', 'earth', -30.7130, 21.4430, 'South Africa · 64 dishes, core of the future SKA'],
+  ['Palomar Observatory', 'earth', 33.3563, -116.8650, 'California · 5 m Hale telescope (1948)'],
+  ['Mount Wilson Observatory', 'earth', 34.2258, -118.0572, 'California · where Hubble found the universe expanding'],
+  ['South Pole Telescope', 'earth', -89.9911, -139.2733, 'Antarctica · 10 m, the cosmic microwave background'],
+  ['IceCube', 'earth', -89.99, -63.45, 'Antarctica · a cubic kilometre of ice watching for neutrinos'],
+  ['LIGO Hanford', 'earth', 46.4552, -119.4077, 'Washington · 4 km arms, heard GW150914'],
+  ['LIGO Livingston', 'earth', 30.5629, -90.7742, 'Louisiana · 4 km arms, heard GW150914 7 ms earlier'],
+  ['Virgo', 'earth', 43.6314, 10.5045, 'Cascina, Italy · 3 km gravitational-wave detector'],
+  ['KAGRA', 'earth', 36.4119, 137.3057, 'Kamioka, Japan · underground, cryogenic gravitational-wave detector'],
+  ['Super-Kamiokande', 'earth', 36.4256, 137.3103, 'Japan · 50,000 t of water 1 km underground, neutrinos'],
+  ['Jodrell Bank', 'earth', 53.2369, -2.3075, 'England · 76 m Lovell Telescope (1957)'],
+  ['Effelsberg', 'earth', 50.5247, 6.8828, 'Germany · 100 m steerable radio dish'],
+  ['Roque de los Muchachos', 'earth', 28.7606, -17.8816, 'La Palma, Spain · GTC, MAGIC, William Herschel'],
+  ['La Silla Observatory', 'earth', -29.2567, -70.7346, 'Chile · ESO, HARPS planet hunter'],
+  ['Las Campanas Observatory', 'earth', -29.0146, -70.6926, 'Chile · Magellan 6.5 m, the Giant Magellan Telescope to come'],
+]
+
 export const FEATURES: [string, string, number, number, string][] = [
   ['Mount Everest', 'earth', 27.988, 86.925, 'Highest mountain on Earth · 8,849 m'],
   ['K2', 'earth', 35.881, 76.513, 'Karakoram · 8,611 m'],
@@ -199,7 +230,34 @@ export const BODIES: Body[] = [
   { ...sat('iss', 'ISS', 25544, 'International Space Station', [['Crew', '7 (typical)'], ['Mass', '~420,000 kg'], ['Size', '109 × 73 m'], ['Launched', '1998']]), radius: 0.0545, model: { url: 'models/iss.glb', size: 109 } },
   { ...sat('css', 'Tiangong', 48274, 'Chinese Space Station', [['Crew', '3'], ['Mass', '~100,000 kg'], ['Launched', '2021']]), radius: 0.028 },
   { ...sat('hst', 'Hubble', 20580, 'Hubble Space Telescope', [['Mirror', '2.4 m'], ['Mass', '11,110 kg'], ['Length', '13.2 m'], ['Launched', '1990']]), radius: 0.0066, model: { url: 'models/hubble.glb', size: 13.2 } },
+  // Space telescopes in Earth orbit (TLEs from CelesTrak's science group). radius: half the craft's length, km.
+  scope('chandra', 'Chandra', 25867, 'Chandra X-ray Observatory (NASA)', 'X-rays', '1999', 0.0069, [['Mirror', '1.2 m, nested grazing-incidence'], ['Orbit', '64-hour ellipse reaching a third of the way to the Moon']]),
+  scope('xmm', 'XMM-Newton', 25989, 'X-ray Multi-Mirror Mission (ESA)', 'X-rays', '1999', 0.005, [['Mirrors', '3 × 58 nested shells']]),
+  scope('swift', 'Swift', 28485, 'Neil Gehrels Swift Observatory (NASA)', 'Gamma-ray bursts, X-rays, UV', '2004', 0.0028, [['Known for', 'Catching gamma-ray bursts within a minute']]),
+  scope('fermi', 'Fermi', 33053, 'Fermi Gamma-ray Space Telescope (NASA)', 'Gamma rays', '2008', 0.0014, [['Known for', 'Saw the gamma-ray burst 1.7 s after GW170817']]),
+  scope('nustar', 'NuSTAR', 38358, 'Nuclear Spectroscopic Telescope Array (NASA)', 'Hard X-rays', '2012', 0.0054, [['Mast', '10 m, unfolded in orbit']]),
+  scope('ixpe', 'IXPE', 49954, 'Imaging X-ray Polarimetry Explorer (NASA/ASI)', 'X-ray polarisation', '2021', 0.0026, []),
+  scope('sdo', 'SDO', 36395, 'Solar Dynamics Observatory (NASA)', 'The Sun, UV and visible', '2010', 0.0023, [['Orbit', 'Geosynchronous, 36,000 km'], ['Known for', 'The live sunspot map on this site\'s Sun']]),
+  scope('hinode', 'Hinode', 29479, 'Hinode, Solar-B (JAXA)', 'The Sun, X-ray to visible', '2006', 0.002, []),
+  scope('iris', 'IRIS', 39197, 'Interface Region Imaging Spectrograph (NASA)', 'The Sun, UV', '2013', 0.0011, []),
+  scope('astrosat', 'AstroSat', 40930, 'AstroSat (ISRO), India\'s first space observatory', 'UV to X-rays', '2015', 0.0011, []),
+  scope('hxmt', 'Insight-HXMT', 42758, 'Hard X-ray Modulation Telescope (CNSA)', 'Hard X-rays', '2017', 0.0012, []),
+  // Beyond the Moon, circling the Sun–Earth L2 point 1.5 million km out, where Earth and Sun stay behind them
+  l2('jwst', 'JWST', 'James Webb Space Telescope (NASA/ESA/CSA)', 'Infrared', '25 Dec 2021', 0.0107, [['Mirror', '6.5 m, 18 gold-coated segments'], ['Sunshield', '21 × 14 m, five layers'], ['Cold side', '~40 K (−233 °C)']]),
+  l2('gaia', 'Gaia', 'Gaia (ESA), mapped 2 billion stars', 'Visible (astrometry)', '19 Dec 2013', 0.005, [['Result', 'Positions and motions of ~1.8 billion stars'], ['Retired', '27 Mar 2025; nudged out of L2 into orbit around the Sun']]),
+  l2('euclid', 'Euclid', 'Euclid (ESA), mapping dark matter and dark energy', 'Visible and near-infrared', '1 Jul 2023', 0.0024, [['Mirror', '1.2 m'], ['Survey', 'A third of the sky, billions of galaxies']]),
 ]
+
+function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {
+  const b = sat(id, name, norad, desc, [['Observes', band], ...facts, ['Launched', year]])
+  b.facts[0] = ['Type', 'Space telescope']
+  return { ...b, radius }
+}
+/** A telescope near L2: its position comes from a JPL Horizons table (scripts/l2_data.py), not a TLE. */
+function l2(id: string, name: string, desc: string, band: string, launched: string, radius: number, facts: [string, string][]): Body {
+  return { id, name, kind: 'satellite', parent: 'earth', radius, eph: id, desc, facts: [['Type', 'Space telescope'], ['Observes', band], ['Where', 'Around Sun–Earth L2, 1.5 million km out'], ...facts, ['Launched', launched]] }
+}
+
 
 function sat(id: string, name: string, norad: number, desc: string, facts: [string, string][]): Body {
   return { id, name, kind: 'satellite', parent: 'earth', radius: 0.05, norad, desc, facts: [['Type', 'Artificial satellite'], ['NORAD ID', String(norad)], ...facts] }

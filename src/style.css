@@ -340,3 +340,4 @@ body.sky .zoom, body.sky #crumbs { display: none; }
 .pass-ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pass-ic:hover, .pass-ic:focus-visible { color: var(--accent); background: rgba(127, 227, 255, 0.1); }
 .pass-ic.on { color: #04121a; background: var(--accent); }
+.label.city.obs { font-size: 10px; color: #9fe8ff; }
