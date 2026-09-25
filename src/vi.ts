@@ -110,7 +110,7 @@ export const VI: Record<string, string> = {
   // ── Moon phases, exoplanet kinds ──
   'New moon': 'Trăng non', 'Waxing crescent': 'Trăng lưỡi liềm đầu tháng', 'First quarter': 'Bán nguyệt đầu tháng', 'Waxing gibbous': 'Trăng gần tròn đầu tháng', 'Full moon': 'Trăng tròn',
   'Waning gibbous': 'Trăng gần tròn cuối tháng', 'Last quarter': 'Bán nguyệt cuối tháng', 'Waning crescent': 'Trăng lưỡi liềm cuối tháng',
-  'hot Jupiter': 'sao Mộc nóng', 'gas giant': 'hành tinh khí khổng lồ', 'warm Neptune': 'sao Hải Vương ấm', 'Neptune-like world': 'hành tinh giống Sao Hải Vương', 'super-Earth': 'siêu Trái Đất',
+  'hot Jupiter': 'sao Mộc nóng', 'young gas giant': 'hành tinh khí khổng lồ trẻ', 'gas giant': 'hành tinh khí khổng lồ', 'warm Neptune': 'sao Hải Vương ấm', 'Neptune-like world': 'hành tinh giống Sao Hải Vương', 'super-Earth': 'siêu Trái Đất',
   'rocky, roughly Earth-sized world': 'hành tinh đá cỡ Trái Đất', 'found': 'phát hiện',
 }
 

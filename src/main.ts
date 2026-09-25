@@ -1084,7 +1084,8 @@ let hostMarks: THREE.Points | null = null
 const sysNodes = new Map<number, Node>()
 const orbits = new Map<Node, { sys: Node; a: number; P: number; ph: number; u: THREE.Vector3; v: THREE.Vector3 }>()
 const planetRadius = (p: Planet) => p[3] ?? (p[4] ? (p[4] < 2 ? Math.pow(p[4], 0.28) : p[4] < 130 ? 0.8 * Math.pow(p[4], 0.59) : 12) : 1)
-const planetKind = (R: number, T: number | null) => (R > 6 ? (T && T > 1000 ? 'hot Jupiter' : 'gas giant') : R > 2.2 ? (T && T > 800 ? 'warm Neptune' : 'Neptune-like world') : R > 1.25 ? 'super-Earth' : 'rocky, roughly Earth-sized world')
+// a hot gas giant far from its star is still glowing from its formation (like HR 8799's planets), not a hot Jupiter
+const planetKind = (R: number, T: number | null, a: number) => (R > 6 ? (T && T > 1000 ? (a < 0.1 ? 'hot Jupiter' : 'young gas giant') : 'gas giant') : R > 2.2 ? (T && T > 800 ? 'warm Neptune' : 'Neptune-like world') : R > 1.25 ? 'super-Earth' : 'rocky, roughly Earth-sized world')
 function systemNode(i: number) {
   const cached = sysNodes.get(i)
   if (cached) return cached
@@ -1100,10 +1101,10 @@ function systemNode(i: number) {
   drift.set(sys, { p0: sys.phys.clone(), v: V3().fromArray(hostVel, i * 3) })
   ABOUT[sys.b.id] = NOTABLE_SYSTEMS[host] ?? (LANG === 'vi' ? {
     text: `${host} là một ngôi sao ${spec ? spec + ' ' : ''}cách Mặt Trời ${tv(fmtLy(ly))}, có ${pl.length} hành tinh đã xác nhận. Hành tinh đầu tiên được phát hiện năm ${first[6]} bằng phương pháp ${tv(first[7]).toLowerCase()}.`,
-    traits: pl.map((p) => `${p[0]}: ${t(planetKind(planetRadius(p), p[5]))}, ${p[2] ? `một năm dài ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} ngày` : 'chưa rõ chu kỳ'}`),
+    traits: pl.map((p, k) => `${p[0]}: ${t(planetKind(planetRadius(p), p[5], as[k]))}, ${p[2] ? `một năm dài ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} ngày` : 'chưa rõ chu kỳ'}`),
   } : {
     text: `${host} is a ${spec ? spec + ' ' : ''}star ${fmtLy(ly)} from the Sun with ${pl.length} confirmed planet${pl.length > 1 ? 's' : ''}. The first was found in ${first[6]} by the ${first[7].toLowerCase()} method.`,
-    traits: pl.map((p) => `${p[0]}: ${planetKind(planetRadius(p), p[5])}, ${p[2] ? `year of ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} days` : 'period unknown'}`),
+    traits: pl.map((p, k) => `${p[0]}: ${planetKind(planetRadius(p), p[5], as[k])}, ${p[2] ? `year of ${p[2] < 2 ? p[2].toFixed(2) : Math.round(p[2]).toLocaleString('en')} days` : 'period unknown'}`),
   })
   // Transiting systems are edge-on to us by definition; show others tilted so the orbits read.
   const los = sys.phys.clone().normalize(), u = V3().crossVectors(los, Y_UP).normalize()
@@ -1113,7 +1114,7 @@ function systemNode(i: number) {
   pl.forEach((p, k) => {
     const R = planetRadius(p), a = as[k]
     const n = deepNode({
-      id: 'pl:' + p[0], name: p[0], kind: 'exoplanet', radius: R * 6371, desc: `${planetKind(R, p[5])} · found ${p[6]}`,
+      id: 'pl:' + p[0], name: p[0], kind: 'exoplanet', radius: R * 6371, desc: `${planetKind(R, p[5], a)} · found ${p[6]}`,
       facts: [['Radius', `${R.toFixed(2)} × Earth${p[3] ? '' : ' (est.)'}`], ['Mass', p[4] ? `${p[4] < 100 ? p[4].toFixed(2) : Math.round(p[4]).toLocaleString('en')} × Earth` : 'unknown'], ['Orbit', `${a.toFixed(a < 0.1 ? 4 : 2)} AU`], ['Year', p[2] ? `${p[2] < 2 ? p[2].toFixed(3) : p[2].toLocaleString('en', { maximumFractionDigits: 1 })} days` : 'unknown'], ['Temperature', p[5] ? `~${Math.round(p[5])} K (${Math.round(p[5] - 273)} °C)` : 'unknown'], ['Discovered', `${p[6]} · ${p[7]}`], ...(p[8] ? [['Eccentricity', p[8].toFixed(2)] as [string, string]] : [])],
     }, sys.phys.clone(), Math.min((R * 6371 / UNIT) * SCALES.explore.body, a * AU_U * 0.3), sys)
     orbits.set(n, { sys, a: a * AU_U, P: p[2] ?? 365.25 * Math.sqrt(Math.pow(a, 3) / Mstar), ph: (k * 2.399) % (2 * Math.PI), u, v })
