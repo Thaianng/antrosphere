@@ -2604,14 +2604,80 @@ async function renderPasses() {
     b.className = 'ev-go'
     b.textContent = vi ? 'Xem' : 'Show'
     b.onclick = () => showPass(p)
-    li.innerHTML = `<div><b></b><small></small></div>`
+    li.innerHTML = `<div><b></b><small></small></div><span class="pass-acts"></span>`
     li.querySelector('b')!.textContent = when(from)
     li.querySelector('small')!.textContent = `${Math.max(1, Math.round((to - from) / 60e3))} ${vi ? 'phút' : 'min'} · ${vi ? 'cao nhất' : 'max'} ${Math.round(v ? v.maxEl : p.maxEl)}° · ${dirName(v ? v.fromAz : p.riseAz)} → ${dirName(v ? v.toAz : p.setAz)}`
       + (v ? '' : ` · ${vi ? 'không thấy được' : 'not visible'}`)
-    li.append(b)
+    const acts = li.querySelector('.pass-acts')!
+    if (v) { // reminders only make sense for passes you can see
+      const bell = document.createElement('button'), cal = document.createElement('button')
+      bell.className = 'pass-ic'; cal.className = 'pass-ic'
+      bell.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>'
+      cal.innerHTML = '<svg aria-hidden="true"><use href="#i-cal"/></svg>'
+      const on = () => reminders.some((r) => r.t === v.from)
+      const mark = () => { bell.classList.toggle('on', on()); bell.setAttribute('aria-pressed', String(on())); bell.title = bell.ariaLabel = vi ? (on() ? 'Bỏ nhắc' : 'Nhắc tôi 5 phút trước') : on() ? 'Cancel reminder' : 'Remind me 5 minutes before' }
+      mark()
+      bell.onclick = () => toggleReminder(p, s.name).then(mark)
+      cal.title = cal.ariaLabel = vi ? 'Thêm vào lịch (.ics)' : 'Add to calendar (.ics)'
+      cal.onclick = () => downloadIcs(p, s.name)
+      if (v.from > Date.now()) acts.append(bell) // no point reminding about a pass in (simulated) past
+      acts.append(cal)
+    }
+    acts.append(b)
     list.append(li)
   }
 }
+// Reminders: a notification 5 min before, while the page is open (kept across reloads), or a calendar file that works
+// with the page closed. ponytail: no Web Push server, so no alerts with the tab closed; the .ics covers that.
+type Reminder = { t: number; title: string; body: string }
+let reminders: Reminder[] = []
+try { reminders = (JSON.parse(localStorage.getItem('issReminders') ?? '[]') as Reminder[]).filter((r) => r.t > Date.now()) } catch {}
+const reminderTimers = new Map<number, number>()
+function armReminder(r: Reminder) {
+  const wait = r.t - 5 * 60e3 - Date.now()
+  if (wait < -5 * 60e3) return // already over
+  reminderTimers.set(r.t, window.setTimeout(() => {
+    if ('Notification' in window && Notification.permission === 'granted') new Notification(r.title, { body: r.body, icon: 'favicon.svg', tag: 'iss-' + r.t })
+    else toast(r.title + ' · ' + r.body)
+    reminders = reminders.filter((x) => x !== r); saveReminders()
+  }, Math.max(0, wait)))
+}
+const saveReminders = () => { try { localStorage.setItem('issReminders', JSON.stringify(reminders)) } catch {} }
+reminders.forEach(armReminder)
+function passText(p: import('./passes').Pass, place: string) {
+  const v = p.visible!, vi = LANG === 'vi', hm = new Date(v.from).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
+  return {
+    title: vi ? `ISS bay qua ${place} lúc ${hm}` : `ISS over ${place} at ${hm}`,
+    body: vi ? `Xuất hiện ở hướng ${dirName(v.fromAz)}, cao nhất ${Math.round(v.maxEl)}°, biến mất ở hướng ${dirName(v.toAz)}. Trông như một ngôi sao rất sáng di chuyển đều, không nhấp nháy.`
+      : `Appears in the ${dirName(v.fromAz)}, up to ${Math.round(v.maxEl)}°, vanishes in the ${dirName(v.toAz)}. Looks like a very bright star moving steadily, without blinking.`,
+  }
+}
+async function toggleReminder(p: import('./passes').Pass, place: string) {
+  const t = p.visible!.from, have = reminders.find((r) => r.t === t)
+  if (have) {
+    clearTimeout(reminderTimers.get(t)); reminderTimers.delete(t)
+    reminders = reminders.filter((r) => r !== have); saveReminders()
+    return
+  }
+  if (!('Notification' in window)) return toast(LANG === 'vi' ? 'Trình duyệt này không hỗ trợ thông báo; hãy dùng nút thêm vào lịch.' : 'This browser can’t show notifications; use Add to calendar instead.')
+  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted')
+    return toast(LANG === 'vi' ? 'Bạn chưa cho phép thông báo; hãy dùng nút thêm vào lịch.' : 'Notifications are blocked; use Add to calendar instead.')
+  const r = { t, ...passText(p, place) }
+  reminders.push(r); saveReminders(); armReminder(r)
+  toast(LANG === 'vi' ? 'Sẽ nhắc bạn 5 phút trước (khi trang còn mở)' : 'You’ll get a reminder 5 minutes before (while this page is open)')
+}
+function downloadIcs(p: import('./passes').Pass, place: string) {
+  const v = p.visible!, { title, body } = passText(p, place)
+  const ts = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const esc = (x: string) => x.replace(/[\;,]/g, (c) => '\\' + c)
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atlas of Space//ISS passes//EN', 'BEGIN:VEVENT', `UID:iss-${v.from}@atlas-of-space`, `DTSTAMP:${ts(Date.now())}`,
+    `DTSTART:${ts(v.from - 60e3)}`, `DTEND:${ts(v.to + 60e3)}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(body)}`, `LOCATION:${esc(place)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT10M', `DESCRIPTION:${esc(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: `iss-${new Date(v.from).toISOString().slice(0, 10)}.ics` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
 function showPass(p: import('./passes').Pass) {
   const v = p.visible, from = v ? v.from : p.rise
   setTime(from - 45e3)
