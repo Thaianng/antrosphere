@@ -381,27 +381,25 @@ void main(){
 // read at the retarded time from 64 samples of the wave's phase and amplitude along the radius.
 export const gwVert = /* glsl */ `${LOGV}
 uniform float ph[64]; uniform float amp[64]; uniform float lift;
-varying vec2 vP; varying float vH;
+varying vec2 vP; varying float vH; varying float vC;
 void main(){
   vec2 p = position.xy; float r = length(p);
   float k = min(r * 63.0, 62.999); int i = int(k); float f = k - float(i);
-  float h = mix(amp[i], amp[i + 1], f) * cos(mix(ph[i], ph[i + 1], f) - 2.0 * atan(p.y, p.x)) / (1.0 + 12.0 * r)
-    * smoothstep(0.0, 0.08, r); // no waves inside the orbit itself
-  vP = p; vH = h;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, h * lift, 1.0);
+  float h = mix(amp[i], amp[i + 1], f) * cos(mix(ph[i], ph[i + 1], f) - 2.0 * atan(p.y, p.x)) / (1.0 + 12.0 * r);
+  vP = p; vC = h; vH = h * smoothstep(0.0, 0.08, r); // colour right to the centre, so the holes stand out against it; no bending inside the orbit
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, vH * lift, 1.0);
   #include <logdepthbuf_vertex>
 }`
 export const gwFrag = /* glsl */ `${LOGF}
 uniform float fade;
-varying vec2 vP; varying float vH;
+varying vec2 vP; varying float vC;
 void main(){
   #include <logdepthbuf_fragment>
   float r = length(vP);
   if (r > 1.0) discard;
-  vec2 q = vP * 20.0, g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
-  float line = 1.0 - min(min(g.x, g.y), 1.0), s = clamp(vH * 4.0, -1.0, 1.0);
+  float s = clamp(vC * 2.0, -1.0, 1.0);
   vec3 col = mix(vec3(0.35, 0.6, 1.0), vec3(1.0, 0.7, 0.35), s * 0.5 + 0.5);
-  float a = (0.06 + 0.6 * abs(s)) * line + 0.08 * abs(s);
+  float a = 0.07 + 0.33 * abs(s); // a faint floor: the holes' shadows stay visible after the waves have gone
   gl_FragColor = vec4(col * a * fade * (1.0 - smoothstep(0.75, 1.0, r)), 1.0);
 }`
 export const flashFrag = /* glsl */ `${LOGF}

@@ -1203,7 +1203,7 @@ function updateDeep() {
   // close-ups of something inside the galaxy (a nebula, a black hole) shouldn't drown in the bulge behind it
   const closeUp = THREE.MathUtils.lerp(0.3, 1, smooth(camera.position.distanceTo(controls.target) / LYU, 2000, 20000))
   for (const m of milkyMats) { m.uniforms.opacity.value = 0.55 * galA * inside * closeUp; m.uniforms.fadeNear.value = 1000; m.uniforms.fadeFar.value = 5000 }
-  for (const m of galMats) m.uniforms.opacity.value = 0.55 * closeUp * closeUp // no dust model here: dim harder around a black hole's close-up
+  for (const m of galMats) m.uniforms.opacity.value = 0.55 * closeUp * closeUp * (replay ? 0.3 : 1) // no dust model here: dim harder around a black hole's close-up; and let a replayed outburst stand out from its galaxy
   // host markers: for browsing the neighbourhood, not while you're looking at one system
   const zoomOut = smooth(camera.position.distanceTo(controls.target) / LYU, 0.05, 2) * (focus.b.kind === 'nebula' || focus.b.kind === 'blackhole' ? 0.15 : 1)
   if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted * (future ? 0 : 1) : 0
@@ -2275,7 +2275,7 @@ const swallowed = (n: Node) => !!sunNow && n !== sun && !isDeep(n) && n.phys.len
 const scKey = () => document.querySelector<HTMLInputElement>('input[name=scale]:checked')!.value
 function enterFuture(yr: number) {
   if (!future) { future = true; paused = true; cIdx = COSMIC.length - 2; toast("The Sun's future: drag the timeline or press ▶ · Now returns") }
-  futureYr = yr; cPaused = true
+  futureYr = yr; cPaused = true; sunNow = sunState(yr / 1e9) // now, so the flight is framed on the future Sun's size
   renderRate()
   if (focus === sun) select(sun)
 }
@@ -2289,11 +2289,12 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const sci = (x: number) => { const e = Math.floor(Math.log10(x)); return `${(x / 10 ** e).toFixed(1)} × 10${e < 0 ? '⁻' : ''}${[...String(Math.abs(e))].map((d) => SUP[+d]).join('')}` }
 const SUN_K = kelvinToRgb(5772)
 /** A white dwarf cooling below ~3,000 K fades from sight; below ~500 K it is a black dwarf. */
+const BLACK_DWARF = new THREE.Color(0.05, 0.055, 0.07) // false colour: a real black dwarf gives off no visible light at all
 const sunGlow = () => (sunNow ? THREE.MathUtils.smoothstep(sunNow.T, 500, 3000) : 1)
 let pn: ReturnType<typeof G.nebula> | null = null, lastStage = '', pnOut = false
 function updateFuture() {
   const tint = (sun.mat!.uniforms.tint.value as THREE.Color)
-  if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2) * sunGlow(); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
+  if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2) * sunGlow(); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim).lerp(BLACK_DWARF, 1 - sunGlow()) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
   glowMat.uniforms.tint.value.copy(tint)
   glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) * sunGlow() : 1
   if (sunNow && sunNow.stage !== lastStage && lastStage && !cPaused) toast(sunNow.stage)
@@ -2619,7 +2620,7 @@ function startMerger() {
   let audio: AudioContext | null = null
   try { audio = new AudioContext() } catch { /* no sound, still the pictures */ }
   const side = V3().crossVectors(n.view!, Y_UP).normalize(), up = V3().crossVectors(side, n.view!).normalize()
-  flyTo(n, (GW_PLANE * 0.45) / UNIT, n.view!.clone().multiplyScalar(0.77).addScaledVector(up, 0.64).normalize(), () => {
+  flyTo(n, (GW_PLANE * 0.18) / UNIT, n.view!.clone().multiplyScalar(0.77).addScaledVector(up, 0.64).normalize(), () => {
     $('info').hidden = true
     const grp = new THREE.Group()
     grp.quaternion.setFromUnitVectors(Z_AXIS, up) // the sheet (and the orbit) in the plane facing `up`; we look down at 40°
@@ -2671,6 +2672,8 @@ function updateMerger(dt: number) {
     h2.mesh.position.set(-Math.cos(phi) * r2, -Math.sin(phi) * r2, 0)
   }
   for (const h of g.holes) if (h.mesh.visible) h.update(camera, _res)
+  // stay close enough to see the holes as they draw in, then pull back to watch the last ripple leave
+  easeDistance((tr < b.tMerge ? Math.max(3.5 * now.sep, 1200) : 9000) / UNIT, dt)
   // the ripples: phase and strength at the retarded time, one sample per 1/63 of the sheet's radius
   const ph = g.mat.uniforms.ph.value as Float32Array, amp = g.mat.uniforms.amp.value as Float32Array
   for (let k = 0; k < 64; k++) { const s = b.at(tr - ((k / 63) * GW_PLANE) / C_GW); ph[k] = s.phase; amp[k] = s.amp }
