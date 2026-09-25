@@ -1029,7 +1029,10 @@ const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then(
   const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
   starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
   deepRoot.add(starCloud)
+  const key = (s: string) => s.replace(/’/g, "'").toLowerCase()
+  const have = new Set(deepNodes.map((n) => key(n.b.en ?? n.b.name))) // stars that already have their own node (e.g. Van Maanen's Star)
   for (const [i, name] of d.n) {
+    if (have.has(key(name))) continue
     const [x, y, z, M, bv, vx, vy, vz] = d.s.slice(i * 8, i * 8 + 8)
     const ly = Math.hypot(x, y, z), K = Math.round(G.bvToK(bv)), R = starRadiusKm(M, K)
     const L = Math.pow(10, -0.4 * (M - 4.83))
