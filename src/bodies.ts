@@ -276,6 +276,19 @@ export const BODIES: Body[] = [
   probe('galileo', 'Galileo', 'First spacecraft to orbit Jupiter, 1995–2003', '18 Oct 1989', 'galileo', 9, [
     ['On the way', 'Asteroids Gaspra (1991) and Ida with its moon Dactyl (1993); watched comet Shoemaker–Levy 9 hit Jupiter (1994)'],
     ['Arrived', '7 Dec 1995, dropping a probe into Jupiter\'s atmosphere'], ['Found', 'Signs of an ocean under Europa\'s ice'], ['End', 'Plunged into Jupiter, 21 Sep 2003']]),
+  probe('rosetta', 'Rosetta', 'First to orbit a comet, and to set a lander down on one', '2 Mar 2004', 'rosetta', 32, [
+    ['On the way', 'Earth three times, Mars (2007), asteroids Šteins (2008) and Lutetia (2010)'], ['Arrived', '67P/Churyumov–Gerasimenko, 6 Aug 2014'],
+    ['Philae', 'Landed on the comet, 12 Nov 2014'], ['End', 'Set down on the comet, 30 Sep 2016']]),
+  probe('bepicolombo', 'BepiColombo', 'Two orbiters on their way to Mercury (ESA/JAXA)', '20 Oct 2018', '', 0.0015, [
+    ['Flybys', 'Earth (2020), Venus twice (2020–21), Mercury six times (2021–25)'], ['Orbiters', 'MPO (ESA) and Mio (JAXA), travelling stacked'], ['Arrival', 'Mercury orbit, late 2026']]),
+  probe('juice', 'JUICE', 'Jupiter Icy Moons Explorer (ESA), bound for Ganymede', '14 Apr 2023', '', 0.0014, [
+    ['Flybys', 'Moon and Earth (Aug 2024), Venus (Aug 2025), Earth (Sep 2026, Jan 2029)'], ['Arrival', 'Jupiter, July 2031'], ['Goal', 'The first orbit around another planet\'s moon, Ganymede, from 2034']]),
+  probe('europaclipper', 'Europa Clipper', 'NASA\'s largest planetary probe, to study Europa\'s ocean', '14 Oct 2024', '', 0.0015, [
+    ['Flybys', 'Mars (1 Mar 2025), Earth (Dec 2026)'], ['Arrival', 'Jupiter, April 2030'], ['Plan', '49 close passes of Europa']]),
+  probe('lucy', 'Lucy', 'Touring the Trojan asteroids that share Jupiter\'s orbit', '16 Oct 2021', '', 0.0014, [
+    ['Asteroids', 'Dinkinesh and its moon Selam (Nov 2023), Donaldjohanson (Apr 2025)'], ['Next', 'Six Trojans, 2027–2033'], ['Flybys', 'Earth (2022, 2024)']]),
+  probe('psyche', 'Psyche', 'Bound for 16 Psyche, a metal-rich asteroid', '13 Oct 2023', '', 0.0014, [
+    ['Flyby', 'Mars, May 2026'], ['Arrival', '16 Psyche, 2029'], ['Engines', 'Solar-electric Hall thrusters']]),
 ]
 
 function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {
