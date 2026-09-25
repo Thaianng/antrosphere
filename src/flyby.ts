@@ -6,7 +6,7 @@ import type { SmallEl } from './astro.ts'
 export interface Flyby { t0: number; step: number; rows: number[][]; after: SmallEl; blend: number }
 
 /** Geocentric position (km) at ms, and how much to trust it over the orbit (0 at the window's edges, 1 inside). */
-export function flybyGeo(f: Flyby, ms: number): { p: number[]; w: number } | null {
+export function flybyGeo(f: Pick<Flyby, 't0' | 'step' | 'rows' | 'blend'>, ms: number): { p: number[]; w: number } | null {
   const x = (ms - f.t0) / f.step, i = Math.floor(x), end = (f.rows.length - 1) * f.step
   if (x < 0 || i >= f.rows.length - 1) return null
   const s = x - i, a = f.rows[i], b = f.rows[i + 1], h = f.step / 1000

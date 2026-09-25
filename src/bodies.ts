@@ -34,6 +34,7 @@ export interface Body {
   pole?: [number, number, number, number] // IAU α0, δ0, W0, Ẇ (deg, deg/day)
   el?: PlanetEl
   eph?: string // position from a Horizons table in data/l2.json (craft far beyond Earth orbit, e.g. at L2)
+  probe?: string // deep-space probe: position from data/probes.json (around the Sun, planet-centred near flybys)
   flyby?: Flyby // a close pass that two-body elements can't follow (small bodies)
   small?: SmallEl
   moon?: { a: number; P: number; L0: number; inc?: number } // km, days (neg = retrograde), deg
@@ -41,7 +42,7 @@ export interface Body {
   weather?: Weather
   rings?: [number, number] // km
   norad?: number // artificial satellites (position from TLE)
-  model?: { url: string; size: number } // glTF, longest dimension in metres
+  model?: { url: string; size: number; rot?: [number, number, number] } // glTF, longest dimension in metres, Euler turn (rad) to bring the craft's own axis to +Z
   desc: string
   facts: [string, string][]
 }
@@ -111,6 +112,8 @@ export const FEATURES: [string, string, number, number, string][] = [
 ]
 
 const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
+// Dish axis onto +Z (the model is turned to face Earth): Voyager's dish looks along +Y in NASA's model, Pioneer's along −Z
+const PROBE_ROT: Record<string, [number, number, number]> = { voyager: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0] }
 export const BODIES: Body[] = [
   {
     id: 'sun', name: 'Sun', kind: 'star', radius: 695700, tex: '2k_sun.webp', pole: [286.13, 63.87, 84.176, 14.1844],
@@ -248,6 +251,19 @@ export const BODIES: Body[] = [
   l2('jwst', 'JWST', 'James Webb Space Telescope (NASA/ESA/CSA)', 'Infrared', '25 Dec 2021', 0.0107, [['Mirror', '6.5 m, 18 gold-coated segments'], ['Sunshield', '21 × 14 m, five layers'], ['Cold side', '~40 K (−233 °C)']]),
   l2('gaia', 'Gaia', 'Gaia (ESA), mapped 2 billion stars', 'Visible (astrometry)', '19 Dec 2013', 0.005, [['Result', 'Positions and motions of ~1.8 billion stars'], ['Retired', '27 Mar 2025; nudged out of L2 into orbit around the Sun']]),
   l2('euclid', 'Euclid', 'Euclid (ESA), mapping dark matter and dark energy', 'Visible and near-infrared', '1 Jul 2023', 0.0024, [['Mirror', '1.2 m'], ['Survey', 'A third of the sky, billions of galaxies']]),
+  // Probes leaving the Solar System (JPL Horizons, scripts/probes_data.py). The twins share a model.
+  probe('voyager1', 'Voyager 1', 'The farthest human-made object, in interstellar space since 2012', '5 Sep 1977', 'voyager', 12, [
+    ['Flybys', 'Jupiter (5 Mar 1979), Saturn and Titan (12 Nov 1980)'], ['Termination shock', '16 Dec 2004, at 94 AU'], ['Heliopause', '25 Aug 2012, at 121.6 AU: into interstellar space'],
+    ['Pale Blue Dot', 'Photographed Earth from 6 billion km, 14 Feb 1990'], ['Carries', 'The Golden Record'], ['Status', 'Still in contact; power runs out in the 2030s']]),
+  probe('voyager2', 'Voyager 2', 'The only spacecraft to have visited Uranus and Neptune', '20 Aug 1977', 'voyager', 12, [
+    ['Flybys', 'Jupiter (1979), Saturn (1981), Uranus (24 Jan 1986), Neptune (25 Aug 1989)'], ['Termination shock', '30 Aug 2007, at 84 AU'], ['Heliopause', '5 Nov 2018, at 119 AU'],
+    ['Carries', 'The Golden Record'], ['Status', 'Still in contact; power runs out in the 2030s']]),
+  probe('pioneer10', 'Pioneer 10', 'First through the asteroid belt and first to Jupiter', '3 Mar 1972', 'pioneer', 9, [
+    ['Flyby', 'Jupiter, 4 Dec 1973'], ['Carries', 'The Pioneer plaque'], ['Last signal', '23 Jan 2003, at 80 AU'], ['Heading', 'Towards Aldebaran, ~2 million years away']]),
+  probe('pioneer11', 'Pioneer 11', 'First spacecraft to reach Saturn', '6 Apr 1973', 'pioneer', 9, [
+    ['Flybys', 'Jupiter (3 Dec 1974), Saturn (1 Sep 1979)'], ['Carries', 'The Pioneer plaque'], ['Last signal', '30 Sep 1995, at 44 AU'], ['Heading', 'Towards the constellation Aquila']]),
+  probe('newhorizons', 'New Horizons', 'First to Pluto, then Arrokoth in the Kuiper belt', '19 Jan 2006', '', 0.0014, [
+    ['Flybys', 'Jupiter (28 Feb 2007), Pluto (14 Jul 2015, 12,500 km), Arrokoth (1 Jan 2019, 3,500 km)'], ['Speed at launch', '16.3 km/s, the fastest ever from Earth'], ['Status', 'Still working, in the Kuiper belt']]),
 ]
 
 function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {
@@ -260,6 +276,10 @@ function l2(id: string, name: string, desc: string, band: string, launched: stri
   return { id, name, kind: 'satellite', parent: 'earth', radius, eph: id, ...(MODELS[id] && { model: { url: `models/${id}.glb`, size: MODELS[id] } }), desc, facts: [['Type', 'Space telescope'], ['Observes', band], ['Where', 'Around Sun–Earth L2, 1.5 million km out'], ...facts, ['Launched', launched]] }
 }
 
+/** A probe on its way out of the Solar System; model: file in models/ and length in m ('' for none). */
+function probe(id: string, name: string, desc: string, launched: string, model: string, size: number, facts: [string, string][]): Body {
+  return { id, name, kind: 'satellite', radius: model ? size / 2000 : size, probe: id, ...(model && { model: { url: `models/${model}.glb`, size, rot: PROBE_ROT[model] } }), desc, facts: [['Type', 'Space probe'], ...facts, ['Launched', launched]] }
+}
 
 function sat(id: string, name: string, norad: number, desc: string, facts: [string, string][]): Body {
   return { id, name, kind: 'satellite', parent: 'earth', radius: 0.05, norad, desc, facts: [['Type', 'Artificial satellite'], ['NORAD ID', String(norad)], ...facts] }

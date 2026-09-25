@@ -333,7 +333,7 @@ for (const b of BODIES) {
   const n: Node = {
     b, parent, kids: [], phys: V3(), rel: V3(), vis: V3(), rVis: 0, group: new THREE.Group(), objMats: [], occ: [],
     label: null!, shown: true,
-    layer: b.kind === 'moon' ? 'moons' : b.kind === 'dwarf' ? 'dwarfs' : b.kind === 'asteroid' ? 'asteroids' : b.kind === 'comet' ? 'comets' : b.kind === 'satellite' ? 'satellites' : 'core',
+    layer: b.kind === 'moon' ? 'moons' : b.kind === 'dwarf' ? 'dwarfs' : b.kind === 'asteroid' ? 'asteroids' : b.kind === 'comet' ? 'comets' : b.kind === 'satellite' && !b.probe ? 'satellites' : 'core',
   }
   n.label = makeLabel(n)
   parent?.kids.push(n)
@@ -485,7 +485,19 @@ function orbitMaterial(color: number[], opacity: number, mapped: boolean) {
     uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, uPhase: { value: 0 }, mapped: { value: mapped ? 1 : 0 }, color: { value: new THREE.Vector3(...color) }, opacity: { value: opacity } },
   })
 }
-const ORBIT_COLOR: Record<string, number[]> = { planet: [0.45, 0.65, 1], dwarf: [0.6, 0.6, 0.7], asteroid: [1, 0.75, 0.45], comet: [0.4, 0.95, 1], moon: [0.55, 0.7, 0.9] }
+// Where the solar wind ends: it drops below sound speed at the termination shock (Voyager 1: 94 AU, Voyager 2: 84 AU)
+// and meets the interstellar medium at the heliopause (121.6 and 119 AU). Interstellar wind from ecliptic λ 255.7°, β 5.1°.
+const helioMats = ([[90, [0.9, 0.55, 0.3]], [120, [0.35, 0.6, 1]]] as const).map(([r, c]) => {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: S.helioVert, fragmentShader: S.helioFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uDist: { value: new THREE.Vector2(1, 1) }, nose: { value: eclToScene(Math.cos(5.1 * DEG) * Math.cos(255.7 * DEG), Math.cos(5.1 * DEG) * Math.sin(255.7 * DEG), Math.sin(5.1 * DEG)) }, rNose: { value: r * AU_U }, color: { value: new THREE.Vector3(...c) }, opacity: { value: 0.16 } },
+  })
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), m)
+  mesh.frustumCulled = false
+  orbitGroup.add(mesh)
+  return m
+})
+const ORBIT_COLOR: Record<string, number[]> = { planet: [0.45, 0.65, 1], dwarf: [0.6, 0.6, 0.7], asteroid: [1, 0.75, 0.45], comet: [0.4, 0.95, 1], moon: [0.55, 0.7, 0.9], probe: [1, 0.85, 0.35] }
 let orbitJd = jd
 
 /** A small body's elements at ms: after a close pass (Apophis 2029), the new orbit. */
@@ -710,6 +722,7 @@ const gltf = () => (gltfLoader ??= Promise.all([import('three/addons/loaders/GLT
 async function loadModel(n: Node) {
   n.model = null
   ;(await gltf()).load(n.b.model!.url, ({ scene: root }) => {
+    if (n.b.model!.rot) root.rotation.set(...n.b.model!.rot)
     const box = new THREE.Box3().setFromObject(root)
     const size = box.getSize(V3())
     root.position.sub(box.getCenter(V3()))
@@ -1314,6 +1327,39 @@ function ephAt(e: Eph | undefined, ms: number, out: THREE.Vector3) {
   return true
 }
 const ephOk = new Set<Node>()
+// Deep-space probes (scripts/probes_data.py): segments of Horizons rows, around the Sun or centred on a planet near a flyby
+type ProbeSeg = { c: string; t0: number; step: number; rows: number[][] }
+let probes: Record<string, ProbeSeg[]> = {}
+fetch('data/probes.json').then((r) => r.json()).then((d) => { probes = d; for (const n of nodes) if (n.b.probe) buildTrail(n) }).catch(() => {})
+const helio = (n: Node) => probes[n.b.probe!]?.find((s) => s.c === 'sun')
+/** The probe's flight so far as an orbit line, fading back towards launch. */
+function buildTrail(n: Node) {
+  const s = helio(n)
+  if (!s) return
+  const pos = new Float32Array(s.rows.length * 3), phase = Float32Array.from(s.rows, (_, i) => i / s.rows.length)
+  s.rows.forEach((r, i) => eclToScene(r[0] / UNIT, r[1] / UNIT, r[2] / UNIT, vA).toArray(pos, i * 3))
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('phase', new THREE.BufferAttribute(phase, 1))
+  n.orbit = new THREE.Line(g, orbitMaterial(ORBIT_COLOR.probe, 0.4, true))
+  n.orbit.frustumCulled = false
+  n.orbitPhase = () => {
+    const k = THREE.MathUtils.clamp((simMs - s.t0) / s.step, 0, s.rows.length - 1)
+    g.setDrawRange(0, Math.ceil(k) + 1) // only the path flown so far
+    return k / s.rows.length
+  }
+  orbitGroup.add(n.orbit)
+}
+const BLEND = 2 * 864e5 // eased from the heliocentric path into a planet-centred one over two days
+/** Near a flyby: position relative to the planet (km), how much to trust it, and the planet. */
+function probeFly(n: Node, ms: number) {
+  for (const s of probes[n.b.probe!] ?? []) {
+    if (s.c === 'sun') continue
+    const g = flybyGeo({ ...s, blend: BLEND }, ms)
+    if (g) return { ...g, c: byId.get(s.c)! }
+  }
+  return null
+}
 function updateBodies() {
   const d = jd - J2000
   for (const n of nodes) {
@@ -1324,27 +1370,32 @@ function updateBodies() {
     else if (b.kind === 'moon') moonRel(n, jd, n.rel)
     else if (n.sat) { const [x, y, z] = eqToEcl(n.sat.pos[0] / UNIT, n.sat.pos[1] / UNIT, n.sat.pos[2] / UNIT); n.rel.set(x, z, -y) }
     else if (b.eph) { if (ephAt(ephs[b.eph], simMs, n.rel)) ephOk.add(n); else ephOk.delete(n) }
+    else if (b.probe) {
+      const s = helio(n), g = s && flybyGeo({ ...s, blend: 1 }, simMs)
+      if (g) { eclToScene(g.p[0] / UNIT, g.p[1] / UNIT, g.p[2] / UNIT, n.phys); ephOk.add(n) } else ephOk.delete(n) // before launch or past the table
+    }
 
     if (n.parent) {
       n.phys.copy(n.parent.phys).add(n.rel)
       n.vis.copy(n.rel).multiplyScalar(moonScale()).add(n.parent.vis)
     } else visOf(n.phys, n.vis).add(galOffset)
-    const fly = b.flyby && flybyGeo(b.flyby, simMs)
+    const fly = b.flyby ? flybyGeo(b.flyby, simMs) : b.probe ? probeFly(n, simMs) : null
     if (fly) {
+      const c: Node = 'c' in fly ? (fly.c as Node) : earth
       // the close pass: from Horizons, and placed like a moon so it clears the (enlarged) globe; eased in from the orbit
       const rel = eclToScene(fly.p[0] / UNIT, fly.p[1] / UNIT, fly.p[2] / UNIT, _fly)
-      n.phys.lerp(_flyP.copy(earth.phys).add(rel), fly.w)
-      n.vis.lerp(_flyP.copy(rel).multiplyScalar(moonScale()).add(earth.vis), fly.w)
+      n.phys.lerp(_flyP.copy(c.phys).add(rel), fly.w)
+      n.vis.lerp(_flyP.copy(rel).multiplyScalar(moonScale()).add(c.vis), fly.w)
     }
     n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sunScale(sc.sun) : sc.body)
     n.group.position.copy(n.vis)
-    n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && (!n.b.eph || ephOk.has(n)) && !swallowed(n)
+    n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && (!(n.b.eph || n.b.probe) || ephOk.has(n)) && !swallowed(n)
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
-    else if (n.b.eph && n.b.model && n.shown) { // far out at L2: no orbital velocity to fly along, so face the Sun (JWST's sunshield always does)
+    else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home
       if (n.model === undefined) loadModel(n)
-      if (n.model) { n.model.lookAt(sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
+      if (n.model) { n.model.lookAt(n.b.probe ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
     }
     const mesh = n.mesh
     if (!mesh) continue
@@ -1397,6 +1448,7 @@ function updateOrbits() {
   const show = layers.orbits
   orbitGroup.visible = show
   if (!show) return
+  for (const m of helioMats) m.uniforms.uDist.value.set(sc.k, sc.x)
   const ms = moonScale()
   const close = (focus !== sun && !flight && camera.position.distanceTo(focus.vis) < focus.rVis * 40) || galT0 !== null ? 0.3 : 1
   for (const n of nodes) {
@@ -1688,7 +1740,7 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
     else {
       const side = V3().crossVectors(UP, toSun).normalize()
       dir1 = toSun.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(UP, 0.28).normalize()
-      if (n.b.kind === 'satellite') dir1 = V3().subVectors(n.vis, earth.vis).normalize().multiplyScalar(0.45).addScaledVector(side, 0.8).addScaledVector(UP, 0.2).normalize()
+      if (n.parent === earth && n.b.kind === 'satellite') dir1 = V3().subVectors(n.vis, earth.vis).normalize().multiplyScalar(0.45).addScaledVector(side, 0.8).addScaledVector(UP, 0.2).normalize()
     }
   }
   const travel = controls.target.distanceTo(n.vis)
