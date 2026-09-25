@@ -8,7 +8,7 @@ import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToE
 import { BODIES, FEATURES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
-import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES } from './deepsky'
+import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
 import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
@@ -884,8 +884,10 @@ function deepNode(b: Body, phys: THREE.Vector3, rVis: number, parent?: Node, roo
 const SUN_R = 695700
 /** Star radius from absolute magnitude and temperature (Stefan–Boltzmann). */
 const starRadiusKm = (absMag: number, K: number) => SUN_R * Math.sqrt(Math.pow(10, -0.4 * (absMag - 4.83))) * Math.pow(5772 / K, 2)
-function addStarBody(n: Node, K: number, radiusKm: number, at = V3()) {
-  const s = G.starBody(kelvinToRgb(K), (radiusKm / UNIT) * SCALES.explore.sun)
+function addStarBody(n: Node, K: number, radiusKm: number, at = V3(), look?: StarSurface) {
+  // an imaged fast rotator: its pole tipped `incl` from our line of sight (the direction of the tip is not modelled)
+  const los = n.phys.clone().normalize(), axis = look?.incl !== undefined ? los.clone().applyAxisAngle(V3().crossVectors(los, Y_UP).normalize(), look.incl * DEG) : undefined
+  const s = G.starBody(kelvinToRgb(K), (radiusKm / UNIT) * SCALES.explore.sun, look && { ...look, axis })
   s.group.position.copy(at)
   s.surf.userData.node = n
   n.group.add(s.group)
@@ -1042,7 +1044,9 @@ const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then(
     }, eqToScene(x, y, z).multiplyScalar(LYU), (R / UNIT) * SCALES.explore.sun)
     namedAbs.set(n, M)
     drift.set(n, { p0: n.phys.clone(), v: kms(vx, vy, vz) })
-    builders.set(n, () => addStarBody(n, K, R))
+    const look = STAR_SURFACES[name.toLowerCase()]
+    if (look) n.b.facts.push(['Surface imaged', look.by])
+    builders.set(n, () => addStarBody(n, K, R, V3(), look))
   }
   if (document.activeElement === search) renderResults()
 }).catch(() => {})
@@ -1121,8 +1125,8 @@ function systemNode(i: number) {
     for (const n of sys.kids) {
       const o = orbits.get(n)!
       const [R, T] = [n.b.radius / 6371, hosts[i][7].find((p) => p[0] === n.b.name)![5]]
-      const c = new THREE.Color(...G.planetLook(R, null, T))
-      const mesh = new THREE.Mesh(sphereLo, new THREE.MeshLambertMaterial({ color: c, emissive: T && T > 1000 ? c.clone().multiplyScalar(0.35) : 0x000000 }))
+      const look = G.planetTexture(R, T, [...n.b.name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0)
+      const mesh = new THREE.Mesh(sphereLo, new THREE.MeshLambertMaterial({ map: look.map, emissive: look.glow ? 0xffffff : 0x000000, emissiveMap: look.glow }))
       mesh.scale.setScalar(n.rVis)
       mesh.userData.node = n
       n.group.add(mesh)

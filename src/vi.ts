@@ -95,7 +95,7 @@ export const VI: Record<string, string> = {
   // ── Fact labels ──
   'Type': 'Loại', 'Radius': 'Bán kính', 'Mass': 'Khối lượng', 'Surface gravity': 'Trọng lực bề mặt', 'Rotation': 'Tự quay', 'Surface temp.': 'Nhiệt độ bề mặt', 'Age': 'Tuổi',
   'Gravity': 'Trọng lực', 'Day (sidereal)': 'Ngày (theo sao)', 'Mean temp.': 'Nhiệt độ trung bình', 'Pressure': 'Áp suất', 'Axial tilt': 'Độ nghiêng trục', 'Orbit': 'Quỹ đạo',
-  'Distance': 'Khoảng cách', 'Day': 'Ngày', 'Cloud-top temp.': 'Nhiệt độ đỉnh mây', 'Ring span': 'Độ rộng vành đai', 'Wind speed': 'Tốc độ gió', 'Mission': 'Sứ mệnh', 'Diameter': 'Đường kính', 'Companion': 'Sao đồng hành', 'WHITE DWARFS': 'SAO LÙN TRẮNG',
+  'Distance': 'Khoảng cách', 'Day': 'Ngày', 'Cloud-top temp.': 'Nhiệt độ đỉnh mây', 'Ring span': 'Độ rộng vành đai', 'Wind speed': 'Tốc độ gió', 'Mission': 'Sứ mệnh', 'Diameter': 'Đường kính', 'Companion': 'Sao đồng hành', 'Surface imaged': 'Đã chụp bề mặt', 'WHITE DWARFS': 'SAO LÙN TRẮNG',
   'Semi-major axis': 'Bán trục lớn', 'Eccentricity': 'Độ lệch tâm', 'Inclination': 'Độ nghiêng quỹ đạo', 'Period': 'Chu kỳ', 'Nucleus': 'Nhân', 'Perihelion': 'Điểm cận nhật',
   'Last perihelion': 'Lần cận nhật gần nhất', 'Parent': 'Quay quanh', 'Orbit radius': 'Bán kính quỹ đạo', 'Orbital period': 'Chu kỳ quỹ đạo', 'Crew': 'Phi hành đoàn', 'Size': 'Kích thước',
   'Launched': 'Phóng lên', 'Mirror': 'Gương', 'Length': 'Chiều dài', 'Stars': 'Số ngôi sao', 'Sun from centre': 'Mặt Trời cách tâm', 'Galactic year': 'Năm thiên hà', 'Event horizon': 'Chân trời sự kiện',

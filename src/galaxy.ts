@@ -208,14 +208,23 @@ void main(){ vN = normalize(normalMatrix * normal); vObj = position; vec4 mv = m
   #include <logdepthbuf_vertex>
 }`
 const starSurfFrag = /* glsl */ `${LOGF}
-uniform vec3 color; uniform float time; varying vec3 vN; varying vec3 vV; varying vec3 vObj;
+uniform vec3 color; uniform float time; uniform float cells; uniform float gd; uniform float spots; uniform float gain;
+varying vec3 vN; varying vec3 vV; varying vec3 vObj;
 ${NOISE}
 void main(){
   #include <logdepthbuf_fragment>
   float mu = max(dot(normalize(vN), normalize(vV)), 0.0);
   float limb = 0.35 + 0.65 * pow(mu, 0.6);
-  float gran = 0.8 + 0.4 * fbm(vObj * 18.0 + time * 0.05);
-  gl_FragColor = vec4(color * limb * gran * 2.2, 1.0);
+  vec3 p = normalize(vObj); // the pole is local +y
+  float f = fbm(p * cells + time * (cells < 6.0 ? 0.004 : 0.05));
+  // Sun-like granulation is fine-grained; a supergiant's surface is a few huge cells, bright centres and dark lanes
+  float gran = cells < 6.0 ? 0.3 + 1.3 * smoothstep(0.3, 0.72, f) : 0.8 + 0.4 * f;
+  // gravity darkening: a fast rotator's bulging equator is cooler, so dimmer (∝ T⁴) and redder
+  float eq = 1.0 - p.y * p.y, cool = 1.0 - gd * eq;
+  vec3 c = color * pow(cool, 4.0) / pow(1.0 - 0.5 * gd, 4.0);
+  c = mix(c, c * vec3(1.15, 0.9, 0.72), gd * eq * 2.0);
+  c *= 1.0 - 0.4 * spots * smoothstep(0.62, 0.78, fbm(p * 2.5 + 3.0)); // a few large, soft starspots
+  gl_FragColor = vec4(c * limb * gran * gain, 1.0);
 }`
 const glowVert = /* glsl */ `
 varying vec2 vUv;
@@ -227,10 +236,15 @@ void main(){ float r = length(vUv); if (r > 1.0) discard;
   float g = exp(-r * 9.0) * 0.9 + exp(-r * 3.5) * 0.15;
   float spikes = (exp(-abs(vUv.x) * 90.0) + exp(-abs(vUv.y) * 90.0)) * exp(-r * 3.0) * 0.25;
   gl_FragColor = vec4(color * (g + spikes) * strength * smoothstep(1.0, 0.6, r), 1.0); }`
-export function starBody(rgb: [number, number, number], radius: number) {
+/** surface: an imaged star's look (see STAR_SURFACES), with `axis` its pole in the parent's frame. */
+export function starBody(rgb: [number, number, number], radius: number, surface?: { cells?: number; flat?: number; gd?: number; spots?: boolean; axis?: THREE.Vector3 }) {
   const g = new THREE.Group()
   const c = new THREE.Vector3(...rgb)
-  const surf = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 32), new THREE.ShaderMaterial({ vertexShader: sphereVert, fragmentShader: starSurfFrag, uniforms: { color: { value: c }, time: TIME } }))
+  const surf = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 32), new THREE.ShaderMaterial({ vertexShader: sphereVert, fragmentShader: starSurfFrag, uniforms: {
+    color: { value: c }, time: TIME, cells: { value: surface?.cells ?? 14 }, gd: { value: surface?.gd ?? 0 }, spots: { value: surface?.spots ? 1 : 0 }, gain: { value: surface ? 0.9 : 2.2 }, // an imaged star a little dimmer, so its surface isn't lost in the glare
+  } }))
+  if (surface?.axis) surf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), surface.axis)
+  if (surface?.flat) surf.scale.set(1, 1 / surface.flat, 1) // flattened at the poles
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 16, radius * 16), new THREE.ShaderMaterial({
     vertexShader: glowVert, fragmentShader: glowFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { color: { value: c }, strength: { value: 1.4 } },
   }))
@@ -251,6 +265,55 @@ export function planetLook(R: number | null, M: number | null, T: number | null)
   if (t > 700) return [0.62, 0.36, 0.25] // lava world
   if (t > 190 && t < 330) return [0.45, 0.55, 0.62] // temperate rock
   return t < 190 ? [0.78, 0.8, 0.84] : [0.6, 0.52, 0.45]
+}
+
+/** A surface for a planet no one has ever seen: generated from its size and temperature (no exoplanet has been
+ *  imaged as more than a dot). 3D noise sampled on the sphere, so there is no seam; `seed` keeps each planet the same.
+ *  Returns the colour map, and for hot worlds a glow map (their own heat). */
+export function planetTexture(R: number, T: number | null, seed: number) {
+  const W = 512, H = 256, t = T ?? 300, S = seed % 100000
+  const kind = R > 6 ? (t > 1000 ? 'hot' : 'gas') : R > 2.2 ? 'neptune' : t > 700 ? 'lava' : t < 190 ? 'ice' : t < 330 ? 'temperate' : 'dry'
+  const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
+  const cv = canvas(), img = cv.getContext('2d')!.createImageData(W, H)
+  const glowing = kind === 'hot' || kind === 'lava', gcv = glowing ? canvas() : null, gimg = gcv?.getContext('2d')!.createImageData(W, H)
+  const base = planetLook(R, null, T), mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+  const cap = 0.95 - Math.max(0, (330 - t) / 140) * 0.35 // sin(latitude) where the ice starts: bigger caps on colder worlds
+  for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
+    const lat = (0.5 - (j + 0.5) / H) * Math.PI, lon = ((i + 0.5) / W) * 2 * Math.PI
+    const x = Math.cos(lat) * Math.cos(lon), y = Math.sin(lat), z = Math.cos(lat) * Math.sin(lon)
+    let c: RGB, g = 0
+    if (kind === 'gas' || kind === 'hot' || kind === 'neptune') {
+      // zones and belts, bent by turbulence, with finer streaks drawn out along the latitudes
+      const turb = fbm3(x * 3 + 7, y * 3, z * 3, S, 4) - 0.5, fine = fbm3(x * 6, y * 22, z * 6, S + 3, 3) - 0.5
+      const band = Math.sin((y + turb * (kind === 'neptune' ? 0.12 : 0.22)) * (kind === 'neptune' ? 5 : 9) * Math.PI + S)
+      const v = sstep(-1, 1, band + fine * (kind === 'neptune' ? 0.4 : 0.9))
+      const zone = mix(base, [1, 0.97, 0.9], 0.3), belt: RGB = [base[0] * 0.72, base[1] * 0.6, base[2] * 0.52]
+      c = kind === 'neptune' ? mix(base.map((q) => q * 0.85) as RGB, zone, v) : mix(belt, zone, v)
+      if (kind === 'hot') { c = mix([0.2, 0.08, 0.06], [0.5, 0.22, 0.14], v); g = 0.35 + 0.65 * (1 - v) } // the deeper belts show the hotter layers below
+    } else {
+      const h = fbm3(x * 2.2 + 3, y * 2.2, z * 2.2, S, 5), rough = fbm3(x * 7, y * 7, z * 7, S + 9, 3)
+      if (kind === 'temperate') {
+        // oceans, bare continents (no one knows what grows there, if anything), ice caps and a veil of cloud
+        c = mix(mix([0.03, 0.1, 0.26], [0.08, 0.26, 0.42], sstep(0.4, 0.53, h)), mix([0.42, 0.36, 0.28], [0.62, 0.55, 0.45], rough), sstep(0.525, 0.545, h))
+        const ice = Math.max(sstep(cap - 0.03, cap + 0.03, Math.abs(y) + 0.25 * (fbm3(x * 4, y * 4, z * 4, S + 13, 3) - 0.5)), sstep(0.66, 0.7, h) * sstep(cap - 0.35, cap - 0.2, Math.abs(y)))
+        c = mix(c, [0.9, 0.93, 0.97], ice) // ice caps, and snow on the high ground
+        c = mix(c, [0.95, 0.96, 0.98], 0.75 * sstep(0.52, 0.7, fbm3(x * 3.5 - 4, y * 5, z * 3.5, S + 17, 4)))
+      } else if (kind === 'ice') {
+        const crack = (1 - Math.abs(2 * fbm3(x * 4, y * 4, z * 4, S + 5, 3) - 1)) ** 10 // Europa-like lineae
+        c = mix(mix([0.78, 0.83, 0.9], [0.93, 0.95, 0.98], rough), [0.55, 0.38, 0.3], crack * 0.8)
+      } else if (kind === 'lava') {
+        const crack = (1 - Math.abs(2 * fbm3(x * 5, y * 5, z * 5, S + 5, 3) - 1)) ** 16, sea = sstep(0.36, 0.3, h)
+        c = mix([0.1, 0.085, 0.08], [0.24, 0.2, 0.18], rough)
+        g = Math.max(crack, sea) // molten rock in the cracks and the lowlands
+      } else c = mix(mix([0.3, 0.26, 0.24], base, sstep(0.38, 0.5, h)), [0.78, 0.66, 0.52], 0.4 * rough) // dry: dark basalt plains, pale uplands
+    }
+    img.data[o] = c[0] * 255; img.data[o + 1] = c[1] * 255; img.data[o + 2] = c[2] * 255; img.data[o + 3] = 255
+    if (gimg) { gimg.data[o] = 255 * g; gimg.data[o + 1] = 100 * g * g; gimg.data[o + 2] = 30 * g * g * g; gimg.data[o + 3] = 255 }
+  }
+  cv.getContext('2d')!.putImageData(img, 0, 0)
+  const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
+  if (gcv) gcv.getContext('2d')!.putImageData(gimg!, 0, 0)
+  return { map: tex(cv), glow: gcv ? tex(gcv) : null }
 }
 
 // ───────────── Black holes: ray-traced Schwarzschild lensing + accretion disk ─────────────

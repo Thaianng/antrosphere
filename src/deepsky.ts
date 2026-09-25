@@ -164,6 +164,20 @@ export const STRUCTURES: StructureDef[] = [
     about: { text: 'A nearly empty sphere about 330 million light years across, found in 1981. A region that size should hold ~10,000 galaxies; only about 60 are known inside it.', traits: ['Called "the Great Nothing"', 'Had we lived at its centre, we would not have known other galaxies existed until the 1960s'] } },
 ]
 
+/** Stars whose surfaces have been resolved by interferometers. cells: convection-cell frequency (a few = giant cells);
+ *  flat: equatorial / polar radius of a fast rotator; incl: its pole's angle from our line of sight (degrees);
+ *  gd: how much cooler the equator is than the poles (gravity darkening); spots: starspots seen. */
+export interface StarSurface { cells?: number; flat?: number; incl?: number; gd?: number; spots?: boolean; by: string }
+export const STAR_SURFACES: Record<string, StarSurface> = {
+  betelgeuse: { cells: 2.5, by: 'VLT/SPHERE and ALMA, 2017–2019' }, // a handful of convection cells, each bigger than the Sun's orbit around it would be
+  antares: { cells: 3, by: 'VLTI, 2017' },
+  altair: { flat: 1.25, incl: 57, gd: 0.19, by: 'CHARA, 2007' }, // poles ~8,450 K, equator ~6,860 K
+  vega: { flat: 1.21, incl: 5, gd: 0.22, by: 'CHARA, 2006' }, // seen almost pole-on
+  regulus: { flat: 1.32, incl: 86, gd: 0.33, by: 'CHARA, 2005' }, // spins at ~96% of break-up, seen equator-on
+  achernar: { flat: 1.35, incl: 60, gd: 0.3, by: 'VLTI, 2003–2014' }, // the flattest star known
+  polaris: { spots: true, by: 'CHARA, 2024' },
+}
+
 /** White dwarfs: T in K, R and companion R in solar radii, M in solar masses, companion distance in AU. */
 export interface WhiteDwarfDef { id: string; name: string; ra: number; dec: number; ly: number; T: number; R: number; M: number; desc: string; companion?: { name: string; T: number; R: number; au: number }; about: About }
 export const WHITE_DWARFS: WhiteDwarfDef[] = [
