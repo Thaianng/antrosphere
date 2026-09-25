@@ -1,4 +1,5 @@
 import { PLANET_EL, type PlanetEl, type SmallEl } from './astro'
+import { APOPHIS_2029, type Flyby } from './flyby'
 
 export interface Atmo {
   height: number // km above surface
@@ -32,6 +33,7 @@ export interface Body {
   airless?: boolean // Lommel–Seeliger shading
   pole?: [number, number, number, number] // IAU α0, δ0, W0, Ẇ (deg, deg/day)
   el?: PlanetEl
+  flyby?: Flyby // a close pass that two-body elements can't follow (small bodies)
   small?: SmallEl
   moon?: { a: number; P: number; L0: number; inc?: number } // km, days (neg = retrograde), deg
   atmo?: Atmo
@@ -166,7 +168,7 @@ export const BODIES: Body[] = [
   ...asteroid('pallas', 'Pallas', 256.5, [2.130621471209779, 0.2307000995648547, 34.93279321851542, 172.8866193357694, 310.9699161652136, 2461695.0311643827], 'Main-belt asteroid'),
   ...asteroid('eros', 'Eros', 8.4, [1.133233327946397, 0.2228779627700761, 10.82854410314273, 304.2679713350896, 178.9181319135911, 2461088.8134940397], 'Near-Earth asteroid · NEAR Shoemaker'),
   ...asteroid('bennu', 'Bennu', 0.245, [0.8968944004459729, 0.2037450762416414, 6.03494377024794, 2.06086619569642, 66.22306084084298, 2455439.1419408727], 'Near-Earth asteroid · OSIRIS-REx'),
-  ...asteroid('apophis', 'Apophis', 0.17, [0.7460509677535309, 0.1911492279663492, 3.340996879880978, 203.8936514240762, 126.6795706895841, 2461042.919201488], 'Near-Earth asteroid · Earth flyby 13 Apr 2029'),
+  ...asteroid('apophis', 'Apophis', 0.17, [0.7460509677535309, 0.1911492279663492, 3.340996879880978, 203.8936514240762, 126.6795706895841, 2461042.919201488], 'Near-Earth asteroid · Earth flyby 13 Apr 2029').map((b) => ({ ...b, flyby: APOPHIS_2029 })),
   ...comet('halley', '1P/Halley', 5.5, [0.5748638313743413, 0.9679359956953211, 162.1905300439129, 59.09894720612437, 112.2414314637764, 2446469.9736161467], 'Periodic comet · 75–79 yr'),
   ...comet('encke', '2P/Encke', 2.4, [0.3394821819631164, 0.8470279034259183, 11.342270038, 334.0454694778515, 187.2630430521377, 2460240.009056779], 'Periodic comet · 3.3 yr'),
   ...comet('halebopp', 'Hale-Bopp', 30, [0.890537663547794, 0.9949810027633206, 89.28759424740302, 282.7334213961641, 130.4146670659176, 2450537.1349071439], 'Great Comet of 1997'),

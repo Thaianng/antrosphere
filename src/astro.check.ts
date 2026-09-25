@@ -6,6 +6,7 @@ import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
+import { APOPHIS_2029, flybyGeo } from './flyby.ts'
 import { twoline2satrec } from 'satellite.js'
 import { findPasses } from './passes.ts'
 
@@ -91,6 +92,20 @@ const firstReturn = (mass?: number) => {
   t.step(5000); t.restore(k)
   assert(t.pos[30] === x0 && t.s.tau === k.s.tau, 'snapshot restores the state')
   assert(b.swallowed > 0.25 && b.swallowed < 0.6 && b.back > 0.05 && b.away > 0.3, `2-year budget ${JSON.stringify(b)}`)
+}
+
+// Apophis, 13 April 2029: closest at 21:46 UTC, 38,000 km from Earth's centre (31,600 km up)
+{
+  let best = [Infinity, 0]
+  for (let t = Date.UTC(2029, 3, 13, 20); t < Date.UTC(2029, 3, 13, 24); t += 10e3) {
+    const g = flybyGeo(APOPHIS_2029, t)!
+    const r = Math.hypot(g.p[0], g.p[1], g.p[2])
+    if (r < best[0]) best = [r, t]
+    assert(g.w === 1)
+  }
+  const min = (best[1] - Date.UTC(2029, 3, 13, 21, 46)) / 60e3
+  assert(best[0] > 37900 && best[0] < 38100 && Math.abs(min) < 3, `Apophis ${best[0]} km at ${min} min`)
+  assert(flybyGeo(APOPHIS_2029, Date.UTC(2029, 3, 9)) === null && flybyGeo(APOPHIS_2029, Date.UTC(2029, 3, 18)) === null)
 }
 
 // ISS passes over Hanoi, from a fixed TLE: one every orbit or two, each a few minutes, rise < peak < set

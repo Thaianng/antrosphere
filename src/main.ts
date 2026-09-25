@@ -15,6 +15,7 @@ import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
 import { makeTDE, St } from './tde'
+import { flybyGeo } from './flyby'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
@@ -486,8 +487,10 @@ function orbitMaterial(color: number[], opacity: number, mapped: boolean) {
 const ORBIT_COLOR: Record<string, number[]> = { planet: [0.45, 0.65, 1], dwarf: [0.6, 0.6, 0.7], asteroid: [1, 0.75, 0.45], comet: [0.4, 0.95, 1], moon: [0.55, 0.7, 0.9] }
 let orbitJd = jd
 
+/** A small body's elements at ms: after a close pass (Apophis 2029), the new orbit. */
+const smallEl = (b: Body, ms: number) => (b.flyby && ms > b.flyby.t0 + ((b.flyby.rows.length - 1) * b.flyby.step) / 2 ? b.flyby.after : b.small!)
 function elementsOf(b: Body, t: number) {
-  return b.el ? planetElements(b.el, t) : smallBodyElements(b.small!, t)
+  return b.el ? planetElements(b.el, t) : smallBodyElements(smallEl(b, fromJD(t)), t)
 }
 function buildOrbit(n: Node) {
   const [a, e, i, node, w] = elementsOf(n.b, orbitJd)
@@ -1245,13 +1248,14 @@ function moonRel(n: Node, t: number, out: THREE.Vector3) {
   return p ? out.applyQuaternion(iauQuat(p[0], p[1], 0, qPole)) : out
 }
 
+const _fly = V3(), _flyP = V3()
 function updateBodies() {
   const d = jd - J2000
   for (const n of nodes) {
     const b = n.b
     if (b.kind === 'star') n.phys.set(0, 0, 0)
     else if (b.el) { const [x, y, z] = planetPos(b.el, jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
-    else if (b.small) { const [x, y, z] = smallBodyPos(b.small, jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
+    else if (b.small) { const [x, y, z] = smallBodyPos(smallEl(b, simMs), jd); eclToScene(x * AU_U, y * AU_U, z * AU_U, n.phys) }
     else if (b.kind === 'moon') moonRel(n, jd, n.rel)
     else if (n.sat) { const [x, y, z] = eqToEcl(n.sat.pos[0] / UNIT, n.sat.pos[1] / UNIT, n.sat.pos[2] / UNIT); n.rel.set(x, z, -y) }
 
@@ -1259,6 +1263,13 @@ function updateBodies() {
       n.phys.copy(n.parent.phys).add(n.rel)
       n.vis.copy(n.rel).multiplyScalar(moonScale()).add(n.parent.vis)
     } else visOf(n.phys, n.vis).add(galOffset)
+    const fly = b.flyby && flybyGeo(b.flyby, simMs)
+    if (fly) {
+      // the close pass: from Horizons, and placed like a moon so it clears the (enlarged) globe; eased in from the orbit
+      const rel = eclToScene(fly.p[0] / UNIT, fly.p[1] / UNIT, fly.p[2] / UNIT, _fly)
+      n.phys.lerp(_flyP.copy(earth.phys).add(rel), fly.w)
+      n.vis.lerp(_flyP.copy(rel).multiplyScalar(moonScale()).add(earth.vis), fly.w)
+    }
     n.rVis = (b.radius / UNIT) * (b.kind === 'star' ? sunScale(sc.sun) : sc.body)
     n.group.position.copy(n.vis)
     n.shown = layerOn(n) && (!n.b.norad || !!n.sat) && !swallowed(n)
@@ -3115,6 +3126,8 @@ function showEvent(e: SkyEvent) {
     const sep = toA.angleTo(toB) / DEG
     flyTo(n, toA.length() - 4 * earth.rVis, toA.clone().normalize().negate(), () => (fovGoal = THREE.MathUtils.clamp(sep * 5, 1.5, 8)))
   }
+  // a close pass: from behind the asteroid and a little aside, with Earth filling the background
+  else if (n.b.flyby) { const out = V3().subVectors(n.vis, earth.vis).normalize(); flyTo(n, undefined, out.addScaledVector(V3().crossVectors(out, UP).normalize(), 0.45).normalize()) }
   else if (n !== earth) flyTo(n, undefined, V3().subVectors(earth.vis, n.vis).normalize())
   else flyTo(n)
   toast(`${e.title} · ${evWhen(e)}`)

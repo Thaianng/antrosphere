@@ -182,6 +182,11 @@ export function upcomingEvents(from: number): SkyEvent[] {
     const km = Math.hypot(...moonGeo(jd))
     if (km < 360000) ev.push({ jd, kind: 'moon', title: L('Supermoon', 'Siêu trăng'), where: L('Worldwide · rises at sunset', 'Toàn cầu · mọc lúc hoàng hôn'), note: L(`A full Moon only ${Math.round(km).toLocaleString('en')} km away, up to 14% larger and 30% brighter than at its farthest.`, `Trăng tròn chỉ cách ${Math.round(km).toLocaleString('vi')} km, to hơn tới 14% và sáng hơn 30% so với lúc xa nhất.`), focus: 'moon' })
   }
+  // beyond the two-year window, but too good to leave out
+  ev.push({ jd: jdOf('2029-04-13T21:46:00Z'), kind: 'planet', focus: 'apophis', title: L('Asteroid Apophis skims past Earth', 'Tiểu hành tinh Apophis sượt qua Trái Đất'),
+    where: L('Naked eye (magnitude ~3) from Europe, Africa and western Asia, crossing the evening sky in a few hours', 'Thấy bằng mắt thường (cấp ~3) từ châu Âu, châu Phi và Tây Á, băng qua bầu trời tối trong vài giờ'),
+    note: L('A 340 m asteroid passes 31,600 km above the surface, closer than geostationary satellites. It will not hit us (ruled out for at least a century), but Earth’s pull will swing it onto a new, longer orbit. NASA’s OSIRIS-APEX probe arrives soon after to see how the pass shook it.',
+      'Một tiểu hành tinh rộng 340 m bay qua ở độ cao 31.600 km, thấp hơn cả vệ tinh địa tĩnh. Nó sẽ không va vào Trái Đất (đã loại trừ ít nhất trong một thế kỷ), nhưng lực hút Trái Đất sẽ kéo nó sang một quỹ đạo mới, dài hơn. Tàu OSIRIS-APEX của NASA tới ngay sau đó để xem lần sượt qua đã làm nó rung chuyển ra sao.') })
   return ev.filter((e) => e.jd >= from - 0.5).sort((a, b) => a.jd - b.jd)
 }
 
