@@ -7,6 +7,7 @@ import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { APOPHIS_2029, flybyGeo } from './flyby.ts'
+import { gw150914, binary } from './gw.ts'
 import { twoline2satrec } from 'satellite.js'
 import { findPasses } from './passes.ts'
 
@@ -124,3 +125,13 @@ const firstReturn = (mass?: number) => {
 }
 
 console.log('astro checks ok')
+
+// GW150914: ~0.2 s from 35 Hz to merger; ~1,000 km apart at 30 Hz; the horizons touch at a few hundred Hz
+{
+  const g = gw150914()
+  const from35 = g.tMerge - (g.t0 - binary(36, 29, 62, 35, 251, 0.004).t0)
+  assert(from35 > 0.12 && from35 < 0.25, `35 Hz → merger ${from35} s`)
+  assert(g.at(0).sep > 800 && g.at(0).sep < 1300, `sep at 30 Hz ${g.at(0).sep}`)
+  const m = g.at(g.tMerge - 1e-4)
+  assert(m.f > 250 && m.f < 450 && Math.abs(m.sep - g.rs1 - g.rs2) < 20 && g.at(g.tMerge).merged, `merger at ${m.f} Hz`)
+}

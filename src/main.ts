@@ -16,6 +16,7 @@ import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR, sliderToFuture, futureToSlider } from './sunfuture'
 import { makeTDE, St } from './tde'
 import { flybyGeo } from './flyby'
+import { gw150914, C_KMS as C_GW } from './gw'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
@@ -2160,6 +2161,8 @@ type TdeSim = ReturnType<typeof makeTDE>
 // tt: story time in seconds (what the time bar shows); snaps: the state every story second, to scrub back to
 let tde: { n: Node; sim: TdeSim; pts: THREE.Points; grp: THREE.Group; disk: { value: number }; ema: number; peak: number; spread: number; r50: number; done: boolean; budget?: ReturnType<TdeSim['budget']>
   tt: number; dur: number; snap?: boolean; snaps: { tt: number; k: ReturnType<TdeSim['snapshot']>; ema: number; peak: number }[] } | null = null
+// GW150914: see the merger section below
+let gw: { n: Node; b: ReturnType<typeof gw150914>; t: number; dur: number; grp: THREE.Group; holes: ReturnType<typeof G.blackHole>[]; mat: THREE.ShaderMaterial; sheet: THREE.Mesh; audio: AudioContext | null; played: boolean } | null = null
 let col: { t: number; pts: THREE.Points; grp: THREE.Group; v: Float32Array; dir: Float32Array; bh: ReturnType<typeof G.blackHole> | null; r0: number; rs: number; snr: ReturnType<typeof G.nebula> | null; lastYr: number } | null = null
 
 // ───────────── Time controls ─────────────
@@ -2594,12 +2597,97 @@ function updateCollapse(dt: number) {
     toast(LANG === 'vi' ? 'Mảnh vỡ đã tản ra, lộ ra hố đen ~30 M☉ (rộng ~180 km). Khí rơi ngược vào còn nuôi đĩa bồi tụ, nhưng tắt dần trong vài năm' : 'The debris has cleared, revealing the ~30 M☉ black hole (~180 km across). Gas falling back still feeds a disk, fading within a few years')
   }
 }
-function stopScenarios() { stopTDE(); stopCollapse(); replay = null; flash.visible = false; scenPaused = false; scenSpeed = 1 }
+// ───────────── GW150914: two black holes merge ─────────────
+// The inspiral and ringdown (gw.ts) slowed 50×; the ripples they send out travel at c across a sheet in the orbital plane;
+// and at the merger, the real chirp.
+const GW_SLOW = 50, GW_PLANE = 20000 // km: a few wavelengths of the waves at merger
+const GW_L = 2 * 62 * 1.476625 // km: the final hole's Schwarzschild radius
+const gwNode = deepNode({
+  id: 'gw150914', name: 'GW150914', kind: 'blackhole', radius: GW_L, desc: 'Black-hole merger · the first gravitational waves detected (2015)',
+  facts: [['Masses', '36 + 29 → 62 M☉'], ['Radiated', '3 M☉ as gravitational waves'], ['Distance', '~1.3 billion ly'], ['Detected', '14 Sep 2015 · LIGO']],
+}, raDecToScene(120, -70, 1.3e9), GW_L / UNIT, undefined, extRoot) // position only roughly known: an arc across the southern sky
+gwNode.view = gwNode.phys.clone().normalize().negate()
+ABOUT.gw150914 = {
+  text: 'Two black holes of 36 and 29 solar masses, 1.3 billion light years away, spiralled together and merged into one of 62. The missing 3 solar masses left as gravitational waves in a fifth of a second. On 14 September 2015 the ripple passed through Earth, and both LIGO detectors, 3,000 km apart, felt it 7 ms apart: the first direct detection of gravitational waves.',
+  traits: ['Nobel Prize in Physics 2017', 'Peak power ~50 times the light of all stars in the observable universe', 'Stretched LIGO’s 4 km arms by a thousandth of a proton’s width', 'No light: it was heard, not seen'],
+}
+function startMerger() {
+  const n = gwNode, b = gw150914()
+  let audio: AudioContext | null = null
+  try { audio = new AudioContext() } catch { /* no sound, still the pictures */ }
+  const side = V3().crossVectors(n.view!, Y_UP).normalize(), up = V3().crossVectors(side, n.view!).normalize()
+  flyTo(n, (GW_PLANE * 0.45) / UNIT, n.view!.clone().multiplyScalar(0.77).addScaledVector(up, 0.64).normalize(), () => {
+    $('info').hidden = true
+    const grp = new THREE.Group()
+    grp.quaternion.setFromUnitVectors(Z_AXIS, up) // the sheet (and the orbit) in the plane facing `up`; we look down at 40°
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: S.gwVert, fragmentShader: S.gwFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { ph: { value: new Float32Array(64) }, amp: { value: new Float32Array(64) }, lift: { value: 0.08 }, fade: { value: 0 } },
+    })
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 300, 300), mat)
+    sheet.scale.setScalar(GW_PLANE / UNIT)
+    sheet.frustumCulled = false
+    grp.add(sheet)
+    const holes = [b.rs1, b.rs2, b.rsf].map((rs) => { const h = G.blackHole(rs / UNIT, 0); grp.add(h.mesh); return h })
+    n.group.add(grp)
+    gw = { n, b, t: 0, dur: (b.tMerge + 0.03) * GW_SLOW + 8, grp, holes, mat, sheet, audio, played: false }
+  })
+  toast(LANG === 'vi' ? 'GW150914: hai hố đen 36 và 29 M☉ xoáy vào nhau (chậm lại 50 lần) · bật loa để nghe' : 'GW150914: black holes of 36 and 29 M☉ spiral together (slowed 50×) · turn the sound on')
+}
+function stopMerger() {
+  if (!gw) return
+  gw.grp.removeFromParent()
+  gw.sheet.geometry.dispose(); gw.mat.dispose()
+  for (const h of gw.holes) { h.mesh.geometry.dispose(); (h.mesh.material as THREE.Material).dispose() }
+  gw.audio?.close()
+  gw = null
+}
+/** The real chirp, 0.3 s from 30 Hz to the ringdown, pitched up 3× (most speakers can't play 30–250 Hz). */
+function playChirp(ctx: AudioContext, b: ReturnType<typeof gw150914>) {
+  ctx.resume()
+  const sr = ctx.sampleRate, buf = ctx.createBuffer(1, Math.ceil((b.tMerge + 0.03) * sr), sr), x = buf.getChannelData(0)
+  for (let i = 0; i < x.length; i++) { const s = b.at(i / sr); x[i] = 0.5 * s.amp * Math.cos(3 * s.phase) * Math.min(1, i / (0.05 * sr)) }
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  src.connect(ctx.destination)
+  src.start()
+}
+function updateMerger(dt: number) {
+  if (!gw) return
+  if ((flight?.node ?? focus) !== gw.n) return stopMerger()
+  const g = gw, b = g.b
+  g.t = Math.min(g.dur, g.t + scenDt(dt))
+  const tr = g.t / GW_SLOW, now = b.at(tr)
+  // the holes circle their centre of mass, the lighter one farther out; after the merger, one hole
+  const [h1, h2, hf] = g.holes, phi = now.phase / 2
+  h1.mesh.visible = h2.mesh.visible = !now.merged
+  hf.mesh.visible = now.merged
+  if (!now.merged) {
+    const r1 = (now.sep * b.m2) / b.M / UNIT, r2 = (now.sep * b.m1) / b.M / UNIT
+    h1.mesh.position.set(Math.cos(phi) * r1, Math.sin(phi) * r1, 0)
+    h2.mesh.position.set(-Math.cos(phi) * r2, -Math.sin(phi) * r2, 0)
+  }
+  for (const h of g.holes) if (h.mesh.visible) h.update(camera, _res)
+  // the ripples: phase and strength at the retarded time, one sample per 1/63 of the sheet's radius
+  const ph = g.mat.uniforms.ph.value as Float32Array, amp = g.mat.uniforms.amp.value as Float32Array
+  for (let k = 0; k < 64; k++) { const s = b.at(tr - ((k / 63) * GW_PLANE) / C_GW); ph[k] = s.phase; amp[k] = s.amp }
+  g.mat.uniforms.fade.value = Math.min(1, g.t / 1.5)
+  if (!g.played && now.merged && !scenPaused && g.audio) { g.played = true; playChirp(g.audio, b) }
+  if (!now.merged) hud(`${vnum(now.sep)} km apart, ${vnum(now.f / 2)} orbits a second · waves at ${vnum(now.f)} Hz · slowed ${GW_SLOW}×`, `Cách nhau ${vnum(now.sep)} km, ${vnum(now.f / 2)} vòng mỗi giây · sóng ${vnum(now.f)} Hz · chậm lại ${GW_SLOW} lần`)
+  else if (tr < b.tMerge + 0.03) hud('Merger! 3 Suns’ worth of mass leaves as gravitational waves · listen: the real chirp, pitched up 3×', 'Hợp nhất! Khối lượng bằng 3 Mặt Trời biến thành sóng hấp dẫn · nghe: tiếng "chirp" thật, nâng cao độ 3 lần')
+  else hud('The ripple sets out. 1.3 billion years later, on 14 Sep 2015, it stretched LIGO’s 4 km arms by a thousandth of a proton', 'Gợn sóng lên đường. 1,3 tỷ năm sau, ngày 14/9/2015, nó làm hai cánh tay dài 4 km của LIGO co giãn một phần nghìn đường kính proton')
+}
+
+function stopScenarios() { stopTDE(); stopCollapse(); stopMerger(); replay = null; flash.visible = false; scenPaused = false; scenSpeed = 1 }
 const COL_END = 25 // s: the debris has cleared and the black hole is revealed (s1 = 22); the cosmic timeline takes over
 
 /** The running simulation, if any: it takes over the time bar (scrub, pause, speed) until it's done. */
 function scenClock(): { t: number; dur: number; label: string; seek: (x: number) => void } | null {
   const vi = LANG === 'vi', day = (d: number) => (vi ? `Ngày ${vnum(d)}` : `Day ${vnum(d)}`)
+  if (gw) {
+    const g = gw, tr = g.t / GW_SLOW
+    return { t: g.t, dur: g.dur, label: tr < g.b.tMerge ? `−${vnum((g.b.tMerge - tr) * 1000)} ms` : vi ? 'Hợp nhất' : 'Merged', seek: (x) => { g.t = x; g.played = x / GW_SLOW > g.b.tMerge } }
+  }
   if (tde) {
     const s = tde.sim.s
     return { t: tde.tt, dur: tde.dur, label: s.released < 0 ? (vi ? 'Lao vào' : 'Plunging in') : day(((s.tau - s.released) * tde.sim.tauS) / 86400), seek: tdeSeek }
@@ -3077,7 +3165,7 @@ function updateConstellations() {
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
 const eventsEl = $('events'), evBtn = $('btn-events')
 let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
-const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', tde: 'i-bh', sun: 'i-now', whatif: 'i-bolt' }
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', bh: 'i-bh', sun: 'i-now', whatif: 'i-bolt' }
 const STAR_EVENTS = starEvents()
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
@@ -3091,7 +3179,7 @@ function evIn(e: SkyEvent) {
 }
 function renderEvents() {
   // "All" is what's coming (T CrB may go any night); exploding stars and the Sun's future have their own tabs.
-  const pool = evFilter === 'nova' || evFilter === 'tde' || evFilter === 'sun' || evFilter === 'whatif' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
+  const pool = evFilter === 'nova' || evFilter === 'bh' || evFilter === 'sun' || evFilter === 'whatif' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
   const list = $('ev-list'), shown = pool.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
   let month = ''
   list.replaceChildren()
@@ -3133,8 +3221,9 @@ function showEvent(e: SkyEvent) {
   stopScenarios()
   if (e.scenario === 'tde') return startTDE()
   if (e.scenario === 'collapse') return startCollapse()
+  if (e.scenario === 'merger') return startMerger()
   // a real tidal disruption: its light curve first, then the simulation at the galaxy's own black hole
-  if (e.curve) return replayAt(e.focus, e.curve, e.kind === 'tde' ? () => startTDE(BLACK_HOLES.find((d) => d.host === e.focus)!.id) : undefined)
+  if (e.curve) return replayAt(e.focus, e.curve, e.kind === 'bh' ? () => startTDE(BLACK_HOLES.find((d) => d.host === e.focus)!.id) : undefined)
   if (e.kind === 'sun') { enterFuture(e.future!); flyTo(sun, Math.max(sunScale(SCALES[scKey()].sun) * sun.b.radius / UNIT * 5, e.span! * AU_U), V3().set(0.25, 0.5, 1).normalize()); toast(e.title); return }
   setTime(evMs(e)); rateIdx = STEPS.length; paused = true; renderRate()
   jd = toJD(simMs); updateBodies() // place everything at the event before choosing the camera
@@ -3327,6 +3416,7 @@ renderer.setAnimationLoop((now) => {
   updateFuture()
   updateTDE(dt)
   updateCollapse(dt)
+  updateMerger(dt)
   updateCamera(dt)
   updateReplay(dt) // after the camera: the flash is placed just in front of it
   updateComets(realT)

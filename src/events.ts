@@ -7,7 +7,7 @@ const VI = LANG === 'vi'
 /** English or Vietnamese copy. */
 const L = (en: string, vi: string) => (VI ? vi : en)
 
-export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'tde' | 'sun' | 'whatif'
+export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'bh' | 'sun' | 'whatif'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
@@ -16,7 +16,7 @@ export interface SkyEvent {
   group?: string; when?: string // undated items: list heading and date text
   curve?: [number, number][] // novae / supernovae: light curve as seen from Earth, [days, magnitude]
   future?: number; span?: number // the Sun's future: years from now, and how much to show around the Sun (AU)
-  scenario?: 'tde' | 'collapse' // what-if simulations run in the 3D view
+  scenario?: 'tde' | 'collapse' | 'merger' // what-if simulations run in the 3D view
 }
 
 const jdOf = (iso: string) => toJD(Date.parse(iso))
@@ -223,6 +223,10 @@ export function starEvents(): SkyEvent[] {
         'Siêu tân tinh gần nhất quan sát được kể từ năm 1604. Máy dò neutrino bắt được lúc lõi sao co sập vài giờ trước khi ánh sáng tới; nó sáng nhất ở cấp +2,9 ba tháng sau đó.'),
       [[0, 12], [1, 4.5], [10, 4.3], [85, 2.9], [200, 4.5], [400, 6.5], [700, 9]]),
     ...tdes(),
+    { jd: 0, kind: 'bh', focus: 'gw150914', scenario: 'merger', group: L('Gravitational waves', 'Sóng hấp dẫn'), title: L('GW150914: two black holes merge', 'GW150914: hai hố đen hợp nhất'),
+      when: L('Detected 14 September 2015, 09:50:45 UTC', 'Phát hiện 09:50:45 UTC ngày 14/9/2015'), where: L('Southern sky, only roughly located (~600 square degrees) · 1.3 billion ly', 'Bầu trời phía nam, chỉ xác định đại khái (~600 độ vuông) · 1,3 tỷ năm ánh sáng'),
+      note: L('Black holes of 36 and 29 solar masses spiralled together and merged into one of 62; 3 solar masses became gravitational waves, for a moment outshining all the stars in the observable universe. LIGO caught the ripple 1.3 billion years later: the first gravitational waves ever detected (Nobel Prize 2017). "Show in 3D" re-enacts the last fifth of a second, slowed 50×, and plays the chirp.',
+        'Hai hố đen nặng 36 và 29 lần Mặt Trời xoáy vào nhau và hợp thành một hố đen 62 lần; 3 khối lượng Mặt Trời biến thành sóng hấp dẫn, trong khoảnh khắc mạnh hơn ánh sáng của mọi ngôi sao trong vũ trụ quan sát được. LIGO bắt được gợn sóng này 1,3 tỷ năm sau: lần đầu tiên sóng hấp dẫn được phát hiện (Nobel 2017). "Xem 3D" tái hiện một phần năm giây cuối, chậm lại 50 lần, kèm tiếng "chirp".') },
     sunAt(1, L('The Sun 10% brighter', 'Mặt Trời sáng hơn 10%'), L('Slowly heating up, it starts to boil Earth’s oceans away within the next 1–1.5 billion years.', 'Mặt Trời nóng dần lên, bắt đầu làm đại dương Trái Đất bốc hơi trong khoảng 1–1,5 tỷ năm tới.'), 2),
     sunAt(5.4, L('Hydrogen runs out in the core', 'Lõi Mặt Trời cạn hydro'), L('The Sun leaves the main sequence and begins to swell.', 'Mặt Trời rời dãy chính và bắt đầu phình ra.'), 2),
     sunAt(7.597, L('Red giant swallows the inner planets', 'Sao khổng lồ đỏ nuốt các hành tinh trong'),
@@ -242,7 +246,7 @@ export function starEvents(): SkyEvent[] {
 /** Stars really seen being torn apart by black holes, all in other galaxies. The curves are rough optical magnitudes. */
 function tdes(): SkyEvent[] {
   const group = L('Real stars torn apart by black holes', 'Hố đen xé sao có thật')
-  const tde = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][]): SkyEvent => ({ jd: 0, kind: 'tde', title, when, where, focus, curve, group,
+  const tde = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][]): SkyEvent => ({ jd: 0, kind: 'bh', title, when, where, focus, curve, group,
       note: note + L(' "Show in 3D" replays the light seen from Earth, then re-enacts the disruption at the black hole.', ' "Xem 3D" phát lại ánh sáng nhìn từ Trái Đất, rồi mô phỏng lại cảnh ngôi sao bị xé tại hố đen.') })
   return [
     tde('asassn14li', 'ASASSN-14li', L('November 2014', 'Tháng 11/2014'), L('Coma Berenices · 290 million ly · telescopes only (peak magnitude ~16)', 'Chòm Hậu Phát · 290 triệu năm ánh sáng · chỉ thấy qua kính thiên văn (sáng nhất cấp ~16)'),
