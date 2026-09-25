@@ -267,53 +267,60 @@ export function planetLook(R: number | null, M: number | null, T: number | null)
   return t < 190 ? [0.78, 0.8, 0.84] : [0.6, 0.52, 0.45]
 }
 
-/** A surface for a planet no one has ever seen: generated from its size and temperature (no exoplanet has been
- *  imaged as more than a dot). 3D noise sampled on the sphere, so there is no seam; `seed` keeps each planet the same.
- *  Returns the colour map, and for hot worlds a glow map (their own heat). */
-export function planetTexture(R: number, T: number | null, seed: number) {
-  const W = 512, H = 256, t = T ?? 300, S = seed % 100000
-  const kind = R > 6 ? (t > 1000 ? 'hot' : 'gas') : R > 2.2 ? 'neptune' : t > 700 ? 'lava' : t < 190 ? 'ice' : t < 330 ? 'temperate' : 'dry'
-  const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }
-  const cv = canvas(), img = cv.getContext('2d')!.createImageData(W, H)
-  const glowing = kind === 'hot' || kind === 'lava', gcv = glowing ? canvas() : null, gimg = gcv?.getContext('2d')!.createImageData(W, H)
-  const base = planetLook(R, null, T), mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-  const cap = 0.95 - Math.max(0, (330 - t) / 140) * 0.35 // sin(latitude) where the ice starts: bigger caps on colder worlds
-  for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
-    const lat = (0.5 - (j + 0.5) / H) * Math.PI, lon = ((i + 0.5) / W) * 2 * Math.PI
-    const x = Math.cos(lat) * Math.cos(lon), y = Math.sin(lat), z = Math.cos(lat) * Math.sin(lon)
-    let c: RGB, g = 0
-    if (kind === 'gas' || kind === 'hot' || kind === 'neptune') {
-      // zones and belts, bent by turbulence, with finer streaks drawn out along the latitudes
-      const turb = fbm3(x * 3 + 7, y * 3, z * 3, S, 4) - 0.5, fine = fbm3(x * 6, y * 22, z * 6, S + 3, 3) - 0.5
-      const band = Math.sin((y + turb * (kind === 'neptune' ? 0.12 : 0.22)) * (kind === 'neptune' ? 5 : 9) * Math.PI + S)
-      const v = sstep(-1, 1, band + fine * (kind === 'neptune' ? 0.4 : 0.9))
-      const zone = mix(base, [1, 0.97, 0.9], 0.3), belt: RGB = [base[0] * 0.72, base[1] * 0.6, base[2] * 0.52]
-      c = kind === 'neptune' ? mix(base.map((q) => q * 0.85) as RGB, zone, v) : mix(belt, zone, v)
-      if (kind === 'hot') { c = mix([0.2, 0.08, 0.06], [0.5, 0.22, 0.14], v); g = 0.35 + 0.65 * (1 - v) } // the deeper belts show the hotter layers below
-    } else {
-      const h = fbm3(x * 2.2 + 3, y * 2.2, z * 2.2, S, 5), rough = fbm3(x * 7, y * 7, z * 7, S + 9, 3)
-      if (kind === 'temperate') {
-        // oceans, bare continents (no one knows what grows there, if anything), ice caps and a veil of cloud
-        c = mix(mix([0.03, 0.1, 0.26], [0.08, 0.26, 0.42], sstep(0.4, 0.53, h)), mix([0.42, 0.36, 0.28], [0.62, 0.55, 0.45], rough), sstep(0.525, 0.545, h))
-        const ice = Math.max(sstep(cap - 0.03, cap + 0.03, Math.abs(y) + 0.25 * (fbm3(x * 4, y * 4, z * 4, S + 13, 3) - 0.5)), sstep(0.66, 0.7, h) * sstep(cap - 0.35, cap - 0.2, Math.abs(y)))
-        c = mix(c, [0.9, 0.93, 0.97], ice) // ice caps, and snow on the high ground
-        c = mix(c, [0.95, 0.96, 0.98], 0.75 * sstep(0.52, 0.7, fbm3(x * 3.5 - 4, y * 5, z * 3.5, S + 17, 4)))
-      } else if (kind === 'ice') {
-        const crack = (1 - Math.abs(2 * fbm3(x * 4, y * 4, z * 4, S + 5, 3) - 1)) ** 10 // Europa-like lineae
-        c = mix(mix([0.78, 0.83, 0.9], [0.93, 0.95, 0.98], rough), [0.55, 0.38, 0.3], crack * 0.8)
-      } else if (kind === 'lava') {
-        const crack = (1 - Math.abs(2 * fbm3(x * 5, y * 5, z * 5, S + 5, 3) - 1)) ** 16, sea = sstep(0.36, 0.3, h)
-        c = mix([0.1, 0.085, 0.08], [0.24, 0.2, 0.18], rough)
-        g = Math.max(crack, sea) // molten rock in the cracks and the lowlands
-      } else c = mix(mix([0.3, 0.26, 0.24], base, sstep(0.38, 0.5, h)), [0.78, 0.66, 0.52], 0.4 * rough) // dry: dark basalt plains, pale uplands
-    }
-    img.data[o] = c[0] * 255; img.data[o + 1] = c[1] * 255; img.data[o + 2] = c[2] * 255; img.data[o + 3] = 255
-    if (gimg) { gimg.data[o] = 255 * g; gimg.data[o + 1] = 100 * g * g; gimg.data[o + 2] = 30 * g * g * g; gimg.data[o + 3] = 255 }
+/** A surface for a planet no one has ever seen (no exoplanet has been imaged as more than a dot), generated on the GPU
+ *  from its size and temperature: 3D noise on the sphere per pixel, so it gains detail as you close in and has no seam.
+ *  A Lambert material underneath, so the host star lights it as before; `seed` keeps each planet the same. */
+const PLANET_GLSL = /* glsl */ `
+uniform int pk; uniform vec3 pBase; uniform float pCap; uniform vec3 pSeed;
+varying vec3 vPObj;
+${NOISE}
+int pEx = 0; // extra octaves the closer you are: detail keeps coming as you zoom in
+float fbmN(vec3 p, int n){ n += pEx; float s = 0.0, a = 0.5, m = 0.0; for (int i = 0; i < 16; i++) { if (i >= n) break; s += a * noise(p); m += a; p *= 2.03; a *= 0.5; } return s / m; }
+float ridge(float f, float k){ return pow(1.0 - abs(2.0 * f - 1.0), k); }
+vec3 planetCol(vec3 q, out float glow){
+  vec3 x = normalize(q), P = x + pSeed; glow = 0.0;
+  pEx = int(clamp(log2(0.004 / max(length(fwidth(q)), 1e-9)), 0.0, 7.0)); // pixel size on the unit sphere → octaves still worth adding
+  if (pk <= 2) { // 0 gas giant, 1 hot giant, 2 Neptune-like: zones and belts bent by turbulence, streaks along the latitudes
+    float turb = fbmN(P * 3.0 + 7.0, 6) - 0.5, fine = fbmN(vec3(P.x * 6.0, P.y * 22.0, P.z * 6.0), 6) - 0.5;
+    float band = sin((x.y + turb * (pk == 2 ? 0.12 : 0.22)) * (pk == 2 ? 5.0 : 9.0) * 3.14159 + pSeed.x * 10.0);
+    float v = smoothstep(-1.0, 1.0, band + fine * (pk == 2 ? 0.4 : 0.9));
+    vec3 zone = mix(pBase, vec3(1.0, 0.97, 0.9), 0.3);
+    if (pk == 2) return mix(pBase * 0.85, zone, v);
+    if (pk == 1) { glow = 0.35 + 0.65 * (1.0 - v); return mix(vec3(0.2, 0.08, 0.06), vec3(0.5, 0.22, 0.14), v); } // deeper belts show hotter layers
+    return mix(pBase * vec3(0.72, 0.6, 0.52), zone, v);
   }
-  cv.getContext('2d')!.putImageData(img, 0, 0)
-  const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
-  if (gcv) gcv.getContext('2d')!.putImageData(gimg!, 0, 0)
-  return { map: tex(cv), glow: gcv ? tex(gcv) : null }
+  float h = fbmN(P * 2.2 + 3.0, 9), rough = fbmN(P * 7.0, 7);
+  if (pk == 3) { // temperate: oceans, bare continents (no one knows what grows there), ice caps, snow on high ground, cloud
+    vec3 c = mix(mix(vec3(0.03, 0.1, 0.26), vec3(0.08, 0.26, 0.42), smoothstep(0.4, 0.53, h)), mix(vec3(0.42, 0.36, 0.28), vec3(0.62, 0.55, 0.45), rough), smoothstep(0.525, 0.535, h));
+    float ice = max(smoothstep(pCap - 0.02, pCap + 0.02, abs(x.y) + 0.25 * (fbmN(P * 4.0 + 13.0, 6) - 0.5)), smoothstep(0.66, 0.69, h) * smoothstep(pCap - 0.35, pCap - 0.2, abs(x.y)));
+    c = mix(c, vec3(0.9, 0.93, 0.97), ice);
+    return mix(c, vec3(0.95, 0.96, 0.98), 0.75 * smoothstep(0.52, 0.7, fbmN(vec3(P.x * 3.5 - 4.0, P.y * 5.0, P.z * 3.5), 7)));
+  }
+  if (pk == 4) return mix(mix(vec3(0.78, 0.83, 0.9), vec3(0.93, 0.95, 0.98), rough), vec3(0.55, 0.38, 0.3), 0.8 * ridge(fbmN(P * 4.0 + 5.0, 7), 10.0)); // ice, Europa-like lineae
+  if (pk == 5) { // lava: dark crust, molten rock in the cracks and lowlands
+    glow = max(ridge(fbmN(P * 5.0 + 5.0, 7), 16.0), smoothstep(0.36, 0.3, h));
+    return mix(vec3(0.1, 0.085, 0.08), vec3(0.24, 0.2, 0.18), rough);
+  }
+  return mix(mix(vec3(0.3, 0.26, 0.24), pBase, smoothstep(0.38, 0.5, h)), vec3(0.78, 0.66, 0.52), 0.4 * rough); // dry: basalt plains, pale uplands
+}`
+export function planetMaterial(R: number, T: number | null, seed: number) {
+  const t = T ?? 300
+  const pk = R > 6 ? (t > 1000 ? 1 : 0) : R > 2.2 ? 2 : t > 700 ? 5 : t < 190 ? 4 : t < 330 ? 3 : 6
+  const u = {
+    pk: { value: pk }, pBase: { value: new THREE.Vector3(...planetLook(R, null, T)) },
+    pCap: { value: 0.95 - Math.max(0, (330 - t) / 140) * 0.35 }, // sin(latitude) where the ice starts: bigger caps on colder worlds
+    pSeed: { value: new THREE.Vector3((seed % 97) * 1.37, (seed % 89) * 0.91, (seed % 83) * 1.13) },
+  }
+  const m = new THREE.MeshLambertMaterial()
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPObj = position;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PLANET_GLSL)
+      .replace('#include <map_fragment>', 'float pGlow; diffuseColor.rgb *= pow(planetCol(vPObj, pGlow), vec3(2.2));') // sRGB-ish colours to linear
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(pGlow, 0.39 * pGlow * pGlow, 0.12 * pGlow * pGlow * pGlow);') // its own heat
+  }
+  m.customProgramCacheKey = () => 'planet' // one program for all of them; the uniforms are per planet
+  return m
 }
 
 // ───────────── Black holes: ray-traced Schwarzschild lensing + accretion disk ─────────────

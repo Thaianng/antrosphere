@@ -1126,8 +1126,7 @@ function systemNode(i: number) {
     for (const n of sys.kids) {
       const o = orbits.get(n)!
       const [R, T] = [n.b.radius / 6371, hosts[i][7].find((p) => p[0] === n.b.name)![5]]
-      const look = G.planetTexture(R, T, [...n.b.name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0)
-      const mesh = new THREE.Mesh(sphereLo, new THREE.MeshLambertMaterial({ map: look.map, emissive: look.glow ? 0xffffff : 0x000000, emissiveMap: look.glow }))
+      const mesh = new THREE.Mesh(sphereHi, G.planetMaterial(R, T, [...n.b.name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0))
       mesh.scale.setScalar(n.rVis)
       mesh.userData.node = n
       n.group.add(mesh)
