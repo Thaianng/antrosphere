@@ -8,7 +8,7 @@ import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToE
 import { BODIES, FEATURES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
-import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS } from './deepsky'
+import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES } from './deepsky'
 import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
@@ -868,7 +868,7 @@ const C_KMS = 299792.458
 const drift = new Map<Node, { p0: THREE.Vector3; v: THREE.Vector3 }>()
 const buildDeep = (n: Node) => { const f = builders.get(n); if (f) { builders.delete(n); f() } }
 const KIND_LABEL: Partial<Record<Body['kind'], string>> = { dwarf: 'Dwarf planet', stellar: 'Star', system: 'Planetary system', exoplanet: 'Exoplanet', blackhole: 'Black hole', nebula: 'Nebula', galaxy: 'Galaxy' }
-const kindLabel = (n: Node) => t(n.b.kind === 'nebula' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
+const kindLabel = (n: Node) => t(n.b.kind === 'nebula' || n.b.kind === 'cluster' ? n.b.facts[0][1] : KIND_LABEL[n.b.kind] ?? n.b.kind)
 
 function deepNode(b: Body, phys: THREE.Vector3, rVis: number, parent?: Node, root = deepRoot): Node {
   localize(b)
@@ -1046,6 +1046,15 @@ const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then(
   }
   if (document.activeElement === search) renderResults()
 }).catch(() => {})
+
+// Clusters, superclusters and a void: labels on the 2MASS galaxies below (nothing drawn but the galaxies themselves).
+const structNodes = STRUCTURES.map((s) => {
+  const pos = raDecToScene(s.ra, s.dec, s.ly)
+  const n = deepNode({ id: s.id, name: s.name, kind: 'cluster', radius: s.R * LY_KM, desc: s.desc, facts: [['Type', s.type], ['Distance', fmtLy(s.ly)], ['Size', `~${fmtLy(2 * s.R)} across`]] }, pos, s.R * LYU, undefined, extRoot)
+  n.view = pos.clone().normalize().negate().applyAxisAngle(Y_UP, 0.5).normalize() // from our side, a little off the line of sight
+  ABOUT[s.id] = s.about
+  return n
+})
 
 // Galaxies beyond the Local Group: the 2MASS Redshift Survey, ~43,000 real galaxies out to ~1.4 billion ly (scripts/galaxies_data.py).
 // Stored as [x, y, z (million ly), absolute K mag, B−V]; drawn by the star shader, with K-band magnitudes.
@@ -1626,6 +1635,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 function viewDistance(n: Node) {
   if (n.b.kind === 'star' || n.b.kind === 'stellar') return n.rVis * 7
   if (n.b.kind === 'galaxy') return n.rVis * (n === milkyWay ? 2.3 : 3)
+  if (n.b.kind === 'cluster') return n.rVis * 3
   if (n.b.kind === 'nebula') return n.rVis * 3.5
   if (n.b.kind === 'system') return n.rVis * 2.6
   if (n.b.kind === 'blackhole') return n.rVis * 18
@@ -1719,6 +1729,7 @@ function updateCamera(dt: number) {
   controls.rotateSpeed = ground ? 0.4 : 0.5 * THREE.MathUtils.clamp(alt * 1.4, 0.0005, 1)
   controls.zoomSpeed = camera.position.distanceTo(controls.target) > 1e6 ? 3.5 : 1.1 // light years take fewer wheel turns
   if (ground) controls.minDistance = focus.rVis * focus.tiles!.minAltitude(innerWidth) * 0.6
+  controls.maxDistance = Math.max(2e12, (flight?.node ?? focus).b.kind === 'cluster' ? (flight?.node ?? focus).rVis * 8 : 0) // superclusters are framed from tens of millions of ly out
   applyZoomGoal(dt)
   controls.update()
   if (ground) { // never below the highest peak around: keep a floor above the reference sphere
@@ -2147,6 +2158,7 @@ function renderResults() {
     head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n))
     head('WHITE DWARFS'); wdNodes.forEach((n) => row(n))
     head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
+    head('LARGE-SCALE STRUCTURE'); structNodes.forEach((n) => row(n))
     head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
     head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
     head('TERRAIN (3D)')

@@ -24,7 +24,7 @@ export interface Body {
   id: string
   name: string
   en?: string // English name when the UI shows a translation
-  kind: 'star' | 'planet' | 'dwarf' | 'moon' | 'asteroid' | 'comet' | 'satellite' | 'stellar' | 'system' | 'exoplanet' | 'blackhole' | 'nebula' | 'galaxy'
+  kind: 'star' | 'planet' | 'dwarf' | 'moon' | 'asteroid' | 'comet' | 'satellite' | 'stellar' | 'system' | 'exoplanet' | 'blackhole' | 'nebula' | 'galaxy' | 'cluster'
   parent?: string
   radius: number // km (equatorial)
   flat?: number // polar flattening
