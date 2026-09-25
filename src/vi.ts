@@ -50,6 +50,8 @@ export const VI: Record<string, string> = {
   'Orion Nebula': 'Tinh vân Lạp Hộ', 'Crab Nebula': 'Tinh vân Con Cua', 'Eagle Nebula': 'Tinh vân Đại Bàng', 'Carina Nebula': 'Tinh vân Carina', 'Ring Nebula': 'Tinh vân Chiếc Nhẫn',
   'Helix Nebula': 'Tinh vân Xoắn Ốc', 'Lagoon Nebula': 'Tinh vân Đầm Phá', 'Pleiades': 'Tua Rua (Pleiades)', 'Large Magellanic Cloud': 'Đám Mây Magellan Lớn',
   'Small Magellanic Cloud': 'Đám Mây Magellan Nhỏ', 'Andromeda Galaxy': 'Thiên hà Andromeda',
+  'Galaxy PGC 43234 · black hole tore a star apart in 2014': 'Thiên hà PGC 43234 · hố đen xé một ngôi sao năm 2014', 'Galaxy 2MASX J20570298+1412165 · star torn apart in 2019': 'Thiên hà 2MASX J20570298+1412165 · ngôi sao bị xé năm 2019',
+  'Dwarf galaxy · a black hole’s jet aimed at Earth, 2011': 'Thiên hà lùn · tia vật chất của hố đen chĩa về Trái Đất, 2011',
   // ── Short descriptions ──
   'G-type main-sequence star': 'Sao dãy chính loại G', '1st planet from the Sun': 'Hành tinh thứ 1 tính từ Mặt Trời', '2nd planet from the Sun': 'Hành tinh thứ 2 tính từ Mặt Trời',
   '3rd planet from the Sun': 'Hành tinh thứ 3 tính từ Mặt Trời', "Earth's only natural satellite": 'Vệ tinh tự nhiên duy nhất của Trái Đất', '4th planet from the Sun': 'Hành tinh thứ 4 tính từ Mặt Trời',
@@ -186,7 +188,7 @@ export const ABOUT_DIALOG_VI = `<h2>Atlas of Space</h2>
 
 // Exploding stars and the Sun's future
 Object.assign(VI, {
-  'Supernovae': 'Sao nổ', 'What if': 'Giả định',
+  'Supernovae': 'Sao nổ', 'What if': 'Giả định', 'Black holes': 'Hố đen',
   'Night sky': 'Bầu trời đêm', 'The sky from where you are (N)': 'Bầu trời nơi bạn đứng (N)', 'Change location': 'Đổi vị trí', 'Constellations': 'Chòm sao',
   'Leave the night sky': 'Rời bầu trời đêm', 'Where are you?': 'Bạn đang ở đâu?', 'To show the sky above you. Your location stays in this browser.': 'Để hiện bầu trời trên đầu bạn. Vị trí chỉ được lưu trong trình duyệt này.',
   'Use my location': 'Dùng vị trí của tôi', 'ISS passes': 'ISS bay qua', '…or search for a city': '…hoặc tìm thành phố', "Sun's future": 'Tương lai Mặt Trời', "See the Sun's future": 'Xem tương lai Mặt Trời', 'Back to now': 'Quay về hiện tại',
@@ -204,6 +206,9 @@ Object.assign(VI, {
 })
 VI_UNITS.push([/× today/g, '× hiện nay'])
 Object.assign(ABOUT_VI, {
+  asassn14li: { text: 'Một thiên hà nhỏ có hố đen trung tâm nặng khoảng một triệu lần Mặt Trời, đã xé nát một ngôi sao đi ngang qua vào năm 2014. Được ASAS-SN, một mạng lưới kính thiên văn robot nhỏ, phát hiện; đây là một trong những vụ hố đen xé sao được nghiên cứu kỹ nhất: kính tia X, vô tuyến và quang học theo dõi nó suốt nhiều năm.', traits: ['Vụ hố đen xé sao gần nhất trong thập niên đó', 'Tia X của nó nhịp đều mỗi 131 giây, có thể do vật chất quay sát chân trời sự kiện', 'Phóng ra một luồng khí phát sóng vô tuyến với tốc độ ~12.000 km/s'] },
+  at2019dsg: { text: 'Tháng 4/2019, đài Zwicky Transient Facility bắt gặp một ngôi sao bị xé toạc bởi hố đen nặng vài triệu lần Mặt Trời. Nửa năm sau, máy dò IceCube ở Nam Cực bắt được một hạt neutrino năng lượng cao đến từ đúng hướng đó: gợi ý đầu tiên rằng những vụ như vậy có thể gia tốc hạt tới năng lượng cực lớn.', traits: ['Gắn với neutrino IceCube-191001A', 'Neutrino tới ~5 tháng sau khi vụ bùng sáng đạt đỉnh', 'Sóng vô tuyến kéo dài hơn một năm'] },
+  swj1644: { text: 'Ngày 28/3/2011, vệ tinh Swift của NASA thấy một nguồn tia gamma và tia X cứ bùng sáng liên tục hàng tháng trời, thay vì tắt sau vài phút như chớp gamma. Một hố đen đã xé một ngôi sao và phóng ra tia vật chất gần bằng tốc độ ánh sáng, chĩa gần như thẳng vào chúng ta, khiến nó sáng hơn ~10.000 lần ở tia X.', traits: ['Ánh sáng rời nó cách đây ~3,9 tỷ năm', 'Vụ hố đen xé sao đầu tiên thấy có tia vật chất tương đối tính', 'Tia X sáng suốt ~500 ngày rồi tắt hẳn'] },
   etacar: { text: 'Một cặp sao khổng lồ nằm trong Homunculus, đám mây khí hình quả tạ bị thổi ra trong Đại bùng phát thập niên 1840, khi nó từng là ngôi sao sáng thứ hai trên bầu trời. Sao chính nặng khoảng 100 lần Mặt Trời và được dự đoán sẽ nổ hoặc sụp đổ trong vòng một triệu năm tới.', traits: ['Năm 1843 chỉ thua mỗi sao Thiên Lang về độ sáng', 'Mất khoảng một khối lượng Mặt Trời sau mỗi nghìn năm', 'Nằm trong Tinh vân Carina'] },
   tcrb: { text: 'Một sao khổng lồ đỏ và một sao lùn trắng quay quanh nhau mỗi 228 ngày. Sao lùn trắng hút hydro từ bạn đồng hành; cứ khoảng 80 năm, lớp khí tích tụ lại bốc cháy trong một vụ nổ nhiệt hạch, và một ngôi sao bình thường quá mờ để nhìn thấy bỗng sáng lên cấp 2 trong vài ngày.', traits: ['Đã bùng nổ năm 1866 và 1946', 'Hiện tượng mờ đi trước khi nổ, giống trước năm 1946, bắt đầu từ 2023', 'Một trong khoảng 10 tân tinh tái phát đã biết trong Ngân Hà'] },
   sn1006: { text: 'Lớp vỏ đang giãn nở của một sao lùn trắng đã nổ tung năm 1006, ngôi sao sáng nhất trong lịch sử ghi chép. Ngày nay nó là một vòng mờ, sáng trong tia X, rộng khoảng 60 năm ánh sáng.', traits: ['Năm 1006 sáng tới cấp ~−7,5', 'Loại Ia: một sao lùn trắng nổ tung', 'Sóng xung kích vẫn lan ra với tốc độ ~5.000 km/s'] },

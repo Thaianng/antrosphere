@@ -49,7 +49,7 @@ renderer.setPixelRatio(DPR)
 renderer.setSize(innerWidth, innerHeight, false)
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e14)
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.07
@@ -848,7 +848,7 @@ const GAL_TO_SCENE = (() => {
   return e2s.multiply(q2e).multiply(g2q)
 })()
 const galDir = (x: number, y: number, z: number) => V3().set(x, y, z).applyMatrix3(GAL_TO_SCENE).normalize()
-const fmtLy = (ly: number) => (ly >= 1e6 ? `${(ly / 1e6).toFixed(2)} million ly` : ly >= 100 ? `${Math.round(ly).toLocaleString('en')} ly` : `${ly.toFixed(ly < 10 ? 2 : 1)} ly`)
+const fmtLy = (ly: number) => (ly >= 1e9 ? `${(ly / 1e9).toFixed(1)} billion ly` : ly >= 1e6 ? `${(ly / 1e6).toFixed(2)} million ly` : ly >= 100 ? `${Math.round(ly).toLocaleString('en')} ly` : `${ly.toFixed(ly < 10 ? 2 : 1)} ly`)
 const smooth = THREE.MathUtils.smoothstep
 const Y_UP = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1)
 // deepRoot holds the Milky Way and turns with it about the centre in cosmic time; extRoot holds other galaxies.
@@ -2265,8 +2265,8 @@ flash.visible = false
 scene.add(flash)
 let replay: { n: Node; curve: [number, number][]; t: number; shown: number } | null = null
 function updateReplay(dt: number) {
-  flash.visible = !!replay
-  if (!replay) return
+  if (!replay) return // the collapse what-if drives the flash itself
+  flash.visible = true
   const r = replay, c = r.curve
   r.t += dt
   if (r.t >= REPLAY_S) { replay = null; flash.visible = false; return }
@@ -2275,9 +2275,10 @@ function updateReplay(dt: number) {
   while (i < c.length - 2 && c[i + 1][0] <= day) i++
   const mag = THREE.MathUtils.lerp(c[i][1], c[i + 1][1], THREE.MathUtils.clamp((day - c[i][0]) / (c[i + 1][0] - c[i][0]), 0, 1))
   const quiet = c[0][1], peak = Math.min(...c.map((p) => p[1])), s = THREE.MathUtils.clamp((quiet - mag) / (quiet - peak), 0, 1)
-  flash.position.copy(r.n.vis)
+  // drawn 1 unit in front of the camera, same apparent size: billions of units away the perspective interpolation breaks up
+  flash.position.subVectors(r.n.vis, camera.position).normalize().add(camera.position)
   flash.quaternion.copy(camera.quaternion)
-  flash.scale.setScalar(camera.position.distanceTo(r.n.vis) * (0.03 + 0.3 * s))
+  flash.scale.setScalar(0.03 + 0.3 * s)
   flashMat.uniforms.a.value = s
   const d = Math.round(day), m = mag.toFixed(1).replace('-', '−')
   if (d !== r.shown) { r.shown = d; toast(LANG === 'vi' ? `Ngày ${d} · cấp sao ${m.replace('.', ',')} nhìn từ Trái Đất` : `Day ${d} · magnitude ${m} seen from Earth`) }
@@ -2498,7 +2499,7 @@ function updateCollapse(dt: number) {
     toast(LANG === 'vi' ? 'Ở tâm còn lại một hố đen ~30 M☉ mới sinh, chân trời sự kiện rộng ~180 km' : 'Left at the centre: a newborn black hole of ~30 M☉, its event horizon ~180 km across')
   }
 }
-function stopScenarios() { stopTDE(); stopCollapse(); replay = null }
+function stopScenarios() { stopTDE(); stopCollapse(); replay = null; flash.visible = false }
 
 // ───────────── The night sky from where you stand ─────────────
 // A planetarium view: the camera stands on the real, turning Earth (real scale, so the Sun and Moon have their true size),
@@ -2962,7 +2963,7 @@ function updateConstellations() {
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
 const eventsEl = $('events'), evBtn = $('btn-events')
 let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
-const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', sun: 'i-now', whatif: 'i-bolt' }
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', tde: 'i-bh', sun: 'i-now', whatif: 'i-bolt' }
 const STAR_EVENTS = starEvents()
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
@@ -2976,7 +2977,7 @@ function evIn(e: SkyEvent) {
 }
 function renderEvents() {
   // "All" is what's coming (T CrB may go any night); exploding stars and the Sun's future have their own tabs.
-  const pool = evFilter === 'nova' || evFilter === 'sun' || evFilter === 'whatif' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
+  const pool = evFilter === 'nova' || evFilter === 'tde' || evFilter === 'sun' || evFilter === 'whatif' ? STAR_EVENTS : evFilter === 'all' ? [STAR_EVENTS[0], ...skyEvents!] : skyEvents!
   const list = $('ev-list'), shown = pool.filter((e) => evFilter === 'all' || e.kind === evFilter || (evFilter === 'eclipse' && (e.kind === 'solar' || e.kind === 'lunar')))
   let month = ''
   list.replaceChildren()
@@ -3207,10 +3208,10 @@ renderer.setAnimationLoop((now) => {
   updateBodies()
   updateDeep()
   updateFuture()
-  updateReplay(dt)
   updateTDE(dt)
   updateCollapse(dt)
   updateCamera(dt)
+  updateReplay(dt) // after the camera: the flash is placed just in front of it
   updateComets(realT)
   updatePlume()
   updateOrbits()

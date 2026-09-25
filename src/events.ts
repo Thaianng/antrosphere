@@ -7,7 +7,7 @@ const VI = LANG === 'vi'
 /** English or Vietnamese copy. */
 const L = (en: string, vi: string) => (VI ? vi : en)
 
-export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'sun' | 'whatif'
+export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'tde' | 'sun' | 'whatif'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
@@ -217,6 +217,7 @@ export function starEvents(): SkyEvent[] {
       L('The nearest supernova seen since 1604. Neutrino detectors caught its core collapsing hours before the light arrived; it peaked at magnitude +2.9 three months later.',
         'Siêu tân tinh gần nhất quan sát được kể từ năm 1604. Máy dò neutrino bắt được lúc lõi sao co sập vài giờ trước khi ánh sáng tới; nó sáng nhất ở cấp +2,9 ba tháng sau đó.'),
       [[0, 12], [1, 4.5], [10, 4.3], [85, 2.9], [200, 4.5], [400, 6.5], [700, 9]]),
+    ...tdes(),
     sunAt(1, L('The Sun 10% brighter', 'Mặt Trời sáng hơn 10%'), L('Slowly heating up, it starts to boil Earth’s oceans away within the next 1–1.5 billion years.', 'Mặt Trời nóng dần lên, bắt đầu làm đại dương Trái Đất bốc hơi trong khoảng 1–1,5 tỷ năm tới.'), 2),
     sunAt(5.4, L('Hydrogen runs out in the core', 'Lõi Mặt Trời cạn hydro'), L('The Sun leaves the main sequence and begins to swell.', 'Mặt Trời rời dãy chính và bắt đầu phình ra.'), 2),
     sunAt(7.597, L('Red giant swallows the inner planets', 'Sao khổng lồ đỏ nuốt các hành tinh trong'),
@@ -226,6 +227,26 @@ export function starEvents(): SkyEvent[] {
     sunAt(7.722, L('A planetary nebula', 'Tinh vân hành tinh'), L('The Sun puffs off its outer layers as a glowing shell, like the Ring Nebula. The real glow lasts only tens of thousands of years (stretched here).', 'Mặt Trời thổi bay lớp vỏ ngoài thành một vỏ khí phát sáng, giống Tinh vân Chiếc Nhẫn. Thực tế nó chỉ sáng vài chục nghìn năm (ở đây được kéo dài để dễ xem).'), 90000),
     sunAt(7.8, L('White dwarf', 'Sao lùn trắng'), L('What remains is an Earth-sized ember of carbon and oxygen, cooling for trillions of years.', 'Còn lại một "hòn than" cỡ Trái Đất bằng carbon và oxy, nguội dần trong hàng nghìn tỷ năm.'), 3),
     ...whatIf(),
+  ]
+}
+
+/** Stars really seen being torn apart by black holes, all in other galaxies. The curves are rough optical magnitudes. */
+function tdes(): SkyEvent[] {
+  const group = L('Real stars torn apart by black holes', 'Hố đen xé sao có thật')
+  const tde = (focus: string, title: string, when: string, where: string, note: string, curve: [number, number][]): SkyEvent => ({ jd: 0, kind: 'tde', title, when, where, note, focus, curve, group })
+  return [
+    tde('asassn14li', 'ASASSN-14li', L('November 2014', 'Tháng 11/2014'), L('Coma Berenices · 290 million ly · telescopes only (peak magnitude ~16)', 'Chòm Hậu Phát · 290 triệu năm ánh sáng · chỉ thấy qua kính thiên văn (sáng nhất cấp ~16)'),
+      L('A star wandered too close to a black hole of about a million solar masses and was pulled into a stream of gas. For a few months the galaxy’s core outshone the rest of the galaxy, then faded over years as the debris was swallowed.',
+        'Một ngôi sao đi quá gần hố đen nặng khoảng một triệu lần Mặt Trời và bị kéo thành một dòng khí. Trong vài tháng, lõi thiên hà sáng hơn cả phần còn lại của thiên hà, rồi mờ dần qua nhiều năm khi hố đen nuốt các mảnh vụn.'),
+      [[0, 19.5], [15, 16.2], [60, 16.9], [150, 18.2], [400, 19.2], [800, 19.5]]),
+    tde('at2019dsg', 'AT2019dsg', L('April 2019', 'Tháng 4/2019'), L('Delphinus · 750 million ly · telescopes only (peak magnitude ~17)', 'Chòm Hải Đồn · 750 triệu năm ánh sáng · chỉ thấy qua kính thiên văn (sáng nhất cấp ~17)'),
+      L('A black hole of several million solar masses shredded a star. On 1 October 2019, about five months after the peak, the IceCube detector in Antarctica caught a high-energy neutrino from the same spot.',
+        'Một hố đen nặng vài triệu lần Mặt Trời xé nát một ngôi sao. Ngày 1/10/2019, khoảng năm tháng sau đỉnh sáng, máy dò IceCube ở Nam Cực bắt được một hạt neutrino năng lượng cao đến từ đúng vị trí đó.'),
+      [[0, 20], [30, 17.4], [100, 18.3], [175, 19], [400, 19.8], [700, 20]]),
+    tde('swj1644', 'Swift J1644+57', L('28 March 2011', '28/3/2011'), L('Draco · light 3.9 billion years old · seen in X-rays and infrared', 'Chòm Thiên Long · ánh sáng đi mất 3,9 tỷ năm · thấy qua tia X và hồng ngoại'),
+      L('The black hole tore a star apart and fired a jet at nearly light speed, aimed almost straight at Earth. Satellites first took it for a gamma-ray burst, but it kept flaring for months. The replay shows its infrared glow.',
+        'Hố đen xé một ngôi sao rồi phóng ra tia vật chất gần bằng tốc độ ánh sáng, chĩa gần thẳng về Trái Đất. Ban đầu vệ tinh tưởng đó là chớp gamma, nhưng nó cứ bùng sáng hàng tháng trời. Phần phát lại cho thấy ánh sáng hồng ngoại của nó.'),
+      [[0, 21], [3, 18.5], [15, 18.8], [50, 19.8], [200, 20.8], [500, 21]]),
   ]
 }
 
