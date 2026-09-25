@@ -26,7 +26,7 @@ export const VI: Record<string, string> = {
   'Sky calendar': 'Lịch thiên văn', 'Coming up': 'Sắp diễn ra', 'Eclipses, meteor showers, planets and the Moon, in your local time.': 'Nhật thực, nguyệt thực, mưa sao băng, hành tinh và Mặt Trăng, theo giờ địa phương của bạn.',
   'All': 'Tất cả', 'Eclipses': 'Nhật, nguyệt thực', 'Meteors': 'Sao băng', 'Planets': 'Hành tinh', 'Show in 3D': 'Xem 3D', 'Filter events': 'Lọc sự kiện', 'Upcoming events': 'Sự kiện sắp tới',
   'Nothing in this category soon.': 'Chưa có sự kiện nào sắp tới trong mục này.', 'today': 'hôm nay', 'Peak night': 'Đêm cực điểm',
-  'city': 'thành phố', 'terrain': 'địa hình', 'Gyr': 'tỷ năm',
+  'city': 'thành phố', 'terrain': 'địa hình', 'Gyr': 'tỷ năm', 'Tyr': 'nghìn tỷ năm',
   // ── Time ──
   'Slower / reverse (,)': 'Chậm lại / tua ngược (,)', 'Slower': 'Chậm lại', 'Faster (.)': 'Nhanh hơn (.)', 'Faster': 'Nhanh hơn', 'Pause (Space)': 'Tạm dừng (Space)',
   'Pause': 'Tạm dừng', 'Play': 'Phát', 'NOW': 'HIỆN TẠI', 'Now': 'Hiện tại', 'REAL TIME': 'THỜI GIAN THỰC', 'PAUSED': 'ĐÃ DỪNG', 'SIMULATION': 'MÔ PHỎNG', 'Start': 'Bắt đầu', 'End': 'Kết thúc',
@@ -53,6 +53,9 @@ export const VI: Record<string, string> = {
   'Galaxy PGC 43234 · black hole tore a star apart in 2014': 'Thiên hà PGC 43234 · hố đen xé một ngôi sao năm 2014', 'Galaxy 2MASX J20570298+1412165 · star torn apart in 2019': 'Thiên hà 2MASX J20570298+1412165 · ngôi sao bị xé năm 2019',
   'Dwarf galaxy · a black hole’s jet aimed at Earth, 2011': 'Thiên hà lùn · tia vật chất của hố đen chĩa về Trái Đất, 2011',
   'ASASSN-14li black hole': 'Hố đen ASASSN-14li', 'AT2019dsg black hole': 'Hố đen AT2019dsg', 'Swift J1644+57 black hole': 'Hố đen Swift J1644+57',
+  'White dwarf · companion of Sirius': 'Sao lùn trắng · bạn đồng hành của Thiên Lang', 'White dwarf · companion of Procyon': 'Sao lùn trắng · bạn đồng hành của Nam Hà Tam',
+  'White dwarf · the first ever recognised (1910)': 'Sao lùn trắng · sao lùn trắng đầu tiên được nhận ra (1910)', 'White dwarf · the nearest solitary one': 'Sao lùn trắng · sao đơn độc gần nhất',
+  'Van Maanen’s Star': 'Sao Van Maanen',
   'Supermassive black hole · tore a star apart in 2014': 'Hố đen siêu khối lượng · xé một ngôi sao năm 2014', 'Supermassive black hole · tore a star apart in 2019': 'Hố đen siêu khối lượng · xé một ngôi sao năm 2019',
   'Supermassive black hole · launched a jet at Earth in 2011': 'Hố đen siêu khối lượng · phóng tia vật chất về phía Trái Đất năm 2011',
   // ── Short descriptions ──
@@ -77,7 +80,7 @@ export const VI: Record<string, string> = {
   // ── Fact labels ──
   'Type': 'Loại', 'Radius': 'Bán kính', 'Mass': 'Khối lượng', 'Surface gravity': 'Trọng lực bề mặt', 'Rotation': 'Tự quay', 'Surface temp.': 'Nhiệt độ bề mặt', 'Age': 'Tuổi',
   'Gravity': 'Trọng lực', 'Day (sidereal)': 'Ngày (theo sao)', 'Mean temp.': 'Nhiệt độ trung bình', 'Pressure': 'Áp suất', 'Axial tilt': 'Độ nghiêng trục', 'Orbit': 'Quỹ đạo',
-  'Distance': 'Khoảng cách', 'Day': 'Ngày', 'Cloud-top temp.': 'Nhiệt độ đỉnh mây', 'Ring span': 'Độ rộng vành đai', 'Wind speed': 'Tốc độ gió', 'Mission': 'Sứ mệnh', 'Diameter': 'Đường kính',
+  'Distance': 'Khoảng cách', 'Day': 'Ngày', 'Cloud-top temp.': 'Nhiệt độ đỉnh mây', 'Ring span': 'Độ rộng vành đai', 'Wind speed': 'Tốc độ gió', 'Mission': 'Sứ mệnh', 'Diameter': 'Đường kính', 'Companion': 'Sao đồng hành', 'WHITE DWARFS': 'SAO LÙN TRẮNG',
   'Semi-major axis': 'Bán trục lớn', 'Eccentricity': 'Độ lệch tâm', 'Inclination': 'Độ nghiêng quỹ đạo', 'Period': 'Chu kỳ', 'Nucleus': 'Nhân', 'Perihelion': 'Điểm cận nhật',
   'Last perihelion': 'Lần cận nhật gần nhất', 'Parent': 'Quay quanh', 'Orbit radius': 'Bán kính quỹ đạo', 'Orbital period': 'Chu kỳ quỹ đạo', 'Crew': 'Phi hành đoàn', 'Size': 'Kích thước',
   'Launched': 'Phóng lên', 'Mirror': 'Gương', 'Length': 'Chiều dài', 'Stars': 'Số ngôi sao', 'Sun from centre': 'Mặt Trời cách tâm', 'Galactic year': 'Năm thiên hà', 'Event horizon': 'Chân trời sự kiện',
@@ -99,7 +102,7 @@ export const VI: Record<string, string> = {
 // Ordered unit and word replacements for values like "58.65 d" or "4.6 billion yr".
 export const VI_UNITS: [RegExp, string][] = [
   [/ \(equator\)/g, ' (xích đạo)'], [/\(retrograde\)/g, '(nghịch hành)'], [/\(typical\)/g, '(thường)'], [/\(est\.\)/g, '(ước tính)'],
-  [/(\d+) h (\d+) m\b/g, '$1 giờ $2 phút'], [/\bGyr\b/g, 'tỷ năm'], [/\bMyr\b/g, 'triệu năm'],
+  [/(\d+) h (\d+) m\b/g, '$1 giờ $2 phút'], [/\bTyr\b/g, 'nghìn tỷ năm'], [/\bGyr\b/g, 'tỷ năm'], [/\bMyr\b/g, 'triệu năm'],
   [/\btrillion\b/g, 'nghìn tỷ'], [/\bbillion\b/g, 'tỷ'], [/\bmillion\b/g, 'triệu'], [/\blight years\b/g, 'năm ánh sáng'], [/\bly\b/g, 'năm ánh sáng'],
   [/\byears\b/g, 'năm'], [/\byr\b/g, 'năm'], [/\bdays\b/g, 'ngày'], [/(\d) d\b/g, '$1 ngày'], [/(\d) h\b/g, '$1 giờ'], [/(\d) min\b/g, '$1 phút'],
   [/× Sun\b/g, '× Mặt Trời'], [/× Earth\b/g, '× Trái Đất'], [/\bacross\b/g, 'bề ngang'], [/\bunknown\b/g, 'chưa rõ'],
@@ -198,7 +201,7 @@ Object.assign(VI, {
   "The Sun's future: drag the timeline or press ▶ · Now returns": 'Tương lai Mặt Trời: kéo thanh thời gian hoặc bấm ▶ · nút Hiện tại để quay về',
   'Stage': 'Giai đoạn', 'Swallowed': 'Đã bị nuốt', 'Eruptions': 'Các lần bùng nổ', 'Peak': 'Sáng nhất',
   'Main sequence': 'Dãy chính', 'Subgiant': 'Sao cận khổng lồ', 'Red giant': 'Sao khổng lồ đỏ', 'Helium flash': 'Chớp heli', 'Helium burning': 'Đốt heli',
-  'Asymptotic giant': 'Khổng lồ nhánh tiệm cận', 'Planetary nebula': 'Tinh vân hành tinh', 'White dwarf': 'Sao lùn trắng',
+  'Asymptotic giant': 'Khổng lồ nhánh tiệm cận', 'Planetary nebula': 'Tinh vân hành tinh', 'White dwarf': 'Sao lùn trắng', 'Black dwarf': 'Sao lùn đen',
   'Red giant + white dwarf': 'Sao khổng lồ đỏ + sao lùn trắng', 'magnitude ~2': 'cấp sao ~2',
   'Recurrent nova · erupts about every 80 years': 'Tân tinh tái phát · bùng nổ khoảng 80 năm một lần',
   'Remnant of the brightest supernova on record': 'Tàn dư của siêu tân tinh sáng nhất từng ghi nhận',
@@ -209,6 +212,10 @@ Object.assign(VI, {
 })
 VI_UNITS.push([/× today/g, '× hiện nay'])
 Object.assign(ABOUT_VI, {
+  siriusb: { text: 'Sao lùn trắng gần nhất: nặng bằng Mặt Trời nhưng bị nén vào một quả cầu nhỏ hơn Trái Đất. Nó quay quanh ngôi sao sáng nhất bầu trời mỗi 50 năm; năm 1844 Friedrich Bessel đã suy ra sự tồn tại của nó từ cái lắc lư nó gây ra cho sao Thiên Lang, 18 năm trước khi có người nhìn thấy.', traits: ['Một thìa cà phê vật chất của nó nặng vài tấn', 'Từng là một ngôi sao nặng ~5 lần Mặt Trời', 'Bề mặt ~25.000 K, nóng hơn Mặt Trời nhiều'] },
+  procyonb: { text: 'Một sao lùn trắng mờ quay quanh Nam Hà Tam (Procyon), sao sáng của chòm Tiểu Khuyển, mỗi 41 năm. Cũng như Sirius B, nó được phát hiện trước tiên nhờ cái lắc lư của sao đồng hành.', traits: ['Nguội hơn và già hơn Sirius B', 'Chu kỳ quỹ đạo 40,8 năm'] },
+  eri40b: { text: 'Thuộc một hệ ba sao cùng một sao lùn cam và một sao lùn đỏ. Năm 1910, các nhà thiên văn bối rối khi một ngôi sao mờ như vậy lại nóng trắng: dấu hiệu đầu tiên cho thấy sao lùn trắng cực nhỏ và cực đặc.', traits: ['Sao lùn trắng đầu tiên được nhận ra', 'Dễ thấy qua kính thiên văn nhỏ', 'Quê hương hành tinh Vulcan trong Star Trek'] },
+  vanmaanen: { text: 'Sao lùn trắng đơn độc gần nhất. Một phổ chụp năm 1917 cho thấy các nguyên tố nặng lẽ ra phải chìm khuất, dấu hiệu nó đang nuốt mảnh vụn đá của hệ hành tinh cũ; phải một thế kỷ sau người ta mới nhận ra điều đó.', traits: ['Sắt và canxi từ tiểu hành tinh bị xé vụn trong khí quyển của nó', 'Khá nguội, khoảng 6.000 K', 'Một cái nhìn về tương lai xa của chính Hệ Mặt Trời'] },
   'asassn14li-bh': { text: 'Hố đen ở tâm thiên hà PGC 43234, nặng khoảng một triệu lần Mặt Trời. Hố đen càng nhẹ thì xé sao ở càng xa và nuốt mảnh vụn càng sớm.', traits: ['Khối lượng ~1 triệu M☉ (ước tính)', 'Vụ bùng sáng thấy được ở tia X, sóng vô tuyến và ánh sáng nhìn thấy'] },
   'at2019dsg-bh': { text: 'Hố đen nặng khoảng năm triệu lần Mặt Trời, đã xé nát một ngôi sao năm 2019 và có thể đã gửi về phía chúng ta một hạt neutrino năng lượng cao.', traits: ['Khối lượng ~5 triệu M☉ (ước tính)', 'Neutrino IceCube-191001A có thể đến từ đây'] },
   'swj1644-bh': { text: 'Hố đen nặng vài triệu lần Mặt Trời, đã xé một ngôi sao và phóng ra tia vật chất gần bằng tốc độ ánh sáng, chĩa gần như thẳng về Trái Đất.', traits: ['Khối lượng ~1–10 triệu M☉ (ước tính)', 'Vụ hố đen xé sao đầu tiên thấy có tia vật chất'] },

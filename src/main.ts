@@ -8,12 +8,12 @@ import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToE
 import { BODIES, FEATURES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
-import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS } from './deepsky'
+import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS } from './deepsky'
 import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
-import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR } from './sunfuture'
+import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR, sliderToFuture, futureToSlider } from './sunfuture'
 import { makeTDE, St } from './tde'
 import { flybyGeo } from './flyby'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
@@ -993,6 +993,20 @@ ABOUT.tcrb = {
   traits: ['Erupted in 1866 and 1946', 'A pre-eruption dip, as seen before 1946, began in 2023', 'One of only ~10 known recurrent novae in our galaxy'],
 }
 
+// White dwarfs at their true size (about Earth's), with the bright companion where there is one.
+const wdNodes = WHITE_DWARFS.map((d) => {
+  const km = d.R * SUN_R
+  const n = deepNode({
+    id: d.id, name: d.name, kind: 'stellar', radius: km, desc: d.desc,
+    facts: [['Type', 'White dwarf'], ['Mass', `${d.M} M☉`], ['Diameter', `${(Math.round((km * 2) / 100) * 100).toLocaleString('en')} km`], ['Surface temp.', `${d.T.toLocaleString('en')} K`], ['Distance', fmtLy(d.ly)], ...(d.companion ? [['Companion', d.companion.name] as [string, string]] : [])],
+  }, raDecToScene(d.ra, d.dec, d.ly), km / UNIT)
+  n.view = n.phys.clone().normalize().negate()
+  addStarBody(n, d.T, km / SCALES.explore.sun)
+  if (d.companion) addStarBody(n, d.companion.T, (d.companion.R * SUN_R) / SCALES.explore.sun, V3().crossVectors(n.view, Y_UP).normalize().multiplyScalar(d.companion.au * AU_U))
+  ABOUT[d.id] = d.about
+  return n
+})
+
 // Eta Carinae: ~100 M☉ and unstable, one of the likeliest nearby stars to end as a black hole (the what-if collapse).
 const etacar = deepNode({
   id: 'etacar', name: 'Eta Carinae', kind: 'stellar', radius: 100 * SUN_R, desc: 'Hypergiant binary · ~100 solar masses',
@@ -1134,7 +1148,7 @@ const COSMIC_STEPS: [number, string][] = [[1e3, '1,000 YR / S'], [1e4, '10,000 Y
 const COSMIC = [...COSMIC_STEPS.map(([r, l]) => [-r, '− ' + l] as [number, string]).reverse(), ...COSMIC_STEPS]
 const COSMIC_MAX = 1e9
 let cosmicYr = 0, cIdx = COSMIC_STEPS.length + 3, cPaused = true
-// The Sun's future: its own clock (0 … +7.8 Gyr) on the same time controls; the galaxy stays put meanwhile.
+// The Sun's future: its own clock (0 … +10^15 years) on the same time controls; the galaxy stays put meanwhile.
 let future = false, futureYr = 0, sunNow: ReturnType<typeof sunState> | null = null
 const cosmicMode = () => future || isDeep(flight?.node ?? focus)
 const OMEGA = 230 / C_KMS / GC_LY // rad per year
@@ -1412,13 +1426,14 @@ function updateUniforms(realT: number) {
 
   // Spacecraft lighting: sunlight along Sun→Earth, cut off inside Earth's shadow (≈35 min of every ISS orbit).
   sunLight.position.copy(sun.vis)
+  sunLight.intensity = 3.2 * sunGlow()
   sunLight.target.position.copy(earth.vis)
   const craft = focus.model ? focus : nodes.find((m) => m.model)
   if (craft) {
     const L = vA.subVectors(sun.vis, earth.vis).normalize(), d = vB.subVectors(craft.vis, earth.vis)
     const along = d.dot(L)
     const perp = d.addScaledVector(L, -along).length()
-    sunLight.intensity = along > 0 ? 3.2 : 3.2 * THREE.MathUtils.smoothstep(perp, earth.rVis * 0.99, earth.rVis * 1.02)
+    sunLight.intensity *= along > 0 ? 1 : THREE.MathUtils.smoothstep(perp, earth.rVis * 0.99, earth.rVis * 1.02)
   }
 }
 
@@ -1997,7 +2012,7 @@ function updateLive() {
   if (n === earth) rows.push(['Clouds', earth.mat!.uniforms.cloudMap.value === liveClouds && liveClouds ? `Live satellite · ${Math.round((Date.now() - liveCloudsAt) / 60000)} min ago` : 'Typical (not live)'])
   if (n === sun && sunNow) {
     const gone = ['mercury', 'venus', 'earth', 'mars'].map((id) => byId.get(id)!).filter(swallowed).map((p) => p.b.name)
-    rows.push(['Stage', sunNow.stage], ['Radius', `${sunNow.R < 10 ? sunNow.R.toFixed(sunNow.R < 0.1 ? 4 : 2) : Math.round(sunNow.R)} × today`], ['Luminosity', `${sunNow.L < 10 ? sunNow.L.toFixed(2) : Math.round(sunNow.L).toLocaleString('en')} × today`], ['Surface temp.', `${Math.round(sunNow.T).toLocaleString('en')} K`])
+    rows.push(['Stage', sunNow.stage], ['Radius', `${sunNow.R < 10 ? sunNow.R.toFixed(sunNow.R < 0.1 ? 4 : 2) : Math.round(sunNow.R)} × today`], ['Luminosity', `${sunNow.L < 0.01 ? sci(sunNow.L) : sunNow.L < 10 ? sunNow.L.toFixed(2) : Math.round(sunNow.L).toLocaleString('en')} × today`], ['Surface temp.', `${Math.round(sunNow.T).toLocaleString('en')} K`])
     if (gone.length) rows.push(['Swallowed', gone.join(', ')])
   }
   else if (n === sun && liveSunDate) rows.push(['Sunspots', sun.mat!.uniforms.liveOn.value > 0.5 ? `SDO image ${liveSunDate}` : 'Simulated (date far from SDO image)'])
@@ -2105,6 +2120,7 @@ function renderResults() {
     head('SPACECRAFT'); nodes.filter((n) => n.b.kind === 'satellite').forEach((n) => row(n))
     head('MILKY WAY'); [milkyWay, ...deepNodes.filter((n) => n.b.kind === 'blackhole' && n.group.parent === deepRoot)].forEach((n) => row(n))
     head('EXOPLANET SYSTEMS'); deepNodes.filter((n) => n.b.kind === 'system' && NOTABLE_SYSTEMS[n.b.name]).forEach((n) => row(n))
+    head('WHITE DWARFS'); wdNodes.forEach((n) => row(n))
     head('NEBULAE & CLUSTERS'); deepNodes.filter((n) => n.b.kind === 'nebula').forEach((n) => row(n))
     head('GALAXIES'); deepNodes.filter((n) => n.b.kind === 'galaxy' && n !== milkyWay).forEach((n) => { row(n); const h = BLACK_HOLES.find((d) => d.host === n.b.id); if (h) row(byId.get(h.id)!, true) })
     head('BRIGHT STARS'); ['sirius', 'canopus', 'rigil kentaurus', 'arcturus', 'vega', 'betelgeuse', 'rigel', 'polaris', 'deneb', 'antares'].map((id) => byId.get('star:' + id)).filter((n) => n).forEach((n) => row(n!))
@@ -2209,8 +2225,8 @@ calTime.addEventListener('change', () => { const [h, mi, se = 0] = calTime.value
 addEventListener('pointerdown', (e) => { if (!cal.hidden && !(e.target as Element).closest('.datepick')) openCal(false) })
 cal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openCal(false); dateBtn.focus() } })
 // In cosmic time the slider spans ±1 billion years on a cubic scale, fine near now and coarse at the ends.
-line.addEventListener('input', () => { const clk = scenClock(); if (clk) clk.seek(+line.value); else if (future) futureYr = FUTURE_MAX * (1 - (1 - +line.value) ** 2); else if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
-const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) >= 1e9 ? `${(Math.abs(y) / 1e9).toFixed(3)} Gyr` : Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
+line.addEventListener('input', () => { const clk = scenClock(); if (clk) clk.seek(+line.value); else if (future) futureYr = sliderToFuture(+line.value); else if (cosmicMode()) cosmicYr = COSMIC_MAX * Math.pow(+line.value, 3); else setTime((+line.value - 1970) * YEAR_MS) })
+const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '−'}${Math.abs(y) >= 1e12 ? `${(Math.abs(y) / 1e12).toLocaleString('en', { maximumFractionDigits: 1 })} Tyr` : Math.abs(y) >= 1e9 ? `${(Math.abs(y) / 1e9).toFixed(Math.abs(y) < 1e11 ? 3 : 1)} Gyr` : Math.abs(y) < 1e6 ? `${Math.round(Math.abs(y)).toLocaleString('en')} yr` : `${(Math.abs(y) / 1e6).toLocaleString('en', { maximumFractionDigits: Math.abs(y) < 1e7 ? 2 : 1 })} Myr`}`)
 let uiTick = 0, wasCosmic = '', cosmicHinted = false
 function updateTimeUI() {
   const clk = scenClock(), cos = cosmicMode(), mode = clk ? 'sim' : future ? 'future' : cos ? 'cosmic' : 'time'
@@ -2233,7 +2249,7 @@ function updateTimeUI() {
     wasCosmic = mode
     $<HTMLButtonElement>('t-now').disabled = false
     Object.assign(line, future ? { min: '0', max: '1', step: '0.0001' } : cos ? { min: '-1', max: '1', step: '0.0005' } : { min: '1950', max: '2100', step: '0.001' })
-    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((future ? [t('Now'), '+5.85 Gyr', '+7.8 Gyr'] : cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
+    document.querySelectorAll('.years span').forEach((el, i) => (el.textContent = tv((future ? [t('Now'), '+6.7 Gyr', '+10¹⁵ yr'] : cos ? ['−1 Gyr', t('Now'), '+1 Gyr'] : ['1950', '2025', '2100'])[i])))
     dateBtn.disabled = cos
     document.body.classList.toggle('cosmic', cos)
     if (cos) openCal(false)
@@ -2241,7 +2257,7 @@ function updateTimeUI() {
     if (cos && !future && !cosmicHinted) { cosmicHinted = true; toast('Cosmic time: ▶ to watch stars drift and the galaxy turn') }
   }
   $('t-date-text').textContent = cos ? tv(t(fmtCosmic(future ? futureYr : cosmicYr))) : fmtDate(simMs)
-  if (document.activeElement !== line) line.value = String(future ? 1 - Math.sqrt(1 - futureYr / FUTURE_MAX) : cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
+  if (document.activeElement !== line) line.value = String(future ? futureToSlider(futureYr) : cos ? Math.cbrt(cosmicYr / COSMIC_MAX) : 1970 + simMs / YEAR_MS)
 }
 renderRate()
 
@@ -2262,13 +2278,18 @@ function exitFuture() {
   renderRate()
   if (focus === sun) select(sun)
 }
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+/** 1.2 × 10⁻⁸ */
+const sci = (x: number) => { const e = Math.floor(Math.log10(x)); return `${(x / 10 ** e).toFixed(1)} × 10${e < 0 ? '⁻' : ''}${[...String(Math.abs(e))].map((d) => SUP[+d]).join('')}` }
 const SUN_K = kelvinToRgb(5772)
+/** A white dwarf cooling below ~3,000 K fades from sight; below ~500 K it is a black dwarf. */
+const sunGlow = () => (sunNow ? THREE.MathUtils.smoothstep(sunNow.T, 500, 3000) : 1)
 let pn: ReturnType<typeof G.nebula> | null = null, lastStage = '', pnOut = false
 function updateFuture() {
   const tint = (sun.mat!.uniforms.tint.value as THREE.Color)
-  if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
+  if (sunNow) { const k = kelvinToRgb(sunNow.T).map((c, i) => Math.min(1.4, (c / SUN_K[i]) ** 1.6)); const dim = THREE.MathUtils.clamp((sunNow.T / 5772) ** 1.5, 0.45, 1.2) * sunGlow(); tint.setRGB(k[0] * dim, k[1] * dim, k[2] * dim) } else tint.setRGB(1, 1, 1) // ^1.6: a red giant should read red, not beige
   glowMat.uniforms.tint.value.copy(tint)
-  glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) : 1
+  glowMat.uniforms.boost.value = sunNow ? THREE.MathUtils.clamp(Math.pow(sunNow.L, 0.12), 0.35, 2) * sunGlow() : 1
   if (sunNow && sunNow.stage !== lastStage && lastStage && !cPaused) toast(sunNow.stage)
   // following a planet the Sun has just engulfed: nothing left to look at, so go back to the Sun
   if (!flight && swallowed(focus)) {

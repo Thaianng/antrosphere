@@ -117,6 +117,19 @@ export const GALAXIES: GalaxyDef[] = [
     about: { text: 'On 28 March 2011 NASA’s Swift satellite saw a gamma-ray and X-ray source that kept flaring for months instead of fading in minutes like a gamma-ray burst. A black hole had torn apart a star and launched a jet at nearly the speed of light, pointed almost straight at us, which made it ~10,000 times brighter in X-rays.', traits: ['Light left it ~3.9 billion years ago', 'First tidal disruption seen with a relativistic jet', 'X-rays stayed bright for ~500 days, then switched off'] } },
 ]
 
+/** White dwarfs: T in K, R and companion R in solar radii, M in solar masses, companion distance in AU. */
+export interface WhiteDwarfDef { id: string; name: string; ra: number; dec: number; ly: number; T: number; R: number; M: number; desc: string; companion?: { name: string; T: number; R: number; au: number }; about: About }
+export const WHITE_DWARFS: WhiteDwarfDef[] = [
+  { id: 'siriusb', name: 'Sirius B', ra: 101.2872, dec: -16.7161, ly: 8.6, T: 25000, R: 0.0084, M: 1.02, desc: 'White dwarf · companion of Sirius', companion: { name: 'Sirius A', T: 9940, R: 1.71, au: 20 },
+    about: { text: 'The nearest white dwarf: as massive as the Sun, squeezed into a ball smaller than Earth. It circles the brightest star in the sky every 50 years; Friedrich Bessel inferred it in 1844 from the wobble it gives Sirius, 18 years before anyone saw it.', traits: ['A teaspoon of it would weigh several tonnes', 'Once a star ~5 times the Sun’s mass', 'Surface ~25,000 K, far hotter than the Sun'] } },
+  { id: 'procyonb', name: 'Procyon B', ra: 114.8255, dec: 5.225, ly: 11.5, T: 7740, R: 0.0123, M: 0.59, desc: 'White dwarf · companion of Procyon', companion: { name: 'Procyon A', T: 6530, R: 2.05, au: 15 },
+    about: { text: 'A faint white dwarf orbiting Procyon, the bright star of Canis Minor, every 41 years. Like Sirius B, it was found first from its companion’s wobble.', traits: ['Cooler and older than Sirius B', 'Orbit of 40.8 years'] } },
+  { id: 'eri40b', name: '40 Eridani B', ra: 63.8180, dec: -7.6529, ly: 16.3, T: 16500, R: 0.0136, M: 0.57, desc: 'White dwarf · the first ever recognised (1910)',
+    about: { text: 'Part of a triple system with an orange dwarf and a red dwarf. In 1910 astronomers were puzzled that such a faint star was white-hot, the first sign that white dwarfs are tiny and incredibly dense.', traits: ['First white dwarf identified', 'Easy to spot in a small telescope', 'Home of Vulcan in Star Trek'] } },
+  { id: 'vanmaanen', name: 'Van Maanen’s Star', ra: 12.2913, dec: 5.3887, ly: 14.1, T: 6220, R: 0.011, M: 0.68, desc: 'White dwarf · the nearest solitary one',
+    about: { text: 'The nearest white dwarf without a companion. A 1917 spectrum of it showed heavy elements that should have sunk out of sight, a sign it is swallowing the rocky debris of its old planetary system; nobody realised this until a century later.', traits: ['Iron and calcium from shredded asteroids in its atmosphere', 'Cool, at about 6,000 K', 'A glimpse of the Solar System’s own far future'] } },
+]
+
 export const MILKY_WAY_ABOUT: About = {
   text: 'Our home galaxy: a barred spiral about 100,000 light years across holding 100–400 billion stars. The Sun sits in a small arm, the Orion Spur, about 26,700 light years from the centre, and takes around 230 million years to go once around it.',
   traits: ['Central bar ~27,000 ly long', 'Two major arms (Scutum–Centaurus, Perseus) and two minor ones', 'Supermassive black hole Sagittarius A* at the centre', 'Galaxy model here is illustrative: stars and nebulae are placed from real data'],

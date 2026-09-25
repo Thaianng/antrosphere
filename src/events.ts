@@ -231,6 +231,10 @@ export function starEvents(): SkyEvent[] {
     sunAt(7.65, L('Helium flash', 'Chớp heli'), L('Helium ignites in the core; the Sun shrinks to about 11 times today’s size and burns helium for ~100 million years.', 'Heli bùng cháy trong lõi; Mặt Trời co lại còn khoảng 11 lần hiện nay và đốt heli trong ~100 triệu năm.'), 2),
     sunAt(7.722, L('A planetary nebula', 'Tinh vân hành tinh'), L('The Sun puffs off its outer layers as a glowing shell, like the Ring Nebula. The real glow lasts only tens of thousands of years (stretched here).', 'Mặt Trời thổi bay lớp vỏ ngoài thành một vỏ khí phát sáng, giống Tinh vân Chiếc Nhẫn. Thực tế nó chỉ sáng vài chục nghìn năm (ở đây được kéo dài để dễ xem).'), 90000),
     sunAt(7.8, L('White dwarf', 'Sao lùn trắng'), L('What remains is an Earth-sized ember of carbon and oxygen, cooling for trillions of years.', 'Còn lại một "hòn than" cỡ Trái Đất bằng carbon và oxy, nguội dần trong hàng nghìn tỷ năm.'), 3),
+    { jd: 0, kind: 'sun', focus: 'sun', future: 1e15, span: 3, group: L("The Sun's future", 'Tương lai Mặt Trời'), when: L('+10¹⁵ years', '+10¹⁵ năm'), where: L('The Solar System', 'Hệ Mặt Trời'),
+      title: L('Black dwarf', 'Sao lùn đen'),
+      note: L('After ~150 billion years the white dwarf is too cool to glow visibly, and by 10¹⁵ years it is a dark, cold cinder about 10 degrees above absolute zero: a black dwarf. The universe is only 13.8 billion years old, so not a single black dwarf exists yet. (Planets may be long gone by then, pulled away by passing stars.)',
+        'Sau khoảng 150 tỷ năm, sao lùn trắng đã quá nguội để phát ra ánh sáng nhìn thấy, và tới 10¹⁵ năm nó thành một khối than tối, lạnh, chỉ cao hơn độ không tuyệt đối khoảng 10 độ: một sao lùn đen. Vũ trụ mới 13,8 tỷ năm tuổi nên chưa có sao lùn đen nào tồn tại. (Lúc đó các hành tinh có lẽ đã bị những ngôi sao đi ngang qua kéo đi từ lâu.)') },
     ...whatIf(),
   ]
 }

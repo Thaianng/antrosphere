@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, AU, sunGalacticVelocityEq } from './astro.ts'
 import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
-import { sunState, futureRate } from './sunfuture.ts'
+import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { APOPHIS_2029, flybyGeo } from './flyby.ts'
 import { twoline2satrec } from 'satellite.js'
@@ -65,6 +65,11 @@ assert(sunState(7.597).R * 695700 > 1.0 * 1.496e8 && sunState(7.597).R * 695700 
 assert(futureRate(7.73, 5e7) === 5e6 && futureRate(7.73, -2e8) === -5e6 && futureRate(5, 5e7) === 5e7, 'short stages play slower')
 assert(sunState(7.8).stage === 'White dwarf' && sunState(7.8).R < 0.02 && sunState(7.8).maxR === 256)
 assert(sunState(3).L > 1.2 && sunState(3).L < 1.4, 'main-sequence brightening')
+// cooling on from the track without a jump, visible glow gone after ~140 Gyr, ~10 K at 10^15 years
+assert(Math.abs(sunState(7.8).T - sunState(7.8001).T) < 50 && sunState(17.7).T > 3000 && sunState(17.7).T < 4500, `WD at 10 Gyr ${sunState(17.7).T}`)
+assert(sunState(120).stage === 'White dwarf' && sunState(160).stage === 'Black dwarf' && sunState(1e6).T > 5 && sunState(1e6).T < 20)
+for (const yr of [0, 3e9, 7.7e9, 7.8e9, 1e11, 1e15]) assert(Math.abs(sliderToFuture(futureToSlider(yr)) - yr) <= yr * 1e-9 + 1, `slider ${yr}`)
+assert(futureRate(100, 5e7) > 5e8, 'the long cooling plays faster')
 
 // Tidal disruption: about half the star stays bound, and the first gas returns after weeks (PW potential: ~2 months).
 // A lighter hole brings the gas back sooner (fallback time ∝ M^½).
