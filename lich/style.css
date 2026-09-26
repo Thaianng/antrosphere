@@ -141,7 +141,18 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .coord { color: var(--dim); font-family: var(--mono); font-size: 11px; text-transform: none; letter-spacing: 0; opacity: 0.8; }
 .pill.alt { background: rgba(127, 227, 255, 0.06); color: var(--accent); border: 1px solid rgba(127, 227, 255, 0.5); }
 .poster { position: sticky; top: 20px; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge); }
-#sm-canvas { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 60px rgba(127, 160, 255, 0.12); }
+#sm-canvas, #nt-canvas { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 60px rgba(127, 160, 255, 0.12); }
+/* birth chart */
+.natal { order: 6; }
+.now { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--faint); }
+.now h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #b7c3d6; }
+.now h3 small { color: var(--dim); letter-spacing: 0; text-transform: none; font-family: var(--mono); font-weight: 400; margin-left: 6px; }
+.now table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.now td { padding: 4px 8px 4px 0; border-top: 1px solid var(--faint); }
+.now td.g { font-family: 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; font-size: 17px; color: var(--warm); width: 26px; }
+.now td.n { font-family: var(--mono); font-size: 12.5px; }
+.now td.r { color: var(--red); font-family: var(--mono); }
+.need { padding: 40px 20px; text-align: center; border: 1px dashed var(--edge); border-radius: 14px; }
 footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(--dim); font-size: 12.5px; text-align: center; }
 
 @media (max-width: 860px) {

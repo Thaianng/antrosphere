@@ -8,6 +8,7 @@ import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { tonight } from './tonight.ts'
+import { chart } from './natal.ts'
 import { cookieDomain, safeReturn, idClaims, cleanBirthday, cleanStarMap } from '../worker/index.ts'
 import { birthSky } from './birth.ts'
 import { toLunar, jdFromDate, dayName, yearName, termsBetween } from './lunar.ts'
@@ -209,4 +210,20 @@ console.log('astro checks ok')
   const m = { title: ' Our night ', date: '2020-02-14', time: '21:30', tz: 420, place: 'Hanoi', lat: 21.03, lon: 105.85, theme: 'navy', names: true }
   assert(cleanStarMap(m)?.title === 'Our night' && cleanStarMap({ ...m, title: undefined, place: undefined })?.place === '', 'star map ok')
   assert(!cleanStarMap({ ...m, time: '' }) && !cleanStarMap({ ...m, date: '2021-02-29' }) && !cleanStarMap({ ...m, lat: 91 }) && !cleanStarMap({ ...m, tz: 7.5 }) && !cleanStarMap({ ...m, theme: 'x' }) && !cleanStarMap({ ...m, names: 'yes' }) && !cleanStarMap({ ...m, title: 'x'.repeat(81) }) && !cleanStarMap(null), 'star map rejects')
+}
+
+// Birth charts against astro.com (Placidus, true node): a chart for Nam Định, 28 Dec 2004 21:09 (UTC+7), and the planets at 26 Sep 2026 05:52 UT
+{
+  const Z = ['Ari', 'Tau', 'Gem', 'Can', 'Leo', 'Vir', 'Lib', 'Sco', 'Sag', 'Cap', 'Aqu', 'Pis'], at = (s: string) => { const [d, z, m] = s.split(' '); return Z.indexOf(z) * 30 + +d + +m / 60 }
+  const off = (a: number, b: string) => Math.abs(((a - at(b) + 540) % 360) - 180) * 60 // arcminutes
+  const c = chart(Date.UTC(2004, 11, 28, 14, 9), 20 + 25 / 60, 106 + 10 / 60)
+  const want = ['7 Cap 11.5', '28 Can 28.5', '14 Sag 53.4', '14 Sag 50', '2 Sag 0.2', '16 Lib 56.9', '25 Can 11.6', '3 Pis 46.9', '13 Aqu 44.2', '22 Sag 36', '29 Ari 30', '25 Cap 15.1']
+  c.bodies.forEach((b, i) => assert(off(b.lon, want[i]) < (b.id === 'node' ? 12 : 2), `natal ${b.id} ${off(b.lon, want[i]).toFixed(1)}'`))
+  assert(c.bodies.find((b) => b.id === 'saturn')!.retro && !c.bodies.find((b) => b.id === 'jupiter')!.retro, 'saturn retrograde')
+  const cusps = ['28 Leo 13', '25 Vir 52', '26 Lib 26', '28 Sco 3', '28 Sag 59', '28 Cap 57', '28 Aqu 13', '25 Pis 52', '26 Ari 26', '28 Tau 3', '28 Gem 59', '28 Can 57']
+  c.cusps.forEach((l, i) => assert(off(l, cusps[i]) < 2, `house ${i + 1} ${off(l, cusps[i]).toFixed(1)}'`))
+  const now = chart(Date.UTC(2026, 8, 26, 5, 52), 21, 105.8)
+  const want2 = ['3 Lib 10.4', '27 Pis 28.2', '24 Lib 9.5', '7 Sco 34', '28 Can 53.7', '18 Leo 43.5', '11 Ari 56.9', '5 Gem 35.8', '2 Ari 59.6', '3 Aqu 9.6', '29 Aqu 33.2', '29 Ari 41.2']
+  now.bodies.forEach((b, i) => assert(off(b.lon, want2[i]) < (b.id === 'node' ? 12 : 2), `now ${b.id} ${off(b.lon, want2[i]).toFixed(1)}'`))
+  assert(['saturn', 'uranus', 'neptune', 'pluto', 'chiron'].every((id) => now.bodies.find((b) => b.id === id)!.retro) && !now.bodies.find((b) => b.id === 'mars')!.retro, 'retrogrades 2026')
 }

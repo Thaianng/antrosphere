@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23ffd9a0'/%3E%3Ccircle cx='21' cy='12' r='11' fill='%2305070f'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
 </head>
 <body>
   <header class="top">
@@ -69,6 +69,28 @@
           <div class="row"><button id="sm-png" class="pill"></button><button id="sm-save" class="pill alt" hidden></button></div>
         </div>
         <div class="poster"><canvas id="sm-canvas" width="1000" height="1414" role="img" aria-label="Star map preview"></canvas></div>
+      </div>
+    </section>
+    <section class="card smap natal" aria-labelledby="t-natal">
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span id="t-natal"></span></h2>
+      <p class="note" id="t-natal-note"></p>
+      <div class="smap-in">
+        <div class="smap-form">
+          <label class="field" id="nt-from-f" hidden><span id="l-nt-from"></span><select id="nt-from"></select></label>
+          <label class="field"><span id="l-nt-name"></span><input id="nt-name" type="text" maxlength="60" autocomplete="off" /></label>
+          <div class="row"><label class="field"><span id="l-nt-date"></span><input id="nt-date" type="date" min="1900-01-01" max="2099-12-31" /></label><label class="field"><span id="l-nt-time"></span><input id="nt-time" type="time" /></label><label class="field"><span id="l-nt-tz"></span><select id="nt-tz"></select></label></div>
+          <label class="field"><span><span id="l-nt-place"></span> <small id="nt-coord" class="coord"></small></span><input id="nt-place" type="text" list="nt-cities" maxlength="100" autocomplete="off" /></label>
+          <datalist id="nt-cities"></datalist>
+          <div class="row"><label class="field"><span id="l-nt-theme"></span><select id="nt-theme"></select></label><button id="nt-png" class="pill"></button></div>
+          <div class="now">
+            <h3><span id="t-nt-now"></span> <small id="nt-now-t"></small></h3>
+            <table><tbody id="nt-now"></tbody></table>
+          </div>
+        </div>
+        <div>
+          <p class="note need" id="nt-need"></p>
+          <div class="poster" hidden><canvas id="nt-canvas" width="1000" height="1414" role="img" aria-label="Birth chart preview"></canvas></div>
+        </div>
       </div>
     </section>
   </main>

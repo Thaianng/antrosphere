@@ -1,0 +1,215 @@
+// A birth chart the way astrologers print one (the wheel, the positions, the aspect grid) as an A4 PNG, plus the planets
+// right now. The numbers come from src/natal.ts and match astro.com to about an arcminute; the page says plainly that
+// astrology isn't science and reads nothing into the chart.
+import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src/natal.ts'
+import { SIGNS } from '../src/birth.ts'
+import { cityField, tzLabel } from './starmap.ts'
+
+type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
+type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
+type P = { name: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string }
+
+const T = '︎' // text, not emoji, presentation
+const GLYPH: Record<string, string> = { sun: '☉', moon: '☽', mercury: '☿', venus: '♀', mars: '♂', jupiter: '♃', saturn: '♄', uranus: '♅', neptune: '♆', pluto: '♇', node: '☊', chiron: '⚷', asc: 'AC', mc: 'MC' }
+const ZODIAC = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'].map((z) => z + T)
+const NAME: Record<string, [string, string]> = {
+  sun: ['Sun', 'Mặt Trời'], moon: ['Moon', 'Mặt Trăng'], mercury: ['Mercury', 'Sao Thủy'], venus: ['Venus', 'Sao Kim'], mars: ['Mars', 'Sao Hỏa'], jupiter: ['Jupiter', 'Sao Mộc'],
+  saturn: ['Saturn', 'Sao Thổ'], uranus: ['Uranus', 'Thiên Vương'], neptune: ['Neptune', 'Hải Vương'], pluto: ['Pluto', 'Diêm Vương'], node: ['North node', 'Bắc Giao'], chiron: ['Chiron', 'Chiron'],
+  asc: ['Ascendant', 'Cung Mọc'], mc: ['Midheaven', 'Thiên Đỉnh'],
+}
+const ASPECT_GLYPH = ['☌', '⚹', '□', '△', '☍']
+const SYM = `'Noto Sans Symbols', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif`
+const THEMES: Record<string, { bg: string; ink: string; dim: string; line: string; accent: string; hard: string; soft: string; el: string[] }> = {
+  navy: { bg: '#0b1330', ink: '#f3efe6', dim: 'rgba(243,239,230,0.55)', line: 'rgba(243,239,230,0.22)', accent: '#e8c77a', hard: '#ff7a6b', soft: '#7fb2ff', el: ['#e0604f', '#5fa05a', '#d9b44a', '#4f86d9'] },
+  paper: { bg: '#f3ede1', ink: '#101a3a', dim: 'rgba(16,26,58,0.55)', line: 'rgba(16,26,58,0.22)', accent: '#9a7a3a', hard: '#c8412f', soft: '#2f62b8', el: ['#c8412f', '#3f8a3a', '#b8902a', '#2f62b8'] },
+  ink: { bg: '#ffffff', ink: '#000000', dim: 'rgba(0,0,0,0.6)', line: 'rgba(0,0,0,0.3)', accent: '#000000', hard: '#000000', soft: '#000000', el: ['#000', '#000', '#000', '#000'] },
+}
+
+/** Spread glyph angles (degrees) so neighbours sit at least gap apart, keeping each as close to its own place as it can. */
+function spread(angles: number[], gap: number) {
+  const idx = angles.map((a, i) => [a, i]).sort((x, y) => x[0] - y[0]), pos = idx.map(([a]) => a)
+  for (let it = 0; it < 200; it++) {
+    let moved = false
+    for (let k = 0; k < pos.length; k++) {
+      const j = (k + 1) % pos.length, d = ((pos[j] - pos[k] + 360) % 360) || (pos.length === 1 ? 360 : 0)
+      if (d < gap) { const push = (gap - d) / 2; pos[k] -= push; pos[j] += push; moved = true }
+    }
+    if (!moved) break
+  }
+  const out: number[] = []
+  idx.forEach(([, i], k) => (out[i] = pos[k]))
+  return out
+}
+
+function draw(cv: HTMLCanvasElement, p: P, c: Chart, W: number, ctx: Ctx) {
+  const H = Math.round(W * Math.SQRT2), s = W / 2480, th = THEMES[p.theme] ?? THEMES.navy
+  cv.width = W; cv.height = H
+  const g = cv.getContext('2d')!, cx = W / 2, R = 940 * s, cy = 500 * s + R
+  const ang = (lon: number) => ((180 + lon - c.asc) * Math.PI) / 180 // the Ascendant on the left, the zodiac counter-clockwise
+  const at = (lon: number, r: number): [number, number] => [cx + r * R * Math.cos(ang(lon)), cy - r * R * Math.sin(ang(lon))]
+  const ring = (r: number, w = 2) => { g.lineWidth = w * s; g.beginPath(); g.arc(cx, cy, r * R, 0, 2 * Math.PI); g.stroke() }
+  const text = (t: string, x: number, y: number, size: number, font = `'Space Grotesk', sans-serif`, weight = 400) => { g.font = `${weight} ${Math.round(size * s)}px ${font}`; g.fillText(t, x, y) }
+  g.fillStyle = th.bg; g.fillRect(0, 0, W, H)
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'round'
+
+  // header
+  g.fillStyle = th.ink
+  let fs = 96
+  do { g.font = `400 ${Math.round(fs * s)}px 'Space Grotesk', sans-serif`; fs *= 0.94 } while (g.measureText(p.name || ctx.L('Birth chart', 'Lá số')).width > W * 0.84 && fs > 30)
+  g.fillText(p.name || ctx.L('Birth chart', 'Lá số'), cx, 170 * s)
+  const [y, m, d] = p.date.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(ctx.LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  g.fillStyle = th.dim
+  text(`${date} · ${p.time} (${tzLabel(p.tz)}) · ${p.place ? p.place + ' · ' : ''}${Math.abs(p.lat).toFixed(2)}°${p.lat >= 0 ? ctx.L('N', 'B') : ctx.L('S', 'N')} ${Math.abs(p.lon).toFixed(2)}°${p.lon >= 0 ? ctx.L('E', 'Đ') : ctx.L('W', 'T')}`, cx, 262 * s, 40, `'Space Grotesk', sans-serif`, 300)
+  text(ctx.L('Tropical zodiac · Placidus houses', 'Hoàng đạo nhiệt đới · hệ nhà Placidus'), cx, 318 * s, 30, `'IBM Plex Mono', monospace`)
+
+  // zodiac band: element tints, sign glyphs, degree ticks
+  for (let z = 0; z < 12; z++) {
+    g.beginPath(); g.moveTo(...at(z * 30, 0.86))
+    for (let l = 0; l <= 30; l += 2) g.lineTo(...at(z * 30 + l, 1))
+    for (let l = 30; l >= 0; l -= 2) g.lineTo(...at(z * 30 + l, 0.86))
+    g.globalAlpha = p.theme === 'ink' ? 0 : 0.14; g.fillStyle = th.el[z % 4]; g.fill(); g.globalAlpha = 1
+    g.fillStyle = p.theme === 'ink' ? th.ink : th.el[z % 4]
+    text(ZODIAC[z], ...at(z * 30 + 15, 0.93), 62, SYM)
+  }
+  g.strokeStyle = th.line
+  for (let l = 0; l < 360; l++) { g.lineWidth = (l % 10 ? 1.5 : 2.5) * s; g.beginPath(); g.moveTo(...at(l, 0.86)); g.lineTo(...at(l, l % 30 === 0 ? 1 : l % 10 === 0 ? 0.835 : l % 5 === 0 ? 0.845 : 0.852)); g.stroke() }
+  g.strokeStyle = th.dim; ring(1, 3); ring(0.86, 2.5); ring(0.55, 2); ring(0.49, 1.5)
+
+  // houses: cusp lines, numbers; the four angles bold and labelled
+  c.cusps.forEach((l, i) => {
+    const axis = i % 3 === 0
+    g.strokeStyle = axis ? th.ink : th.line; g.lineWidth = (axis ? 4 : 2) * s
+    g.beginPath(); g.moveTo(...at(l, 0.49)); g.lineTo(...at(l, axis ? 1.06 : 0.86)); g.stroke()
+    const next = c.cusps[(i + 1) % 12], mid = l + (((next - l + 360) % 360) / 2)
+    g.fillStyle = th.dim; text(String(i + 1), ...at(mid, 0.52), 30, `'IBM Plex Mono', monospace`)
+  })
+  g.fillStyle = th.ink
+  ;[['AC', c.cusps[0]], ['IC', c.cusps[3]], ['DC', c.cusps[6]], ['MC', c.cusps[9]]].forEach(([t, l]) => text(t as string, ...at(l as number, 1.11), 40, `'Space Grotesk', sans-serif`, 500))
+
+  // aspect lines inside
+  const lonOf = (id: string) => (id === 'asc' ? c.asc : id === 'mc' ? c.mc : c.bodies.find((b) => b.id === id)!.lon)
+  const asp = aspects(c)
+  for (const a of asp) {
+    if (a.kind === 0) continue
+    g.strokeStyle = a.kind === 2 || a.kind === 4 ? th.hard : th.soft; g.lineWidth = (a.kind === 1 ? 2 : 3) * s
+    g.globalAlpha = Math.max(0.35, 1 - Math.abs(a.orb) / 8); g.setLineDash(a.kind === 1 ? [10 * s, 10 * s] : [])
+    g.beginPath(); g.moveTo(...at(lonOf(a.a), 0.49)); g.lineTo(...at(lonOf(a.b), 0.49)); g.stroke()
+  }
+  g.globalAlpha = 1; g.setLineDash([])
+
+  // planets: a tick at the true place, the glyph nudged clear of its neighbours, its degree beside it
+  const disp = spread(c.bodies.map((b) => b.lon), 7)
+  c.bodies.forEach((b, i) => {
+    g.strokeStyle = th.ink; g.lineWidth = 3 * s
+    g.beginPath(); g.moveTo(...at(b.lon, 0.86)); g.lineTo(...at(b.lon, 0.83)); g.stroke()
+    g.strokeStyle = th.line; g.lineWidth = 1.5 * s
+    g.beginPath(); g.moveTo(...at(b.lon, 0.83)); g.lineTo(...at(disp[i], 0.77)); g.stroke()
+    g.fillStyle = th.ink; text(GLYPH[b.id] + T, ...at(disp[i], 0.735), 64, SYM)
+    g.fillStyle = th.dim; text(`${Math.floor(b.lon % 30)}°${b.retro ? 'r' : ''}`, ...at(disp[i], 0.645), 28, `'IBM Plex Mono', monospace`)
+  })
+
+  // positions table (left) and aspect grid (right)
+  const top = 2590 * s, row = 48 * s
+  g.textAlign = 'left'
+  const rows: [string, number, boolean][] = [...c.bodies.map((b): [string, number, boolean] => [b.id, b.lon, b.retro]), ['asc', c.asc, false], ['mc', c.mc, false]]
+  rows.forEach(([id, l, r], k) => {
+    const yy = top + k * row
+    g.fillStyle = th.ink; text(GLYPH[id] + (id === 'asc' || id === 'mc' ? '' : T), 170 * s, yy, id === 'asc' || id === 'mc' ? 26 : 38, id === 'asc' || id === 'mc' ? `'Space Grotesk', sans-serif` : SYM, 500)
+    g.fillStyle = th.dim; text(NAME[id][ctx.VI ? 1 : 0], 240 * s, yy, 30)
+    g.fillStyle = th.ink; text(dms(l), 590 * s, yy, 30, `'IBM Plex Mono', monospace`)
+    g.fillStyle = p.theme === 'ink' ? th.ink : th.el[signOf(l) % 4]; text(ZODIAC[signOf(l)], 745 * s, yy, 36, SYM)
+    g.fillStyle = th.dim; text(SIGNS[signOf(l)][ctx.VI ? 1 : 0] + (r ? '  r' : ''), 800 * s, yy, 28)
+  })
+  const pts = [...BODIES.filter((b) => b !== 'node' && b !== 'chiron'), 'asc', 'mc'], cell = 56 * s, gx = 1330 * s, gy = top - 25 * s
+  g.textAlign = 'center'; g.strokeStyle = th.line; g.lineWidth = 1.5 * s
+  pts.forEach((id, i) => {
+    g.fillStyle = th.ink; text(GLYPH[id] + (id === 'asc' || id === 'mc' ? '' : T), gx + i * cell + cell / 2, gy + i * cell + cell / 2, id === 'asc' || id === 'mc' ? 20 : 32, id === 'asc' || id === 'mc' ? `'Space Grotesk', sans-serif` : SYM, 500)
+    for (let j = 0; j < i; j++) {
+      const x = gx + j * cell, yy = gy + i * cell
+      g.strokeRect(x, yy, cell, cell)
+      const a = asp.find((q) => (q.a === pts[j] && q.b === id) || (q.a === id && q.b === pts[j]))
+      if (a) { g.fillStyle = a.kind === 0 ? th.ink : a.kind === 2 || a.kind === 4 ? th.hard : th.soft; text(ASPECT_GLYPH[a.kind] + T, x + cell / 2, yy + cell / 2 - 5 * s, 30, SYM); g.fillStyle = th.dim; text(`${Math.abs(a.orb).toFixed(0)}°`, x + cell - 13 * s, yy + cell - 11 * s, 15, `'IBM Plex Mono', monospace`) }
+    }
+  })
+  g.fillStyle = th.dim; g.textAlign = 'left'
+  ASPECTS.forEach(([en], k) => text(`${ASPECT_GLYPH[k]}${T} ${ctx.VI ? ['Hợp', 'Lục hợp', 'Vuông', 'Tam hợp', 'Đối'][k] : en}`, gx + (k % 3) * 250 * s, gy + pts.length * cell + 50 * s + Math.floor(k / 3) * 44 * s, 26, SYM))
+  g.textAlign = 'center'; g.globalAlpha = 0.6
+  text(ctx.L('Astronomical positions, computed from the real sky. Astrology has no scientific basis.', 'Vị trí thiên văn tính từ bầu trời thật. Chiêm tinh không có cơ sở khoa học.'), cx, H - 140 * s, 26, `'Space Grotesk', sans-serif`, 300)
+  g.globalAlpha = 0.45; text('Atlas Calendar', cx, H - 90 * s, 26, `'Space Grotesk', sans-serif`, 300)
+  g.globalAlpha = 1
+}
+
+export function initNatal(ctx: Ctx) {
+  const { L, VI } = ctx
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T
+  const cv = $<HTMLCanvasElement>('nt-canvas'), tz = $<HTMLSelectElement>('nt-tz'), theme = $<HTMLSelectElement>('nt-theme'), place = $('nt-place')
+  let lat = 21.035, lon = 105.848, people: Person[] = []
+  for (let m = -720; m <= 840; m += 15) tz.add(new Option(tzLabel(m), String(m)))
+  tz.value = String(-new Date().getTimezoneOffset())
+  place.value = VI ? 'Hà Nội' : 'Hanoi'
+  for (const [k, en, vi] of [['navy', 'Night blue', 'Xanh đêm'], ['paper', 'Paper', 'Giấy kem'], ['ink', 'Black on white (printer)', 'Đen trắng (máy in)']]) theme.add(new Option(L(en, vi), k))
+  const params = (): P | null => {
+    const date = $('nt-date').value, time = $('nt-time').value
+    return date && time ? { name: $('nt-name').value.trim(), date, time, tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value } : null
+  }
+  const chartOf = (p: P) => { const [y, m, d] = p.date.split('-').map(Number), [hh, mm] = p.time.split(':').map(Number); return chart(Date.UTC(y, m - 1, d, hh, mm) - p.tz * 60e3, p.lat, p.lon) }
+  const fonts = Promise.all([document.fonts.load(`40px 'Noto Sans Symbols'`, '☉☽☿♀♂♃♄♅♆♇☊♈♉♊♋♌♍♎♏♐♑♒♓☌☍'), document.fonts.load(`40px 'Noto Sans Symbols 2'`, '⚷⚹△□'), document.fonts.load("400 40px 'Space Grotesk'"), document.fonts.load("400 40px 'IBM Plex Mono'")]).catch(() => {})
+  let queued = 0
+  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => {
+    const p = params()
+    $('nt-need').hidden = !!p; cv.parentElement!.hidden = !p
+    if (!p) return
+    await fonts; draw(cv, p, chartOf(p), 1000, ctx)
+  }) }
+  const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
+  setCoords(lat, lon)
+  cityField(place, $<HTMLDataListElement>('nt-cities'), (c) => c && setCoords(c[1], c[2]))
+  for (const id of ['nt-name', 'nt-date', 'nt-time', 'nt-tz', 'nt-theme']) $(id).addEventListener('input', redraw)
+  $('nt-png').onclick = async () => {
+    const p = params()
+    if (!p) return
+    const big = document.createElement('canvas')
+    await fonts; draw(big, p, chartOf(p), 2480, ctx) // A4 at 300 dpi
+    big.toBlob((b) => { if (!b) return; const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: `birth-chart-${p.date}.png` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4) }, 'image/png')
+  }
+  const from = $<HTMLSelectElement>('nt-from')
+  from.onchange = () => {
+    const b = people[+from.value]
+    if (!from.value || !b) return
+    $('nt-name').value = b.name; $('nt-date').value = b.date; $('nt-time').value = b.time ?? ''
+    if (b.lat != null && b.lon != null) { place.value = b.place ?? ''; setCoords(b.lat, b.lon) }
+    from.value = ''; redraw()
+  }
+
+  // the planets right now, as a small live table
+  const now = () => {
+    const c = chart(Date.now(), lat, lon)
+    $('nt-now').replaceChildren(...c.bodies.map((b) => {
+      const tr = document.createElement('tr')
+      for (const [t, cls] of [[GLYPH[b.id] + T, 'g'], [NAME[b.id][VI ? 1 : 0], ''], [dms(b.lon), 'n'], [ZODIAC[signOf(b.lon)] + ' ' + SIGNS[signOf(b.lon)][VI ? 1 : 0], ''], [b.retro ? 'r' : '', 'r']]) {
+        const td = document.createElement('td'); td.textContent = t; if (cls) td.className = cls; tr.append(td)
+      }
+      return tr
+    }))
+    $('nt-now-t').textContent = new Date().toLocaleString(ctx.LOCALE, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  }
+  now(); setInterval(now, 60e3)
+
+  $('t-natal').textContent = L('Birth chart', 'Lá số chiêm tinh')
+  $('t-natal-note').textContent = L('The wheel astrologers draw, from the real positions of the Sun, Moon and planets at birth (tropical zodiac, Placidus houses; within about an arcminute of astro.com). It needs the time of birth and the right time zone: the Ascendant moves a degree every four minutes. Astrology has no scientific basis; this only shows where things were.',
+    'Vòng lá số như các trang chiêm tinh vẫn vẽ, tính từ vị trí thật của Mặt Trời, Mặt Trăng và các hành tinh lúc sinh (hoàng đạo nhiệt đới, hệ nhà Placidus; lệch astro.com khoảng một phút cung). Cần giờ sinh và đúng múi giờ: Cung Mọc dịch 1° sau mỗi 4 phút (vd miền Nam trước 1975 dùng UTC+8). Chiêm tinh không có cơ sở khoa học; ở đây chỉ cho thấy các thiên thể ở đâu.')
+  for (const [id, en, vi] of [['l-nt-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-nt-name', 'Name', 'Tên'], ['l-nt-date', 'Date of birth', 'Ngày sinh'], ['l-nt-time', 'Time of birth', 'Giờ sinh'], ['l-nt-tz', 'Time zone', 'Múi giờ'], ['l-nt-place', 'Birthplace', 'Nơi sinh'], ['l-nt-theme', 'Style', 'Kiểu'], ['t-nt-now', 'The planets now', 'Các hành tinh lúc này']]) $(id).textContent = L(en, vi)
+  $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
+  $('nt-png').textContent = L('Download PNG', 'Tải PNG')
+  place.placeholder = L('City', 'Thành phố')
+  redraw()
+
+  return {
+    people(list: Person[]) {
+      people = list
+      from.replaceChildren(new Option(L('Choose someone…', 'Chọn một người…'), ''), ...list.map((b, i) => new Option(`${b.name || L('The date above', 'Ngày vừa nhập ở trên')} · ${b.date.split('-').reverse().join('/')}${b.time ? ' ' + b.time : ''}`, String(i))))
+      $('nt-from-f').hidden = !list.length
+    },
+  }
+}
