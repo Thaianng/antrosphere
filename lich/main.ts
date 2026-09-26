@@ -143,7 +143,7 @@ function bdaysOn(a: Day, l: LunarDate) {
 const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
 async function initAccount() {
   try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
-  starAccount(!!me)
+  star.account(!!me)
   const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
   save.hidden = $('b-name-f').hidden = false
   name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
@@ -176,7 +176,13 @@ async function saveBirthday() {
   editing = b.id
   renderSaved(); renderMonth(); renderUpcoming()
 }
+/** Offer the star map the saved birthdays, plus the one typed above if it isn't one of them. */
+function syncPeople() {
+  const typed = { name: ($('b-name') as HTMLInputElement).value.trim(), date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null }
+  star.people([...saved, ...(typed.date && !saved.some((p) => p.date === typed.date && p.time === typed.time) ? [typed] : [])])
+}
 function renderSaved() {
+  syncPeople()
   const list = $('b-list')
   list.hidden = !me
   list.replaceChildren(...saved.map((p) => {
@@ -249,6 +255,8 @@ $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y
 $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
+for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
 renderMonth(); renderDay(); renderUpcoming()
-const starAccount = initStarMap({ VI, L, LOCALE, api, login })
+const star = initStarMap({ VI, L, LOCALE, api, login })
+syncPeople()
 initAccount()

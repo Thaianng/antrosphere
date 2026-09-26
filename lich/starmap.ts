@@ -8,6 +8,7 @@ import citiesUrl from '../public/data/cities.json?url'
 
 export type Params = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 type Saved = Params & { id: number }
+type Person = { name: string; date: string; time: string | null }
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 
 const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; hi: string; label: string; text: string; accent: string }> = {
@@ -219,11 +220,32 @@ export function initStarMap(ctx: Ctx) {
   $('sm-png').textContent = L('Download PNG', 'Tải PNG')
   redraw()
 
-  /** Called once the account is known (never without an API, e.g. vite dev). */
-  return async (me: boolean) => {
-    signedIn = me
-    $('sm-save').hidden = false
-    if (me) { const r = await ctx.api('starmaps'); if (r.ok) saved = (await r.json() as { starmaps: Saved[] }).starmaps }
-    renderList()
+  // fill in from a birthday entered or saved above (the place and time zone stay as they are)
+  const from = $<HTMLSelectElement>('sm-from')
+  let people: Person[] = []
+  from.onchange = () => {
+    const b = people[+from.value]
+    if (!from.value || !b) return
+    $('sm-title').value = b.name ? L(`The sky the day ${b.name} was born`, `Bầu trời ngày ${b.name} chào đời`) : L('The sky the day you were born', 'Bầu trời ngày bạn chào đời')
+    $('sm-date').value = b.date; $('sm-time').value = b.time || '12:00'
+    from.value = ''; editing = null
+    renderList(); redraw()
+  }
+  $('l-sm-from').textContent = L('From a birthday', 'Lấy từ ngày sinh')
+
+  return {
+    /** The birthdays to offer: saved ones, and the one being typed above. */
+    people(list: Person[]) {
+      people = list
+      from.replaceChildren(new Option(L('Choose someone…', 'Chọn một người…'), ''), ...list.map((b, i) => new Option(`${b.name || L('The date above', 'Ngày vừa nhập ở trên')} · ${b.date.split('-').reverse().join('/')}${b.time ? ' ' + b.time : ''}`, String(i))))
+      $('sm-from-f').hidden = !list.length
+    },
+    /** Called once the account is known (never without an API, e.g. vite dev). */
+    account: async (me: boolean) => {
+      signedIn = me
+      $('sm-save').hidden = false
+      if (me) { const r = await ctx.api('starmaps'); if (r.ok) saved = (await r.json() as { starmaps: Saved[] }).starmaps }
+      renderList()
+    },
   }
 }
