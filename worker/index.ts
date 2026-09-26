@@ -75,7 +75,7 @@ export default {
       const r = await env.DB.prepare('SELECT birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ birth: string; lang: 'vi' | 'en'; status: string }>()
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
-      const text = await ask(env, chartPayload(birthChart(JSON.parse(r.birth)), r.lang)).catch((e) => { console.error('llm', e); return '' })
+      const text = await ask(env, chartPayload(birthChart(JSON.parse(r.birth)), r.lang)).catch((e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' })
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
       else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
       else { await env.DB.prepare("UPDATE ai_readings SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), m.body.id).run(); m.ack() }

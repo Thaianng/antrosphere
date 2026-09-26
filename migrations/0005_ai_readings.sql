@@ -1,7 +1,7 @@
 -- AI birth-chart readings, kept in the account: the birth they were made for (name, date and time, time zone, place),
 -- the language, the model's text, and where the request is in the queue (queued → running → done, or failed).
 -- The requests are served oldest first; failed ones don't count towards the daily limit.
-DROP TABLE IF EXISTS ai_readings; -- an earlier draft of this migration kept only timestamps
+DROP TABLE IF EXISTS ai_readings; 
 CREATE TABLE ai_readings (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
