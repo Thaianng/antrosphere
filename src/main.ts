@@ -3399,36 +3399,7 @@ void main(){ vHi = hi; vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Posit
   lines.renderOrder = -8.5
   lines.frustumCulled = false
   lines.name = 'constellations'
-  // WebGL lines are one pixel wide: the main figures are drawn twice more, a pixel across and a pixel down, to stand out
-  const gm = new THREE.BufferGeometry()
-  gm.setAttribute('position', new THREE.Float32BufferAttribute(main, 3))
-  for (const off of [[1, 0], [0, 1]]) {
-    const thick = new THREE.LineSegments(gm, new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m: constMain, px: constPx, off: { value: new THREE.Vector2(off[0], off[1]) } },
-      vertexShader: /* glsl */ `uniform vec2 px, off;
-void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.xy += off * px * gl_Position.w; gl_Position.z = gl_Position.w * 0.999999; }`,
-      fragmentShader: /* glsl */ `uniform float a, m; void main(){ gl_FragColor = vec4(vec3(0.45, 0.62, 0.9) * a * m, 1.0); }`,
-    }))
-    thick.renderOrder = -8.5
-    thick.frustumCulled = false
-    lines.add(thick)
-  }
-  // the stars of the main figures glow, as on a star chart (one soft dot per vertex, shared vertices once)
-  const seen = new Set<string>(), dots: number[] = []
-  for (let i = 0; i < main.length; i += 3) { const k = main.slice(i, i + 3).map((x) => x.toFixed(4)).join(); if (!seen.has(k)) { seen.add(k); dots.push(...main.slice(i, i + 3)) } }
-  const gd = new THREE.BufferGeometry()
-  gd.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3))
-  const glow = new THREE.Points(gd, new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m: constMain, dpr: { value: renderer.getPixelRatio() } },
-    vertexShader: /* glsl */ `uniform float dpr;
-void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999999; gl_PointSize = 30.0 * dpr; }`,
-    // a white core in a blue halo
-    fragmentShader: /* glsl */ `uniform float a, m; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
-  float core = smoothstep(0.2, 0.0, r), halo = pow(1.0 - r, 2.5) * 0.8; gl_FragColor = vec4((vec3(1.0) * core + vec3(0.55, 0.72, 1.0) * halo) * a * m, 1.0); }`,
-  }))
-  glow.renderOrder = -8.4
-  glow.frustumCulled = false
-  lines.add(glow)
+  lines.add(bright(main, constMain))
   scene.add(lines)
   for (const [en, vi, rank] of d) {
     const el = document.createElement('div')
@@ -3436,10 +3407,60 @@ void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = proj
     el.innerHTML = '<span></span>'
     el.firstElementChild!.textContent = LANG === 'vi' ? vi : en
     el.style.display = 'none'
+    const i = constEls.length
+    el.onclick = (e) => { e.stopPropagation(); focusConstellation(constSel === i ? -1 : i) }
     labelLayer.appendChild(el)
     constEls.push(el)
   }
   constOrder = d.map((_, i) => i).sort((i, j) => +FEATURED.includes(d[j][0]) - +FEATURED.includes(d[i][0]))
+}
+/** A figure drawn to stand out, as on a star chart: WebGL lines are one pixel wide, so they are drawn three times a pixel
+ *  apart, and every star of the figure glows (a white core in a blue halo, shared vertices once). `m` fades it in and out. */
+function bright(pos: number[], m: { value: number }) {
+  const grp = new THREE.Group(), g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  for (const off of [[0, 0], [1, 0], [0, 1]]) {
+    const thick = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m, px: constPx, off: { value: new THREE.Vector2(off[0], off[1]) } },
+      vertexShader: /* glsl */ `uniform vec2 px, off;
+void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.xy += off * px * gl_Position.w; gl_Position.z = gl_Position.w * 0.999999; }`,
+      fragmentShader: /* glsl */ `uniform float a, m; void main(){ gl_FragColor = vec4(vec3(0.45, 0.62, 0.9) * a * m, 1.0); }`,
+    }))
+    thick.renderOrder = -8.5
+    thick.frustumCulled = false
+    grp.add(thick)
+  }
+  const seen = new Set<string>(), dots: number[] = []
+  for (let i = 0; i < pos.length; i += 3) { const k = pos.slice(i, i + 3).map((x) => x.toFixed(4)).join(); if (!seen.has(k)) { seen.add(k); dots.push(...pos.slice(i, i + 3)) } }
+  const gd = new THREE.BufferGeometry()
+  gd.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3))
+  const glow = new THREE.Points(gd, new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m, dpr: { value: renderer.getPixelRatio() } },
+    vertexShader: /* glsl */ `uniform float dpr;
+void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999999; gl_PointSize = 30.0 * dpr; }`,
+    fragmentShader: /* glsl */ `uniform float a, m; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+  float core = smoothstep(0.2, 0.0, r), halo = pow(1.0 - r, 2.5) * 0.8; gl_FragColor = vec4((vec3(1.0) * core + vec3(0.55, 0.72, 1.0) * halo) * a * m, 1.0); }`,
+  }))
+  glow.renderOrder = -8.4
+  glow.frustumCulled = false
+  grp.add(glow)
+  return grp
+}
+/** Click a constellation's name: that figure alone lights up (again to let go). */
+let constSel = -1
+const constOn = { value: 1 }
+function focusConstellation(i: number) {
+  const lines = scene.getObjectByName('constellations')!, old = lines.getObjectByName('constfocus')
+  if (old) { lines.remove(old); old.traverse((o) => { if (o instanceof THREE.Points || o instanceof THREE.LineSegments) { o.geometry.dispose(); (o.material as THREE.Material).dispose() } }) }
+  constEls[constSel]?.classList.remove('picked')
+  constSel = i
+  if (i < 0) return
+  const pos: number[] = [], v = V3()
+  for (const l of constData![i][5]) for (let j = 0; j + 3 < l.length; j += 2) { raDec(l[j], l[j + 1], v).toArray(pos, pos.length); raDec(l[j + 2], l[j + 3], v).toArray(pos, pos.length) }
+  const f = bright(pos, constOn)
+  f.name = 'constfocus'
+  lines.add(f)
+  constEls[i].classList.add('picked')
 }
 function updateConstellations() {
   const on = !!layers.constellations && camera.position.distanceTo(sun.vis) < 0.02 * LYU // the figures only hold from near the Sun
@@ -3448,13 +3469,13 @@ function updateConstellations() {
   if (lines) lines.visible = on
   if (!sky) constFade.value = 1
   const main = !!sky && !!layers.constmain // only under the night sky
-  constMain.value = main ? 1 : 0
+  constMain.value = main && constSel < 0 ? 1 : 0 // a picked figure alone stands out
   const W = innerWidth, H = innerHeight, placed: number[][] = []
   if (constData) for (const i of constOrder) {
     const [, , rank, ra, dec] = constData[i], el = constEls[i], featured = el.classList.contains('featured')
     el.classList.toggle('main', main && featured)
     raDec(ra, dec, vC)
-    let show = on && layers.labels && (main ? featured || camera.fov < 40 : rank < 3 || camera.fov < 40) && (!sky || vC.dot(sky.up) > 0.02)
+    let show = on && layers.labels && (i === constSel || (main ? featured || camera.fov < 40 : rank < 3 || camera.fov < 40)) && (!sky || vC.dot(sky.up) > 0.02)
     if (show) { proj.copy(camera.position).add(vC).project(camera); show = proj.z < 1 && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1 }
     const x = ((proj.x + 1) / 2) * W, y = ((1 - proj.y) / 2) * H
     if (show) show = !placed.some(([px, py]) => Math.abs(px - x) < 70 && Math.abs(py - y) < 14)
