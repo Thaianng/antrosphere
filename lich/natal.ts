@@ -342,7 +342,7 @@ export function initNatal(ctx: Ctx) {
 
   $('t-natal').textContent = L('Birth chart', 'Lá số chiêm tinh')
   $('t-natal-note').textContent = L('The wheel astrologers draw, from the real positions of the Sun, Moon and planets at birth (tropical zodiac, Placidus houses; within about an arcminute of astro.com). It needs the time of birth and the right time zone: the Ascendant moves a degree every four minutes. Astrology has no scientific basis; this only shows where things were.',
-    'Vòng lá số như các trang chiêm tinh vẫn vẽ, tính từ vị trí thật của Mặt Trời, Mặt Trăng và các hành tinh lúc sinh (hoàng đạo nhiệt đới, hệ nhà Placidus; lệch astro.com khoảng một phút cung). Cần giờ sinh và đúng múi giờ: Cung Mọc dịch 1° sau mỗi 4 phút (vd miền Nam trước 1975 dùng UTC+8). Chiêm tinh không có cơ sở khoa học; ở đây chỉ cho thấy các thiên thể ở đâu.')
+    '')
   for (const [id, en, vi] of [['l-nt-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-nt-name', 'Name', 'Tên'], ['l-nt-date', 'Date of birth', 'Ngày sinh'], ['l-nt-time', 'Time of birth', 'Giờ sinh'], ['l-nt-tz', 'Time zone', 'Múi giờ'], ['l-nt-place', 'Birthplace', 'Nơi sinh'], ['l-nt-theme', 'Style', 'Kiểu'], ['t-nt-now', 'The planets now', 'Các hành tinh lúc này']]) $(id).textContent = L(en, vi)
   $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
   $('nt-png').textContent = L('Download PNG', 'Tải PNG')
