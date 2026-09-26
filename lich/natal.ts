@@ -168,6 +168,27 @@ export function initNatal(ctx: Ctx) {
     await fonts; draw(cv, p, c, 1000, ctx)
   }) }
   /** The big three, as traditional astrology reads them; a word of caution when a placement sits on a sign's edge. */
+  let aiChart: unknown = null
+  /** A reading written by the site's language model from the chart's positions (signed in, a few a day). */
+  $('nt-ai').onclick = async () => {
+    const btn = $<HTMLButtonElement>('nt-ai'), out = $('nt-ai-out'), say = (t: string) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; out.replaceChildren(p); out.hidden = false }
+    btn.disabled = true; say(L('Writing the reading… this can take up to a minute.', 'Đang luận giải… có thể mất đến một phút.'))
+    const r = await fetch('/api/reading', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(aiChart) }).catch(() => null)
+    btn.disabled = false
+    const d = await r?.json().catch(() => null) as { text?: string; left?: number; limit?: number } | null
+    if (!r?.ok || !d?.text) return say(
+      r?.status === 401 ? L('Sign in to get an AI reading.', 'Đăng nhập để dùng luận giải AI.')
+      : r?.status === 429 ? L(`You've used today's ${d?.limit} readings; come back tomorrow.`, `Bạn đã dùng hết ${d?.limit} lượt hôm nay, mai quay lại nhé.`)
+      : r?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')
+      : L("Couldn't write the reading just now; try again later.", 'Chưa luận giải được, bạn thử lại sau nhé.'))
+    const h = document.createElement('h3'); h.textContent = L('AI reading', 'Luận giải AI')
+    out.replaceChildren(h, ...d.text.split('\n').map((l) => l.replace(/\*\*/g, '').trim()).filter(Boolean).map((l) => {
+      const el = document.createElement(l.startsWith('#') ? 'h4' : 'p'); el.textContent = l.replace(/^#+\s*/, ''); return el
+    }))
+    const note = document.createElement('p'); note.className = 'note'
+    note.textContent = L(`Written by a language model from the positions above (not your name, date or place), so it can be wrong or contradict itself. ${d.left} left today.`, `Do mô hình ngôn ngữ viết từ các vị trí ở trên (không gửi tên, ngày sinh hay nơi sinh), nên có thể sai hoặc mâu thuẫn. Hôm nay còn ${d.left} lượt.`)
+    out.append(note)
+  }
   const read = (c: Chart) => {
     const items: [string, number, [string, string][], string, string, number][] = [
       ['sun', c.bodies[0].lon, SUN, L('the core self', 'con người cốt lõi'), L('Born with the Sun at the very edge of a sign (a “cusp”): astrologers say both signs show.', 'Mặt Trời nằm sát ranh giới hai cung (“giáp cung”): theo chiêm tinh, người này mang nét của cả hai cung.'), 1],
@@ -219,6 +240,8 @@ export function initNatal(ctx: Ctx) {
       ...section(L('The houses: where it plays out', 'Các nhà: năng lượng thể hiện ở đâu'), houses),
       ...(asps.length ? section(L('Aspects: how they get along', 'Góc chiếu: các hành tinh tương tác ra sao'), asps) : []),
     )
+    aiChart = { lang: VI ? 'vi' : 'en', bodies: c.bodies.map((b) => [b.id, b.lon, houseOf(b.lon) + 1, b.retro]), asc: c.asc, mc: c.mc, aspects: aspects(c).map((x) => [x.a, x.b, x.kind, x.orb]) }
+    $('nt-ai-out').hidden = true; $('nt-ai-out').replaceChildren()
     $('nt-read').hidden = false
   }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
@@ -261,6 +284,7 @@ export function initNatal(ctx: Ctx) {
   for (const [id, en, vi] of [['l-nt-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-nt-name', 'Name', 'Tên'], ['l-nt-date', 'Date of birth', 'Ngày sinh'], ['l-nt-time', 'Time of birth', 'Giờ sinh'], ['l-nt-tz', 'Time zone', 'Múi giờ'], ['l-nt-place', 'Birthplace', 'Nơi sinh'], ['l-nt-theme', 'Style', 'Kiểu'], ['t-nt-now', 'The planets now', 'Các hành tinh lúc này']]) $(id).textContent = L(en, vi)
   $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
   $('nt-png').textContent = L('Download PNG', 'Tải PNG')
+  $('nt-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
   $('nt-print').textContent = L('Print / save as PDF (with the reading)', 'In / lưu PDF (kèm lời giải)')
   $('nt-print').onclick = () => { document.body.classList.add('print-natal'); print(); document.body.classList.remove('print-natal') }
   $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
