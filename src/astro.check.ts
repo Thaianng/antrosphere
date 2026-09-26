@@ -6,6 +6,7 @@ import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
+import { tonight } from './tonight.ts'
 import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
 import { gw150914, binary } from './gw.ts'
 import { twoline2satrec } from 'satellite.js'
@@ -148,4 +149,17 @@ console.log('astro checks ok')
   const th = (2 * Math.PI * 3600) / P
   const s = { t0: 0, step: 3600e3, rows: [[r, 0, 0, 0, v, 0], [r * Math.cos(th), r * Math.sin(th), 0, -v * Math.sin(th), v * Math.cos(th), 0]] }
   assert(Math.abs(Math.hypot(...tableAt(s, mu, 1800e3)!) - r) < 1, 'table stays on the orbit between rows')
+}
+
+// Tonight: sunset/sunrise to a few minutes (timeanddate.com), midnight sun, and a full Moon up all night
+{
+  const near = (ms: number, iso: string, min = 4) => Math.abs(ms - Date.parse(iso)) < min * 60e3
+  const ha = tonight(21.0285, 105.8542, Date.parse('2026-06-21T05:00Z')) // Hanoi, solstice: 18:42 → 05:13 local
+  assert(ha.night && near(ha.night[0], '2026-06-21T11:42Z') && near(ha.night[1], '2026-06-21T22:13Z'), 'Hanoi sunset/sunrise ' + ha.night?.map((t) => new Date(t).toISOString()))
+  const lo = tonight(51.5074, -0.1278, Date.parse('2026-03-20T12:00Z')) // London, equinox: 18:14 → 06:00 GMT
+  assert(lo.night && near(lo.night[0], '2026-03-20T18:14Z') && near(lo.night[1], '2026-03-21T06:00Z'), 'London sunset/sunrise ' + lo.night?.map((t) => new Date(t).toISOString()))
+  assert(tonight(69.65, 18.96, Date.parse('2026-06-21T12:00Z')).night === null, 'midnight sun in Tromsø')
+  const fm = tonight(21.0285, 105.8542, Date.parse('2026-03-03T06:00Z')) // full Moon (the eclipse night)
+  assert(fm.moon && fm.moon.lit > 0.97 && fm.moon.to - fm.moon.from > 9 * 3600e3, 'full Moon all night')
+  assert(fm.planets.every((p) => p.alt > 5 && p.mag < 3), 'planets above 5°, bright')
 }
