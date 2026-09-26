@@ -2,6 +2,7 @@
 // constellation data and the same ephemeris (src/tonight.ts). Stereographic from the zenith, north up and east on the
 // left, as when you lie on your back looking up. Signed in, only the parameters are saved; the picture is redrawn.
 import { altAz } from '../src/tonight.ts'
+import { FEATURED } from '../src/birth.ts'
 import starsUrl from '../public/data/stars.json?url'
 import constUrl from '../public/data/constellations.json?url'
 import citiesUrl from '../public/data/cities.json?url'
@@ -18,9 +19,9 @@ const THEMES: Record<string, { bg: string; disc: string; star: string; line: str
 }
 /** The planets as unlabelled points of light (visual magnitude, roughly) */
 const PLANETS: [string, number][] = [['venus', -4], ['jupiter', -2.2], ['mars', 0.5], ['saturn', 0.7], ['mercury', 0]]
-/** Constellations worth featuring, most recognisable first: at most LABELS of those above the horizon get brighter lines
- *  and (if names are on) a name; the rest keep faint lines and their stars, so the map reads from across a room. */
-const NAMED = ['Orion', 'Ursa Major', 'Cassiopeia', 'Cygnus', 'Scorpius', 'Crux', 'Lyra', 'Sagittarius', 'Leo', 'Ursa Minor', 'Aquila', 'Pegasus', 'Andromeda', 'Taurus', 'Gemini', 'Canis Major', 'Perseus', 'Boötes', 'Virgo', 'Auriga', 'Centaurus', 'Carina', 'Aries', 'Capricornus', 'Aquarius', 'Pisces', 'Cepheus', 'Hercules', 'Draco']
+/** At most LABELS of the featured constellations above the horizon get brighter lines and (if names are on) a name; the
+ *  rest keep faint lines and their stars, so the map reads from across a room. */
+const NAMED = FEATURED
 const LABELS = 12
 const MAG_LIMIT = 6.5
 

@@ -17,6 +17,9 @@ export function constellationAt(lon: number): [string, string] {
   const l = ((lon % 360) + 360) % 360, c = [...CONSTELLATIONS].reverse().find(([from]) => l >= from) ?? CONSTELLATIONS[CONSTELLATIONS.length - 1]
   return [c[1], c[2]]
 }
+/** Constellations most people can find, most recognisable first: the ones star maps and the night sky feature. */
+export const FEATURED = ['Orion', 'Ursa Major', 'Cassiopeia', 'Cygnus', 'Scorpius', 'Crux', 'Lyra', 'Sagittarius', 'Leo', 'Ursa Minor', 'Aquila', 'Pegasus', 'Andromeda', 'Taurus', 'Gemini', 'Canis Major', 'Perseus', 'Boötes', 'Virgo', 'Auriga', 'Centaurus', 'Carina', 'Aries', 'Capricornus', 'Aquarius', 'Pisces', 'Cepheus', 'Hercules', 'Draco']
+
 export const BIRTH_BODIES = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn']
 /** For each body: J2000 ecliptic longitude, sign (tropical, of date) and the constellation behind it. */
 export function birthSky(ms: number) {

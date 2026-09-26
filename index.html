@@ -196,11 +196,13 @@
     <div id="skybar" class="panel" hidden>
       <button id="sky-place" title="Change location"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></button>
       <label class="tog"><span>Constellations</span><input type="checkbox" role="switch" data-layer="constellations" /></label>
+      <label class="tog"><span>Main constellations</span><input type="checkbox" role="switch" data-layer="constmain" checked /></label>
       <label class="tog"><span>Alt-az grid</span><input type="checkbox" role="switch" data-layer="altaz" /></label>
       <label class="tog"><span>RA/Dec grid</span><input type="checkbox" role="switch" data-layer="eqgrid" /></label>
       <p id="sky-now" aria-live="polite"></p>
       <button id="sky-tonight" aria-expanded="false" aria-controls="tonight-list"><svg aria-hidden="true"><use href="#i-sky"/></svg><span>Tonight</span></button>
       <button id="sky-iss" aria-expanded="false" aria-controls="iss-list"><svg aria-hidden="true"><use href="#i-sat"/></svg><span>ISS passes</span></button>
+      <button id="sky-back" class="sky-back"><svg aria-hidden="true"><use href="#i-orbit"/></svg><span>Back to the Solar System</span></button>
       <ul id="iss-list" class="sky-list" hidden></ul>
       <ul id="tonight-list" class="sky-list" hidden></ul>
       <button class="close" id="sky-exit" aria-label="Leave the night sky"><svg aria-hidden="true"><use href="#i-x"/></svg></button>

@@ -20,6 +20,7 @@ import { flybyGeo, tableAt, GM } from './flyby'
 import { gw150914, C_KMS as C_GW } from './gw'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { initAccount } from './account'
+import { FEATURED } from './birth.ts'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
 
@@ -3243,7 +3244,16 @@ function startSky(p: Place) { // start facing the equator, horizon in view
   $('skybar').hidden = false
   $('sky-place').querySelector('span')!.textContent = p.name
   document.body.classList.add('sky')
-  toast(LANG === 'vi' ? 'Kéo để nhìn quanh · cuộn để phóng to · bấm vào thiên thể để xem thông tin' : 'Drag to look around · scroll to zoom · click anything to see what it is')
+  skyButton(true)
+  toast(LANG === 'vi' ? 'Kéo để nhìn quanh · cuộn để phóng to · bấm vào thiên thể để xem thông tin · Esc để về Hệ Mặt Trời' : 'Drag to look around · scroll to zoom · click anything to see what it is · Esc for the Solar System')
+}
+/** Under the sky the toolbar's Night sky button becomes the way back. */
+function skyButton(on: boolean) {
+  const b = $('btn-sky'), vi = LANG === 'vi'
+  b.querySelector('use')!.setAttribute('href', on ? '#i-orbit' : '#i-sky')
+  b.querySelector('span')!.textContent = on ? (vi ? 'Hệ Mặt Trời' : 'Solar System') : vi ? 'Bầu trời đêm' : 'Night sky'
+  b.title = on ? (vi ? 'Về Hệ Mặt Trời (N)' : 'Back to the Solar System (N)') : vi ? 'Bầu trời nơi bạn đứng (N)' : 'The sky from where you are (N)'
+  b.setAttribute('aria-label', on ? (vi ? 'Về Hệ Mặt Trời' : 'Back to the Solar System') : vi ? 'Bầu trời đêm' : 'Night sky')
 }
 function exitSky() {
   if (!sky) return
@@ -3263,6 +3273,7 @@ function exitSky() {
   $('iss-list').hidden = $('tonight-list').hidden = true
   $('skybar').hidden = true
   document.body.classList.remove('sky')
+  skyButton(false)
   camera.fov = fovGoal = FOV
   camera.updateProjectionMatrix()
   setUp(WORLD_UP)
@@ -3350,29 +3361,36 @@ $('sky-city').addEventListener('input', () => {
 })
 $('skyloc-close').onclick = () => openSkyLoc(false)
 $('sky-place').onclick = () => openSkyLoc(true)
-$('sky-exit').onclick = () => exitSky()
+$('sky-exit').onclick = $('sky-back').onclick = () => exitSky()
 $('btn-sky').onclick = () => (sky ? exitSky() : skyPlace ? enterSky() : openSkyLoc(true))
 
 // Constellations: stick figures and names (d3-celestial, after Stellarium), on the sky dome.
 let constData: [string, string, number, number, number, number[][]][] | null = null, constLoading = false
-const constFade = { value: 1 }
+const constFade = { value: 1 }, constMain = { value: 0 }
 const constEls: HTMLDivElement[] = []
+/** Label order: the featured constellations first, so they win when names would overlap. */
+let constOrder: number[] = []
 const raDec = (ra: number, dec: number, out: THREE.Vector3) => {
   const r = ra * DEG, d = dec * DEG, [x, y, z] = eqToEcl(Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d))
   return eclToScene(x, y, z, out)
 }
 function buildConstellations(d: NonNullable<typeof constData>) {
   constData = d
-  const pos: number[] = [], v = V3()
-  for (const [, , , , , lines] of d) for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
+  const pos: number[] = [], hi: number[] = [], v = V3()
+  for (const [en, , , , , lines] of d) for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
     raDec(l[i], l[i + 1], v).toArray(pos, pos.length)
     raDec(l[i + 2], l[i + 3], v).toArray(pos, pos.length)
+    const f = +FEATURED.includes(en); hi.push(f, f)
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('hi', new THREE.Float32BufferAttribute(hi, 1))
   const lines = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-    vertexShader: S.skyVert, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade },
-    fragmentShader: /* glsl */ `uniform float a; void main(){ gl_FragColor = vec4(vec3(0.16, 0.28, 0.48) * a, 1.0); }`,
+    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m: constMain },
+    vertexShader: /* glsl */ `attribute float hi; varying float vHi;
+void main(){ vHi = hi; vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999999; }`,
+    // "main constellations": the featured figures brighter, the rest dimmer
+    fragmentShader: /* glsl */ `uniform float a, m; varying float vHi; void main(){ vec3 c = mix(vec3(0.16, 0.28, 0.48), mix(vec3(0.09, 0.15, 0.26), vec3(0.42, 0.62, 1.0), vHi), m); gl_FragColor = vec4(c * a, 1.0); }`,
   }))
   lines.renderOrder = -8.5
   lines.frustumCulled = false
@@ -3380,13 +3398,14 @@ function buildConstellations(d: NonNullable<typeof constData>) {
   scene.add(lines)
   for (const [en, vi, rank] of d) {
     const el = document.createElement('div')
-    el.className = 'label constellation' + (rank > 1 ? ' minor' : '')
+    el.className = 'label constellation' + (rank > 1 ? ' minor' : '') + (FEATURED.includes(en) ? ' featured' : '')
     el.innerHTML = '<span></span>'
     el.firstElementChild!.textContent = LANG === 'vi' ? vi : en
     el.style.display = 'none'
     labelLayer.appendChild(el)
     constEls.push(el)
   }
+  constOrder = d.map((_, i) => i).sort((i, j) => +FEATURED.includes(d[j][0]) - +FEATURED.includes(d[i][0]))
 }
 function updateConstellations() {
   const on = !!layers.constellations && camera.position.distanceTo(sun.vis) < 0.02 * LYU // the figures only hold from near the Sun
@@ -3394,17 +3413,20 @@ function updateConstellations() {
   const lines = scene.getObjectByName('constellations')
   if (lines) lines.visible = on
   if (!sky) constFade.value = 1
+  const main = !!sky && !!layers.constmain // only under the night sky
+  constMain.value = main ? 1 : 0
   const W = innerWidth, H = innerHeight, placed: number[][] = []
-  constData?.forEach(([, , rank, ra, dec], i) => {
-    const el = constEls[i]
+  if (constData) for (const i of constOrder) {
+    const [, , rank, ra, dec] = constData[i], el = constEls[i], featured = el.classList.contains('featured')
+    el.classList.toggle('main', main && featured)
     raDec(ra, dec, vC)
-    let show = on && layers.labels && (rank < 3 || camera.fov < 40) && (!sky || vC.dot(sky.up) > 0.02)
+    let show = on && layers.labels && (main ? featured || camera.fov < 40 : rank < 3 || camera.fov < 40) && (!sky || vC.dot(sky.up) > 0.02)
     if (show) { proj.copy(camera.position).add(vC).project(camera); show = proj.z < 1 && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1 }
     const x = ((proj.x + 1) / 2) * W, y = ((1 - proj.y) / 2) * H
     if (show) show = !placed.some(([px, py]) => Math.abs(px - x) < 70 && Math.abs(py - y) < 14)
     el.style.display = show ? '' : 'none'
     if (show) { placed.push([x, y]); el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }
-  })
+  }
 }
 
 // Coordinate grids under the night sky: altitude/azimuth (turns with you and the Earth; the meridian brighter) and
@@ -3623,7 +3645,7 @@ function start(go?: string) {
   const at = Date.parse(new URLSearchParams(location.search).get('t') ?? '') // ?t=ISO (links from the sky calendar site): open paused at that moment
   if (!isNaN(at)) { setTime(at); paused = true; renderRate(); history.replaceState(null, '', location.pathname + location.hash) } // once: a reload keeps the resume state instead
   if (go === 'tour') startTour()
-  else if (go === 'sky') { if (skyPlace) enterSky(); else openSkyLoc(true) }
+  else if (go === 'sky') { if (!isNaN(at)) setLayer('constmain', true); if (skyPlace) enterSky(); else openSkyLoc(true) } // from a birthday: the main figures stand out
   else if (go) goTo(go)
   else { flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize()); $('info').hidden = true }
   setTimeout(() => document.body.classList.remove('intro'), 1200)
