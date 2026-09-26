@@ -1,0 +1,161 @@
+// Lịch Trời: the Vietnamese lunar calendar computed from the real Moon and Sun, the 24 solar terms and the festivals,
+// and the sky on your birthday. A side site of Atlas of Space; the maths lives in src/ (checked by npm run check).
+import { toLunar, jdFromDate, yearName, yearAnimal, monthName, dayName, TERMS, termAt, termsBetween, type LunarDate } from '../src/lunar.ts'
+import { birthSky } from '../src/birth.ts'
+import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
+import './style.css'
+
+/** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
+const ATLAS = 'https://atlas.example.com/' // TODO: the main site's address once known
+
+const stored = (() => { try { return localStorage.getItem('lang') } catch { return null } })()
+const VI = (stored ?? navigator.language).toLowerCase().startsWith('vi')
+const L = (en: string, vi: string) => (VI ? vi : en)
+const LOCALE = VI ? 'vi-VN' : 'en-US'
+document.documentElement.lang = VI ? 'vi' : 'en'
+const $ = (id: string) => document.getElementById(id)!
+
+/** [lunar day, month, English, Vietnamese, short label, note en, note vi] */
+const FEASTS: [number, number, string, string, string, string, string][] = [
+  [1, 1, 'Tết, the Lunar New Year', 'Tết Nguyên Đán', 'Tết', 'Usually the second new Moon after the winter solstice, so it always falls between 21 January and 20 February.', 'Thường là lần trăng mới thứ hai sau Đông chí, nên luôn rơi vào khoảng 21/1 đến 20/2.'],
+  [2, 1, 'Tết (day 2)', 'Mùng 2 Tết', 'Tết', '', ''],
+  [3, 1, 'Tết (day 3)', 'Mùng 3 Tết', 'Tết', '', ''],
+  [15, 1, 'First full moon of the year', 'Rằm tháng Giêng', 'Rằm', 'The first full Moon of the lunar year (Tết Nguyên Tiêu).', 'Trăng rằm đầu tiên của năm âm lịch (Tết Nguyên Tiêu).'],
+  [10, 3, 'Hùng Kings’ Festival', 'Giỗ Tổ Hùng Vương', 'Giỗ Tổ', 'A public holiday in Vietnam.', 'Ngày nghỉ lễ ở Việt Nam.'],
+  [15, 4, 'Vesak', 'Lễ Phật Đản', 'Phật Đản', 'The full Moon of the fourth month.', 'Rằm tháng Tư.'],
+  [5, 5, 'Double Fifth festival', 'Tết Đoan Ngọ', 'Đoan Ngọ', 'Fifth day of the fifth month, close to the summer solstice.', 'Mùng 5 tháng 5, “Tết giết sâu bọ”, gần ngày Hạ chí.'],
+  [15, 7, 'Vu Lan (Ghost Festival)', 'Lễ Vu Lan', 'Vu Lan', 'The full Moon of the seventh month.', 'Rằm tháng Bảy.'],
+  [15, 8, 'Mid-Autumn Festival', 'Tết Trung thu', 'Trung thu', 'The full Moon nearest the autumn equinox, the Harvest Moon: for a few nights it rises soon after sunset.', 'Trăng rằm gần Thu phân nhất: mấy đêm liền trăng mọc ngay sau hoàng hôn nên trông đặc biệt sáng và to.'],
+  [23, 12, 'Kitchen Gods’ Day', 'Ông Công Ông Táo', 'Táo Quân', 'A week before Tết, when the Kitchen Gods report to Heaven.', 'Một tuần trước Tết, ngày tiễn Táo Quân về trời.'],
+]
+const feast = (l: LunarDate) => (l.leap ? undefined : FEASTS.find(([d, m]) => d === l.day && m === l.month))
+const NAMES: Record<string, [string, string]> = { sun: ['Sun', 'Mặt Trời'], moon: ['Moon', 'Mặt Trăng'], mercury: ['Mercury', 'Sao Thủy'], venus: ['Venus', 'Sao Kim'], mars: ['Mars', 'Sao Hỏa'], jupiter: ['Jupiter', 'Sao Mộc'], saturn: ['Saturn', 'Sao Thổ'] }
+
+// Dates are plain calendar days (UTC arithmetic, no DST); "today" is today in Vietnam, where the lunar calendar is kept.
+type Day = { y: number; m: number; d: number }
+const vnNow = () => { const v = new Date(Date.now() + 7 * 3600e3); return { y: v.getUTCFullYear(), m: v.getUTCMonth() + 1, d: v.getUTCDate() } }
+const addDays = (a: Day, n: number): Day => { const v = new Date(Date.UTC(a.y, a.m - 1, a.d + n)); return { y: v.getUTCFullYear(), m: v.getUTCMonth() + 1, d: v.getUTCDate() } }
+const same = (a: Day, b: Day) => a.y === b.y && a.m === b.m && a.d === b.d
+const lunarOf = (a: Day) => toLunar(a.d, a.m, a.y)
+/** Solar terms starting on each Vietnamese civil day of [from, from + n days), keyed "y-m-d": [term, instant ms]. */
+function termDays(from: Day, n: number) {
+  const out = new Map<string, [number, number]>(), jd0 = jdFromDate(from.d, from.m, from.y) - 0.5 - 7 / 24
+  for (const [i, jd] of termsBetween(jd0, jd0 + n)) { const v = new Date(fromJD(jd) + 7 * 3600e3); out.set(`${v.getUTCFullYear()}-${v.getUTCMonth() + 1}-${v.getUTCDate()}`, [i, fromJD(jd)]) }
+  return out
+}
+const key = (a: Day) => `${a.y}-${a.m}-${a.d}`
+const fmtTime = (ms: number) => new Date(ms).toLocaleString(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+/** Fraction of the Moon lit, and whether it is growing, at ms. */
+function moonAt(ms: number) {
+  const jd = toJD(ms), m = moonGeo(jd), e = planetPos(PLANET_EL.earth, jd)
+  const cos = -(m[0] * e[0] + m[1] * e[1] + m[2] * e[2]) / (Math.hypot(...m) * Math.hypot(...e)) // angle Sun–Earth–Moon
+  const m2 = moonGeo(jd + 0.25), e2 = planetPos(PLANET_EL.earth, jd + 0.25), cos2 = -(m2[0] * e2[0] + m2[1] * e2[1] + m2[2] * e2[2]) / (Math.hypot(...m2) * Math.hypot(...e2))
+  return { lit: (1 - cos) / 2, waxing: cos2 < cos }
+}
+
+let view = (() => { const t = vnNow(); return { y: t.y, m: t.m } })(), sel: Day = vnNow()
+const WD = VI ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+function renderMonth() {
+  const first = { y: view.y, m: view.m, d: 1 }, lead = (new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay() + 6) % 7, start = addDays(first, -lead)
+  const terms = termDays(start, 42), today = vnNow()
+  $('m-title').textContent = VI ? `Tháng ${view.m} năm ${view.y}` : new Date(Date.UTC(view.y, view.m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const l0 = lunarOf(first), l1 = lunarOf({ y: view.y, m: view.m, d: new Date(Date.UTC(view.y, view.m, 0)).getUTCDate() })
+  $('m-lunar').textContent = `${L('Lunar', 'Âm lịch')} ${l0.month === l1.month ? `${L('month', 'tháng')} ${l0.month}` : `${L('months', 'tháng')} ${l0.month}–${l1.month}`} · ${L('year', 'năm')} ${yearName(l1.year)}`
+  const grid = $('grid')
+  grid.replaceChildren()
+  for (let i = 0; i < 42; i++) {
+    const a = addDays(start, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), b = document.createElement('button')
+    b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '')
+    if (same(a, today)) b.classList.add('today')
+    if (same(a, sel)) b.setAttribute('aria-current', 'date')
+    const tag = f ? f[4] : tm ? TERMS[tm[0]][VI ? 1 : 0] : ''
+    b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${tm && !f ? ' term' : ''}"></span>` : ''}`
+    if (tag) b.querySelector('.tag')!.textContent = tag
+    b.setAttribute('aria-label', `${a.d}/${a.m}/${a.y} · ${L('lunar', 'âm lịch')} ${l.day}/${l.month}${tag ? ' · ' + tag : ''}`)
+    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay() }
+    grid.append(b)
+  }
+}
+
+function renderDay() {
+  const l = lunarOf(sel), [en, vi] = yearAnimal(l.year), f = feast(l), term = TERMS[termAt(l.jd)]
+  const noon = Date.UTC(sel.y, sel.m - 1, sel.d, 13) // 20:00 in Vietnam: the Moon as you'd see it that evening
+  const mo = moonAt(noon), next = termDays(addDays(sel, 1), 20).values().next().value
+  const date = new Date(Date.UTC(sel.y, sel.m - 1, sel.d)).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const rows: [string, string][] = [
+    [L('Lunar date', 'Ngày âm'), `${l.day}/${l.month}${l.leap ? L(' (leap month)', ' (tháng nhuận)') : ''}`],
+    [L('Day', 'Ngày'), dayName(l.jd)], [L('Month', 'Tháng'), monthName(l)], [L('Year', 'Năm'), `${yearName(l.year)} · ${VI ? vi : en}`],
+    [L('Solar term', 'Tiết khí'), VI ? term[1] : `${term[0]} (${term[1]})`],
+    [L('Moon (evening)', 'Trăng (buổi tối)'), `${Math.round(mo.lit * 100)}% · ${mo.lit > 0.97 ? L('full', 'tròn') : mo.lit < 0.03 ? L('new', 'không trăng') : mo.waxing ? L('waxing', 'đang tròn dần') : L('waning', 'đang khuyết dần')}`],
+  ]
+  if (next) rows.push([L('Next term', 'Tiết tiếp theo'), `${TERMS[next[0]][VI ? 1 : 0]} · ${fmtTime(next[1])}`])
+  const el = $('day')
+  el.innerHTML = `<p class="kicker"></p><h2 class="big"></h2><p class="sub"></p>${f ? '<p class="feast"><b></b><span></span></p>' : ''}<dl>${rows.map(() => '<dt></dt><dd></dd>').join('')}</dl>`
+  el.querySelector('.kicker')!.textContent = date
+  el.querySelector('.big')!.textContent = `${l.day}`
+  el.querySelector('.sub')!.textContent = `${L('month', 'tháng')} ${l.month}${l.leap ? L(' leap', ' nhuận') : ''} ${L('of', 'năm')} ${yearName(l.year)}`
+  if (f) { el.querySelector('.feast b')!.textContent = VI ? f[3] : f[2]; el.querySelector('.feast span')!.textContent = VI ? f[6] : f[5] }
+  const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
+  rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
+}
+
+function renderUpcoming() {
+  const t0 = vnNow(), terms = termDays(t0, 400), items: [number, string, string][] = [] // [ms, title, when]
+  for (let i = 0; i < 400; i++) {
+    const a = addDays(t0, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), dayMs = Date.UTC(a.y, a.m - 1, a.d, 5)
+    const d = new Date(dayMs).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+    if (f && f[5]) items.push([dayMs, VI ? f[3] : f[2], `${d} · ${L('lunar', 'âm')} ${l.day}/${l.month}`])
+    if (tm && tm[0] % 3 === 0) items.push([tm[1], VI ? TERMS[tm[0]][1] : `${TERMS[tm[0]][0]} (${TERMS[tm[0]][1]})`, fmtTime(tm[1])])
+  }
+  $('up').replaceChildren(...items.slice(0, 10).map(([ms, title, when]) => {
+    const li = document.createElement('li'), days = Math.round((ms - Date.now()) / 864e5)
+    li.innerHTML = '<b></b><span></span><small></small>'
+    li.querySelector('b')!.textContent = title
+    li.querySelector('span')!.textContent = when
+    li.querySelector('small')!.textContent = days <= 0 ? L('today', 'hôm nay') : VI ? `còn ${days} ngày` : `in ${days} days`
+    return li
+  }))
+}
+
+// The sky on your birthday: each body's astrological sign beside the constellation it really stood in. No horoscope.
+function renderBirth() {
+  const dv = ($('b-date') as HTMLInputElement).value, tv = ($('b-time') as HTMLInputElement).value || '12:00', out = $('b-out')
+  const when = new Date(`${dv}T${tv}`)
+  if (!dv || isNaN(+when)) return out.replaceChildren()
+  const l = toLunar(when.getDate(), when.getMonth() + 1, when.getFullYear()), [en, vi] = yearAnimal(l.year)
+  const rows = birthSky(+when).map((b) => `<tr><td>${NAMES[b.id][VI ? 1 : 0]}</td><td>${b.sign[VI ? 1 : 0]}</td><td class="${b.sign[1] !== b.constellation[1] ? 'off' : ''}">${b.constellation[VI ? 1 : 0]}</td></tr>`)
+  out.innerHTML = `<p class="lunar"></p>
+<table><thead><tr><th>${L('Body', 'Thiên thể')}</th><th>${L('Astrological sign', 'Cung chiêm tinh')}</th><th>${L('Actually in', 'Chòm sao thật')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<p class="note">${L('The signs cut the ecliptic into twelve equal 30° slices counted from the March equinox, fixed about 2,000 years ago. Earth’s axis wobbles like a top (precession, one turn in 26,000 years), so the equinox has slid almost 30° since: the signs now sit nearly one constellation off the real stars. The constellations aren’t equal either (Virgo spans 44°, Scorpius 7°), and the Sun also crosses a 13th, Ophiuchus, from about 30 Nov to 17 Dec.',
+    'Cung chiêm tinh chia hoàng đạo thành 12 phần đều nhau, mỗi phần 30°, tính từ điểm Xuân phân, và được định ra từ khoảng 2.000 năm trước. Trục Trái Đất xoay chậm như con quay (tuế sai, một vòng hết 26.000 năm) nên điểm Xuân phân đã trôi gần 30°: các cung giờ lệch gần trọn một chòm so với sao thật. Các chòm sao cũng không đều nhau (Xử Nữ rộng 44°, Bọ Cạp chỉ 7°), và Mặt Trời còn đi qua chòm thứ 13 là Xà Phu, từ khoảng 30/11 đến 17/12.')}</p>
+<p class="note">${L('Astrology has no scientific basis: controlled tests have never found the planets’ places at birth to bear on personality or fate. Constellations for the Moon and planets are approximate (taken along the ecliptic).',
+    'Chiêm tinh không có cơ sở khoa học: các thử nghiệm có đối chứng chưa từng thấy vị trí các hành tinh lúc sinh liên quan tới tính cách hay số phận. Chòm sao của Mặt Trăng và hành tinh là gần đúng (theo dải hoàng đạo).')}</p>
+<a class="pill go" target="_blank" rel="noopener"></a>`
+  out.querySelector('.lunar')!.textContent = `${L('Lunar', 'Âm lịch')} ${l.day}/${l.month}${l.leap ? L(' (leap)', ' nhuận') : ''} ${L('year', 'năm')} ${yearName(l.year)} · ${L('born in the year of the', 'tuổi')} ${VI ? vi : en} · ${L('day', 'ngày')} ${dayName(l.jd)}`
+  const go = out.querySelector<HTMLAnchorElement>('.go')!
+  go.href = `${ATLAS}?t=${encodeURIComponent(when.toISOString())}#sky`
+  go.textContent = L('See that sky in 3D on Atlas of Space ↗', 'Xem bầu trời lúc đó trên Atlas of Space ↗')
+}
+
+// static text
+$('t-brand').textContent = L('Sky Calendar', 'Lịch Trời')
+document.title = L('Sky Calendar · Vietnamese lunar calendar, solar terms and your birthday sky', 'Lịch Trời · Âm lịch, tiết khí và bầu trời ngày sinh')
+$('lang').textContent = VI ? 'English' : 'Tiếng Việt'
+$('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
+const atlas = $('atlas') as HTMLAnchorElement
+atlas.href = ATLAS
+atlas.textContent = 'Atlas of Space ↗'
+$('today').textContent = L('Today', 'Hôm nay')
+$('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
+$('t-up').textContent = L('Coming up', 'Sắp tới')
+$('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
+$('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Nothing leaves your browser.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Dữ liệu không rời khỏi trình duyệt của bạn.')
+$('foot').textContent = L('Computed in your browser from the Moon’s and Sun’s motion (Vietnam time, UTC+7; lunar algorithm by Hồ Ngọc Đức). Part of Atlas of Space.',
+  'Tính ngay trong trình duyệt từ chuyển động của Mặt Trăng và Mặt Trời (giờ Việt Nam, UTC+7; thuật toán âm lịch của Hồ Ngọc Đức). Một phần của Atlas of Space.')
+$('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
+$('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
+$('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
+addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
+for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
+renderMonth(); renderDay(); renderUpcoming()

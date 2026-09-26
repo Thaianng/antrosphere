@@ -2,13 +2,12 @@
 // same ephemeris the 3D view uses, so "Show in 3D" lands exactly on the moment).
 import { PLANET_EL, planetPos, moonGeo, toJD, fromJD, OBLIQ, DEG } from './astro.ts'
 import { LANG } from './i18n.ts'
-import { toLunar, termsBetween, TERMS } from './lunar.ts'
 
 const VI = LANG === 'vi'
 /** English or Vietnamese copy. */
 const L = (en: string, vi: string) => (VI ? vi : en)
 
-export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'bh' | 'sun' | 'whatif' | 'calendar'
+export type EventKind = 'solar' | 'lunar' | 'meteor' | 'planet' | 'moon' | 'nova' | 'bh' | 'sun' | 'whatif'
 export interface SkyEvent {
   jd: number; kind: EventKind; title: string; where: string; note: string
   focus: string // body to fly to
@@ -18,7 +17,6 @@ export interface SkyEvent {
   curve?: [number, number][] // novae / supernovae: light curve as seen from Earth, [days, magnitude]
   future?: number; span?: number // the Sun's future: years from now, and how much to show around the Sun (AU)
   scenario?: 'tde' | 'collapse' | 'merger' // what-if simulations run in the 3D view
-  allDay?: boolean // a whole day (lunar festivals): shown without a time
 }
 
 const jdOf = (iso: string) => toJD(Date.parse(iso))
@@ -124,21 +122,6 @@ function maxima(f: (t: number) => number, t0: number, t1: number, step: number) 
   return out
 }
 
-/** [lunar day, month, English, Vietnamese, note en, note vi] */
-const FEASTS: [number, number, string, string, string, string][] = [
-  [1, 1, 'Tết, the Lunar New Year', 'Tết Nguyên Đán', 'Usually the second new Moon after the winter solstice, so it always falls between 21 January and 20 February.', 'Thường là lần trăng mới thứ hai sau Đông chí, nên luôn rơi vào khoảng 21/1 đến 20/2.'],
-  [15, 1, 'First full moon of the year', 'Rằm tháng Giêng', 'The first full Moon of the lunar year (Tết Nguyên Tiêu).', 'Trăng rằm đầu tiên của năm âm lịch (Tết Nguyên Tiêu).'],
-  [5, 5, 'Double Fifth festival', 'Tết Đoan Ngọ', 'Fifth day of the fifth month, close to the summer solstice.', 'Mùng 5 tháng 5, “Tết giết sâu bọ”, gần ngày Hạ chí.'],
-  [15, 7, 'Vu Lan (Ghost Festival)', 'Lễ Vu Lan', 'The full Moon of the seventh month.', 'Rằm tháng Bảy, trăng tròn tháng thứ bảy.'],
-  [15, 8, 'Mid-Autumn Festival', 'Tết Trung thu', 'The full Moon nearest the autumn equinox, the Harvest Moon: for a few nights it rises soon after sunset.', 'Trăng rằm gần Thu phân nhất: mấy đêm liền trăng mọc ngay sau hoàng hôn nên trông đặc biệt sáng và to.'],
-  [23, 12, 'Kitchen Gods’ Day', 'Ông Công Ông Táo', 'A week before Tết, when the Kitchen Gods report to Heaven.', 'Một tuần trước Tết, ngày tiễn Táo Quân về trời.'],
-]
-const SOLSTICE = [
-  L('The Sun crosses the celestial equator heading north: day and night about equal everywhere.', 'Mặt Trời đi qua xích đạo trời lên phía bắc: ngày và đêm dài gần bằng nhau ở mọi nơi.'),
-  L('The Sun at its farthest north: the longest day in the northern hemisphere.', 'Mặt Trời lên xa nhất về phía bắc: ngày dài nhất ở Bắc bán cầu.'),
-  L('The Sun crosses the celestial equator heading south: day and night about equal everywhere.', 'Mặt Trời đi qua xích đạo trời xuống phía nam: ngày và đêm dài gần bằng nhau ở mọi nơi.'),
-  L('The Sun at its farthest south: the shortest day in the northern hemisphere.', 'Mặt Trời xuống xa nhất về phía nam: ngày ngắn nhất ở Bắc bán cầu.'),
-]
 /** Everything from `from` (JD) on: eclipses through 2030, meteor showers for a year, planets and Moon for two. */
 export function upcomingEvents(from: number): SkyEvent[] {
   const ev: SkyEvent[] = [], to = from + 730
@@ -198,21 +181,6 @@ export function upcomingEvents(from: number): SkyEvent[] {
   for (const jd of maxima((t) => angle(moonGeo(t), sun(t)), from, to, 0.25)) {
     const km = Math.hypot(...moonGeo(jd))
     if (km < 360000) ev.push({ jd, kind: 'moon', title: L('Supermoon', 'Siêu trăng'), where: L('Worldwide · rises at sunset', 'Toàn cầu · mọc lúc hoàng hôn'), note: L(`A full Moon only ${Math.round(km).toLocaleString('en')} km away, up to 14% larger and 30% brighter than at its farthest.`, `Trăng tròn chỉ cách ${Math.round(km).toLocaleString('vi')} km, to hơn tới 14% và sáng hơn 30% so với lúc xa nhất.`), focus: 'moon' })
-  }
-  // Vietnamese calendar: the big lunar festivals (dated at noon in Vietnam, so every time zone shows the same day) and the
-  // eight major solar terms, the equinoxes, solstices and the four "starts" of the seasons halfway between them.
-  const t0 = fromJD(from)
-  for (let d = 0; d < 366; d++) {
-    const v = new Date(t0 + d * 864e5 + 7 * 3600e3), l = toLunar(v.getUTCDate(), v.getUTCMonth() + 1, v.getUTCFullYear())
-    const f = !l.leap && FEASTS.find(([dd, mm]) => dd === l.day && mm === l.month)
-    if (f) ev.push({ jd: toJD(Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate(), 5)), kind: 'calendar', allDay: true, focus: 'moon',
-      title: L(f[2], f[3]), where: L(`Vietnam · lunar ${l.day}/${l.month}`, `Việt Nam · ngày ${l.day}/${l.month} âm lịch`), note: L(f[4], f[5]) })
-  }
-  for (const [i, jd] of termsBetween(from, from + 366)) {
-    if (i % 3) continue
-    const lon = i * 15, [en, vi] = TERMS[i], sol = i % 6 === 0
-    ev.push({ jd, kind: 'calendar', focus: 'earth', title: L(`${en} (${vi})`, vi), where: L(`Worldwide · the Sun at ${lon}° ecliptic longitude`, `Toàn cầu · Mặt Trời ở kinh độ hoàng đạo ${lon}°`),
-      note: sol ? SOLSTICE[i / 6] : L(`A season starts in the traditional calendar, halfway between a solstice and an equinox.`, `Khởi đầu một mùa theo lịch cổ truyền, nằm giữa một điểm chí và một điểm phân.`) })
   }
   // beyond the two-year window, but too good to leave out
   ev.push({ jd: jdOf('2029-04-13T21:46:00Z'), kind: 'planet', focus: 'apophis', title: L('Asteroid Apophis skims past Earth', 'Tiểu hành tinh Apophis sượt qua Trái Đất'),

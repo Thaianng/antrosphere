@@ -1,0 +1,6 @@
+// Cloudflare Workers: the sky calendar side site (npm run build:lich), static assets only.
+{
+  "name": "antrosphere-lich",
+  "compatibility_date": "2026-09-21",
+  "assets": { "directory": "./dist-lich" }
+}
