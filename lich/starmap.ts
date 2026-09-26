@@ -8,7 +8,7 @@ import citiesUrl from '../public/data/cities.json?url'
 
 export type Params = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 type Saved = Params & { id: number }
-type Person = { name: string; date: string; time: string | null }
+type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 
 const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; hi: string; label: string; text: string; accent: string }> = {
@@ -126,6 +126,23 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
   g.globalAlpha = 1
 }
 
+// places: the atlas's city list, matched without diacritics; a name shared by several cities means the largest
+type City = [string, number, number]
+const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '').toLowerCase()
+let cities: City[] | null = null, citiesP: Promise<City[]> | null = null
+/** City suggestions for a text input; onPick gets the matching city as the text changes (null when nothing matches). */
+export function cityField(input: HTMLInputElement, list: HTMLDataListElement, onPick: (c: City | null) => void) {
+  const suggest = () => {
+    if (!cities) { citiesP ??= fetch(citiesUrl).then((r) => r.json()).then((c: City[]) => (cities = c)); citiesP.then(suggest); return }
+    const q = fold(input.value)
+    list.replaceChildren(...(q ? cities.filter((c) => fold(c[0]).startsWith(q)).slice(0, 12) : []).map((c) => new Option(c[0])))
+    onPick(q ? cities.find((c) => fold(c[0]) === q) ?? null : null)
+  }
+  input.addEventListener('focus', () => { if (!cities) suggest() })
+  input.addEventListener('input', suggest)
+  input.addEventListener('change', () => { const hit = cities?.find((c) => fold(c[0]) === fold(input.value)); if (hit) input.value = hit[0] })
+}
+
 export function initStarMap(ctx: Ctx) {
   const { L, VI } = ctx
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T
@@ -147,20 +164,7 @@ export function initStarMap(ctx: Ctx) {
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('sm-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
   setCoords(lat, lon)
 
-  // places: the atlas's city list, matched without diacritics; a name shared by several cities means the largest
-  const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '').toLowerCase()
-  let cities: [string, number, number][] | null = null
-  const loadCities = () => cities ?? fetch(citiesUrl).then((r) => r.json()).then((c: [string, number, number][]) => { cities = c; suggest() })
-  const suggest = () => {
-    if (!cities) return loadCities()
-    const q = fold(place.value)
-    $('sm-cities').replaceChildren(...(q ? cities.filter((c) => fold(c[0]).startsWith(q)).slice(0, 12) : []).map((c) => new Option(c[0])))
-    const hit = cities.find((c) => fold(c[0]) === q)
-    if (hit) setCoords(hit[1], hit[2])
-  }
-  place.addEventListener('focus', loadCities)
-  place.addEventListener('input', suggest)
-  place.addEventListener('change', () => { const hit = cities?.find((c) => fold(c[0]) === fold(place.value)); if (hit) place.value = hit[0] })
+  cityField(place, $<HTMLDataListElement>('sm-cities'), (c) => c && setCoords(c[1], c[2]))
   $('sm-here').onclick = () => navigator.geolocation?.getCurrentPosition(
     (pos) => { place.value = L('Here', 'Nơi này'); setCoords(pos.coords.latitude, pos.coords.longitude) },
     () => alert(L('Couldn’t get your location.', 'Không lấy được vị trí của bạn.')),
@@ -228,7 +232,8 @@ export function initStarMap(ctx: Ctx) {
     if (!from.value || !b) return
     $('sm-title').value = b.name ? L(`The sky the day ${b.name} was born`, `Bầu trời ngày ${b.name} chào đời`) : L('The sky the day you were born', 'Bầu trời ngày bạn chào đời')
     $('sm-date').value = b.date; $('sm-time').value = b.time || '12:00'
-    from.value = ''; editing = null
+    if (b.lat != null && b.lon != null) { place.value = b.place ?? ''; setCoords(b.lat, b.lon) }
+    from.value = ''; editing = null // (place and time zone stay unless the birthday has a place)
     renderList(); redraw()
   }
   $('l-sm-from').textContent = L('From a birthday', 'Lấy từ ngày sinh')

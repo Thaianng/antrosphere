@@ -201,6 +201,8 @@ console.log('astro checks ok')
 }
 {
   assert(cleanBirthday({ name: ' Mẹ ', date: '1965-03-08', time: '06:30' })?.name === 'Mẹ' && cleanBirthday({ name: 'A', date: '1990-01-01' })?.time === null, 'birthday ok')
+  assert(cleanBirthday({ name: 'A', date: '1990-01-01', place: 'Hanoi', lat: 21.03, lon: 105.85 })?.lat === 21.03 && cleanBirthday({ name: 'A', date: '1990-01-01', place: '' })?.place === null, 'birthplace ok')
+  assert(!cleanBirthday({ name: 'A', date: '1990-01-01', place: 'Hanoi' }) && !cleanBirthday({ name: 'A', date: '1990-01-01', place: 'X', lat: 91, lon: 0 }) && !cleanBirthday({ name: 'A', date: '1990-01-01', place: 'X', lat: NaN, lon: 0 }), 'birthplace rejects')
   assert(!cleanBirthday({ name: 'A', date: '2026-02-30' }) && !cleanBirthday({ name: '', date: '1990-01-01' }) && !cleanBirthday({ name: 'A', date: '1990-01-01', time: '25:00' }) && !cleanBirthday({ name: 'x'.repeat(61), date: '1990-01-01' }) && !cleanBirthday(null), 'birthday rejects')
 }
 {

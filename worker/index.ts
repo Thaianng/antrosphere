@@ -16,15 +16,17 @@ const DAY = 86400
 const SESSION_DAYS = 30
 const MAX_SETTINGS = 32 * 1024
 const MAX_BIRTHDAYS = 50
-type Birthday = { id: number; name: string; date: string; time: string | null }
-/** A birthday from the client: a name, a real date (1800–2199) and an optional HH:MM; null if anything is off. */
+type Birthday = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null }
+/** A birthday from the client: a name, a real date (1800–2199), an optional HH:MM and an optional birthplace with its coordinates; null if anything is off. */
 export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
-  const { name, date, time } = (b ?? {}) as Record<string, unknown>
+  const { name, date, time, place, lat, lon } = (b ?? {}) as Record<string, unknown>
   if (typeof name !== 'string' || !name.trim() || name.length > 60 || typeof date !== 'string' || !/^(18|19|20|21)\d\d-\d\d-\d\d$/.test(date)) return null
   const d = new Date(date + 'T00:00:00Z')
   if (isNaN(+d) || d.toISOString().slice(0, 10) !== date) return null // 2026-02-30 and the like
   if (time != null && time !== '' && (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return null
-  return { name: name.trim(), date, time: time ? (time as string) : null }
+  const where = place != null && place !== ''
+  if (where && (typeof place !== 'string' || place.length > 100 || typeof lat !== 'number' || typeof lon !== 'number' || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180))) return null
+  return { name: name.trim(), date, time: time ? (time as string) : null, place: where ? (place as string).trim() : null, lat: where ? (lat as number) : null, lon: where ? (lon as number) : null }
 }
 
 const MAX_STAR_MAPS = 50
@@ -99,14 +101,14 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!b) return json({ error: 'bad birthday' }, 400)
     const n = await env.DB.prepare('SELECT count(*) AS n FROM birthdays WHERE user_id = ?').bind(user.id).first<{ n: number }>()
     if (n!.n >= MAX_BIRTHDAYS) return json({ error: 'too many' }, 409)
-    const row = await env.DB.prepare('INSERT INTO birthdays (user_id, name, date, time, created) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(user.id, b.name, b.date, b.time, Date.now()).first<{ id: number }>()
+    const row = await env.DB.prepare('INSERT INTO birthdays (user_id, name, date, time, place, lat, lon, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(user.id, b.name, b.date, b.time, b.place, b.lat, b.lon, Date.now()).first<{ id: number }>()
     return json({ birthday: { id: row!.id, ...b } })
   }
   const bm = path.match(/^\/api\/birthdays\/(\d+)$/)
   if (bm && method === 'PUT') {
     const b = cleanBirthday(await req.json().catch(() => null))
     if (!b) return json({ error: 'bad birthday' }, 400)
-    await env.DB.prepare('UPDATE birthdays SET name = ?, date = ?, time = ? WHERE id = ? AND user_id = ?').bind(b.name, b.date, b.time, +bm[1], user.id).run()
+    await env.DB.prepare('UPDATE birthdays SET name = ?, date = ?, time = ?, place = ?, lat = ?, lon = ? WHERE id = ? AND user_id = ?').bind(b.name, b.date, b.time, b.place, b.lat, b.lon, +bm[1], user.id).run()
     return json({ birthday: { id: +bm[1], ...b } })
   }
   if (bm && method === 'DELETE') {
@@ -206,7 +208,7 @@ export function idClaims(idToken: string, clientId: string) {
 }
 
 const birthdays = async (env: Env, uid: number) =>
-  (await env.DB.prepare('SELECT id, name, date, time FROM birthdays WHERE user_id = ? ORDER BY date').bind(uid).all<Birthday>()).results
+  (await env.DB.prepare('SELECT id, name, date, time, place, lat, lon FROM birthdays WHERE user_id = ? ORDER BY date').bind(uid).all<Birthday>()).results
 
 const starMaps = async (env: Env, uid: number) =>
   (await env.DB.prepare('SELECT id, data FROM star_maps WHERE user_id = ? ORDER BY created').bind(uid).all<{ id: number; data: string }>()).results.map((r) => ({ id: r.id, ...(JSON.parse(r.data) as StarMap) }))

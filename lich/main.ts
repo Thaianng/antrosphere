@@ -3,7 +3,7 @@
 import { toLunar, jdFromDate, yearName, yearAnimal, monthName, dayName, TERMS, termAt, termsBetween, type LunarDate } from '../src/lunar.ts'
 import { birthSky } from '../src/birth.ts'
 import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
-import { initStarMap } from './starmap.ts'
+import { initStarMap, cityField } from './starmap.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -129,8 +129,11 @@ function renderUpcoming() {
 }
 
 // ───────────── Account (signed in on the atlas's root domain; the cookie is shared) and saved birthdays ─────────────
-type Saved = { id: number; name: string; date: string; time: string | null }
+type Saved = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null }
 let me: { name: string; picture: string } | null = null, saved: Saved[] = [], editing: number | null = null
+/** The birthplace typed above, once it matches a city in the list. */
+let bWhere: { lat: number; lon: number } | null = null
+const where = () => ({ place: bWhere ? ($('b-place') as HTMLInputElement).value.trim() : null, lat: bWhere?.lat ?? null, lon: bWhere?.lon ?? null })
 /** Names whose birthday (solar, or lunar: the lunar day and month they were born on) falls on this day. */
 function bdaysOn(a: Day, l: LunarDate) {
   return saved.flatMap((p) => {
@@ -167,7 +170,7 @@ async function initAccount() {
 }
 const login = () => (location.href = `/api/auth/login?return=${encodeURIComponent(location.href)}`)
 async function saveBirthday() {
-  const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null }
+  const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where() }
   if (!body.name.trim() || !body.date) { ($(body.name.trim() ? 'b-date' : 'b-name') as HTMLInputElement).focus(); return }
   const r = await api(editing ? `birthdays/${editing}` : 'birthdays', editing ? 'PUT' : 'POST', body)
   if (!r.ok) return alert(r.status === 409 ? L('You can save up to 50 birthdays.', 'Bạn lưu được tối đa 50 ngày sinh.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'))
@@ -178,8 +181,8 @@ async function saveBirthday() {
 }
 /** Offer the star map the saved birthdays, plus the one typed above if it isn't one of them. */
 function syncPeople() {
-  const typed = { name: ($('b-name') as HTMLInputElement).value.trim(), date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null }
-  star.people([...saved, ...(typed.date && !saved.some((p) => p.date === typed.date && p.time === typed.time) ? [typed] : [])])
+  const typed = { name: ($('b-name') as HTMLInputElement).value.trim(), date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where() }
+  star.people([...saved, ...(typed.date && !saved.some((p) => p.date === typed.date && p.time === typed.time && p.lat === typed.lat) ? [typed] : [])])
 }
 function renderSaved() {
   syncPeople()
@@ -192,6 +195,7 @@ function renderSaved() {
     pick.onclick = () => {
       editing = p.id
       ;($('b-name') as HTMLInputElement).value = p.name; ($('b-date') as HTMLInputElement).value = p.date; ($('b-time') as HTMLInputElement).value = p.time ?? ''
+      ;($('b-place') as HTMLInputElement).value = p.place ?? ''; bWhere = p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null
       renderSaved(); renderBirth()
     }
     del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L(`Delete ${p.name}`, `Xoá ${p.name}`))
@@ -206,7 +210,8 @@ function renderSaved() {
   }), Object.assign(document.createElement('li'), { className: 'new', innerHTML: `<button>+ ${L('Someone new', 'Người mới')}</button>` }))
   ;(list.lastElementChild!.firstElementChild as HTMLButtonElement).onclick = () => {
     editing = null
-    for (const id of ['b-name', 'b-date']) ($(id) as HTMLInputElement).value = ''
+    for (const id of ['b-name', 'b-date', 'b-place']) ($(id) as HTMLInputElement).value = ''
+    bWhere = null
     ;($('b-time') as HTMLInputElement).value = ''
     renderSaved(); renderBirth(); ($('b-name') as HTMLInputElement).focus()
   }
@@ -244,7 +249,7 @@ atlas.textContent = 'Atlas of Space ↗'
 $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
 $('t-up').textContent = L('Coming up', 'Sắp tới')
-for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'],
+for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-b-place', 'Birthplace', 'Nơi sinh'],
   ['l-sm-title', 'Title', 'Tiêu đề'], ['l-sm-date', 'Date', 'Ngày'], ['l-sm-time', 'Time', 'Giờ'], ['l-sm-place', 'Place', 'Nơi chốn'], ['l-sm-theme', 'Style', 'Kiểu']]) $(id).textContent = L(en, vi)
 $('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
 $('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Worked out in your browser; a date is only kept if you sign in and save it, and saved birthdays show up in the calendar.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Mọi thứ được tính ngay trong trình duyệt; ngày sinh chỉ được lưu khi bạn đăng nhập và bấm Lưu, và sinh nhật đã lưu sẽ hiện trên lịch.')
@@ -256,6 +261,8 @@ $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; rende
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
+;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
+cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 renderMonth(); renderDay(); renderUpcoming()
 const star = initStarMap({ VI, L, LOCALE, api, login })
 syncPeople()
