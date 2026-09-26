@@ -4,6 +4,7 @@
 import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src/natal.ts'
 import { SIGNS } from '../src/birth.ts'
 import { cityField, tzLabel } from './starmap.ts'
+import { SUN, MOON, ASC } from './readings.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
@@ -159,9 +160,30 @@ export function initNatal(ctx: Ctx) {
   const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => {
     const p = params()
     $('nt-need').hidden = !!p; cv.parentElement!.hidden = !p
-    if (!p) return
-    await fonts; draw(cv, p, chartOf(p), 1000, ctx)
+    if (!p) { $('nt-read').hidden = true; return }
+    const c = chartOf(p)
+    read(c)
+    await fonts; draw(cv, p, c, 1000, ctx)
   }) }
+  /** The big three, as traditional astrology reads them; a word of caution when a placement sits on a sign's edge. */
+  const read = (c: Chart) => {
+    const items: [string, number, [string, string][], string, string, number][] = [
+      ['sun', c.bodies[0].lon, SUN, L('the core self', 'con người cốt lõi'), L('Born with the Sun at the very edge of a sign (a “cusp”): astrologers say both signs show.', 'Mặt Trời nằm sát ranh giới hai cung (“giáp cung”): theo chiêm tinh, người này mang nét của cả hai cung.'), 1],
+      ['moon', c.bodies[1].lon, MOON, L('feelings and needs', 'cảm xúc và nhu cầu'), L('The Moon was near the edge of a sign and moves one sign every 2½ days: an hour or two either way would change it.', 'Mặt Trăng ở sát ranh giới cung và cứ 2,5 ngày lại sang cung mới: giờ sinh lệch một hai tiếng là có thể đổi cung.'), 1],
+      ['asc', c.asc, ASC, L('first impressions', 'ấn tượng đầu tiên'), L('The Ascendant is near the edge of a sign and moves a degree every 4 minutes: check the birth time and time zone.', 'Cung Mọc ở sát ranh giới cung và dịch 1° mỗi 4 phút: nên kiểm tra lại giờ sinh và múi giờ.'), 2],
+    ]
+    $('nt-read-list').replaceChildren(...items.map(([id, lon, texts, what, edge, near]) => {
+      const z = signOf(lon), deg = lon % 30, el = document.createElement('article')
+      el.innerHTML = '<h4><span class="g"></span> <b></b> <small></small></h4><p></p>' + (deg < near || deg > 30 - near ? '<p class="edge"></p>' : '')
+      el.querySelector('.g')!.textContent = GLYPH[id] + (id === 'asc' ? '' : T)
+      el.querySelector('b')!.textContent = `${NAME[id][VI ? 1 : 0]} ${L('in', 'ở')} ${SIGNS[z][VI ? 1 : 0]}`
+      el.querySelector('small')!.textContent = what
+      el.querySelector('p')!.textContent = texts[z][VI ? 1 : 0]
+      if (el.querySelector('.edge')) el.querySelector('.edge')!.textContent = edge
+      return el
+    }))
+    $('nt-read').hidden = false
+  }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
   setCoords(lat, lon)
   cityField(place, $<HTMLDataListElement>('nt-cities'), (c) => c && setCoords(c[1], c[2]))
@@ -202,6 +224,9 @@ export function initNatal(ctx: Ctx) {
   for (const [id, en, vi] of [['l-nt-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-nt-name', 'Name', 'Tên'], ['l-nt-date', 'Date of birth', 'Ngày sinh'], ['l-nt-time', 'Time of birth', 'Giờ sinh'], ['l-nt-tz', 'Time zone', 'Múi giờ'], ['l-nt-place', 'Birthplace', 'Nơi sinh'], ['l-nt-theme', 'Style', 'Kiểu'], ['t-nt-now', 'The planets now', 'Các hành tinh lúc này']]) $(id).textContent = L(en, vi)
   $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
   $('nt-png').textContent = L('Download PNG', 'Tải PNG')
+  $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
+  $('nt-read-note').textContent = L('These are the meanings astrologers traditionally give these placements, written for this site. Read them for fun and for the culture: controlled tests have found no link between birth charts and personality, and descriptions like these tend to feel true for almost anyone (the Barnum effect).',
+    'Đây là ý nghĩa mà chiêm tinh truyền thống gán cho các vị trí này, được viết riêng cho trang. Hãy đọc để giải trí và tìm hiểu văn hoá: các thử nghiệm có đối chứng không thấy lá số liên quan tới tính cách, và những mô tả kiểu này thường nghe đúng với hầu như ai (hiệu ứng Barnum).')
   place.placeholder = L('City', 'Thành phố')
   redraw()
 
