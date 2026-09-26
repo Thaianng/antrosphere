@@ -21,51 +21,51 @@
     </nav>
   </header>
   <main>
-    <section class="card cal" aria-labelledby="m-title">
-      <div class="cal-hd">
-        <button id="prev" aria-label="Previous month">‹</button>
-        <div class="cal-title"><h1 id="m-title"></h1><small id="m-lunar"></small></div>
-        <button id="next" aria-label="Next month">›</button>
-        <button id="today" class="pill"></button>
-      </div>
-      <div class="wd" id="wd" aria-hidden="true"></div>
-      <div class="grid" id="grid" role="grid"></div>
-    </section>
+    <div class="col">
+      <section class="card cal" aria-labelledby="m-title">
+        <div class="cal-hd">
+          <button id="prev" aria-label="Previous month">‹</button>
+          <div class="cal-title"><h1 id="m-title"></h1><small id="m-lunar"></small></div>
+          <button id="next" aria-label="Next month">›</button>
+          <button id="today" class="pill"></button>
+        </div>
+        <div class="wd" id="wd" aria-hidden="true"></div>
+        <div class="grid" id="grid" role="grid"></div>
+      </section>
+      <section class="card birth" aria-labelledby="t-birth">
+        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span id="t-birth"></span></h2>
+        <p class="note" id="t-birth-note"></p>
+        <ul id="b-list" class="b-list" hidden></ul>
+        <div class="birth-in">
+          <label class="field" id="b-name-f" hidden><span id="l-b-name"></span><input id="b-name" type="text" maxlength="60" autocomplete="off" /></label>
+          <label class="field"><span id="l-b-date"></span><input id="b-date" type="date" min="1800-01-01" max="2199-12-31" /></label>
+          <label class="field"><span id="l-b-time"></span><input id="b-time" type="time" /></label>
+          <button id="b-save" class="pill" hidden></button>
+        </div>
+        <div id="b-out"></div>
+      </section>
+    </div>
     <aside class="side">
       <section class="card day" id="day" aria-live="polite"></section>
       <section class="card">
-        <h2 id="t-up"></h2>
+        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="t-up"></span></h2>
         <ul class="up" id="up"></ul>
       </section>
     </aside>
-    <section class="card birth" aria-labelledby="t-birth">
-      <h2 id="t-birth"></h2>
-      <p class="note" id="t-birth-note"></p>
-      <ul id="b-list" class="b-list" hidden></ul>
-      <div class="birth-in">
-        <input id="b-name" type="text" maxlength="60" autocomplete="off" hidden />
-        <input id="b-date" type="date" min="1800-01-01" max="2199-12-31" />
-        <input id="b-time" type="time" />
-        <button id="b-save" class="pill" hidden></button>
-      </div>
-      <div id="b-out"></div>
-    </section>
     <section class="card smap" aria-labelledby="t-map">
-      <h2 id="t-map"></h2>
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l3 2 4-3 1 5-3 3M8 9l-1 5"/></svg><span id="t-map"></span></h2>
       <p class="note" id="t-map-note"></p>
       <ul id="sm-list" class="b-list" hidden></ul>
       <div class="smap-in">
         <div class="smap-form">
-          <input id="sm-title" type="text" maxlength="80" autocomplete="off" />
-          <div class="row"><input id="sm-date" type="date" min="1800-01-01" max="2199-12-31" /><input id="sm-time" type="time" /></div>
-          <label class="row"><span id="sm-tz-l"></span><select id="sm-tz"></select></label>
-          <div class="row"><input id="sm-place" type="text" list="sm-cities" maxlength="100" autocomplete="off" /><button id="sm-here" class="ghost"></button></div>
+          <label class="field"><span id="l-sm-title"></span><input id="sm-title" type="text" maxlength="80" autocomplete="off" /></label>
+          <div class="row"><label class="field"><span id="l-sm-date"></span><input id="sm-date" type="date" min="1800-01-01" max="2199-12-31" /></label><label class="field"><span id="l-sm-time"></span><input id="sm-time" type="time" /></label><label class="field"><span id="sm-tz-l"></span><select id="sm-tz"></select></label></div>
+          <label class="field"><span><span id="l-sm-place"></span> <small id="sm-coord" class="coord"></small></span><span class="row"><input id="sm-place" type="text" list="sm-cities" maxlength="100" autocomplete="off" /><button id="sm-here" class="ghost" type="button"></button></span></label>
           <datalist id="sm-cities"></datalist>
-          <small id="sm-coord" class="coord"></small>
-          <div class="row"><select id="sm-theme"></select><label id="sm-names-l" class="chk"><input id="sm-names" type="checkbox" checked /> </label></div>
+          <div class="row"><label class="field"><span id="l-sm-theme"></span><select id="sm-theme"></select></label><label id="sm-names-l" class="chk"><input id="sm-names" type="checkbox" checked /> </label></div>
           <div class="row"><button id="sm-png" class="pill"></button><button id="sm-save" class="pill alt" hidden></button></div>
         </div>
-        <canvas id="sm-canvas" width="1000" height="1414"></canvas>
+        <div class="poster"><canvas id="sm-canvas" width="1000" height="1414" role="img" aria-label="Star map preview"></canvas></div>
       </div>
     </section>
   </main>

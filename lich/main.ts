@@ -145,7 +145,7 @@ async function initAccount() {
   try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
   starAccount(!!me)
   const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
-  save.hidden = name.hidden = false
+  save.hidden = $('b-name-f').hidden = false
   name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
   if (!me) {
     acct.innerHTML = '<button class="login"></button>'
@@ -238,6 +238,8 @@ atlas.textContent = 'Atlas of Space ↗'
 $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
 $('t-up').textContent = L('Coming up', 'Sắp tới')
+for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'],
+  ['l-sm-title', 'Title', 'Tiêu đề'], ['l-sm-date', 'Date', 'Ngày'], ['l-sm-time', 'Time', 'Giờ'], ['l-sm-place', 'Place', 'Nơi chốn'], ['l-sm-theme', 'Style', 'Kiểu']]) $(id).textContent = L(en, vi)
 $('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
 $('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Worked out in your browser; a date is only kept if you sign in and save it, and saved birthdays show up in the calendar.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Mọi thứ được tính ngay trong trình duyệt; ngày sinh chỉ được lưu khi bạn đăng nhập và bấm Lưu, và sinh nhật đã lưu sẽ hiện trên lịch.')
 $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’s motion (Vietnam time, UTC+7; lunar algorithm by Hồ Ngọc Đức). Part of Atlas of Space.',
