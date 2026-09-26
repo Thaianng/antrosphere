@@ -5,6 +5,7 @@ import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src
 import { SIGNS } from '../src/birth.ts'
 import { cityField, tzLabel } from './starmap.ts'
 import { SUN, MOON, ASC, IN_SIGN, IN_HOUSE, ASPECT } from './readings.ts'
+import { NAME, houseOf as houseIn, chartPayload } from '../src/reading.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
@@ -13,11 +14,6 @@ type P = { name: string; date: string; time: string; tz: number; place: string; 
 const T = '︎' // text, not emoji, presentation
 const GLYPH: Record<string, string> = { sun: '☉', moon: '☽', mercury: '☿', venus: '♀', mars: '♂', jupiter: '♃', saturn: '♄', uranus: '♅', neptune: '♆', pluto: '♇', node: '☊', chiron: '⚷', asc: 'AC', mc: 'MC' }
 const ZODIAC = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'].map((z) => z + T)
-const NAME: Record<string, [string, string]> = {
-  sun: ['Sun', 'Mặt Trời'], moon: ['Moon', 'Mặt Trăng'], mercury: ['Mercury', 'Sao Thủy'], venus: ['Venus', 'Sao Kim'], mars: ['Mars', 'Sao Hỏa'], jupiter: ['Jupiter', 'Sao Mộc'],
-  saturn: ['Saturn', 'Sao Thổ'], uranus: ['Uranus', 'Thiên Vương'], neptune: ['Neptune', 'Hải Vương'], pluto: ['Pluto', 'Diêm Vương'], node: ['North node', 'Bắc Giao'], chiron: ['Chiron', 'Chiron'],
-  asc: ['Ascendant', 'Cung Mọc'], mc: ['Midheaven', 'Thiên Đỉnh'],
-}
 const ASPECT_GLYPH = ['☌', '⚹', '□', '△', '☍']
 /** What each house is about, 1–12. */
 const HOUSE_AREA: [string, string][] = [['self and appearance', 'bản thân, ngoại hình'], ['money and values', 'tiền bạc, giá trị'], ['communication, siblings, learning', 'giao tiếp, anh chị em, học hành'], ['home, family, roots', 'nhà, gia đình, cội nguồn'], ['creativity, romance, children', 'sáng tạo, tình yêu, con cái'], ['work, routine, health', 'công việc, nếp sống, sức khoẻ'], ['partners, marriage', 'đối tác, hôn nhân'], ['intimacy, shared resources, change', 'sự thân mật, tài chính chung, biến chuyển'], ['beliefs, study, travel', 'niềm tin, học vấn, đi xa'], ['career, reputation', 'sự nghiệp, danh tiếng'], ['friends, groups, hopes', 'bạn bè, tập thể, ước mơ'], ['inner life, solitude', 'nội tâm, sự tĩnh lặng']]
@@ -205,7 +201,7 @@ export function initNatal(ctx: Ctx) {
       if (el.querySelector('.edge')) el.querySelector('.edge')!.textContent = edge
       return el
     }))
-    const houseOf = (l: number) => { for (let i = 0; i < 12; i++) { const a = c.cusps[i], b = c.cusps[(i + 1) % 12]; if (((l - a + 360) % 360) < ((b - a + 360) % 360)) return i } return 0 }
+    const houseOf = (l: number) => houseIn(c.cusps, l) - 1
     const card = (glyph: string, title: string, sub: string, text: string) => {
       const el = document.createElement('article')
       el.innerHTML = '<h4><span class="g"></span> <b></b> <small></small></h4><p></p>'
@@ -240,7 +236,7 @@ export function initNatal(ctx: Ctx) {
       ...section(L('The houses: where it plays out', 'Các nhà: năng lượng thể hiện ở đâu'), houses),
       ...(asps.length ? section(L('Aspects: how they get along', 'Góc chiếu: các hành tinh tương tác ra sao'), asps) : []),
     )
-    aiChart = { lang: VI ? 'vi' : 'en', bodies: c.bodies.map((b) => [b.id, b.lon, houseOf(b.lon) + 1, b.retro]), asc: c.asc, mc: c.mc, aspects: aspects(c).map((x) => [x.a, x.b, x.kind, x.orb]) }
+    aiChart = chartPayload(c, VI ? 'vi' : 'en')
     $('nt-ai-out').hidden = true; $('nt-ai-out').replaceChildren()
     $('nt-read').hidden = false
   }

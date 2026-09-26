@@ -3,6 +3,8 @@
 // calendar at calendar.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
+import { cleanChart, readingRequest } from '../src/reading.ts'
+
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
   DB: { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<unknown> }
@@ -35,36 +37,6 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 
 const MAX_STAR_MAPS = 50
 const READINGS_PER_DAY = 5
-const CHART_IDS = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node', 'chiron']
-const CHART_NAMES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'North Node', 'Chiron']
-const ASPECT_NAMES = ['conjunction', 'sextile', 'square', 'trine', 'opposition']
-type ChartIn = { lang: 'vi' | 'en'; bodies: [string, number, number, boolean][]; asc: number; mc: number; aspects: [string, string, number, number][] }
-const deg = (x: unknown) => typeof x === 'number' && x >= 0 && x < 360
-
-/** A birth chart as the page sends it for an AI reading: positions only (no name, date or place), checked field by field
- *  so the prompt is built from numbers we trust and the model can't be used for anything else. */
-export function cleanChart(c: unknown): ChartIn | null {
-  const o = c as ChartIn
-  if (!o || (o.lang !== 'vi' && o.lang !== 'en') || !deg(o.asc) || !deg(o.mc) || !Array.isArray(o.bodies) || !Array.isArray(o.aspects)) return null
-  if (o.bodies.length !== CHART_IDS.length || o.aspects.length > 60) return null
-  const ok = o.bodies.every((b, i) => Array.isArray(b) && b[0] === CHART_IDS[i] && deg(b[1]) && Number.isInteger(b[2]) && b[2] >= 1 && b[2] <= 12 && typeof b[3] === 'boolean')
-    && o.aspects.every((a) => Array.isArray(a) && [...CHART_IDS, 'asc', 'mc'].includes(a[0]) && [...CHART_IDS, 'asc', 'mc'].includes(a[1]) && Number.isInteger(a[2]) && a[2] >= 0 && a[2] <= 4 && typeof a[3] === 'number' && Math.abs(a[3]) <= 10)
-  return ok ? { lang: o.lang, bodies: o.bodies.map((b) => [b[0], b[1], b[2], b[3]]), asc: o.asc, mc: o.mc, aspects: o.aspects.map((a) => [a[0], a[1], a[2], a[3]]) } : null
-}
-const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
-const at = (l: number) => `${Math.floor(l % 30)}° ${SIGNS[Math.floor(l / 30)]}`
-const nameOf = (id: string) => id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : CHART_NAMES[CHART_IDS.indexOf(id)]
-export function readingPrompt(c: ChartIn) {
-  const facts = [
-    `Ascendant: ${at(c.asc)}`, `Midheaven: ${at(c.mc)}`,
-    ...c.bodies.map(([id, l, h, r]) => `${nameOf(id)}: ${at(l)}, house ${h}${r ? ', retrograde' : ''}`),
-    'Aspects:', ...c.aspects.map(([a, b, k, orb]) => `${nameOf(a)} ${ASPECT_NAMES[k]} ${nameOf(b)} (orb ${Math.abs(orb).toFixed(1)}°)`),
-  ].join('\n')
-  const system = c.lang === 'vi'
-    ? 'Bạn là một nhà chiêm tinh viết cho Atlas Calendar. Chỉ dựa vào lá số dưới đây (hoàng đạo nhiệt đới, nhà Placidus), viết một bài luận giải tính cách bằng tiếng Việt, khoảng 600–800 từ, giọng ấm áp và cụ thể, kết nối các yếu tố với nhau thay vì liệt kê từng cái. Chia 5 phần, mỗi tiêu đề một dòng bắt đầu bằng "## ": Tổng quan; Tính cách và cách thể hiện; Cảm xúc và các mối quan hệ; Công việc và định hướng; Thử thách và cách phát triển. Không dùng markdown nào khác (không in đậm, không gạch đầu dòng). Không đoán sự kiện cụ thể, bệnh tật hay tuổi thọ, không khuyên về y tế, pháp lý hay tài chính. Không cần nhắc rằng chiêm tinh không phải khoa học: trang đã ghi chú.'
-    : 'You are an astrologer writing for Atlas Calendar. Using only the chart below (tropical zodiac, Placidus houses), write a personality reading in English of about 600–800 words, warm and specific, weaving the placements together rather than listing them. Five parts, each heading on its own line starting with "## ": Overview; Personality and presence; Feelings and relationships; Work and direction; Challenges and growth. No other markdown (no bold, no bullet points). Do not predict specific events, illness or lifespan, and give no medical, legal or financial advice. No need to say astrology is not science: the page already does.'
-  return [{ role: 'system', content: system }, { role: 'user', content: facts }]
-}
 const THEMES = ['navy', 'paper', 'ink']
 type StarMap = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 /** A star map's parameters from the client (the picture is redrawn from them); null if anything is off. */
@@ -180,7 +152,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const r = await fetch(env.LLM_URL, {
       method: 'POST', signal: AbortSignal.timeout(100_000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.LLM_TOKEN}` },
-      body: JSON.stringify({ model: env.LLM_MODEL || 'glm53-flash', messages: readingPrompt(c), max_tokens: 4000, temperature: 0.8 }),
+      body: JSON.stringify(readingRequest(c, env.LLM_MODEL || 'glm53-flash')),
     }).catch((e) => { console.error('llm', e); return null })
     if (!r?.ok) { console.error('llm', r?.status, await r?.text().catch(() => '')); return json({ error: 'model' }, 502) }
     const text = ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
