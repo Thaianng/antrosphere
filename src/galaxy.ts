@@ -451,7 +451,7 @@ function fbm3(x: number, y: number, z: number, s: number, oct = 4) {
 }
 const sstep = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
 type RGB = [number, number, number]
-export type NebulaShape = 'cloud' | 'ring' | 'cluster' | 'snr' | 'plerion'
+export type NebulaShape = 'cloud' | 'ring' | 'cluster' | 'snr' | 'plerion' | 'globular' | 'starcloud'
 const VOX = 64
 /** A nebula in light-year units (radius = size / 2); for rings, local +z is the axis we look down. */
 export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: NebulaShape = 'cloud') {
@@ -489,6 +489,8 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
       const f = fbm3(x * 2.2 + w, y * 2.2 + w, z * 2.2 - w, S)
       const env = Math.exp(-rr * 2.4) * sstep(1, 0.55, Math.sqrt(rr)) * (0.35 + 0.65 * sstep(0.35, 0.65, fbm3(x * 1.1, y * 1.1, z * 1.1, S + 7, 2)))
       if (shape === 'cluster') gas = env * sstep(0.4, 0.75, f) * 0.9 // reflection nebula: thin blue wisps
+      else if (shape === 'starcloud') { gas = env * (0.35 + 0.6 * f); dust = env * sstep(0.55, 0.7, fbm3(x * 2.5 - 5, y * 2.5, z * 2.5 + 2, S + 90, 3)) * 2; t = f } // unresolved stars glowing behind dark lanes
+      else if (shape === 'globular') gas = 0 // just stars
       else {
         gas = env * sstep(0.38, 0.72, f) * 1.4
         dust = env * sstep(0.58, 0.74, fbm3(x * 1.8 - 5, y * 1.8, z * 1.8 + 2, S + 90, 3)) * 1.6 // lanes, globules and pillars
@@ -515,8 +517,17 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
   box.scale.set(R * squash[0], R * squash[1], R * squash[2])
   // the young, hot stars whose ultraviolet makes the gas glow (in a cluster, the cluster itself; in a ring, the white dwarf)
   const P: number[] = [], C: number[] = [], Z: number[] = []
-  const nStars = shape === 'ring' || shape === 'plerion' ? 1 : shape === 'snr' ? 0 : cluster ? 160 : 70, spread = cluster ? 0.35 : 0.22
-  for (let i = 0; i < nStars; i++) {
+  const nStars = shape === 'ring' || shape === 'plerion' ? 1 : shape === 'snr' ? 0 : shape === 'globular' ? 4000 : shape === 'starcloud' ? 5000 : cluster ? 160 : 70, spread = cluster ? 0.35 : 0.22
+  if (shape === 'globular' || shape === 'starcloud') {
+    // old stars, yellow-white with some red giants; a globular crowds them to the core (Plummer profile)
+    for (let i = 0; i < nStars; i++) {
+      const u = r(), g = r() < 0.15, br = (g ? 1.6 : 0.8) * (shape === 'starcloud' ? 1.8 : 1) * (0.3 + r() ** 3 * 2), c = g ? [1, 0.7, 0.45] : r() < 0.3 ? [0.75, 0.85, 1] : [1, 0.93, 0.8]
+      const rad = shape === 'globular' ? Math.min(0.9, 0.06 / Math.sqrt(Math.max(1e-4, u ** (-2 / 3) - 1))) * R : 0
+      const d = [gauss(r), gauss(r), gauss(r)], dn = Math.hypot(...d) || 1
+      if (shape === 'globular') P.push((d[0] / dn) * rad, (d[1] / dn) * rad, (d[2] / dn) * rad); else P.push(d[0] * 0.3 * R * squash[0], d[1] * 0.3 * R * squash[1], d[2] * 0.3 * R * squash[2])
+      C.push(c[0] * br, c[1] * br, c[2] * br); Z.push((shape === 'globular' ? 0.004 : 0.0015) * (1 + r()) * R)
+    }
+  } else for (let i = 0; i < nStars; i++) {
     const hot = shape === 'ring' || shape === 'plerion' || r() < 0.6, br = shape === 'ring' || shape === 'plerion' ? 3 : (cluster ? 2.5 : 1.6) * (0.3 + r() ** 3 * 2)
     const c = hot ? [0.7, 0.82, 1] : [1, 0.92, 0.8]
     if (shape === 'ring' || shape === 'plerion') P.push(0, 0, 0); else // the white dwarf / the pulsar P.push(gauss(r) * spread * R, gauss(r) * spread * R, gauss(r) * spread * 0.8 * R)

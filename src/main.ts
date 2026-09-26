@@ -1253,7 +1253,7 @@ function updateDeep() {
   for (const e of nebs) {
     const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
     if (s > 0 && !e.neb) {
-      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : 'cloud')
+      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : e.d.kind === 'Globular cluster' ? 'globular' : e.d.kind === 'Star cloud' ? 'starcloud' : 'cloud')
       e.neb.object.scale.setScalar(LYU)
       if (e.d.ring) e.neb.object.quaternion.setFromUnitVectors(Z_AXIS, e.n.phys.clone().normalize().negate()) // we look down the ring's axis
       e.n.group.add(e.neb.object)
