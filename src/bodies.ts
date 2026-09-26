@@ -113,7 +113,7 @@ export const FEATURES: [string, string, number, number, string][] = [
 
 const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
 // Dish (Parker: heat shield) onto +Z, the side turned to Earth (Parker: the Sun): NASA's Voyager and Juno look along +Y, Pioneer and Parker along −Z
-const PROBE_ROT: Record<string, [number, number, number]> = { voyager: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0], parker: [0, Math.PI, 0], juno: [Math.PI / 2, 0, 0] }
+const PROBE_ROT: Record<string, [number, number, number]> = { voyager: [Math.PI / 2, 0, 0], newhorizons: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0], parker: [0, Math.PI, 0], juno: [Math.PI / 2, 0, 0] }
 export const BODIES: Body[] = [
   {
     id: 'sun', name: 'Sun', kind: 'star', radius: 695700, tex: '2k_sun.webp', pole: [286.13, 63.87, 84.176, 14.1844],
@@ -262,7 +262,7 @@ export const BODIES: Body[] = [
     ['Flyby', 'Jupiter, 4 Dec 1973'], ['Carries', 'The Pioneer plaque'], ['Last signal', '23 Jan 2003, at 80 AU'], ['Heading', 'Towards Aldebaran, ~2 million years away']]),
   probe('pioneer11', 'Pioneer 11', 'First spacecraft to reach Saturn', '6 Apr 1973', 'pioneer', 9, [
     ['Flybys', 'Jupiter (3 Dec 1974), Saturn (1 Sep 1979)'], ['Carries', 'The Pioneer plaque'], ['Last signal', '30 Sep 1995, at 44 AU'], ['Heading', 'Towards the constellation Aquila']]),
-  probe('newhorizons', 'New Horizons', 'First to Pluto, then Arrokoth in the Kuiper belt', '19 Jan 2006', '', 0.0014, [
+  probe('newhorizons', 'New Horizons', 'First to Pluto, then Arrokoth in the Kuiper belt', '19 Jan 2006', 'newhorizons', 2.7, [
     ['Flybys', 'Jupiter (28 Feb 2007), Pluto (14 Jul 2015, 12,500 km), Arrokoth (1 Jan 2019, 3,500 km)'], ['Speed at launch', '16.3 km/s, the fastest ever from Earth'], ['Status', 'Still working, in the Kuiper belt']]),
   probe('parker', 'Parker Solar Probe', 'Flying through the Sun\'s outer atmosphere, the closest any craft has come to a star', '12 Aug 2018', 'parker', 3, [
     ['Closest pass', '24 Dec 2024, 6.1 million km above the surface'], ['Top speed', '~192 km/s, the fastest human-made object'], ['Venus flybys', 'Seven, 2018–2024, each pulling it closer'],

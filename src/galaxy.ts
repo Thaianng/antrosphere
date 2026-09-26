@@ -405,7 +405,7 @@ varying vec3 vPos;
 void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }`
 const volFrag = /* glsl */ `
 precision highp sampler3D;
-uniform sampler3D vol; uniform vec3 camL; uniform vec3 colA; uniform vec3 colB; uniform float opacity; uniform float gain; uniform float dustK; uniform float seed;
+uniform sampler3D vol; uniform vec3 camL; uniform vec3 colA; uniform vec3 colB; uniform float opacity; uniform float gain; uniform float dustK; uniform float seed; uniform vec3 starL; uniform float rimK;
 varying vec3 vPos;
 ${NOISE}
 void main(){
@@ -414,17 +414,39 @@ void main(){
   vec3 tmin = min(t0, t1), tmax = max(t0, t1);
   float a = max(max(max(tmin.x, tmin.y), tmin.z), 0.0), b = min(min(tmax.x, tmax.y), tmax.z);
   if (b <= a) discard;
-  const int N = 72;
+  const int N = 96;
   float dt = (b - a) / float(N);
+  vec3 rimCol = mix(colA, vec3(1.0, 0.95, 0.85), 0.55); // ionization fronts glow hotter than the gas behind them
   float t = a + dt * hash(vec3(gl_FragCoord.xy, seed)); // jittered start hides banding
   vec3 acc = vec3(0.0); float T = 1.0;
   for (int i = 0; i < N; i++) {
     vec3 p = ro + rd * t;
-    vec4 v = texture(vol, p * 0.5 + 0.5);
     float d = noise(p * 7.0 + seed) * 0.6 + noise(p * 15.0 - seed) * 0.4; // wisps finer than the texture
-    float gas = v.r * smoothstep(0.15, 0.85, d * 0.7 + v.r * 0.6);
-    float dust = v.g * smoothstep(0.2, 0.8, d * 0.6 + v.g * 0.5);
-    acc += T * mix(colB, colA, v.b) * gas * gain * dt;
+    vec4 v;
+    float gas, dust;
+    if (rimK > 0.0) {
+      // H II region: warp the lookup with fine noise and threshold hard, so the blurry 64³ field gets crisp, crinkled edges
+      vec3 w = vec3(noise(p * 11.0 + 1.7), noise(p * 11.0 + 5.3), noise(p * 11.0 + 9.1)) - 0.5;
+      v = texture(vol, (p + w * 0.07) * 0.5 + 0.5);
+      float fine = noise(p * 31.0 - seed) - 0.5;
+      gas = v.r * (0.35 + 0.9 * smoothstep(0.25, 0.75, d + fine * 0.5));
+      dust = smoothstep(0.3, 0.45, v.g + (d - 0.5) * 0.35 + fine * 0.12) * (0.4 + v.g);
+    } else {
+      v = texture(vol, p * 0.5 + 0.5);
+      gas = v.r * smoothstep(0.15, 0.85, d * 0.7 + v.r * 0.6);
+      dust = v.g * smoothstep(0.2, 0.8, d * 0.6 + v.g * 0.5);
+    }
+    vec3 e = mix(colB, colA, v.b) * gas * gain;
+    if (rimK > 0.0) {
+      // thin filaments (ridged noise) and the bright skin where starlight eats into the dust: dust thinner toward the stars = a lit face
+      float fil = 1.0 - abs(2.0 * noise(p * 23.0 + seed * 3.0) - 1.0);
+      dust *= 0.6 + 0.8 * fil;
+      vec3 L = normalize(starL - p);
+      float face = max(v.g - texture(vol, (p + L * 0.035) * 0.5 + 0.5).g, 0.0);
+      e += rimCol * (v.a * (0.3 + 0.7 * fil) * 2.0 + face * 6.0 * smoothstep(0.1, 0.6, d)) * rimK;
+      e += colA * dust * 0.04 / (1.0 + 6.0 * dot(starL - p, starL - p)); // dust faintly lit by the cluster, so lanes have depth
+    }
+    acc += T * e * dt;
     T *= exp(-(dust * dustK + gas * 0.6) * dt);
     if (T < 0.02) break;
     t += dt;
@@ -454,12 +476,62 @@ type RGB = [number, number, number]
 export type NebulaShape = 'cloud' | 'ring' | 'cluster' | 'snr' | 'plerion' | 'globular' | 'starcloud'
 const VOX = 64
 /** A nebula in light-year units (radius = size / 2); for rings, local +z is the axis we look down. */
-export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: NebulaShape = 'cloud') {
+/** The renderer, for baking H II regions on the GPU. */
+let GPU: THREE.WebGLRenderer | null = null
+export const setNebulaRenderer = (r: THREE.WebGLRenderer) => (GPU = r)
+const HII_VOX = 128
+const hiiFrag = /* glsl */ `
+uniform float layer; uniform vec3 ctr; uniform vec3 openDir; uniform float S;
+${NOISE}
+float sst(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float fb(vec3 p, float s, int o){ float t = 0.0, a = 0.5, n = 0.0; for (int i = 0; i < 6; i++) { if (i >= o) break; t += a * noise(p + vec3(s * 1.731 + float(i) * 5.1)); n += a; p *= 2.03; a *= 0.5; } return t / n; }
+// turbulent molecular cloud: warped fbm under a soft envelope
+// the cloud's outline is lumpy, never a ball
+float envF(vec3 q){ float r = length(q) * (0.75 + 0.6 * fb(normalize(q + 1e-4) * 1.3, S + 90.0, 3)); return exp(-r * r * 1.6) * sst(1.0, 0.7, r); }
+float rhoF(vec3 q){ float w = fb(q * 1.3 + vec3(3.0, 0.0, 0.0), S + 50.0, 2) * 1.4;
+  return envF(q) * sst(0.35, 0.75, fb(q * 2.4 + vec3(w, -w, w), S, 5)); }
+void main(){
+  // H II region: the young cluster at ctr has blown an ionized bubble into its dusty birth cloud, breaking out where the
+  // cloud is thin (a "blister", open toward us, as for M42 and M17). The bubble wall is the ionization front (bright rim);
+  // dense clumps survive inside, and so does the gas in their shadow, so they stand as pillars pointing at the stars.
+  // Colour index: [O III] teal near the stars, Hα / [S II] out at the wall.
+  vec3 q = vec3(gl_FragCoord.xy, layer + 0.5) / ${HII_VOX}.0 * 2.0 - 1.0;
+  vec3 pp = q - ctr; float d = max(length(pp), 1e-4); vec3 u = pp / d;
+  float Rs = 0.45 * (1.0 + 0.7 * (fb(u * 1.7, S + 3.0, 2) - 0.5)) * (1.0 + 1.3 * max(dot(u, openDir), 0.0));
+  float rho = rhoF(q), shield = max(rhoF(q - pp * 0.1), rhoF(q - pp * 0.22));
+  float inside = sst(Rs + 0.03, Rs - 0.03, d), survive = sst(0.5, 0.8, max(rho, shield * 0.95));
+  float dust = rho * (1.0 - inside * (1.0 - survive)) * 1.5;
+  // emission goes as density squared: the hot bubble is thin and faint, the dense skin at the front is bright, and gas
+  // streaming out through the opening thins away with the cloud's envelope
+  float env = envF(q);
+  // ...threaded with thin, folded filaments (ridged noise), as shocks and turbulence leave it
+  float wq = fb(q * 3.0, S + 70.0, 2) * 0.8, ridge = pow(1.0 - abs(2.0 * fb(q * 6.0 + vec3(wq), S + 80.0, 4) - 1.0), 4.0);
+  float gas = inside * (1.0 - survive) * env * (0.3 + 1.1 * exp(-pow((d - Rs) / 0.08, 2.0))) * (0.25 + 0.8 * fb(q * 3.0, S + 60.0, 3) + 1.4 * ridge);
+  float front = exp(-pow((d - Rs) / 0.03, 2.0)) * sst(0.15, 0.5, rho);
+  gl_FragColor = clamp(vec4(gas, dust, sst(0.15, 0.95, d / Rs), front * 1.2), 0.0, 1.0);
+}`
+/** Bakes an H II region's 128³ field on the GPU, one slice per draw (milliseconds; the CPU took seconds for 64³). */
+function bakeHII(ctr: number[], open: number[], S: number) {
+  const rt = new THREE.WebGL3DRenderTarget(HII_VOX, HII_VOX, HII_VOX, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })
+  const mat = new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: hiiFrag,
+    uniforms: { layer: { value: 0 }, ctr: { value: new THREE.Vector3(...ctr) }, openDir: { value: new THREE.Vector3(...open) }, S: { value: S } } })
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), scene = new THREE.Scene().add(quad), cam = new THREE.Camera()
+  quad.frustumCulled = false
+  const r = GPU!, prev = r.getRenderTarget()
+  for (let z = 0; z < HII_VOX; z++) { mat.uniforms.layer.value = z; r.setRenderTarget(rt, z); r.render(scene, cam) }
+  r.setRenderTarget(prev)
+  mat.dispose(); quad.geometry.dispose()
+  return rt.texture
+}
+
+/** open: for an H II region, the direction (local, unit) its bubble breaks out toward, i.e. toward us. */
+export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: NebulaShape = 'cloud', open?: number[]) {
   const r = rng(Math.round(seed * 1000) + 11), R = size / 2, S = Math.round(seed * 7)
   const D = [gauss(r), gauss(r), gauss(r)], dl = Math.hypot(...D) || 1 // the side where the surroundings are thinnest: the shell runs out further there
   const data = new Uint8Array(VOX * VOX * VOX * 4)
+  const Ctr = [0.18 * gauss(r), 0.18 * gauss(r), 0.18 * gauss(r)] // where the ionizing cluster sits
   const b = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255)
-  for (let k = 0, o = 0; k < VOX; k++) for (let j = 0; j < VOX; j++) for (let i = 0; i < VOX; i++, o += 4) {
+  if (shape !== 'cloud') for (let k = 0, o = 0; k < VOX; k++) for (let j = 0; j < VOX; j++) for (let i = 0; i < VOX; i++, o += 4) {
     const x = ((i + 0.5) / VOX) * 2 - 1, y = ((j + 0.5) / VOX) * 2 - 1, z = ((k + 0.5) / VOX) * 2 - 1
     let gas = 0, dust = 0, t = 0
     if (shape === 'ring') {
@@ -499,17 +571,22 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
     }
     data[o] = b(gas); data[o + 1] = b(dust); data[o + 2] = b(t); data[o + 3] = 255
   }
-  const tex = new THREE.Data3DTexture(data, VOX, VOX, VOX)
-  tex.format = THREE.RGBAFormat
-  tex.minFilter = tex.magFilter = THREE.LinearFilter
-  tex.wrapS = tex.wrapT = tex.wrapR = THREE.ClampToEdgeWrapping
-  tex.needsUpdate = true
+  let tex: THREE.Texture
+  if (shape === 'cloud') tex = bakeHII(Ctr, open ?? [D[0] / dl, D[1] / dl, D[2] / dl], S)
+  else {
+    const t3 = new THREE.Data3DTexture(data, VOX, VOX, VOX)
+    t3.format = THREE.RGBAFormat
+    t3.minFilter = t3.magFilter = THREE.LinearFilter
+    t3.wrapS = t3.wrapT = t3.wrapR = THREE.ClampToEdgeWrapping
+    t3.needsUpdate = true
+    tex = t3
+  }
   const strength = { value: 1 }
   const cluster = shape === 'cluster'
   const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
     vertexShader: volVert, fragmentShader: volFrag, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { vol: { value: tex }, camL: { value: new THREE.Vector3() }, colA: { value: new THREE.Vector3(...colA) }, colB: { value: new THREE.Vector3(...(cluster ? colA : colB)) }, opacity: strength, gain: { value: shape === 'ring' || shape === 'snr' ? 2.2 : cluster ? 2.2 : 1.6 }, dustK: { value: 7 }, seed: { value: seed } },
+    uniforms: { vol: { value: tex }, camL: { value: new THREE.Vector3() }, starL: { value: new THREE.Vector3(...Ctr) }, rimK: { value: shape === 'cloud' ? 1 : 0 }, colA: { value: new THREE.Vector3(...colA) }, colB: { value: new THREE.Vector3(...(cluster ? colA : colB)) }, opacity: strength, gain: { value: shape === 'ring' || shape === 'snr' ? 2.2 : cluster ? 2.2 : shape === 'cloud' ? 2.4 : 1.6 }, dustK: { value: 7 }, seed: { value: seed } },
   }))
   box.frustumCulled = false
   box.renderOrder = -6
@@ -530,7 +607,8 @@ export function nebula(size: number, colA: RGB, colB: RGB, seed: number, shape: 
   } else for (let i = 0; i < nStars; i++) {
     const hot = shape === 'ring' || shape === 'plerion' || r() < 0.6, br = shape === 'ring' || shape === 'plerion' ? 3 : (cluster ? 2.5 : 1.6) * (0.3 + r() ** 3 * 2)
     const c = hot ? [0.7, 0.82, 1] : [1, 0.92, 0.8]
-    if (shape === 'ring' || shape === 'plerion') P.push(0, 0, 0); else // the white dwarf / the pulsar P.push(gauss(r) * spread * R, gauss(r) * spread * R, gauss(r) * spread * 0.8 * R)
+    if (shape === 'ring' || shape === 'plerion') P.push(0, 0, 0) // the white dwarf / the pulsar
+    else { const k = shape === 'cloud' ? 0.5 : 1; P.push((Ctr[0] * (1 - k) * 2 + gauss(r) * spread * k) * R, (Ctr[1] * (1 - k) * 2 + gauss(r) * spread * k) * R, (Ctr[2] * (1 - k) * 2 + gauss(r) * spread * 0.8 * k) * R) }
     C.push(c[0] * br, c[1] * br, c[2] * br); Z.push((0.004 + 0.003 * r()) * R)
   }
   const stars = particles(P, C, Z)
