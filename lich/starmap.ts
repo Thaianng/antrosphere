@@ -36,7 +36,7 @@ export const momentOf = (p: Params) => { const [y, m, d] = p.date.split('-').map
 export const tzLabel = (tz: number) => `UTC${tz < 0 ? '−' : '+'}${Math.floor(Math.abs(tz) / 60)}${Math.abs(tz) % 60 ? ':' + String(Math.abs(tz) % 60).padStart(2, '0') : ''}`
 
 /** Draw the poster (A-series portrait, width W px) onto a canvas. */
-function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
+function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Pick<Ctx, 'VI' | 'L' | 'LOCALE'>) {
   const H = Math.round(W * Math.SQRT2), s = W / 2480, th = THEMES[p.theme] ?? THEMES.navy, ms = momentOf(p)
   cv.width = W; cv.height = H
   const g = cv.getContext('2d')!, R = W * 0.455, cx = W / 2, cy = R + 190 * s
@@ -132,6 +132,12 @@ type City = [string, number, number]
 const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '').toLowerCase()
 let cities: City[] | null = null, citiesP: Promise<City[]> | null = null
 /** City suggestions for a text input; onPick gets the matching city as the text changes (null when nothing matches). */
+/** The star map for a moment and place, once the catalogue has loaded (the birth chart's PDF uses it). */
+export async function drawStarMap(cv: HTMLCanvasElement, p: Params, W: number, ctx: Pick<Ctx, 'VI' | 'L' | 'LOCALE'>) {
+  await load; await document.fonts.load("300 40px 'Space Grotesk'").catch(() => {})
+  draw(cv, p, W, ctx)
+}
+
 export function cityField(input: HTMLInputElement, list: HTMLDataListElement, onPick: (c: City | null) => void) {
   const suggest = () => {
     if (!cities) { citiesP ??= fetch(citiesUrl).then((r) => r.json()).then((c: City[]) => (cities = c)); citiesP.then(suggest); return }

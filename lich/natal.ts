@@ -3,7 +3,7 @@
 // astrology isn't science and reads nothing into the chart.
 import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src/natal.ts'
 import { SIGNS } from '../src/birth.ts'
-import { cityField, tzLabel } from './starmap.ts'
+import { cityField, tzLabel, drawStarMap } from './starmap.ts'
 import { SUN, MOON, ASC, IN_SIGN, IN_HOUSE, ASPECT } from './readings.ts'
 import { NAME, houseOf as houseIn, birthChart, type Birth } from '../src/reading.ts'
 
@@ -373,7 +373,9 @@ export function initNatal(ctx: Ctx) {
     $('nt-pdf-foot').textContent = L(`Atlas Calendar · calendar.antrosphere.space — positions computed from the real sky; astrology has no scientific basis.${ai ? ' The AI reading was written by a language model from the positions only and can be wrong.' : ''}`,
       `Atlas Calendar · calendar.antrosphere.space — vị trí tính từ bầu trời thật; chiêm tinh không có cơ sở khoa học.${ai ? ' Phần luận giải AI do mô hình ngôn ngữ viết từ vị trí các hành tinh, có thể sai.' : ''}`)
     const c = birthChart(p), title = document.title
+    $('pdf-sky-t').textContent = L('The sky at the moment of birth', 'Bầu trời lúc chào đời')
     await fonts; draw(cv, p, c, 2000, ctx)
+    await drawStarMap($<HTMLCanvasElement>('nt-sky'), { title: p.name, date: p.date, time: p.time, tz: p.tz, place: p.place, lat, lon, theme: p.theme, names: true }, 1800, ctx)
     document.title = [L('Birth chart', 'La so'), p.name].filter(Boolean).join(' - ')
     // in the PDF the note on traditional meanings goes before the AI reading, not after it
     const note = $('nt-read-note'); $('tp-ai').before(note)
