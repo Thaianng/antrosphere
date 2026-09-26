@@ -3,7 +3,7 @@
 // calendar at calendar.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
-import { readingRequest, birthChart, chartPayload, type Birth } from '../src/reading.ts'
+import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -15,6 +15,9 @@ export interface Env {
   LLM_URL?: string
   LLM_TOKEN?: string
   LLM_MODEL?: string
+  /** Optional: a Cloudflare Access service token, when the model's tunnel is behind Access. Secrets. */
+  LLM_ACCESS_ID?: string
+  LLM_ACCESS_SECRET?: string
   /** The queue the readings wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
   READINGS?: { send(body: { id: number }): Promise<void> }
 }
@@ -91,7 +94,7 @@ async function reading(env: Env, uid: number, id: number) {
 async function ask(env: Env, c: Parameters<typeof readingRequest>[0]) {
   const r = await fetch(env.LLM_URL!, {
     method: 'POST', signal: AbortSignal.timeout(180_000),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.LLM_TOKEN}` },
+    headers: llmHeaders(env),
     body: JSON.stringify(readingRequest(c, env.LLM_MODEL || 'glm53-flash')),
   })
   if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`)

@@ -111,3 +111,8 @@ export const readingPrompt = (c: ChartIn) => [{ role: 'system', content: SYSTEM[
 /** The chat-completions body, shared by the Worker and scripts/reading-eval.ts. The model always reasons first (it can only
  *  be turned down, not off) and the reasoning counts against max_tokens, hence the room. */
 export const readingRequest = (c: ChartIn, model: string) => ({ model, messages: readingPrompt(c), max_tokens: 32000, reasoning_effort: 'low', temperature: 0.8 })
+/** Headers for the model server: its bearer token, and a Cloudflare Access service token when the tunnel is behind Access. */
+export const llmHeaders = (e: { LLM_TOKEN?: string; LLM_ACCESS_ID?: string; LLM_ACCESS_SECRET?: string }): Record<string, string> => ({
+  'Content-Type': 'application/json', Authorization: `Bearer ${e.LLM_TOKEN}`,
+  ...(e.LLM_ACCESS_ID && e.LLM_ACCESS_SECRET ? { 'CF-Access-Client-Id': e.LLM_ACCESS_ID, 'CF-Access-Client-Secret': e.LLM_ACCESS_SECRET } : {}),
+})
