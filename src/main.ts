@@ -955,7 +955,8 @@ for (const g of GALAXIES) {
     const normal = los.clone().multiplyScalar(Math.cos(g.incl * DEG)).addScaledVector(minor, Math.sin(g.incl * DEG)).normalize()
     const y = V3().crossVectors(normal, major).normalize()
     basis = new THREE.Matrix3().set(major.x, y.x, normal.x, major.y, y.y, normal.y, major.z, y.z, normal.z)
-    grp = G.spiralGalaxy({ seed: 31, n: 90000, scale: 17000, pitch: 10, anchor: 30000, bulge: 6000, maxR: 85000, arms: [[0, 1], [Math.PI, 1], [Math.PI / 2, 0.35], [(3 * Math.PI) / 2, 0.35]] })
+    const k = { seed: 31, n: 90000, pitch: 10, bulge: 0.086, arms: [[0, 1], [Math.PI, 1], [Math.PI / 2, 0.35], [(3 * Math.PI) / 2, 0.35]] as [number, number][], ...g.spiral }
+    grp = G.spiralGalaxy({ ...k, scale: g.size * 0.243, anchor: g.size * 0.43, bulge: g.size * k.bulge, maxR: g.size * 1.21 }) // Andromeda's proportions
   } else grp = G.irregularGalaxy(g.id.length * 97, g.size > 10000 ? 14000 : 7000, g.size)
   placeGalaxy(grp, pos, basis, extRoot)
   collectMats(grp)

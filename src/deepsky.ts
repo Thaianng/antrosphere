@@ -120,7 +120,10 @@ NEBULAE.push(
     about: { text: 'A blue supergiant that collapsed and exploded in February 1987 in the Large Magellanic Cloud, the nearest supernova seen since 1604. A ring of gas it shed thousands of years earlier now glows where the blast hits it.', traits: ['Neutrinos detected hours before the light', 'Progenitor: the blue supergiant Sanduleak −69 202', 'JWST found signs of the neutron star left behind (2024)'] } },
 )
 
-export interface GalaxyDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; desc: string; incl?: number; pa?: number; about: About }
+/** A spiral's look (drawn as a disk when incl is set): its arms [angle, weight], how tightly they wind (pitch, degrees), the bulge as
+ *  a share of the radius; lengths scale with size. Defaults are Andromeda's. */
+export interface SpiralLook { seed: number; n: number; pitch: number; bulge: number; arms: [number, number][] }
+export interface GalaxyDef { id: string; name: string; ra: number; dec: number; ly: number; size: number; desc: string; incl?: number; pa?: number; spiral?: Partial<SpiralLook>; about: About }
 export const GALAXIES: GalaxyDef[] = [
   { id: 'lmc', name: 'Large Magellanic Cloud', ra: 80.894, dec: -69.756, ly: 163000, size: 14000, desc: 'Satellite galaxy of the Milky Way',
     about: { text: 'The biggest satellite galaxy of the Milky Way, easily seen from the southern hemisphere. It holds the Tarantula Nebula, the most active star-forming region in the Local Group.', traits: ['About 10% of the Milky Way’s mass', 'Supernova 1987A exploded here', 'Home of the Tarantula Nebula'] } },
@@ -128,6 +131,12 @@ export const GALAXIES: GalaxyDef[] = [
     about: { text: 'A dwarf galaxy being slowly torn apart by the Milky Way and the Large Magellanic Cloud. Gas stripped from both clouds forms the Magellanic Stream.', traits: ['Visible to the naked eye in the south', 'Its Cepheid stars set the first cosmic distance scale'] } },
   { id: 'm31', name: 'Andromeda Galaxy', ra: 10.6847, dec: 41.269, ly: 2537000, size: 70000, incl: 77, pa: 38, desc: 'M31 · nearest large spiral galaxy',
     about: { text: 'The nearest large galaxy and the most distant object visible to the naked eye. Andromeda and the Milky Way are falling toward each other and will merge in roughly 4–5 billion years.', traits: ['About 1 trillion stars', 'Approaching at ~110 km/s', 'Edwin Hubble used it to prove other galaxies exist (1925)'] } },
+  { id: 'm33', name: 'Triangulum Galaxy', ra: 23.4621, dec: 30.6602, ly: 2730000, size: 30000, incl: 55, pa: 23, desc: 'M33 · third-largest galaxy of the Local Group',
+    spiral: { seed: 33, n: 55000, pitch: 24, bulge: 0.03, arms: [[0, 1], [Math.PI, 0.9], [Math.PI / 3, 0.35], [(4 * Math.PI) / 3, 0.35], [(2 * Math.PI) / 3, 0.25]] },
+    about: { text: 'A small spiral in Triangulum, after Andromeda and the Milky Way the third-largest member of the Local Group. Under a very dark sky, sharp eyes can just see it, which makes it one of the most distant things visible without a telescope. Its loose, patchy arms are full of young stars.', traits: ['About 40 billion stars, a tenth as many as the Milky Way', 'Holds NGC 604, one of the largest star-forming nebulae known, ~1,500 ly across', 'Perhaps a satellite of Andromeda, perhaps only now falling in'] } },
+  { id: 'm101', name: 'Pinwheel Galaxy', ra: 210.8025, dec: 54.3492, ly: 20900000, size: 85000, incl: 18, pa: 39, desc: 'M101 · face-on spiral in Ursa Major',
+    spiral: { seed: 101, n: 140000, pitch: 26, bulge: 0.05, arms: [[0, 1], [2.7, 0.8], [1.4, 0.5], [4.3, 0.6], [5.4, 0.3]] },
+    about: { text: 'A grand spiral seen almost face-on, near the handle of the Big Dipper, about 70% wider than the Milky Way. Its arms are lopsided, pulled by close encounters with its smaller neighbours, and lit by thousands of star-forming regions.', traits: ['Two recent supernovae: SN 2011fe (Type Ia, 2011) and SN 2023ixf (found by an amateur, 2023)', 'About 170,000 ly across', 'Some 3,000 bright star-forming regions'] } },
   // Galaxies where a star was seen being torn apart by the central black hole (tidal disruption events).
   { id: 'asassn14li', name: 'ASASSN-14li', ra: 192.0635, dec: 17.774, ly: 290e6, size: 6000, desc: 'Galaxy PGC 43234 · black hole tore a star apart in 2014',
     about: { text: 'A small galaxy whose central black hole, about a million times the Sun’s mass, shredded a passing star in 2014. Found by ASAS-SN, a network of small robotic telescopes, it is one of the best-studied tidal disruption events: X-ray, radio and optical telescopes followed it for years.', traits: ['Nearest tidal disruption event of its decade', 'Its X-rays pulse every 131 seconds, possibly matter circling at the event horizon', 'A radio outflow was launched at ~12,000 km/s'] } },
