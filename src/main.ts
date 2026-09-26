@@ -1402,7 +1402,7 @@ function updateBodies() {
 
     if (n.sat && n.b.model) updateSpacecraft(n)
     else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home (Parker its heat shield at the Sun)
-      if (n.model === undefined) loadModel(n)
+      if (n.model === undefined && (n === focus || flight?.node === n || camera.position.distanceTo(n.vis) < n.rVis * 3000)) loadModel(n) // only once it's close enough to see
       if (n.model) { n.model.lookAt(n.b.probe && n.b.id !== 'parker' ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
     }
     const mesh = n.mesh
@@ -2264,7 +2264,7 @@ function renderResults() {
       head('COMETS'); nodes.filter((n) => n.b.kind === 'comet').forEach((n) => row(n))
     }
     if (on('craft')) {
-      head('SPACE PROBES'); nodes.filter((n) => n.b.probe).forEach((n) => row(n))
+      head('SPACE PROBES'); nodes.filter((n) => n.b.probe && n.b.facts[0][1] !== 'Space telescope').forEach((n) => row(n))
       head('SPACE STATIONS'); nodes.filter((n) => n.b.kind === 'satellite' && !n.b.probe && n.b.facts[0]?.[1] !== 'Space telescope' && n.b.id !== 'hst').forEach((n) => row(n))
       head('SPACE TELESCOPES'); nodes.filter((n) => n.b.facts[0]?.[1] === 'Space telescope' || n.b.id === 'hst').forEach((n) => row(n))
     }

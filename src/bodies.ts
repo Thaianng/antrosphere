@@ -289,6 +289,38 @@ export const BODIES: Body[] = [
     ['Asteroids', 'Dinkinesh and its moon Selam (Nov 2023), Donaldjohanson (Apr 2025)'], ['Next', 'Six Trojans, 2027–2033'], ['Flybys', 'Earth (2022, 2024)']]),
   probe('psyche', 'Psyche', 'Bound for 16 Psyche, a metal-rich asteroid', '13 Oct 2023', '', 0.0014, [
     ['Flyby', 'Mars, May 2026'], ['Arrival', '16 Psyche, 2029'], ['Engines', 'Solar-electric Hall thrusters']]),
+  // Round three: Mars and Moon orbiters, small-body missions, the Sun, telescopes trailing Earth
+  probe('mro', 'MRO', 'Mars Reconnaissance Orbiter: sharp eyes on Mars since 2006', '12 Aug 2005', 'mro', 13.6, [
+    ['Arrived', '10 Mar 2006'], ['Camera', 'HiRISE, sees objects under 1 m across'], ['Role', 'Relay for the rovers on the ground']]),
+  probe('maven', 'MAVEN', 'Studying how Mars lost its atmosphere', '18 Nov 2013', '', 0.0057, [['Arrived', '22 Sep 2014'], ['Found', 'The solar wind strips Mars\'s upper air away']]),
+  probe('odyssey', 'Mars Odyssey', 'The longest-working spacecraft at Mars', '7 Apr 2001', '', 0.0029, [['Arrived', '24 Oct 2001'], ['Found', 'Water ice just under the surface']]),
+  probe('marsexpress', 'Mars Express', 'ESA\'s first mission to another planet', '2 Jun 2003', '', 0.006, [['Arrived', '25 Dec 2003'], ['Found', 'Methane in the air, water ice buried at the south pole']]),
+  probe('lro', 'LRO', 'Lunar Reconnaissance Orbiter, mapping the Moon since 2009', '18 Jun 2009', 'lro', 4.3, [
+    ['Orbit', 'Polar, about 50 km up at first'], ['Saw', 'The Apollo landing sites, with their tracks']]),
+  probe('messenger', 'MESSENGER', 'First spacecraft to orbit Mercury', '3 Aug 2004', 'messenger', 6.1, [
+    ['Flybys', 'Earth, Venus twice, Mercury three times'], ['Orbit', 'Mercury, 18 Mar 2011 – 30 Apr 2015'], ['Found', 'Water ice in Mercury\'s polar craters'], ['End', 'Crashed into Mercury, 30 Apr 2015']]),
+  probe('dawn', 'Dawn', 'First to orbit two worlds beyond Earth: Vesta and Ceres', '27 Sep 2007', 'dawn', 19.7, [
+    ['Engines', 'Ion thrusters'], ['Vesta', 'Jul 2011 – Sep 2012'], ['Ceres', 'From Mar 2015; out of fuel 31 Oct 2018, still circling it']]),
+  probe('near', 'NEAR Shoemaker', 'First to orbit an asteroid, and to land on one', '17 Feb 1996', 'near', 4, [
+    ['Flyby', 'Asteroid Mathilde, 27 Jun 1997'], ['Eros', 'In orbit from 14 Feb 2000'], ['End', 'Landed on Eros, 12 Feb 2001']]),
+  probe('stardust', 'Stardust', 'Caught dust from comet Wild 2 and brought it home', '7 Feb 1999', '', 0.005, [
+    ['Comet', 'Wild 2, 2 Jan 2004'], ['Sample', 'Capsule landed in Utah, 15 Jan 2006'], ['Next', 'Revisited comet Tempel 1, 15 Feb 2011'], ['End', '24 Mar 2011']]),
+  probe('deepimpact', 'Deep Impact', 'Fired an impactor into comet Tempel 1', '12 Jan 2005', 'deepimpact', 7.5, [
+    ['Impact', '4 Jul 2005'], ['Then', 'As EPOXI: comet Hartley 2, 4 Nov 2010'], ['End', 'Contact lost, Aug 2013']]),
+  probe('osirisrex', 'OSIRIS-REx', 'Brought a sample of asteroid Bennu to Earth', '8 Sep 2016', 'osirisrex', 6.2, [
+    ['Bennu', 'Dec 2018 – May 2021; touched down 20 Oct 2020'], ['Sample', 'Capsule landed in Utah, 24 Sep 2023 (121.6 g)'], ['Next', 'As OSIRIS-APEX: Apophis, 2029']]),
+  probe('hayabusa2', 'Hayabusa2', 'Brought samples of asteroid Ryugu to Earth (JAXA)', '3 Dec 2014', '', 0.003, [
+    ['Ryugu', 'Jun 2018 – Nov 2019, two touchdowns'], ['Sample', 'Capsule landed in Australia, 6 Dec 2020 (5.4 g)'], ['Next', 'Asteroid 1998 KY26, 2031']]),
+  probe('dart', 'DART', 'Crashed into the moonlet Dimorphos to test planetary defence', '24 Nov 2021', '', 0.0095, [
+    ['Impact', '26 Sep 2022, at 6.1 km/s'], ['Result', 'Shortened Dimorphos\'s orbit by 33 minutes']]),
+  probe('ulysses', 'Ulysses', 'First to fly over the Sun\'s poles (ESA/NASA)', '6 Oct 1990', '', 0.0056, [
+    ['Flyby', 'Jupiter, 8 Feb 1992, to swing out of the planets\' plane'], ['Orbit', 'Over both solar poles, three times'], ['End', '30 Jun 2009']]),
+  probe('solarorbiter', 'Solar Orbiter', 'First pictures of the Sun\'s poles (ESA/NASA)', '10 Feb 2020', '', 0.009, [
+    ['Orbit', 'Down to 0.28 AU, tilting higher with each Venus flyby'], ['Found', '"Campfires": tiny flares all over the Sun']]),
+  probe('keplertel', 'Kepler', 'Found thousands of planets by watching stars dim', '7 Mar 2009', 'kepler', 4.7, [
+    ['Orbit', 'Around the Sun, trailing Earth'], ['Found', 'Over 2,600 confirmed exoplanets'], ['Retired', '15 Nov 2018']], 'Space telescope'),
+  probe('spitzer', 'Spitzer', 'NASA\'s infrared Great Observatory', '25 Aug 2003', 'spitzer', 4.5, [
+    ['Orbit', 'Around the Sun, trailing Earth'], ['Found', 'Helped find TRAPPIST-1\'s seven planets'], ['Retired', '30 Jan 2020']], 'Space telescope'),
 ]
 
 function scope(id: string, name: string, norad: number, desc: string, band: string, year: string, radius: number, facts: [string, string][]): Body {
@@ -302,8 +334,8 @@ function l2(id: string, name: string, desc: string, band: string, launched: stri
 }
 
 /** A probe on its way out of the Solar System; model: file in models/ and length in m ('' for none). */
-function probe(id: string, name: string, desc: string, launched: string, model: string, size: number, facts: [string, string][]): Body {
-  return { id, name, kind: 'satellite', radius: model ? size / 2000 : size, probe: id, ...(model && { model: { url: `models/${model}.glb`, size, rot: PROBE_ROT[model] } }), desc, facts: [['Type', 'Space probe'], ...facts, ['Launched', launched]] }
+function probe(id: string, name: string, desc: string, launched: string, model: string, size: number, facts: [string, string][], type = 'Space probe'): Body {
+  return { id, name, kind: 'satellite', radius: model ? size / 2000 : size, probe: id, ...(model && { model: { url: `models/${model}.glb`, size, rot: PROBE_ROT[model] } }), desc, facts: [['Type', type], ...facts, ['Launched', launched]] }
 }
 
 function sat(id: string, name: string, norad: number, desc: string, facts: [string, string][]): Body {

@@ -214,7 +214,7 @@ export function kepler(r0: number[], v0: number[], dt: number, mu: number): numb
 }
 
 /** GM (km³/s²) of the bodies probe tables are centred on. */
-export const GM: Record<string, number> = { sun: 1.32712440018e11, mercury: 22031.8, venus: 324859, mars: 42828.37, '67p': 6.66e-7, earth: 398600.4, jupiter: 1.26686534e8, saturn: 3.7931187e7, uranus: 5.793939e6, neptune: 6.836529e6, pluto: 869.6 }
+export const GM: Record<string, number> = { sun: 1.32712440018e11, mercury: 22031.8, venus: 324859, mars: 42828.37, '67p': 6.66e-7, moon: 4902.8, vesta: 17.29, ceres: 62.63, bennu: 4.89e-9, eros: 4.46e-4, earth: 398600.4, jupiter: 1.26686534e8, saturn: 3.7931187e7, uranus: 5.793939e6, neptune: 6.836529e6, pluto: 869.6 }
 
 /** A table of [x, y, z, vx, vy, vz] rows every step ms from t0 (the last one may instead fall at `last`, where the
  *  flight ends): between rows, orbits run forward from the row before and back from the row after, blended, so
