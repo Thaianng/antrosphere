@@ -6,7 +6,9 @@ import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
-const ATLAS = 'https://atlas.example.com/' // TODO: the main site's address once known
+const host = location.hostname
+const ATLAS = host.endsWith('.workers.dev') ? `https://${host.replace(/^antrosphere-lich\./, 'antrosphere.')}/` // antrosphere-lich.<account>.workers.dev → antrosphere.…
+  : host.startsWith('lich.') ? `https://${host.slice(5)}/` : 'http://localhost:5173/' // lich.<domain> → <domain>; dev: the atlas's dev server
 
 const stored = (() => { try { return localStorage.getItem('lang') } catch { return null } })()
 const VI = (stored ?? navigator.language).toLowerCase().startsWith('vi')
