@@ -398,7 +398,7 @@ export function blackHole(rsUnits: number, disk = 1) {
 }
 
 // ───────────── Nebulae: volumetric clouds ─────────────
-// Gas and dust densities are baked once into a 64³ 3D texture, then ray-marched through a box: glowing gas adds light,
+// Gas and dust densities are baked once into a 3D texture (64³; H II regions 128³ on the GPU), then ray-marched through a box: glowing gas adds light,
 // dust absorbs it (and the stars and galaxy behind). Fine wisps come from a noise octave added in the shader.
 const volVert = /* glsl */ `
 varying vec3 vPos;
@@ -414,12 +414,14 @@ void main(){
   vec3 tmin = min(t0, t1), tmax = max(t0, t1);
   float a = max(max(max(tmin.x, tmin.y), tmin.z), 0.0), b = min(min(tmax.x, tmax.y), tmax.z);
   if (b <= a) discard;
-  const int N = 96;
+  float k = rimK > 0.0 ? smoothstep(3.5, 1.2, length(camL)) : 0.0; // close to an H II region: more steps and finer detail
+  int N = int(mix(96.0, 176.0, k));
   float dt = (b - a) / float(N);
   vec3 rimCol = mix(colA, vec3(1.0, 0.95, 0.85), 0.55); // ionization fronts glow hotter than the gas behind them
   float t = a + dt * hash(vec3(gl_FragCoord.xy, seed)); // jittered start hides banding
   vec3 acc = vec3(0.0); float T = 1.0;
-  for (int i = 0; i < N; i++) {
+  for (int i = 0; i < 176; i++) {
+    if (i >= N) break;
     vec3 p = ro + rd * t;
     float d = noise(p * 7.0 + seed) * 0.6 + noise(p * 15.0 - seed) * 0.4; // wisps finer than the texture
     vec4 v;
@@ -427,10 +429,20 @@ void main(){
     if (rimK > 0.0) {
       // H II region: warp the lookup with fine noise and threshold hard, so the blurry 64³ field gets crisp, crinkled edges
       vec3 w = vec3(noise(p * 11.0 + 1.7), noise(p * 11.0 + 5.3), noise(p * 11.0 + 9.1)) - 0.5;
-      v = texture(vol, (p + w * 0.07) * 0.5 + 0.5);
       float fine = noise(p * 31.0 - seed) - 0.5;
+      if (k > 0.0) { // up close: a second, finer warp and two more octaves, so edges keep crinkling instead of going soft
+        w += (vec3(noise(p * 41.0 + 3.1), noise(p * 41.0 + 7.7), noise(p * 41.0 + 11.3)) - 0.5) * 0.35 * k;
+        fine += ((noise(p * 67.0 + seed) - 0.5) * 0.6 + (noise(p * 131.0 - seed) - 0.5) * 0.35) * k;
+      }
+      v = texture(vol, (p + w * 0.07) * 0.5 + 0.5);
       gas = v.r * (0.35 + 0.9 * smoothstep(0.25, 0.75, d + fine * 0.5));
       dust = smoothstep(0.3, 0.45, v.g + (d - 0.5) * 0.35 + fine * 0.12) * (0.4 + v.g);
+      if (k > 0.0) { // knot the gas into cells and cut the dust into sharp lanes at the fine scale
+        float c = noise(p * 53.0 + seed * 2.0) * 0.6 + noise(p * 109.0 - seed) * 0.4;
+        gas *= mix(1.0, (0.15 + 1.1 * smoothstep(0.35, 0.7, c)) * 0.6, k); // bulk glow dimmer, so the thin fronts carry the picture
+        v.a = mix(v.a, smoothstep(0.25, 0.6, v.a + (c - 0.5) * 0.4 + fine * 0.2) * 1.8, k);
+        dust *= mix(1.0, 0.3 + 1.6 * smoothstep(0.4, 0.6, c + fine * 0.3), k);
+      }
     } else {
       v = texture(vol, p * 0.5 + 0.5);
       gas = v.r * smoothstep(0.15, 0.85, d * 0.7 + v.r * 0.6);
@@ -440,6 +452,7 @@ void main(){
     if (rimK > 0.0) {
       // thin filaments (ridged noise) and the bright skin where starlight eats into the dust: dust thinner toward the stars = a lit face
       float fil = 1.0 - abs(2.0 * noise(p * 23.0 + seed * 3.0) - 1.0);
+      if (k > 0.0) fil = mix(fil, fil * (1.0 - abs(2.0 * noise(p * 59.0 - seed) - 1.0)) * 1.6, k);
       dust *= 0.6 + 0.8 * fil;
       vec3 L = normalize(starL - p);
       float face = max(v.g - texture(vol, (p + L * 0.035) * 0.5 + 0.5).g, 0.0);
