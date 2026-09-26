@@ -7,6 +7,11 @@
   // variables set in the dashboard survive deploys (secrets always do)
   "keep_vars": true,
   "assets": { "directory": "./dist-lich", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // AI readings wait here; this Worker takes them one at a time (raise max_concurrency if the model server can take more)
+  "queues": {
+    "producers": [{ "binding": "READINGS", "queue": "ai-readings" }],
+    "consumers": [{ "queue": "ai-readings", "max_batch_size": 1, "max_concurrency": 1, "max_retries": 3 }]
+  },
   "d1_databases": [
     { "binding": "DB", "database_name": "antrosphere", "database_id": "2d334207-82cd-4c5f-9190-843e97aa3f09", "migrations_dir": "migrations" }
   ]

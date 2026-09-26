@@ -2,7 +2,7 @@
 // only: no name, date or place), the Worker's checks on it, and the facts and prompt built from it. Whatever a language
 // model tends to get wrong (houses, aspects, rulers, dignities, element counts, stelliums) is worked out here, so the
 // model only has to write.
-import { aspects, type Chart } from './natal.ts'
+import { aspects, chart, type Chart } from './natal.ts'
 import { SIGNS } from './birth.ts'
 
 export const IDS = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node', 'chiron']
@@ -19,7 +19,6 @@ const EXALT: Record<string, number> = { sun: 0, moon: 1, mercury: 5, venus: 11, 
 const PLANETS = IDS.slice(0, 10)
 
 export type ChartIn = { lang: 'vi' | 'en'; bodies: [string, number, boolean][]; asc: number; mc: number; cusps: number[] }
-const deg = (x: unknown): x is number => typeof x === 'number' && x >= 0 && x < 360
 const sign = (l: number) => Math.floor(l / 30)
 
 export const houseOf = (cusps: number[], l: number) => {
@@ -28,13 +27,11 @@ export const houseOf = (cusps: number[], l: number) => {
 }
 export const chartPayload = (c: Chart, lang: 'vi' | 'en'): ChartIn => ({ lang, bodies: c.bodies.map((b) => [b.id, b.lon, b.retro]), asc: c.asc, mc: c.mc, cusps: c.cusps })
 
-/** What the Worker accepts: the twelve bodies in order, the angles and cusps as degrees, nothing else. */
-export function cleanChart(c: unknown): ChartIn | null {
-  const o = c as ChartIn
-  if (!o || (o.lang !== 'vi' && o.lang !== 'en') || !deg(o.asc) || !deg(o.mc) || !Array.isArray(o.bodies) || !Array.isArray(o.cusps)) return null
-  if (o.bodies.length !== IDS.length || o.cusps.length !== 12 || !o.cusps.every(deg)) return null
-  if (!o.bodies.every((b, i) => Array.isArray(b) && b[0] === IDS[i] && deg(b[1]) && typeof b[2] === 'boolean')) return null
-  return { lang: o.lang, bodies: o.bodies.map((b) => [b[0], b[1], b[2]]), asc: o.asc, mc: o.mc, cusps: [...o.cusps] }
+/** A birth as saved with a reading; the Worker works the chart out from it (nothing the page computes is trusted). */
+export type Birth = { name: string; date: string; time: string; tz: number; place: string; lat: number; lon: number }
+export const birthChart = (b: Pick<Birth, 'date' | 'time' | 'tz' | 'lat' | 'lon'>) => {
+  const [y, m, d] = b.date.split('-').map(Number), [hh, mm] = b.time.split(':').map(Number)
+  return chart(Date.UTC(y, m - 1, d, hh, mm) - b.tz * 60e3, b.lat, b.lon)
 }
 
 /** The chart as numbered facts, in the reading's language. */

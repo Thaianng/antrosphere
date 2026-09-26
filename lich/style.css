@@ -189,11 +189,12 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .ai-out { margin-top: 18px; max-width: 72ch; }
 .ai-out h4 { margin: 18px 0 6px; font-size: 16px; }
 .ai-out p { margin: 0 0 10px; line-height: 1.65; }
+.ai-saved { margin-top: 18px; }
 
 /* print: only the birth chart and its reading (In / lưu PDF) */
 @media print {
   body.print-natal { background: #fff; color: #111; }
-  body.print-natal::before, body.print-natal::after, body.print-natal .top, body.print-natal footer, body.print-natal main > :not(.natal), body.print-natal .natal > h2, body.print-natal .natal > .note, body.print-natal .smap-form, body.print-natal #nt-ai { display: none !important; }
+  body.print-natal::before, body.print-natal::after, body.print-natal .top, body.print-natal footer, body.print-natal main > :not(.natal), body.print-natal .natal > h2, body.print-natal .natal > .note, body.print-natal .smap-form, body.print-natal #nt-ai, body.print-natal #nt-ai-saved { display: none !important; }
   body.print-natal main { display: block; padding: 0; }
   body.print-natal .card { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0; }
   body.print-natal .smap-in { display: block; }

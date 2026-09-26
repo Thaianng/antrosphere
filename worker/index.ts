@@ -3,7 +3,7 @@
 // calendar at calendar.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
-import { cleanChart, readingRequest } from '../src/reading.ts'
+import { readingRequest, birthChart, chartPayload, type Birth } from '../src/reading.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -15,7 +15,10 @@ export interface Env {
   LLM_URL?: string
   LLM_TOKEN?: string
   LLM_MODEL?: string
+  /** The queue the readings wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
+  READINGS?: { send(body: { id: number }): Promise<void> }
 }
+type QueueMessage = { body: { id: number }; attempts: number; ack(): void; retry(o?: { delaySeconds?: number }): void }
 type User = { id: number; email: string; name: string; picture: string }
 
 const DAY = 86400
@@ -37,6 +40,14 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 
 const MAX_STAR_MAPS = 50
 const READINGS_PER_DAY = 5
+const MAX_READINGS = 100
+/** A request for an AI reading: the birth (a name, date, time, time zone and place with coordinates) and the language. */
+export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth } | null {
+  const o = (r ?? {}) as Record<string, unknown>, b = cleanBirthday(o)
+  if ((o.lang !== 'vi' && o.lang !== 'en') || !Number.isInteger(o.tz) || (o.tz as number) < -720 || (o.tz as number) > 840) return null
+  if (!b || !b.time || b.place == null || b.lat == null || b.lon == null) return null
+  return { lang: o.lang, birth: { name: b.name, date: b.date, time: b.time, tz: o.tz as number, place: b.place, lat: b.lat, lon: b.lon } }
+}
 const THEMES = ['navy', 'paper', 'ink']
 type StarMap = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 /** A star map's parameters from the client (the picture is redrawn from them); null if anything is off. */
@@ -55,6 +66,36 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try { return await api(req, env, url) } catch (e) { console.error(e); return json({ error: 'server' }, 500) }
   },
+  /** The readings queue, one message (one reading) at a time: ask the model, keep the text; try a request three times. */
+  async queue(batch: { messages: QueueMessage[] }, env: Env) {
+    for (const m of batch.messages) {
+      const r = await env.DB.prepare('SELECT birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ birth: string; lang: 'vi' | 'en'; status: string }>()
+      if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
+      await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
+      const text = await ask(env, chartPayload(birthChart(JSON.parse(r.birth)), r.lang)).catch((e) => { console.error('llm', e); return '' })
+      if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
+      else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
+      else { await env.DB.prepare("UPDATE ai_readings SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), m.body.id).run(); m.ack() }
+    }
+  },
+}
+
+type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
+/** One reading, with its place in the queue while it waits (1 = next). */
+async function reading(env: Env, uid: number, id: number) {
+  const r = await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE id = ? AND user_id = ?').bind(id, uid).first<Row>()
+  if (!r) return null
+  const ahead = r.status === 'queued' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_readings WHERE status IN ('queued', 'running') AND id < ?").bind(id).first<{ n: number }>())!.n : 0
+  return { ...r, birth: JSON.parse(r.birth), position: r.status === 'queued' ? ahead + 1 : 0 }
+}
+async function ask(env: Env, c: Parameters<typeof readingRequest>[0]) {
+  const r = await fetch(env.LLM_URL!, {
+    method: 'POST', signal: AbortSignal.timeout(180_000),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.LLM_TOKEN}` },
+    body: JSON.stringify(readingRequest(c, env.LLM_MODEL || 'glm53-flash')),
+  })
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`)
+  return ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 }
 
 /** The registrable domain the cookie is shared across: calendar.x.com / www.x.com → x.com; none on workers.dev or localhost. */
@@ -143,26 +184,36 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     await env.DB.prepare('DELETE FROM star_maps WHERE id = ? AND user_id = ?').bind(+sm[1], user.id).run()
     return json({ ok: true })
   }
-  if (path === '/api/reading' && method === 'POST') {
-    if (!env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
-    const c = cleanChart(await req.json().catch(() => null))
-    if (!c) return json({ error: 'bad chart' }, 400)
-    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ai_readings WHERE user_id = ? AND at > ?').bind(user.id, Date.now() - DAY * 1000).first<{ n: number }>()
-    if (n!.n >= READINGS_PER_DAY) return json({ error: 'limit', limit: READINGS_PER_DAY }, 429)
-    const r = await fetch(env.LLM_URL, {
-      method: 'POST', signal: AbortSignal.timeout(100_000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.LLM_TOKEN}` },
-      body: JSON.stringify(readingRequest(c, env.LLM_MODEL || 'glm53-flash')),
-    }).catch((e) => { console.error('llm', e); return null })
-    if (!r?.ok) { console.error('llm', r?.status, await r?.text().catch(() => '')); return json({ error: 'model' }, 502) }
-    const text = ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
-    if (!text) return json({ error: 'model' }, 502)
-    await env.DB.prepare('INSERT INTO ai_readings (user_id, at) VALUES (?, ?)').bind(user.id, Date.now()).run()
-    return json({ text, left: READINGS_PER_DAY - n!.n - 1 })
+  if (path === '/api/readings' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT id, birth, lang, status, created FROM ai_readings WHERE user_id = ? ORDER BY id DESC').bind(user.id).all<Row>()
+    return json({ readings: results.map(({ birth, ...r }) => ({ ...r, birth: JSON.parse(birth) })) })
+  }
+  if (path === '/api/readings' && method === 'POST') {
+    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    const r = cleanReading(await req.json().catch(() => null))
+    if (!r) return json({ error: 'bad reading' }, 400)
+    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(created > ? AND status != 'failed'), 0) AS today, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ?")
+      .bind(Date.now() - DAY * 1000, user.id).first<{ total: number; today: number; open: number }>()
+    if (n!.today >= READINGS_PER_DAY) return json({ error: 'limit', limit: READINGS_PER_DAY }, 429)
+    if (n!.open) return json({ error: 'busy' }, 409) // one in the queue at a time
+    if (n!.total >= MAX_READINGS) return json({ error: 'too many', limit: MAX_READINGS }, 409)
+    const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id').bind(user.id, JSON.stringify(r.birth), r.lang, Date.now()).first<{ id: number }>()
+    await env.READINGS.send({ id: row!.id })
+    return json({ reading: await reading(env, user.id, row!.id), left: READINGS_PER_DAY - n!.today - 1 })
+  }
+  const rm = path.match(/^\/api\/readings\/(\d+)$/)
+  if (rm && method === 'GET') {
+    const r = await reading(env, user.id, +rm[1])
+    return r ? json({ reading: r }) : json({ error: 'not found' }, 404)
+  }
+  if (rm && method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(+rm[1], user.id).run()
+    return json({ ok: true })
   }
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
-    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m) }
+    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m),
+      aiReadings: (await env.DB.prepare('SELECT birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map((r) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString() })) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })
   }
   if (path === '/api/me' && method === 'DELETE') {
