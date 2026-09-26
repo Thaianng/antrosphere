@@ -11,11 +11,16 @@ type Saved = Params & { id: number }
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 
 const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; label: string; text: string; accent: string }> = {
-  navy: { bg: '#0b1330', disc: '#0b1330', star: '#ffffff', line: 'rgba(255,255,255,0.32)', label: 'rgba(255,255,255,0.55)', text: '#f3efe6', accent: '#e8c77a' },
-  paper: { bg: '#f3ede1', disc: '#101a3a', star: '#ffffff', line: 'rgba(255,255,255,0.32)', label: 'rgba(255,255,255,0.55)', text: '#101a3a', accent: '#9a7a3a' },
-  ink: { bg: '#ffffff', disc: '#ffffff', star: '#000000', line: 'rgba(0,0,0,0.45)', label: 'rgba(0,0,0,0.6)', text: '#000000', accent: '#000000' }, // for a home printer
+  navy: { bg: '#0b1330', disc: '#0b1330', star: '#ffffff', line: 'rgba(255,255,255,0.14)', label: 'rgba(255,255,255,0.62)', text: '#f3efe6', accent: '#e8c77a' },
+  paper: { bg: '#f3ede1', disc: '#101a3a', star: '#ffffff', line: 'rgba(255,255,255,0.14)', label: 'rgba(255,255,255,0.62)', text: '#101a3a', accent: '#9a7a3a' },
+  ink: { bg: '#ffffff', disc: '#ffffff', star: '#000000', line: 'rgba(0,0,0,0.2)', label: 'rgba(0,0,0,0.65)', text: '#000000', accent: '#000000' }, // for a home printer
 }
-const BODIES: [string, string, string, string][] = [['sun', 'Sun', 'Mặt Trời', '#ffd27a'], ['moon', 'Moon', 'Mặt Trăng', '#f1ecdf'], ['mercury', 'Mercury', 'Sao Thủy', '#c9b8a6'], ['venus', 'Venus', 'Sao Kim', '#fff3c8'], ['mars', 'Mars', 'Sao Hỏa', '#ff8a5c'], ['jupiter', 'Jupiter', 'Sao Mộc', '#f2d4a8'], ['saturn', 'Saturn', 'Sao Thổ', '#e8d49a']]
+/** The planets as unlabelled points of light (visual magnitude, roughly) */
+const PLANETS: [string, number][] = [['venus', -4], ['jupiter', -2.2], ['mars', 0.5], ['saturn', 0.7], ['mercury', 0]]
+/** Constellations worth a name on the poster, most recognisable first; at most LABELS of those above the horizon get one,
+ *  the rest keep their stars and lines only, so the map reads from across a room. */
+const NAMED = ['Orion', 'Ursa Major', 'Cassiopeia', 'Cygnus', 'Scorpius', 'Crux', 'Lyra', 'Sagittarius', 'Leo', 'Ursa Minor', 'Aquila', 'Pegasus', 'Andromeda', 'Taurus', 'Gemini', 'Canis Major', 'Perseus', 'Boötes', 'Virgo', 'Auriga', 'Centaurus', 'Carina', 'Aries', 'Capricornus', 'Aquarius', 'Pisces', 'Cepheus', 'Hercules', 'Draco']
+const LABELS = 12
 const MAG_LIMIT = 6.5
 
 let stars: number[] = [], lines: [string, string, number, number, number, number[][]][] = []
@@ -32,13 +37,13 @@ export const tzLabel = (tz: number) => `UTC${tz < 0 ? '−' : '+'}${Math.floor(M
 function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
   const H = Math.round(W * Math.SQRT2), s = W / 2480, th = THEMES[p.theme] ?? THEMES.navy, ms = momentOf(p)
   cv.width = W; cv.height = H
-  const g = cv.getContext('2d')!, R = W * 0.4, cx = W / 2, cy = W * 0.54
+  const g = cv.getContext('2d')!, R = W * 0.455, cx = W / 2, cy = R + 190 * s
   const proj = (alt: number, az: number): [number, number] => { const r = R * Math.tan(((90 - alt) * Math.PI) / 360), a = (az * Math.PI) / 180; return [cx - r * Math.sin(a), cy - r * Math.cos(a)] }
   g.fillStyle = th.bg; g.fillRect(0, 0, W, H)
   g.save()
   g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.fillStyle = th.disc; g.fill(); g.clip()
   // constellation lines and names
-  g.strokeStyle = th.line; g.lineWidth = 2.2 * s; g.lineJoin = g.lineCap = 'round'
+  g.strokeStyle = th.line; g.lineWidth = 2 * s; g.lineJoin = g.lineCap = 'round'
   for (const [, , , , , polys] of lines) for (const pl of polys) {
     g.beginPath()
     let prev = -99
@@ -57,23 +62,36 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
     const [x, y] = proj(alt, az)
     g.beginPath(); g.arc(x, y, s * (0.9 + 0.55 * (MAG_LIMIT - stars[i + 2]) ** 1.6), 0, 2 * Math.PI); g.fill()
   }
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  if (p.names) {
-    g.font = `400 ${Math.round(24 * s)}px 'Space Grotesk', sans-serif`; g.fillStyle = th.label
-    for (const [en, vi, , ra, dec] of lines) {
-      const [alt, az] = altAz([ra, dec], p.lat, p.lon, ms)
-      if (alt > 6) g.fillText((ctx.VI ? vi : en).toUpperCase(), ...proj(alt, az))
-    }
-  }
-  // Sun, Moon and planets above the horizon
-  g.font = `500 ${Math.round(26 * s)}px 'Space Grotesk', sans-serif`
-  for (const [id, en, vi, col] of BODIES) {
+  // planets: bright dots, no names
+  for (const [id, mag] of PLANETS) {
     const [alt, az] = altAz(id, p.lat, p.lon, ms)
     if (alt < 0) continue
-    const [x, y] = proj(alt, az), r = s * (id === 'sun' || id === 'moon' ? 22 : 11)
-    g.fillStyle = p.theme === 'ink' ? '#000' : col
+    const [x, y] = proj(alt, az)
+    g.beginPath(); g.arc(x, y, s * (0.9 + 0.55 * (MAG_LIMIT - mag) ** 1.6), 0, 2 * Math.PI); g.fill()
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  if (p.names) {
+    g.font = `400 ${Math.round(34 * s)}px 'Space Grotesk', sans-serif`; g.fillStyle = th.label; g.letterSpacing = `${Math.round(3 * s)}px`
+    let n = 0
+    for (const name of NAMED) {
+      const c = lines.find((l) => l[0] === name)
+      if (!c) continue
+      const [alt, az] = altAz([c[3], c[4]], p.lat, p.lon, ms)
+      if (alt < 12) continue
+      const [x, y] = proj(alt, az)
+      g.fillText(ctx.VI ? c[1] : c[0], x, y + 44 * s)
+      if (++n === LABELS) break
+    }
+    g.letterSpacing = '0px'
+  }
+  // the Moon, the only body named
+  const [ma, mz] = altAz('moon', p.lat, p.lon, ms)
+  if (ma > 0) {
+    const [x, y] = proj(ma, mz), r = 26 * s
+    g.fillStyle = p.theme === 'ink' ? '#000' : '#f1ecdf'
     g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill()
-    g.fillText(ctx.VI ? vi : en, x, y + r + 22 * s)
+    g.font = `500 ${Math.round(32 * s)}px 'Space Grotesk', sans-serif`
+    g.fillText(ctx.L('Moon', 'Mặt Trăng'), x, y + r + 30 * s)
   }
   g.restore() // (also resets textAlign)
   g.textAlign = 'center'; g.textBaseline = 'middle'
@@ -88,7 +106,7 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
   let fs = 110 * s
   const title = p.title || ctx.L('The night sky', 'Bầu trời đêm')
   do { g.font = `400 ${Math.round(fs)}px 'Space Grotesk', sans-serif`; fs *= 0.94 } while (g.measureText(title).width > W * 0.84 && fs > 30 * s)
-  const ty = cy + R + 250 * s
+  const ty = cy + R + 230 * s
   g.fillText(title, cx, ty)
   g.fillStyle = th.accent; g.fillRect(cx - 60 * s, ty + 95 * s, 120 * s, 4 * s)
   const [y, m, d] = p.date.split('-').map(Number)

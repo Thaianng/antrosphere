@@ -129,7 +129,7 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 #b-out .note { max-width: 760px; }
 /* star map */
 .smap { grid-column: 1 / -1; }
-.smap-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 32px; align-items: start; }
+.smap-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 580px); gap: 32px; align-items: start; }
 .smap-form { display: flex; flex-direction: column; gap: 16px; }
 .smap-form .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .smap-form .row .field { min-width: 130px; }
@@ -154,7 +154,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
   .cal-hd #today { order: 1; margin: 0 auto; }
   .cal-hd #next { order: 2; }
   .smap-in { grid-template-columns: minmax(0, 1fr); }
-  .poster { position: static; max-width: 440px; }
+  .poster { position: static; max-width: 580px; }
   .top { flex-wrap: wrap; }
   nav { flex-wrap: wrap; gap: 8px; }
   .cell { min-height: 58px; padding: 6px 4px 4px; align-items: center; text-align: center; }
