@@ -126,6 +126,8 @@ details:not([open]) > summary.ph::after { content: '▸'; }
 .tr { position: absolute; top: 16px; right: 20px; display: flex; gap: 8px; align-items: flex-start; z-index: 2; }
 .icon { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--faint); border-radius: 8px; background: var(--glass); backdrop-filter: blur(10px); font-size: 12px; letter-spacing: 0.08em; color: var(--dim); }
 #btn-lite[aria-pressed="true"] { color: var(--accent); border-color: rgba(127, 227, 255, 0.5); }
+.icon[hidden] { display: none; }
+a.icon { text-decoration: none; }
 .icon:hover { color: var(--accent); border-color: rgba(127, 227, 255, 0.5); box-shadow: var(--glow); }
 .icon svg { width: 14px !important; height: 14px !important; }
 #btn-full { padding: 0 11px; }
