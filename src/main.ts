@@ -3628,9 +3628,9 @@ function start(go?: string) {
   else { flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize()); $('info').hidden = true }
   setTimeout(() => document.body.classList.remove('intro'), 1200)
 }
-// The sky calendar side site sits at lich.<this domain>, or antrosphere-lich.<account>.workers.dev; no link on localhost.
+// The calendar side site sits at calendar.<this domain>, or antrosphere-lich.<account>.workers.dev; no link on localhost.
 {
-  const h = location.hostname.replace(/^www\./, ''), lich = h.endsWith('.workers.dev') ? h.replace(/^antrosphere\./, 'antrosphere-lich.') : h.includes('.') && !/^[\d.]+$/.test(h) ? 'lich.' + h : ''
+  const h = location.hostname.replace(/^www\./, ''), lich = h.endsWith('.workers.dev') ? h.replace(/^antrosphere\./, 'antrosphere-lich.') : h.includes('.') && !/^[\d.]+$/.test(h) ? 'calendar.' + h : ''
   if (lich && lich !== h) Object.assign($<HTMLAnchorElement>('lich-link'), { href: `https://${lich}/`, hidden: false })
 }
 const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined

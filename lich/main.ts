@@ -1,4 +1,4 @@
-// Lịch Trời: the Vietnamese lunar calendar computed from the real Moon and Sun, the 24 solar terms and the festivals,
+// Atlas Calendar: the Vietnamese lunar calendar computed from the real Moon and Sun, the 24 solar terms and the festivals,
 // and the sky on your birthday. A side site of Atlas of Space; the maths lives in src/ (checked by npm run check).
 import { toLunar, jdFromDate, yearName, yearAnimal, monthName, dayName, TERMS, termAt, termsBetween, type LunarDate } from '../src/lunar.ts'
 import { birthSky } from '../src/birth.ts'
@@ -8,7 +8,7 @@ import './style.css'
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
 const host = location.hostname
 const ATLAS = host.endsWith('.workers.dev') ? `https://${host.replace(/^antrosphere-lich\./, 'antrosphere.')}/` // antrosphere-lich.<account>.workers.dev → antrosphere.…
-  : host.startsWith('lich.') ? `https://${host.slice(5)}/` : 'http://localhost:5173/' // lich.<domain> → <domain>; dev: the atlas's dev server
+  : /^(calendar|lich)\./.test(host) ? `https://${host.replace(/^(calendar|lich)\./, '')}/` : 'http://localhost:5173/' // calendar.<domain> → <domain>; dev: the atlas's dev server
 
 const stored = (() => { try { return localStorage.getItem('lang') } catch { return null } })()
 const VI = (stored ?? navigator.language).toLowerCase().startsWith('vi')
@@ -226,8 +226,8 @@ function renderBirth() {
 }
 
 // static text
-$('t-brand').textContent = L('Sky Calendar', 'Lịch Trời')
-document.title = L('Sky Calendar · Vietnamese lunar calendar, solar terms and your birthday sky', 'Lịch Trời · Âm lịch, tiết khí và bầu trời ngày sinh')
+$('t-brand').textContent = 'Atlas Calendar'
+document.title = L('Atlas Calendar · Vietnamese lunar calendar, solar terms and your birthday sky', 'Atlas Calendar · Âm lịch, tiết khí và bầu trời ngày sinh')
 $('lang').textContent = VI ? 'English' : 'Tiếng Việt'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
 const atlas = $('atlas') as HTMLAnchorElement

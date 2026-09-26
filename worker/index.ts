@@ -1,6 +1,6 @@
 // The atlas's server side: static files as before, plus a small API under /api for Google sign-in and synced settings.
 // Sessions are random tokens kept only as SHA-256 hashes in D1; the cookie is scoped to the root domain so the sky
-// calendar at lich.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
+// calendar at calendar.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -35,10 +35,10 @@ export default {
   },
 }
 
-/** The registrable domain the cookie is shared across: lich.x.com / www.x.com → x.com; none on workers.dev or localhost. */
+/** The registrable domain the cookie is shared across: calendar.x.com / www.x.com → x.com; none on workers.dev or localhost. */
 export function cookieDomain(host: string) {
   if (host.endsWith('.workers.dev') || !host.includes('.') || /^[\d.]+$/.test(host)) return ''
-  return host.replace(/^(lich|www)\./, '')
+  return host.replace(/^(calendar|lich|www)\./, '') // lich.: the calendar's old address
 }
 /** Only send people back to our own sites. */
 export function safeReturn(ret: string | null, self: URL) {
@@ -118,7 +118,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
 }
 
 // ───────────── Google sign-in (authorization code + PKCE) ─────────────
-/** One redirect URI per site: the root domain's (so lich.<domain> signs in through it), or this host on workers.dev. */
+/** One redirect URI per site: the root domain's (so calendar.<domain> signs in through it), or this host on workers.dev. */
 const callbackUrl = (host: string) => `https://${cookieDomain(host) || host}/api/auth/callback`.replace('https://localhost', 'http://localhost')
 
 async function login(_req: Request, env: Env, url: URL) {
