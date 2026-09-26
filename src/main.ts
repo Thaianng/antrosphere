@@ -3413,6 +3413,22 @@ void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = proj
     thick.frustumCulled = false
     lines.add(thick)
   }
+  // the stars of the main figures glow, as on a star chart (one soft dot per vertex, shared vertices once)
+  const seen = new Set<string>(), dots: number[] = []
+  for (let i = 0; i < main.length; i += 3) { const k = main.slice(i, i + 3).map((x) => x.toFixed(4)).join(); if (!seen.has(k)) { seen.add(k); dots.push(...main.slice(i, i + 3)) } }
+  const gd = new THREE.BufferGeometry()
+  gd.setAttribute('position', new THREE.Float32BufferAttribute(dots, 3))
+  const glow = new THREE.Points(gd, new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m: constMain, dpr: { value: renderer.getPixelRatio() } },
+    vertexShader: /* glsl */ `uniform float dpr;
+void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999999; gl_PointSize = 30.0 * dpr; }`,
+    // a white core in a blue halo
+    fragmentShader: /* glsl */ `uniform float a, m; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+  float core = smoothstep(0.2, 0.0, r), halo = pow(1.0 - r, 2.5) * 0.8; gl_FragColor = vec4((vec3(1.0) * core + vec3(0.55, 0.72, 1.0) * halo) * a * m, 1.0); }`,
+  }))
+  glow.renderOrder = -8.4
+  glow.frustumCulled = false
+  lines.add(glow)
   scene.add(lines)
   for (const [en, vi, rank] of d) {
     const el = document.createElement('div')
