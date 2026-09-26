@@ -317,6 +317,14 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
 #skyloc { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); padding: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 20; }
 #skyloc h2 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: 0.04em; }
 #skyloc .ev-go { align-self: flex-start; }
+.acc-who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.acc-who img { width: 32px; height: 32px; border-radius: 50%; background: var(--faint); }
+.acc-who b { display: block; font-weight: 500; }
+.acc-who small { color: var(--dim); font-size: 12px; }
+.acc-acts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; }
+.acc-acts button, .acc-acts a { color: var(--accent); text-decoration: none; padding: 0; }
+.acc-acts #acc-delete { color: #ff8a8a; }
+#account .set-note a { color: var(--accent); }
 .ev-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); text-decoration: none; }
 .ev-link:hover { text-decoration: underline; }
 #sky-city { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.3); color: var(--fg); font: inherit; font-size: 13px; }

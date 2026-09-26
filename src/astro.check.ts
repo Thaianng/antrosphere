@@ -8,6 +8,7 @@ import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { tonight } from './tonight.ts'
+import { cookieDomain, safeReturn, idClaims } from '../worker/index.ts'
 import { birthSky } from './birth.ts'
 import { toLunar, jdFromDate, dayName, yearName, termsBetween } from './lunar.ts'
 import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
@@ -187,4 +188,14 @@ console.log('astro checks ok')
   assert.deepEqual(sun('1990-03-01T12:00Z'), ['Pisces', 'Aquarius'], 'early March')
   assert.deepEqual(sun('2026-12-05T12:00Z'), ['Sagittarius', 'Ophiuchus'], 'Ophiuchus in December')
   assert.deepEqual(sun('2026-06-25T12:00Z'), ['Cancer', 'Gemini'], 'late June')
+}
+
+// Worker: which hosts share the sign-in cookie, where people may be sent back to, and which Google id_tokens we accept
+{
+  assert(cookieDomain('lich.example.com') === 'example.com' && cookieDomain('example.com') === 'example.com' && cookieDomain('antrosphere.x.workers.dev') === '' && cookieDomain('localhost') === '', 'cookie domain')
+  const self = new URL('https://example.com/api/auth/login')
+  assert(safeReturn('https://lich.example.com/a', self) === 'https://lich.example.com/a' && safeReturn('https://evil.com/', self) === 'https://example.com/' && safeReturn('https://example.com.evil.com/', self) === 'https://example.com/', 'return URL')
+  const tok = (c: object) => 'x.' + Buffer.from(JSON.stringify(c)).toString('base64url') + '.y'
+  const good = { sub: '1', aud: 'cid', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, email: 'a@b.c', email_verified: true }
+  assert(idClaims(tok(good), 'cid') && !idClaims(tok({ ...good, aud: 'other' }), 'cid') && !idClaims(tok({ ...good, email_verified: false }), 'cid') && !idClaims(tok({ ...good, exp: 1 }), 'cid') && !idClaims('junk', 'cid'), 'id_token claims')
 }

@@ -1,6 +1,11 @@
-// Cloudflare Workers: serve the Vite build as static assets (no server code).
+// Cloudflare Workers: the Vite build as static assets, and worker/index.ts for /api (Google sign-in, synced settings in D1).
 {
   "name": "antrosphere",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-09-21",
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    // database_id: from `npx wrangler d1 create antrosphere` (not a secret)
+    { "binding": "DB", "database_name": "antrosphere", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
 }

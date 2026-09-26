@@ -19,6 +19,7 @@ import { makeTDE, St } from './tde'
 import { flybyGeo, tableAt, GM } from './flyby'
 import { gw150914, C_KMS as C_GW } from './gw'
 import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
+import { initAccount } from './account'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import './style.css'
 
@@ -749,7 +750,11 @@ function updateSpacecraft(n: Node) {
 const layers: Record<string, boolean> = {}
 for (const el of document.querySelectorAll<HTMLInputElement>('[data-layer]')) {
   layers[el.dataset.layer!] = el.checked
-  el.addEventListener('change', () => setLayer(el.dataset.layer!, el.checked))
+  el.addEventListener('change', () => { setLayer(el.dataset.layer!, el.checked); saveLayer(el.dataset.layer!, el.checked) })
+}
+/** Layers switched by hand are remembered (and synced when signed in); ones the night sky or a tour flips are not. */
+function saveLayer(name: string, on: boolean) {
+  try { localStorage.setItem('layers', JSON.stringify({ ...JSON.parse(localStorage.getItem('layers') ?? '{}'), [name]: on })) } catch {}
 }
 function setLayer(name: string, on: boolean) {
   layers[name] = on
@@ -3637,6 +3642,8 @@ function goTo(id: string, tries = 40) {
   if (tries) setTimeout(() => goTo(id, tries - 1), 250)
 }
 $('start').onclick = () => start(hashId())
+try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('layers') ?? '{}') as Record<string, boolean>)) if (k in layers) setLayer(k, v) } catch {}
+initAccount()
 /** Language and Lite apply on reload; once exploring, keep the place and the clock across it. */
 function saveResume() {
   if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx })) } catch {}
