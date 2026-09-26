@@ -32,6 +32,8 @@
     <p>Chúng tôi không đọc Gmail, danh bạ hay bất kỳ dữ liệu Google nào khác, không bán hay chia sẻ dữ liệu, không quảng cáo và không dùng công cụ theo dõi. Dữ liệu nằm trên Cloudflare (cơ sở dữ liệu D1).</p>
     <h2>Quyền của bạn</h2>
     <p>Trên Atlas Calendar, bấm × để xoá từng ngày sinh. Trong Cài đặt → Tài khoản của Atlas of Space, bạn có thể <b>tải toàn bộ dữ liệu</b> của mình (tệp JSON) hoặc <b>xoá tài khoản</b>: mọi dữ liệu trên máy chủ bị xoá ngay. Khi chưa đăng nhập, cài đặt chỉ nằm trong trình duyệt của bạn.</p>
+    <h2>Liên hệ</h2>
+    <p>Mọi yêu cầu về dữ liệu của bạn (xem, sửa, xoá, hay câu hỏi khác): <a class="mail" href="#"></a>. Chúng tôi trả lời trong vòng 7 ngày.</p>
     <p class="dim">Áp dụng theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.</p>
   </section>
   <hr />
@@ -49,7 +51,14 @@
     <p>We don't read your Gmail, contacts or any other Google data, don't sell or share data, show no ads and use no trackers. Data is stored on Cloudflare (D1 database).</p>
     <h2>Your rights</h2>
     <p>On the Atlas Calendar, × deletes a saved birthday. In Settings → Account on Atlas of Space you can <b>download all your data</b> (a JSON file) or <b>delete your account</b>, which removes everything on the server at once. Signed out, settings stay only in your browser.</p>
+    <h2>Contact</h2>
+    <p>For anything about your data (seeing, correcting, deleting it, or other questions): <a class="mail" href="#"></a>. We reply within 7 days.</p>
   </section>
 </main>
+<script>
+  // privacy@ the site's own domain (forwarded by Cloudflare Email Routing), whichever domain this page is served from
+  const root = location.hostname.replace(/^(calendar|lich|www)\./, '')
+  for (const a of document.querySelectorAll('.mail')) { a.textContent = 'privacy@' + root; a.href = 'mailto:privacy@' + root }
+</script>
 </body>
 </html>
