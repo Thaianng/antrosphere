@@ -71,6 +71,7 @@ if (!LITE) composer.addPass(bloom)
 composer.addPass(new OutputPass())
 
 addEventListener('resize', () => {
+  constPx.value.set(2 / innerWidth, 2 / innerHeight)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight, false)
@@ -3366,7 +3367,7 @@ $('btn-sky').onclick = () => (sky ? exitSky() : skyPlace ? enterSky() : openSkyL
 
 // Constellations: stick figures and names (d3-celestial, after Stellarium), on the sky dome.
 let constData: [string, string, number, number, number, number[][]][] | null = null, constLoading = false
-const constFade = { value: 1 }, constMain = { value: 0 }
+const constFade = { value: 1 }, constMain = { value: 0 }, constPx = { value: new THREE.Vector2(2 / innerWidth, 2 / innerHeight) } // one pixel in clip space
 const constEls: HTMLDivElement[] = []
 /** Label order: the featured constellations first, so they win when names would overlap. */
 let constOrder: number[] = []
@@ -3376,11 +3377,13 @@ const raDec = (ra: number, dec: number, out: THREE.Vector3) => {
 }
 function buildConstellations(d: NonNullable<typeof constData>) {
   constData = d
-  const pos: number[] = [], hi: number[] = [], v = V3()
+  const pos: number[] = [], hi: number[] = [], main: number[] = [], v = V3()
   for (const [en, , , , , lines] of d) for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
+    const f = +FEATURED.includes(en), at = pos.length
     raDec(l[i], l[i + 1], v).toArray(pos, pos.length)
     raDec(l[i + 2], l[i + 3], v).toArray(pos, pos.length)
-    const f = +FEATURED.includes(en); hi.push(f, f)
+    hi.push(f, f)
+    if (f) main.push(...pos.slice(at))
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -3390,11 +3393,25 @@ function buildConstellations(d: NonNullable<typeof constData>) {
     vertexShader: /* glsl */ `attribute float hi; varying float vHi;
 void main(){ vHi = hi; vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999999; }`,
     // "main constellations": the featured figures brighter, the rest dimmer
-    fragmentShader: /* glsl */ `uniform float a, m; varying float vHi; void main(){ vec3 c = mix(vec3(0.16, 0.28, 0.48), mix(vec3(0.09, 0.15, 0.26), vec3(0.42, 0.62, 1.0), vHi), m); gl_FragColor = vec4(c * a, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float a, m; varying float vHi; void main(){ vec3 c = mix(vec3(0.16, 0.28, 0.48), mix(vec3(0.07, 0.12, 0.21), vec3(0.62, 0.8, 1.0), vHi), m); gl_FragColor = vec4(c * a, 1.0); }`,
   }))
   lines.renderOrder = -8.5
   lines.frustumCulled = false
   lines.name = 'constellations'
+  // WebGL lines are one pixel wide: the main figures are drawn twice more, a pixel across and a pixel down, to stand out
+  const gm = new THREE.BufferGeometry()
+  gm.setAttribute('position', new THREE.Float32BufferAttribute(main, 3))
+  for (const off of [[1, 0], [0, 1]]) {
+    const thick = new THREE.LineSegments(gm, new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: constFade, m: constMain, px: constPx, off: { value: new THREE.Vector2(off[0], off[1]) } },
+      vertexShader: /* glsl */ `uniform vec2 px, off;
+void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.xy += off * px * gl_Position.w; gl_Position.z = gl_Position.w * 0.999999; }`,
+      fragmentShader: /* glsl */ `uniform float a, m; void main(){ gl_FragColor = vec4(vec3(0.45, 0.62, 0.9) * a * m, 1.0); }`,
+    }))
+    thick.renderOrder = -8.5
+    thick.frustumCulled = false
+    lines.add(thick)
+  }
   scene.add(lines)
   for (const [en, vi, rank] of d) {
     const el = document.createElement('div')

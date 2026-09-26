@@ -339,7 +339,7 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
 .label.compass span, .label.constellation span { bottom: auto; top: 0; transform: translate(-50%, -50%); }
 .label.constellation { pointer-events: none; font-size: 10px; letter-spacing: 0.2em; color: rgba(130, 170, 230, 0.75); }
 .label.constellation.minor { font-size: 9px; opacity: 0.75; }
-.label.constellation.main { font-size: 12px; letter-spacing: 0.22em; color: rgba(175, 210, 255, 0.95); text-shadow: 0 0 8px rgba(80, 140, 255, 0.6); }
+.label.constellation.main { font-size: 13px; font-weight: 500; letter-spacing: 0.22em; color: #d4e6ff; text-shadow: 0 0 10px rgba(90, 150, 255, 0.85), 0 0 2px rgba(0, 0, 0, 0.9); }
 body.sky .zoom, body.sky #crumbs { display: none; }
 @media (max-width: 640px) { #skybar { top: 112px; left: 16px; width: calc(100vw - 32px); } }
 #skybar[hidden], #skyloc[hidden] { display: none; }
