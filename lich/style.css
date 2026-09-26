@@ -104,14 +104,43 @@ h2 { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: 
 #b-out td { padding: 7px 8px 7px 0; border-top: 1px solid var(--faint); }
 #b-out td.off { color: var(--warm); }
 #b-out .note { max-width: 760px; }
+/* star map */
+.smap { grid-column: 1 / -1; }
+.smap-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px; align-items: start; }
+.smap-form { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.smap-form .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.smap-form input:not([type=checkbox]), .smap-form select { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.3); color: var(--fg); font: inherit; }
+.smap-form select option { background: #0b1020; }
+.smap-form input:focus, .smap-form select:focus { outline: none; border-color: rgba(127, 227, 255, 0.6); }
+.smap-form label.row span { color: var(--dim); font-size: 13px; }
+.smap-form .ghost { color: var(--accent); font-size: 13px; }
+.smap-form .chk { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+.smap-form .coord { color: var(--dim); font-family: var(--mono); font-size: 12px; margin-top: -4px; }
+.pill.alt { background: none; color: var(--accent); border: 1px solid rgba(127, 227, 255, 0.5); }
+#sm-canvas { width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
 footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 32px; color: var(--dim); font-size: 12px; }
 
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); }
+  .smap-in { grid-template-columns: minmax(0, 1fr); }
   .cell { min-height: 58px; padding: 6px 4px 4px; align-items: center; text-align: center; }
   .cell .sd { font-size: 16px; }
   .cell .ld { font-size: 10.5px; }
   .cell .tag { font-size: 9px; margin-top: 2px; }
   .card { padding: 16px; }
-  .top, main, footer { padding-left: 16px; padding-right: 16px; }
+  .top, main, /* star map */
+.smap { grid-column: 1 / -1; }
+.smap-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px; align-items: start; }
+.smap-form { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.smap-form .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.smap-form input:not([type=checkbox]), .smap-form select { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.3); color: var(--fg); font: inherit; }
+.smap-form select option { background: #0b1020; }
+.smap-form input:focus, .smap-form select:focus { outline: none; border-color: rgba(127, 227, 255, 0.6); }
+.smap-form label.row span { color: var(--dim); font-size: 13px; }
+.smap-form .ghost { color: var(--accent); font-size: 13px; }
+.smap-form .chk { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+.smap-form .coord { color: var(--dim); font-family: var(--mono); font-size: 12px; margin-top: -4px; }
+.pill.alt { background: none; color: var(--accent); border: 1px solid rgba(127, 227, 255, 0.5); }
+#sm-canvas { width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+footer { padding-left: 16px; padding-right: 16px; }
 }

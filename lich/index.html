@@ -50,6 +50,24 @@
       </div>
       <div id="b-out"></div>
     </section>
+    <section class="card smap" aria-labelledby="t-map">
+      <h2 id="t-map"></h2>
+      <p class="note" id="t-map-note"></p>
+      <ul id="sm-list" class="b-list" hidden></ul>
+      <div class="smap-in">
+        <div class="smap-form">
+          <input id="sm-title" type="text" maxlength="80" autocomplete="off" />
+          <div class="row"><input id="sm-date" type="date" min="1800-01-01" max="2199-12-31" /><input id="sm-time" type="time" /></div>
+          <label class="row"><span id="sm-tz-l"></span><select id="sm-tz"></select></label>
+          <div class="row"><input id="sm-place" type="text" list="sm-cities" maxlength="100" autocomplete="off" /><button id="sm-here" class="ghost"></button></div>
+          <datalist id="sm-cities"></datalist>
+          <small id="sm-coord" class="coord"></small>
+          <div class="row"><select id="sm-theme"></select><label id="sm-names-l" class="chk"><input id="sm-names" type="checkbox" checked /> </label></div>
+          <div class="row"><button id="sm-png" class="pill"></button><button id="sm-save" class="pill alt" hidden></button></div>
+        </div>
+        <canvas id="sm-canvas" width="1000" height="1414"></canvas>
+      </div>
+    </section>
   </main>
   <footer id="foot"></footer>
   <script type="module" src="./main.ts"></script>

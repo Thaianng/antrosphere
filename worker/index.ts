@@ -27,6 +27,19 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
   return { name: name.trim(), date, time: time ? (time as string) : null }
 }
 
+const MAX_STAR_MAPS = 50
+const THEMES = ['navy', 'paper', 'ink']
+type StarMap = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
+/** A star map's parameters from the client (the picture is redrawn from them); null if anything is off. */
+export function cleanStarMap(m: unknown): StarMap | null {
+  const { title = '', date, time, tz, place = '', lat, lon, theme, names } = (m ?? {}) as Record<string, unknown>
+  const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && v >= lo && v <= hi
+  if (typeof title !== 'string' || title.length > 80 || typeof place !== 'string' || place.length > 100) return null
+  if (!cleanBirthday({ name: '-', date, time }) || typeof time !== 'string' || !time) return null // same date/time rules as birthdays, time required
+  if (!Number.isInteger(tz) || !num(tz, -720, 840) || !num(lat, -90, 90) || !num(lon, -180, 180) || !THEMES.includes(theme as string) || typeof names !== 'boolean') return null
+  return { title: title.trim(), date: date as string, time, tz: tz as number, place: place.trim(), lat: lat as number, lon: lon as number, theme: theme as string, names }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
@@ -100,15 +113,37 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     await env.DB.prepare('DELETE FROM birthdays WHERE id = ? AND user_id = ?').bind(+bm[1], user.id).run()
     return json({ ok: true })
   }
+  // star maps: only their parameters
+  if (path === '/api/starmaps' && method === 'GET') return json({ starmaps: await starMaps(env, user.id) })
+  if (path === '/api/starmaps' && method === 'POST') {
+    const m = cleanStarMap(await req.json().catch(() => null))
+    if (!m) return json({ error: 'bad star map' }, 400)
+    const n = await env.DB.prepare('SELECT count(*) AS n FROM star_maps WHERE user_id = ?').bind(user.id).first<{ n: number }>()
+    if (n!.n >= MAX_STAR_MAPS) return json({ error: 'too many' }, 409)
+    const row = await env.DB.prepare('INSERT INTO star_maps (user_id, data, created) VALUES (?, ?, ?) RETURNING id').bind(user.id, JSON.stringify(m), Date.now()).first<{ id: number }>()
+    return json({ starmap: { id: row!.id, ...m } })
+  }
+  const sm = path.match(/^\/api\/starmaps\/(\d+)$/)
+  if (sm && method === 'PUT') {
+    const m = cleanStarMap(await req.json().catch(() => null))
+    if (!m) return json({ error: 'bad star map' }, 400)
+    await env.DB.prepare('UPDATE star_maps SET data = ? WHERE id = ? AND user_id = ?').bind(JSON.stringify(m), +sm[1], user.id).run()
+    return json({ starmap: { id: +sm[1], ...m } })
+  }
+  if (sm && method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM star_maps WHERE id = ? AND user_id = ?').bind(+sm[1], user.id).run()
+    return json({ ok: true })
+  }
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
-    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b) }
+    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })
   }
   if (path === '/api/me' && method === 'DELETE') {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
     ])
@@ -172,6 +207,9 @@ export function idClaims(idToken: string, clientId: string) {
 
 const birthdays = async (env: Env, uid: number) =>
   (await env.DB.prepare('SELECT id, name, date, time FROM birthdays WHERE user_id = ? ORDER BY date').bind(uid).all<Birthday>()).results
+
+const starMaps = async (env: Env, uid: number) =>
+  (await env.DB.prepare('SELECT id, data FROM star_maps WHERE user_id = ? ORDER BY created').bind(uid).all<{ id: number; data: string }>()).results.map((r) => ({ id: r.id, ...(JSON.parse(r.data) as StarMap) }))
 
 async function currentUser(req: Request, env: Env) {
   const t = cookie(req, 'sid')

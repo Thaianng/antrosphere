@@ -1,0 +1,208 @@
+// A printable star map: the whole sky above a place at a moment, drawn in the browser from the atlas's own star and
+// constellation data and the same ephemeris (src/tonight.ts). Stereographic from the zenith, north up and east on the
+// left, as when you lie on your back looking up. Signed in, only the parameters are saved; the picture is redrawn.
+import { altAz } from '../src/tonight.ts'
+import starsUrl from '../public/data/stars.json?url'
+import constUrl from '../public/data/constellations.json?url'
+import citiesUrl from '../public/data/cities.json?url'
+
+export type Params = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
+type Saved = Params & { id: number }
+type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
+
+const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; label: string; text: string; accent: string }> = {
+  navy: { bg: '#0b1330', disc: '#0b1330', star: '#ffffff', line: 'rgba(255,255,255,0.32)', label: 'rgba(255,255,255,0.55)', text: '#f3efe6', accent: '#e8c77a' },
+  paper: { bg: '#f3ede1', disc: '#101a3a', star: '#ffffff', line: 'rgba(255,255,255,0.32)', label: 'rgba(255,255,255,0.55)', text: '#101a3a', accent: '#9a7a3a' },
+  ink: { bg: '#ffffff', disc: '#ffffff', star: '#000000', line: 'rgba(0,0,0,0.45)', label: 'rgba(0,0,0,0.6)', text: '#000000', accent: '#000000' }, // for a home printer
+}
+const BODIES: [string, string, string, string][] = [['sun', 'Sun', 'Mặt Trời', '#ffd27a'], ['moon', 'Moon', 'Mặt Trăng', '#f1ecdf'], ['mercury', 'Mercury', 'Sao Thủy', '#c9b8a6'], ['venus', 'Venus', 'Sao Kim', '#fff3c8'], ['mars', 'Mars', 'Sao Hỏa', '#ff8a5c'], ['jupiter', 'Jupiter', 'Sao Mộc', '#f2d4a8'], ['saturn', 'Saturn', 'Sao Thổ', '#e8d49a']]
+const MAG_LIMIT = 6.5
+
+let stars: number[] = [], lines: [string, string, number, number, number, number[][]][] = []
+const load = Promise.all([fetch(starsUrl).then((r) => r.json()), fetch(constUrl).then((r) => r.json())]).then(([s, c]: [number[], typeof lines]) => {
+  for (let i = 0; i < s.length; i += 4) if (s[i + 2] <= MAG_LIMIT) stars.push(s[i], s[i + 1], s[i + 2])
+  lines = c
+})
+
+/** The instant the map shows: the date and time as read on a clock at UTC offset tz (minutes). */
+export const momentOf = (p: Params) => { const [y, m, d] = p.date.split('-').map(Number), [hh, mm] = p.time.split(':').map(Number); return Date.UTC(y, m - 1, d, hh, mm) - p.tz * 60e3 }
+export const tzLabel = (tz: number) => `UTC${tz < 0 ? '−' : '+'}${Math.floor(Math.abs(tz) / 60)}${Math.abs(tz) % 60 ? ':' + String(Math.abs(tz) % 60).padStart(2, '0') : ''}`
+
+/** Draw the poster (A-series portrait, width W px) onto a canvas. */
+function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
+  const H = Math.round(W * Math.SQRT2), s = W / 2480, th = THEMES[p.theme] ?? THEMES.navy, ms = momentOf(p)
+  cv.width = W; cv.height = H
+  const g = cv.getContext('2d')!, R = W * 0.4, cx = W / 2, cy = W * 0.54
+  const proj = (alt: number, az: number): [number, number] => { const r = R * Math.tan(((90 - alt) * Math.PI) / 360), a = (az * Math.PI) / 180; return [cx - r * Math.sin(a), cy - r * Math.cos(a)] }
+  g.fillStyle = th.bg; g.fillRect(0, 0, W, H)
+  g.save()
+  g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.fillStyle = th.disc; g.fill(); g.clip()
+  // constellation lines and names
+  g.strokeStyle = th.line; g.lineWidth = 2.2 * s; g.lineJoin = g.lineCap = 'round'
+  for (const [, , , , , polys] of lines) for (const pl of polys) {
+    g.beginPath()
+    let prev = -99
+    for (let i = 0; i < pl.length; i += 2) {
+      const [alt, az] = altAz([pl[i], pl[i + 1]], p.lat, p.lon, ms), [x, y] = proj(Math.max(alt, -40), az)
+      if (alt > -40 && prev > -40) g.lineTo(x, y); else g.moveTo(x, y)
+      prev = alt
+    }
+    g.stroke()
+  }
+  // stars, sized by brightness
+  g.fillStyle = th.star
+  for (let i = 0; i < stars.length; i += 3) {
+    const [alt, az] = altAz([stars[i], stars[i + 1]], p.lat, p.lon, ms)
+    if (alt < 0) continue
+    const [x, y] = proj(alt, az)
+    g.beginPath(); g.arc(x, y, s * (0.9 + 0.55 * (MAG_LIMIT - stars[i + 2]) ** 1.6), 0, 2 * Math.PI); g.fill()
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  if (p.names) {
+    g.font = `400 ${Math.round(24 * s)}px 'Space Grotesk', sans-serif`; g.fillStyle = th.label
+    for (const [en, vi, , ra, dec] of lines) {
+      const [alt, az] = altAz([ra, dec], p.lat, p.lon, ms)
+      if (alt > 6) g.fillText((ctx.VI ? vi : en).toUpperCase(), ...proj(alt, az))
+    }
+  }
+  // Sun, Moon and planets above the horizon
+  g.font = `500 ${Math.round(26 * s)}px 'Space Grotesk', sans-serif`
+  for (const [id, en, vi, col] of BODIES) {
+    const [alt, az] = altAz(id, p.lat, p.lon, ms)
+    if (alt < 0) continue
+    const [x, y] = proj(alt, az), r = s * (id === 'sun' || id === 'moon' ? 22 : 11)
+    g.fillStyle = p.theme === 'ink' ? '#000' : col
+    g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill()
+    g.fillText(ctx.VI ? vi : en, x, y + r + 22 * s)
+  }
+  g.restore() // (also resets textAlign)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  // horizon ring and compass points
+  g.strokeStyle = th.accent; g.lineWidth = 5 * s
+  g.beginPath(); g.arc(cx, cy, R + 14 * s, 0, 2 * Math.PI); g.stroke()
+  g.fillStyle = th.accent; g.font = `500 ${Math.round(34 * s)}px 'Space Grotesk', sans-serif`
+  const [N, E, S, Wd] = ctx.VI ? ['B', 'Đ', 'N', 'T'] : ['N', 'E', 'S', 'W']
+  g.fillText(N, cx, cy - R - 50 * s); g.fillText(S, cx, cy + R + 52 * s); g.fillText(E, cx - R - 52 * s, cy); g.fillText(Wd, cx + R + 52 * s, cy)
+  // caption
+  g.fillStyle = th.text
+  let fs = 110 * s
+  const title = p.title || ctx.L('The night sky', 'Bầu trời đêm')
+  do { g.font = `400 ${Math.round(fs)}px 'Space Grotesk', sans-serif`; fs *= 0.94 } while (g.measureText(title).width > W * 0.84 && fs > 30 * s)
+  const ty = cy + R + 250 * s
+  g.fillText(title, cx, ty)
+  g.fillStyle = th.accent; g.fillRect(cx - 60 * s, ty + 95 * s, 120 * s, 4 * s)
+  const [y, m, d] = p.date.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(ctx.LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const coord = `${Math.abs(p.lat).toFixed(3)}°${p.lat >= 0 ? ctx.L('N', 'B') : ctx.L('S', 'N')} · ${Math.abs(p.lon).toFixed(3)}°${p.lon >= 0 ? ctx.L('E', 'Đ') : ctx.L('W', 'T')}`
+  g.fillStyle = th.text; g.font = `300 ${Math.round(46 * s)}px 'Space Grotesk', sans-serif`
+  g.fillText(`${date} · ${p.time} (${tzLabel(p.tz)})`, cx, ty + 190 * s)
+  if (p.place) g.fillText(p.place, cx, ty + 260 * s)
+  g.font = `400 ${Math.round(32 * s)}px 'IBM Plex Mono', monospace`; g.globalAlpha = 0.7
+  g.fillText(coord, cx, ty + (p.place ? 330 : 260) * s)
+  g.globalAlpha = 0.45; g.font = `300 ${Math.round(26 * s)}px 'Space Grotesk', sans-serif`
+  g.fillText('Atlas Calendar', cx, H - 90 * s)
+  g.globalAlpha = 1
+}
+
+export function initStarMap(ctx: Ctx) {
+  const { L, VI } = ctx
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T
+  const cv = $<HTMLCanvasElement>('sm-canvas'), tz = $<HTMLSelectElement>('sm-tz'), theme = $<HTMLSelectElement>('sm-theme'), place = $('sm-place')
+  let lat = 21.035, lon = 105.848, saved: Saved[] = [], editing: number | null = null, signedIn = false
+  // UTC offsets in 15-minute steps; the browser's own is the default
+  for (let m = -720; m <= 840; m += 15) tz.add(new Option(tzLabel(m), String(m)))
+  const now = new Date()
+  tz.value = String(-now.getTimezoneOffset())
+  $('sm-date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  $('sm-time').value = '21:00'
+  place.value = VI ? 'Hà Nội' : 'Hanoi'
+  for (const [k, en, vi] of [['navy', 'Night blue', 'Xanh đêm'], ['paper', 'Paper', 'Giấy kem'], ['ink', 'Black on white (printer)', 'Đen trắng (máy in)']]) theme.add(new Option(L(en, vi), k))
+
+  const params = (): Params => ({ title: $('sm-title').value.trim(), date: $('sm-date').value, time: $('sm-time').value || '21:00', tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value, names: $('sm-names').checked })
+  const fonts = Promise.all([document.fonts.load("400 40px 'Space Grotesk'"), document.fonts.load("300 40px 'Space Grotesk'"), document.fonts.load("400 40px 'IBM Plex Mono'")]).catch(() => {})
+  let queued = 0
+  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => { if (!$('sm-date').value) return; await load; await fonts; draw(cv, params(), 1000, ctx) }) }
+  const setCoords = (a: number, b: number) => { lat = a; lon = b; $('sm-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
+  setCoords(lat, lon)
+
+  // places: the atlas's city list, matched without diacritics; a name shared by several cities means the largest
+  const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/\s+/g, '').toLowerCase()
+  let cities: [string, number, number][] | null = null
+  const loadCities = () => cities ?? fetch(citiesUrl).then((r) => r.json()).then((c: [string, number, number][]) => { cities = c; suggest() })
+  const suggest = () => {
+    if (!cities) return loadCities()
+    const q = fold(place.value)
+    $('sm-cities').replaceChildren(...(q ? cities.filter((c) => fold(c[0]).startsWith(q)).slice(0, 12) : []).map((c) => new Option(c[0])))
+    const hit = cities.find((c) => fold(c[0]) === q)
+    if (hit) setCoords(hit[1], hit[2])
+  }
+  place.addEventListener('focus', loadCities)
+  place.addEventListener('input', suggest)
+  place.addEventListener('change', () => { const hit = cities?.find((c) => fold(c[0]) === fold(place.value)); if (hit) place.value = hit[0] })
+  $('sm-here').onclick = () => navigator.geolocation?.getCurrentPosition(
+    (pos) => { place.value = L('Here', 'Nơi này'); setCoords(pos.coords.latitude, pos.coords.longitude) },
+    () => alert(L('Couldn’t get your location.', 'Không lấy được vị trí của bạn.')),
+  )
+  for (const id of ['sm-title', 'sm-date', 'sm-time', 'sm-tz', 'sm-theme', 'sm-names', 'sm-place']) $(id).addEventListener('input', redraw)
+
+  $('sm-png').onclick = async () => {
+    const p = params(), big = document.createElement('canvas')
+    await load; await fonts
+    draw(big, p, 2480, ctx) // A4 at 300 dpi
+    big.toBlob((b) => { if (!b) return; const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: `star-map-${p.date}.png` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4) }, 'image/png')
+  }
+
+  // saved maps (signed in)
+  const show = (m: Params) => {
+    $('sm-title').value = m.title; $('sm-date').value = m.date; $('sm-time').value = m.time; tz.value = String(m.tz); place.value = m.place; theme.value = m.theme; $('sm-names').checked = m.names
+    setCoords(m.lat, m.lon)
+  }
+  const renderList = () => {
+    const list = $('sm-list')
+    list.hidden = !signedIn
+    list.replaceChildren(...saved.map((m) => {
+      const li = document.createElement('li'), pick = document.createElement('button'), del = document.createElement('button'), name = m.title || m.date.split('-').reverse().join('/')
+      li.classList.toggle('on', m.id === editing)
+      pick.textContent = name
+      pick.onclick = () => { editing = m.id; show(m); renderList() }
+      del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L(`Delete ${name}`, `Xoá ${name}`))
+      del.onclick = async () => {
+        if (!confirm(L(`Delete the star map “${name}”?`, `Xoá bản đồ sao “${name}”?`)) || !(await ctx.api(`starmaps/${m.id}`, 'DELETE')).ok) return
+        saved = saved.filter((x) => x !== m); if (editing === m.id) editing = null
+        renderList()
+      }
+      li.append(pick, del)
+      return li
+    }), Object.assign(document.createElement('li'), { className: 'new', innerHTML: `<button>+ ${L('New map', 'Bản đồ mới')}</button>` }))
+    ;(list.lastElementChild!.firstElementChild as HTMLButtonElement).onclick = () => { editing = null; $('sm-title').value = ''; renderList(); $('sm-title').focus() }
+    $('sm-save').textContent = !signedIn ? L('Sign in to save', 'Đăng nhập để lưu') : editing ? L('Update', 'Cập nhật') : L('Save', 'Lưu')
+  }
+  $('sm-save').onclick = async () => {
+    if (!signedIn) return ctx.login()
+    const r = await ctx.api(editing ? `starmaps/${editing}` : 'starmaps', editing ? 'PUT' : 'POST', params())
+    if (!r.ok) return alert(r.status === 409 ? L('You can save up to 50 star maps.', 'Bạn lưu được tối đa 50 bản đồ sao.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'))
+    const m = (await r.json() as { starmap: Saved }).starmap
+    saved = editing ? saved.map((x) => (x.id === m.id ? m : x)) : [...saved, m]
+    editing = m.id
+    renderList()
+  }
+
+  $('t-map').textContent = L('Star map', 'Bản đồ sao')
+  $('t-map-note').textContent = L('The whole sky above a place at a moment you choose: a first date, a birth, a wedding. Download it as a PNG ready to print on A4 (300 dpi). Signed in, only the settings are saved and the map is redrawn from them.',
+    'Toàn bộ bầu trời trên một nơi vào đúng thời khắc bạn chọn: buổi hẹn đầu, ngày sinh, ngày cưới. Tải về ảnh PNG in được khổ A4 (300 dpi). Khi đăng nhập, chỉ các thông số được lưu và bản đồ được vẽ lại từ đó.')
+  $('sm-title').placeholder = L('Title (e.g. The night we met)', 'Tiêu đề (vd: Đêm ta gặp nhau)')
+  place.placeholder = L('City', 'Thành phố')
+  $('sm-here').textContent = L('My location', 'Vị trí của tôi')
+  $('sm-names-l').append(L('Constellation names', 'Tên chòm sao'))
+  $('sm-tz-l').textContent = L('Time zone', 'Múi giờ')
+  $('sm-png').textContent = L('Download PNG', 'Tải PNG')
+  redraw()
+
+  /** Called once the account is known (never without an API, e.g. vite dev). */
+  return async (me: boolean) => {
+    signedIn = me
+    $('sm-save').hidden = false
+    if (me) { const r = await ctx.api('starmaps'); if (r.ok) saved = (await r.json() as { starmaps: Saved[] }).starmaps }
+    renderList()
+  }
+}

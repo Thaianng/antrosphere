@@ -4,6 +4,8 @@
   "name": "antrosphere-lich",
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-21",
+  // variables set in the dashboard survive deploys (secrets always do)
+  "keep_vars": true,
   "assets": { "directory": "./dist-lich", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "antrosphere", "database_id": "2d334207-82cd-4c5f-9190-843e97aa3f09", "migrations_dir": "migrations" }

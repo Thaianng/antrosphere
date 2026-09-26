@@ -3,6 +3,7 @@
 import { toLunar, jdFromDate, yearName, yearAnimal, monthName, dayName, TERMS, termAt, termsBetween, type LunarDate } from '../src/lunar.ts'
 import { birthSky } from '../src/birth.ts'
 import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
+import { initStarMap } from './starmap.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -142,6 +143,7 @@ function bdaysOn(a: Day, l: LunarDate) {
 const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
 async function initAccount() {
   try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
+  starAccount(!!me)
   const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
   save.hidden = name.hidden = false
   name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
@@ -246,4 +248,5 @@ $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; rende
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 renderMonth(); renderDay(); renderUpcoming()
+const starAccount = initStarMap({ VI, L, LOCALE, api, login })
 initAccount()
