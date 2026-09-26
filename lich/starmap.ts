@@ -85,7 +85,7 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
     g.letterSpacing = '0px'
   }
   // the Moon, the only body named
-  const [ma, mz] = altAz('moon', p.lat, p.lon, ms)
+  const [mg, mz] = altAz('moon', p.lat, p.lon, ms), ma = mg - 0.95 * Math.cos((mg * Math.PI) / 180) // seen from the ground, not Earth's centre: up to ~1° lower
   if (ma > 0) {
     const [x, y] = proj(ma, mz), r = 26 * s
     g.fillStyle = p.theme === 'ink' ? '#000' : '#f1ecdf'
