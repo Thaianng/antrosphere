@@ -153,8 +153,8 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .now td.n { font-family: var(--mono); font-size: 12.5px; }
 .now td.r { color: var(--red); font-family: var(--mono); }
 .read { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--faint); }
-.read h3 { margin: 0 0 14px; font-size: 13px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #b7c3d6; }
-#nt-read-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.read h3 { margin: 22px 0 14px; font-size: 13px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #b7c3d6; }
+.read-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
 .read article { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.03); }
 .read h4 { margin: 0 0 8px; font-size: 15px; font-weight: 500; line-height: 1.4; }
 .read h4 .g { font-family: 'Noto Sans Symbols', 'Noto Sans Symbols 2', 'Space Grotesk', sans-serif; color: var(--warm); font-size: 18px; }
@@ -183,4 +183,20 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
   .cell .tag { font-size: 9px; margin-top: 2px; }
   .card { padding: 16px; }
   .top, main, footer { padding-left: 16px; padding-right: 16px; }
+}
+
+/* print: only the birth chart and its reading (In / lưu PDF) */
+@media print {
+  body.print-natal { background: #fff; color: #111; }
+  body.print-natal::before, body.print-natal::after, body.print-natal .top, body.print-natal footer, body.print-natal main > :not(.natal), body.print-natal .natal > h2, body.print-natal .natal > .note, body.print-natal .smap-form { display: none !important; }
+  body.print-natal main { display: block; padding: 0; }
+  body.print-natal .card { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 0; }
+  body.print-natal .smap-in { display: block; }
+  body.print-natal .poster { position: static; border: 0; padding: 0; background: none; max-width: none; break-after: page; }
+  body.print-natal #nt-canvas { box-shadow: none; width: 100%; }
+  body.print-natal .read { border: 0; margin: 0; }
+  body.print-natal .read h3, body.print-natal .read h4 small, body.print-natal .note { color: #555; }
+  body.print-natal .read article { break-inside: avoid; border-color: #ccc; background: none; }
+  body.print-natal .read article p { color: #111; }
+  body.print-natal .read-grid { grid-template-columns: 1fr 1fr; }
 }

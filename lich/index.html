@@ -82,6 +82,7 @@
           <label class="field"><span><span id="l-nt-place"></span> <small id="nt-coord" class="coord"></small></span><input id="nt-place" type="text" list="nt-cities" maxlength="100" autocomplete="off" /></label>
           <datalist id="nt-cities"></datalist>
           <div class="row"><label class="field"><span id="l-nt-theme"></span><select id="nt-theme"></select></label><button id="nt-png" class="pill"></button></div>
+          <button id="nt-print" class="pill alt"></button>
           <div class="now">
             <h3><span id="t-nt-now"></span> <small id="nt-now-t"></small></h3>
             <table><tbody id="nt-now"></tbody></table>
@@ -94,7 +95,8 @@
       </div>
       <div class="read" id="nt-read" hidden>
         <h3 id="t-nt-read"></h3>
-        <div id="nt-read-list"></div>
+        <div id="nt-read-list" class="read-grid"></div>
+        <div id="nt-read-more"></div>
         <p class="note" id="nt-read-note"></p>
       </div>
     </section>

@@ -4,7 +4,7 @@
 import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src/natal.ts'
 import { SIGNS } from '../src/birth.ts'
 import { cityField, tzLabel } from './starmap.ts'
-import { SUN, MOON, ASC } from './readings.ts'
+import { SUN, MOON, ASC, IN_SIGN, IN_HOUSE, ASPECT } from './readings.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
@@ -19,6 +19,8 @@ const NAME: Record<string, [string, string]> = {
   asc: ['Ascendant', 'Cung Mọc'], mc: ['Midheaven', 'Thiên Đỉnh'],
 }
 const ASPECT_GLYPH = ['☌', '⚹', '□', '△', '☍']
+/** What each house is about, 1–12. */
+const HOUSE_AREA: [string, string][] = [['self and appearance', 'bản thân, ngoại hình'], ['money and values', 'tiền bạc, giá trị'], ['communication, siblings, learning', 'giao tiếp, anh chị em, học hành'], ['home, family, roots', 'nhà, gia đình, cội nguồn'], ['creativity, romance, children', 'sáng tạo, tình yêu, con cái'], ['work, routine, health', 'công việc, nếp sống, sức khoẻ'], ['partners, marriage', 'đối tác, hôn nhân'], ['intimacy, shared resources, change', 'sự thân mật, tài chính chung, biến chuyển'], ['beliefs, study, travel', 'niềm tin, học vấn, đi xa'], ['career, reputation', 'sự nghiệp, danh tiếng'], ['friends, groups, hopes', 'bạn bè, tập thể, ước mơ'], ['inner life, solitude', 'nội tâm, sự tĩnh lặng']]
 const SYM = `'Noto Sans Symbols', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif`
 const THEMES: Record<string, { bg: string; ink: string; dim: string; line: string; accent: string; hard: string; soft: string; el: string[] }> = {
   navy: { bg: '#0b1330', ink: '#f3efe6', dim: 'rgba(243,239,230,0.55)', line: 'rgba(243,239,230,0.22)', accent: '#e8c77a', hard: '#ff7a6b', soft: '#7fb2ff', el: ['#e0604f', '#5fa05a', '#d9b44a', '#4f86d9'] },
@@ -182,6 +184,41 @@ export function initNatal(ctx: Ctx) {
       if (el.querySelector('.edge')) el.querySelector('.edge')!.textContent = edge
       return el
     }))
+    const houseOf = (l: number) => { for (let i = 0; i < 12; i++) { const a = c.cusps[i], b = c.cusps[(i + 1) % 12]; if (((l - a + 360) % 360) < ((b - a + 360) % 360)) return i } return 0 }
+    const card = (glyph: string, title: string, sub: string, text: string) => {
+      const el = document.createElement('article')
+      el.innerHTML = '<h4><span class="g"></span> <b></b> <small></small></h4><p></p>'
+      el.querySelector('.g')!.textContent = glyph; el.querySelector('b')!.textContent = title
+      el.querySelector('small')!.textContent = sub; el.querySelector('p')!.textContent = text
+      return el
+    }
+    const section = (title: string, els: HTMLElement[]) => {
+      const h = document.createElement('h3'), grid = document.createElement('div')
+      h.textContent = title; grid.className = 'read-grid'; grid.append(...els)
+      return [h, grid]
+    }
+    const k = VI ? 1 : 0, nm = (id: string) => NAME[id][k]
+    const WHAT: Record<string, [string, string]> = { mercury: ['mind and words', 'cách suy nghĩ và giao tiếp'], venus: ['love and taste', 'cách yêu và điều mình trân trọng'], mars: ['drive and action', 'cách hành động'], jupiter: ['growth and luck', 'phát triển và may mắn'], saturn: ['lessons and duty', 'bài học và trách nhiệm'] }
+    const planets = (['mercury', 'venus', 'mars', 'jupiter', 'saturn'] as const).map((id) => {
+      const l = c.bodies.find((b) => b.id === id)!.lon
+      return card(GLYPH[id] + T, `${nm(id)} ${L('in', 'ở')} ${SIGNS[signOf(l)][k]}`, WHAT[id][k], IN_SIGN[id][signOf(l)][k])
+    })
+    const houses = c.bodies.filter((b) => IN_HOUSE[b.id]).map((b) => {
+      const h = houseOf(b.lon)
+      return card(GLYPH[b.id] + T, `${nm(b.id)} ${L('in house', 'ở nhà')} ${h + 1}`, HOUSE_AREA[h][k], IN_HOUSE[b.id][h][k])
+    })
+    const ASP_NAME = VI ? ['hợp', 'lục hợp', 'vuông góc', 'tam hợp', 'đối đỉnh'] : ['conjunct', 'sextile', 'square', 'trine', 'opposite']
+    const order = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn']
+    const asps = aspects(c).filter((a) => order.includes(a.a) && order.includes(a.b)).sort((x, y) => Math.abs(x.orb) - Math.abs(y.orb)).flatMap((a) => {
+      const [p, q] = order.indexOf(a.a) < order.indexOf(a.b) ? [a.a, a.b] : [a.b, a.a], t = ASPECT[`${p}-${q}`]?.[a.kind === 0 ? 0 : a.kind === 1 || a.kind === 3 ? 1 : 2]
+      if (!t || !t[k]) return []
+      return [card(`${GLYPH[p]}${T} ${ASPECT_GLYPH[a.kind]}${T} ${GLYPH[q]}${T}`, `${nm(p)} ${ASP_NAME[a.kind]} ${nm(q)}`, `${L('orb', 'sai số')} ${Math.abs(a.orb).toFixed(1)}°`, t[k])]
+    })
+    $('nt-read-more').replaceChildren(
+      ...section(L('The personal planets', 'Các hành tinh cá nhân'), planets),
+      ...section(L('The houses: where it plays out', 'Các nhà: năng lượng thể hiện ở đâu'), houses),
+      ...(asps.length ? section(L('Aspects: how they get along', 'Góc chiếu: các hành tinh tương tác ra sao'), asps) : []),
+    )
     $('nt-read').hidden = false
   }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
@@ -224,6 +261,8 @@ export function initNatal(ctx: Ctx) {
   for (const [id, en, vi] of [['l-nt-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-nt-name', 'Name', 'Tên'], ['l-nt-date', 'Date of birth', 'Ngày sinh'], ['l-nt-time', 'Time of birth', 'Giờ sinh'], ['l-nt-tz', 'Time zone', 'Múi giờ'], ['l-nt-place', 'Birthplace', 'Nơi sinh'], ['l-nt-theme', 'Style', 'Kiểu'], ['t-nt-now', 'The planets now', 'Các hành tinh lúc này']]) $(id).textContent = L(en, vi)
   $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
   $('nt-png').textContent = L('Download PNG', 'Tải PNG')
+  $('nt-print').textContent = L('Print / save as PDF (with the reading)', 'In / lưu PDF (kèm lời giải)')
+  $('nt-print').onclick = () => { document.body.classList.add('print-natal'); print(); document.body.classList.remove('print-natal') }
   $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
   $('nt-read-note').textContent = L('These are the meanings astrologers traditionally give these placements, written for this site. Read them for fun and for the culture: controlled tests have found no link between birth charts and personality, and descriptions like these tend to feel true for almost anyone (the Barnum effect).',
     'Đây là ý nghĩa mà chiêm tinh truyền thống gán cho các vị trí này, được viết riêng cho trang. Hãy đọc để giải trí và tìm hiểu văn hoá: các thử nghiệm có đối chứng không thấy lá số liên quan tới tính cách, và những mô tả kiểu này thường nghe đúng với hầu như ai (hiệu ứng Barnum).')
