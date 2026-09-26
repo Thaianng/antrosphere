@@ -204,18 +204,28 @@
       <button class="close" id="skyloc-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
 
+    <div id="birth" class="panel" hidden role="dialog" aria-labelledby="birth-title">
+      <h2 id="birth-title">The sky on your birthday</h2>
+      <p class="set-note">Where the Sun, Moon and planets really were, next to the astrological signs. Nothing leaves your browser.</p>
+      <div class="birth-in"><input id="birth-date" type="date" min="1800-01-01" max="2199-12-31" aria-label="Date of birth" /><input id="birth-time" type="time" value="12:00" aria-label="Time of birth" /></div>
+      <div id="birth-out"></div>
+      <button class="close" id="birth-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+
     <aside id="events" hidden aria-labelledby="events-title">
       <header class="info-hd">
         <button class="close" id="events-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
         <div class="kind">Sky calendar</div>
         <h2 id="events-title">Coming up</h2>
         <div class="desc">Eclipses, meteor showers, planets and the Moon, in your local time.</div>
+        <button class="ev-go" id="btn-birth"><svg aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg><span>The sky on your birthday</span></button>
         <div class="ev-filters" role="group" aria-label="Filter events">
           <button data-ev="all" aria-pressed="true">All</button>
           <button data-ev="eclipse" aria-pressed="false">Eclipses</button>
           <button data-ev="meteor" aria-pressed="false">Meteors</button>
           <button data-ev="planet" aria-pressed="false">Planets</button>
           <button data-ev="moon" aria-pressed="false">Moon</button>
+          <button data-ev="calendar" aria-pressed="false">Lunar calendar</button>
           <button data-ev="nova" aria-pressed="false">Supernovae</button>
           <button data-ev="bh" aria-pressed="false">Black holes</button>
           <button data-ev="sun" aria-pressed="false">Sun's future</button>
@@ -241,6 +251,7 @@
             </div>
             <div class="cal-wd" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
             <div class="cal-grid" id="cal-grid"></div>
+            <p id="cal-lunar"></p>
             <div class="cal-ft">
               <label>Time <input id="cal-time" type="time" step="1" /></label>
               <input id="cal-year" type="number" min="1800" max="2199" aria-label="Year" />

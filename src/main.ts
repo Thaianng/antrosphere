@@ -13,6 +13,8 @@ import * as S from './shaders'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
+import { toLunar, yearName, yearAnimal, monthName, dayName, TERMS, termAt } from './lunar'
+import { birthSky } from './birth'
 import { tonight, runs, altAz as altAzAt, planetMag as magOf, type Seen, type Src } from './tonight'
 import { sunState, futureRate, FUTURE_MAX, NEBULA_GYR, sliderToFuture, futureToSlider } from './sunfuture'
 import { makeTDE, St } from './tde'
@@ -2379,11 +2381,14 @@ function renderCal() {
   if (document.activeElement !== calYear) calYear.value = String(y)
   if (document.activeElement !== calTime) calTime.value = `${pad(sel.getHours())}:${pad(sel.getMinutes())}:${pad(sel.getSeconds())}`
   calGrid.replaceChildren()
+  $('cal-lunar').textContent = lunarLine(sel)
   const start = new Date(y, m, 1 - ((new Date(y, m, 1).getDay() + 6) % 7))
   for (let i = 0; i < 42; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), b = document.createElement('button')
-    b.textContent = String(d.getDate())
-    b.setAttribute('aria-label', d.toDateString())
+    const l = toLunar(d.getDate(), d.getMonth() + 1, d.getFullYear()) // the Vietnamese lunar day under each date, month shown on its first day
+    b.innerHTML = `<span>${d.getDate()}</span><small>${l.day === 1 ? `${l.day}/${l.month}${l.leap ? '*' : ''}` : l.day}</small>`
+    b.classList.toggle('l1', l.day === 1 || l.day === 15)
+    b.setAttribute('aria-label', `${d.toDateString()} · ${t('lunar')} ${l.day}/${l.month}`)
     const same = (o: Date) => o.toDateString() === d.toDateString()
     b.classList.toggle('out', d.getMonth() !== m)
     b.classList.toggle('today', same(today))
@@ -2391,6 +2396,12 @@ function renderCal() {
     b.onclick = () => { const t = new Date(simMs); t.setFullYear(d.getFullYear(), d.getMonth(), d.getDate()); setTime(t.getTime()); calView = d; renderCal(); updateTimeUI() }
     calGrid.appendChild(b)
   }
+}
+/** "Lunar 16/8, year Bính Ngọ (Horse) · day Canh Tý · Autumn equinox" for a date in the Vietnamese calendar. */
+function lunarLine(d: Date) {
+  const vi = LANG === 'vi', l = toLunar(d.getDate(), d.getMonth() + 1, d.getFullYear()), [en, v] = yearAnimal(l.year), term = TERMS[termAt(l.jd)]
+  return vi ? `Âm lịch ${l.day}/${l.month}${l.leap ? ' nhuận' : ''} · tháng ${monthName(l)} · năm ${yearName(l.year)} (${v}) · ngày ${dayName(l.jd)} · tiết ${term[1]}`
+    : `Lunar ${l.day}/${l.month}${l.leap ? ' (leap)' : ''} · year ${yearName(l.year)} (${en}) · day ${dayName(l.jd)} · ${term[0]} (${term[1]})`
 }
 function openCal(open: boolean) {
   cal.hidden = !open
@@ -3293,6 +3304,33 @@ function exitSky() {
 }
 
 // Where you are: the browser's location (with permission) or a city from the list.
+// The sky on your birthday: the Vietnamese lunar date and year animal, then for each body the astrological sign beside the
+// constellation it really stood in (they differ by about one sign now, and the Sun also crosses Ophiuchus). No horoscope.
+function renderBirth() {
+  const vi = LANG === 'vi', dv = ($('birth-date') as HTMLInputElement).value, tv_ = ($('birth-time') as HTMLInputElement).value || '12:00', out = $('birth-out')
+  if (!dv) return out.replaceChildren()
+  const when = new Date(`${dv}T${tv_}`)
+  if (isNaN(+when)) return out.replaceChildren()
+  const rows = birthSky(+when).map((b) => {
+    const name = byId.get(b.id)?.b.name ?? b.id, sign = vi ? b.sign[1] : b.sign[0], con = vi ? b.constellation[1] : b.constellation[0]
+    const off = b.sign[1] !== b.constellation[1]
+    return `<tr><td>${name}</td><td>${sign}</td><td class="${off ? 'off' : ''}">${con}</td></tr>`
+  })
+  out.innerHTML = `<p class="lunar"></p><table><thead><tr><th>${vi ? 'Thiên thể' : 'Body'}</th><th>${vi ? 'Cung chiêm tinh' : 'Astrological sign'}</th><th>${vi ? 'Chòm sao thật' : 'Actually in'}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<p>${vi ? 'Cung chiêm tinh chia hoàng đạo thành 12 phần đều nhau, mỗi phần 30°, tính từ điểm Xuân phân, và được định ra từ khoảng 2.000 năm trước. Trục Trái Đất xoay chậm như con quay (tuế sai, một vòng hết 26.000 năm) nên điểm Xuân phân đã trôi gần 30°: các cung giờ lệch gần trọn một chòm so với sao thật. Các chòm sao cũng không đều nhau (Xử Nữ rộng 44°, Bọ Cạp chỉ 7°), và Mặt Trời còn đi qua chòm thứ 13 là Xà Phu, từ khoảng 30/11 đến 17/12.'
+    : 'The signs cut the ecliptic into twelve equal 30° slices counted from the March equinox, fixed about 2,000 years ago. Earth’s axis wobbles like a top (precession, one turn in 26,000 years), so the equinox has slid almost 30° since: the signs now sit nearly one constellation off the real stars. The constellations aren’t equal either (Virgo spans 44°, Scorpius 7°), and the Sun also crosses a 13th, Ophiuchus, from about 30 Nov to 17 Dec.'}</p>
+<p>${vi ? 'Chiêm tinh không có cơ sở khoa học: các thử nghiệm có đối chứng chưa từng thấy vị trí các hành tinh lúc sinh liên quan tới tính cách hay số phận. Chòm sao của Mặt Trăng và hành tinh là gần đúng (theo dải hoàng đạo).'
+    : 'Astrology has no scientific basis: controlled tests have never found the planets’ places at birth to bear on personality or fate. Constellations for the Moon and planets are approximate (taken along the ecliptic).'}</p>`
+  out.querySelector('.lunar')!.textContent = lunarLine(when)
+  const go = Object.assign(document.createElement('button'), { className: 'ev-go', textContent: vi ? 'Xem bầu trời lúc đó' : 'See the sky at that moment' })
+  go.onclick = () => { $('birth').hidden = true; openEvents(false); paused = true; renderRate(); setTime(+when); if (skyPlace) { if (sky) updateSky(); else enterSky() } else openSkyLoc(true) }
+  out.append(go)
+}
+$('btn-birth').onclick = () => { $('birth').hidden = false; ($('birth-date') as HTMLInputElement).focus(); renderBirth() }
+$('birth-close').onclick = () => ($('birth').hidden = true)
+$('birth').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('birth').hidden = true })
+for (const id of ['birth-date', 'birth-time']) $(id).addEventListener('input', renderBirth)
+
 function openSkyLoc(open: boolean) {
   $('skyloc').hidden = !open
   if (!open) return
@@ -3438,12 +3476,12 @@ for (const g of [altazGrid, eqGrid]) { g.frustumCulled = false; g.renderOrder = 
 // for a solar eclipse, above the point of greatest eclipse with the Moon's shadow on Earth.
 const eventsEl = $('events'), evBtn = $('btn-events')
 let skyEvents: SkyEvent[] | null = null, evFilter = 'all'
-const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', bh: 'i-bh', sun: 'i-now', whatif: 'i-bolt' }
+const EV_ICON: Record<SkyEvent['kind'], string> = { solar: 'i-eclipse', lunar: 'i-moon', meteor: 'i-comet', planet: 'i-orbit', moon: 'i-moon', nova: 'i-star', bh: 'i-bh', sun: 'i-now', whatif: 'i-bolt', calendar: 'i-cal' }
 const STAR_EVENTS = starEvents()
 const evMs = (e: SkyEvent) => Math.round(fromJD(e.jd) / 60000) * 60000
 function evWhen(e: SkyEvent) {
   const d = new Date(evMs(e))
-  return e.kind === 'meteor' ? `${t('Peak night')} ${d.toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' })}` : d.toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return e.allDay ? d.toLocaleDateString(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' }) : e.kind === 'meteor' ? `${t('Peak night')} ${d.toLocaleDateString(LOCALE, { month: 'short', day: 'numeric' })}` : d.toLocaleString(LOCALE, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 function evIn(e: SkyEvent) {
   const days = (evMs(e) - Date.now()) / 864e5

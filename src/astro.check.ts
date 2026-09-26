@@ -1,12 +1,15 @@
 // Run: npm run check — sanity checks against known sky events.
 import assert from 'node:assert'
 import { Vector3 } from 'three'
+import { fromJD } from './astro.ts'
 import { PLANET_EL, planetPos, moonGeo, toJD, iauQuat, eclToScene, OBLIQ, DEG, AU, sunGalacticVelocityEq } from './astro.ts'
 import { ECLIPSES } from './events.ts'
 import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { tonight } from './tonight.ts'
+import { birthSky } from './birth.ts'
+import { toLunar, jdFromDate, dayName, yearName, termsBetween } from './lunar.ts'
 import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
 import { gw150914, binary } from './gw.ts'
 import { twoline2satrec } from 'satellite.js'
@@ -162,4 +165,26 @@ console.log('astro checks ok')
   const fm = tonight(21.0285, 105.8542, Date.parse('2026-03-03T06:00Z')) // full Moon (the eclipse night)
   assert(fm.moon && fm.moon.lit > 0.97 && fm.moon.to - fm.moon.from > 9 * 3600e3, 'full Moon all night')
   assert(fm.planets.every((p) => p.alt > 5 && p.mag < 3), 'planets above 5°, bright')
+}
+
+// Vietnamese lunar calendar: Tết, a leap month, Mid-Autumn, can chi of a known day and year, and the equinox as a solar term
+{
+  const eq = (a: object, b: object, m: string) => assert.deepEqual(a, b, m)
+  const l = (d: number, m: number, y: number) => { const x = toLunar(d, m, y); return [x.day, x.month, x.year, x.leap] }
+  eq(l(29, 1, 2025), [1, 1, 2025, false], 'Tết 2025'); eq(l(17, 2, 2026), [1, 1, 2026, false], 'Tết 2026'); eq(l(6, 2, 2027), [1, 1, 2027, false], 'Tết 2027')
+  eq(l(16, 2, 2026), [29, 12, 2025, false], 'New Year’s Eve 2026 (a 29-day month 12)')
+  eq(l(25, 7, 2025), [1, 6, 2025, true], 'leap month 6 of 2025')
+  eq(l(25, 9, 2026), [15, 8, 2026, false], 'Mid-Autumn 2026')
+  assert(dayName(jdFromDate(1, 1, 2000)) === 'Mậu Ngọ' && yearName(2026) === 'Bính Ngọ' && yearName(1990) === 'Canh Ngọ', 'can chi')
+  const xp = termsBetween(toJD(Date.parse('2026-03-15')), toJD(Date.parse('2026-03-25')))
+  assert(xp.length === 1 && xp[0][0] === 0 && Math.abs(fromJD(xp[0][1]) - Date.parse('2026-03-20T14:46Z')) < 30 * 60e3, 'Xuân phân 2026 ' + new Date(fromJD(xp[0]?.[1])).toISOString())
+}
+
+// Birth sky: the sign vs the constellation the Sun was really in (precession has slid them ~1 sign apart; Ophiuchus is 13th)
+{
+  const sun = (iso: string) => { const s = birthSky(Date.parse(iso))[0]; return [s.sign[0], s.constellation[0]] }
+  assert.deepEqual(sun('2000-01-01T12:00Z'), ['Capricorn', 'Sagittarius'], 'J2000 Sun')
+  assert.deepEqual(sun('1990-03-01T12:00Z'), ['Pisces', 'Aquarius'], 'early March')
+  assert.deepEqual(sun('2026-12-05T12:00Z'), ['Sagittarius', 'Ophiuchus'], 'Ophiuchus in December')
+  assert.deepEqual(sun('2026-06-25T12:00Z'), ['Cancer', 'Gemini'], 'late June')
 }

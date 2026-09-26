@@ -214,6 +214,11 @@ details:not([open]) > summary.ph::after { content: '▸'; }
 .cal-wd span { text-align: center; font-size: 10px; letter-spacing: 0.1em; color: var(--dim); padding-bottom: 4px; }
 .cal-grid button { position: relative; height: 34px; border-radius: 50%; font-family: var(--mono); font-size: 12.5px; color: var(--fg); transition: background 0.15s, color 0.15s; }
 .cal-grid button:hover { background: var(--accent-soft); color: var(--accent); }
+.cal-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.cal-grid button small { font-size: 8.5px; color: var(--dim); }
+.cal-grid button.l1 small { color: #ffb86b; }
+.cal-grid button[aria-current] small { color: #02131a; }
+#cal-lunar { margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
 .cal-grid button.out { color: rgba(138, 151, 171, 0.45); }
 .cal-grid button.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #5cf0a0; box-shadow: 0 0 6px #5cf0a0; }
 .cal-grid button[aria-current] { color: #02131a; background: radial-gradient(circle at 35% 30%, #d8f7ff, var(--accent) 60%); box-shadow: 0 0 14px rgba(127, 227, 255, 0.7); font-weight: 500; }
@@ -309,15 +314,26 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
 
 /* Night sky (planetarium view) */
 #skybar { position: absolute; top: 70px; left: 20px; width: min(340px, calc(100vw - 40px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 40px 10px 14px; }
-#skybar .close, #skyloc .close { position: absolute; top: 8px; right: 8px; }
+#skybar .close, #skyloc .close, #birth .close { position: absolute; top: 8px; right: 8px; }
 #sky-place { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--accent); }
 #sky-place svg { width: 14px; height: 14px; }
 #skybar .tog { font-size: 12px; color: var(--dim); }
 #sky-now { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg); }
-#skyloc { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); padding: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 20; }
-#skyloc h2 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: 0.04em; }
+#skyloc, #birth { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); padding: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 20; }
+#skyloc h2, #birth h2 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: 0.04em; }
 #skyloc .ev-go { align-self: flex-start; }
-#sky-city { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.3); color: var(--fg); font: inherit; font-size: 13px; }
+#birth { width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: rgba(6, 10, 20, 0.94); }
+#birth .set-note { margin: 0; }
+.birth-in { display: flex; gap: 8px; }
+.birth-in input { flex: 1; min-width: 0; }
+#birth-out table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#birth-out th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding: 4px 6px 6px 0; }
+#birth-out td { padding: 5px 6px 5px 0; border-top: 1px solid var(--faint); }
+#birth-out td.off { color: #ffb86b; }
+#birth-out p { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--dim); }
+#birth-out p.lunar { color: var(--fg); }
+#btn-birth { margin-top: 8px; }
+.birth-in input, #sky-city { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.3); color: var(--fg); font: inherit; font-size: 13px; }
 #sky-cities { margin: 0; padding: 0; list-style: none; }
 #sky-cities button { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left; }
 #sky-cities button:hover, #sky-cities button:focus-visible { background: rgba(127, 227, 255, 0.1); color: var(--accent); }
@@ -329,7 +345,7 @@ dialog form button { margin-top: 8px; padding: 6px 18px; border: 1px solid var(-
 .label.constellation.minor { font-size: 9px; opacity: 0.75; }
 body.sky .zoom, body.sky #crumbs { display: none; }
 @media (max-width: 640px) { #skybar { top: 112px; left: 16px; width: calc(100vw - 32px); } }
-#skybar[hidden], #skyloc[hidden] { display: none; }
+#skybar[hidden], #skyloc[hidden], #birth[hidden] { display: none; }
 #sky-iss, #sky-tonight { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); }
 #sky-iss svg, #sky-tonight svg { width: 14px; height: 14px; }
 #skybar .sky-list { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
