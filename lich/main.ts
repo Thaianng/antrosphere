@@ -68,11 +68,12 @@ function renderMonth() {
   grid.replaceChildren()
   for (let i = 0; i < 42; i++) {
     const a = addDays(start, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), b = document.createElement('button')
-    b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '')
+    const bd = bdaysOn(a, l)
+    b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '') + (bd ? ' bday' : '')
     if (same(a, today)) b.classList.add('today')
     if (same(a, sel)) b.setAttribute('aria-current', 'date')
-    const tag = f ? f[4] : tm ? TERMS[tm[0]][VI ? 1 : 0] : ''
-    b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${tm && !f ? ' term' : ''}"></span>` : ''}`
+    const tag = f ? f[4] : bd || (tm ? TERMS[tm[0]][VI ? 1 : 0] : '')
+    b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${f ? '' : bd ? ' bd' : ' term'}"></span>` : ''}`
     if (tag) b.querySelector('.tag')!.textContent = tag
     b.setAttribute('aria-label', `${a.d}/${a.m}/${a.y} · ${L('lunar', 'âm lịch')} ${l.day}/${l.month}${tag ? ' · ' + tag : ''}`)
     b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay() }
@@ -109,7 +110,13 @@ function renderUpcoming() {
     const d = new Date(dayMs).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
     if (f && f[5]) items.push([dayMs, VI ? f[3] : f[2], `${d} · ${L('lunar', 'âm')} ${l.day}/${l.month}`])
     if (tm && tm[0] % 3 === 0) items.push([tm[1], VI ? TERMS[tm[0]][1] : `${TERMS[tm[0]][0]} (${TERMS[tm[0]][1]})`, fmtTime(tm[1])])
+    for (const p of saved) {
+      const [y, m, dd] = p.date.split('-').map(Number), pl = toLunar(dd, m, y)
+      if (a.m === m && a.d === dd && a.y > y) items.push([dayMs, L(`${p.name}’s birthday`, `Sinh nhật ${p.name}`), `${d} · ${VI ? `tròn ${a.y - y} tuổi` : `turns ${a.y - y}`}`])
+      if (!l.leap && l.day === pl.day && l.month === pl.month && l.year > pl.year) items.push([dayMs, L(`${p.name}’s lunar birthday`, `Sinh nhật âm lịch ${p.name}`), `${d} · ${L('lunar', 'âm')} ${l.day}/${l.month}`])
+    }
   }
+  items.sort((x, y) => x[0] - y[0])
   $('up').replaceChildren(...items.slice(0, 10).map(([ms, title, when]) => {
     const li = document.createElement('li'), days = Math.round((ms - Date.now()) / 864e5)
     li.innerHTML = '<b></b><span></span><small></small>'
@@ -118,6 +125,84 @@ function renderUpcoming() {
     li.querySelector('small')!.textContent = days <= 0 ? L('today', 'hôm nay') : VI ? `còn ${days} ngày` : `in ${days} days`
     return li
   }))
+}
+
+// ───────────── Account (signed in on the atlas's root domain; the cookie is shared) and saved birthdays ─────────────
+type Saved = { id: number; name: string; date: string; time: string | null }
+let me: { name: string; picture: string } | null = null, saved: Saved[] = [], editing: number | null = null
+/** Names whose birthday (solar, or lunar: the lunar day and month they were born on) falls on this day. */
+function bdaysOn(a: Day, l: LunarDate) {
+  return saved.flatMap((p) => {
+    const [y, m, d] = p.date.split('-').map(Number), pl = toLunar(d, m, y), out: string[] = []
+    if (a.m === m && a.d === d && a.y >= y) out.push(p.name)
+    if (!l.leap && l.day === pl.day && l.month === pl.month && l.year > pl.year) out.push(`${p.name} (${L('lunar', 'âm')})`)
+    return out
+  }).join(', ')
+}
+const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+async function initAccount() {
+  try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
+  const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
+  save.hidden = name.hidden = false
+  name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
+  if (!me) {
+    acct.innerHTML = '<button class="login"></button>'
+    acct.querySelector('button')!.textContent = L('Sign in with Google', 'Đăng nhập bằng Google')
+    acct.querySelector('button')!.onclick = login
+    save.textContent = L('Sign in to save', 'Đăng nhập để lưu')
+    save.onclick = login
+    return
+  }
+  acct.innerHTML = '<img alt="" referrerpolicy="no-referrer" width="24" height="24" /><span></span><button class="logout"></button>'
+  Object.assign(acct.querySelector('img')!, { src: me.picture, hidden: !me.picture })
+  acct.querySelector('span')!.textContent = me.name
+  acct.querySelector('button')!.textContent = L('Sign out', 'Đăng xuất')
+  acct.querySelector('button')!.onclick = async () => { await api('auth/logout', 'POST'); location.reload() }
+  save.onclick = saveBirthday
+  const r = await api('birthdays')
+  if (r.ok) saved = (await r.json() as { birthdays: Saved[] }).birthdays
+  renderSaved(); renderMonth(); renderUpcoming()
+}
+const login = () => (location.href = `/api/auth/login?return=${encodeURIComponent(location.href)}`)
+async function saveBirthday() {
+  const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null }
+  if (!body.name.trim() || !body.date) { ($(body.name.trim() ? 'b-date' : 'b-name') as HTMLInputElement).focus(); return }
+  const r = await api(editing ? `birthdays/${editing}` : 'birthdays', editing ? 'PUT' : 'POST', body)
+  if (!r.ok) return alert(r.status === 409 ? L('You can save up to 50 birthdays.', 'Bạn lưu được tối đa 50 ngày sinh.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'))
+  const b = (await r.json() as { birthday: Saved }).birthday
+  saved = editing ? saved.map((x) => (x.id === b.id ? b : x)) : [...saved, b]
+  editing = b.id
+  renderSaved(); renderMonth(); renderUpcoming()
+}
+function renderSaved() {
+  const list = $('b-list')
+  list.hidden = !me
+  list.replaceChildren(...saved.map((p) => {
+    const li = document.createElement('li'), pick = document.createElement('button'), del = document.createElement('button')
+    li.classList.toggle('on', p.id === editing)
+    pick.textContent = `${p.name} · ${p.date.split('-').reverse().join('/')}`
+    pick.onclick = () => {
+      editing = p.id
+      ;($('b-name') as HTMLInputElement).value = p.name; ($('b-date') as HTMLInputElement).value = p.date; ($('b-time') as HTMLInputElement).value = p.time ?? ''
+      renderSaved(); renderBirth()
+    }
+    del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L(`Delete ${p.name}`, `Xoá ${p.name}`))
+    del.onclick = async () => {
+      if (!confirm(L(`Delete ${p.name}’s birthday?`, `Xoá ngày sinh của ${p.name}?`))) return
+      if (!(await api(`birthdays/${p.id}`, 'DELETE')).ok) return
+      saved = saved.filter((x) => x !== p); if (editing === p.id) editing = null
+      renderSaved(); renderMonth(); renderUpcoming()
+    }
+    li.append(pick, del)
+    return li
+  }), Object.assign(document.createElement('li'), { className: 'new', innerHTML: `<button>+ ${L('Someone new', 'Người mới')}</button>` }))
+  ;(list.lastElementChild!.firstElementChild as HTMLButtonElement).onclick = () => {
+    editing = null
+    for (const id of ['b-name', 'b-date']) ($(id) as HTMLInputElement).value = ''
+    ;($('b-time') as HTMLInputElement).value = ''
+    renderSaved(); renderBirth(); ($('b-name') as HTMLInputElement).focus()
+  }
+  $('b-save').textContent = editing ? L('Update', 'Cập nhật') : L('Save', 'Lưu')
 }
 
 // The sky on your birthday: each body's astrological sign beside the constellation it really stood in. No horoscope.
@@ -152,7 +237,7 @@ $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
 $('t-up').textContent = L('Coming up', 'Sắp tới')
 $('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
-$('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Nothing leaves your browser.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Dữ liệu không rời khỏi trình duyệt của bạn.')
+$('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Worked out in your browser; a date is only kept if you sign in and save it, and saved birthdays show up in the calendar.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Mọi thứ được tính ngay trong trình duyệt; ngày sinh chỉ được lưu khi bạn đăng nhập và bấm Lưu, và sinh nhật đã lưu sẽ hiện trên lịch.')
 $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’s motion (Vietnam time, UTC+7; lunar algorithm by Hồ Ngọc Đức). Part of Atlas of Space.',
   'Tính ngay trong trình duyệt từ chuyển động của Mặt Trăng và Mặt Trời (giờ Việt Nam, UTC+7; thuật toán âm lịch của Hồ Ngọc Đức). Một phần của Atlas of Space.')
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
@@ -161,3 +246,4 @@ $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; rende
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 renderMonth(); renderDay(); renderUpcoming()
+initAccount()

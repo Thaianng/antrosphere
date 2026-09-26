@@ -8,7 +8,7 @@ import { viNum } from './i18n.ts'
 import { sunState, futureRate, sliderToFuture, futureToSlider } from './sunfuture.ts'
 import { makeTDE } from './tde.ts'
 import { tonight } from './tonight.ts'
-import { cookieDomain, safeReturn, idClaims } from '../worker/index.ts'
+import { cookieDomain, safeReturn, idClaims, cleanBirthday } from '../worker/index.ts'
 import { birthSky } from './birth.ts'
 import { toLunar, jdFromDate, dayName, yearName, termsBetween } from './lunar.ts'
 import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
@@ -198,4 +198,8 @@ console.log('astro checks ok')
   const tok = (c: object) => 'x.' + Buffer.from(JSON.stringify(c)).toString('base64url') + '.y'
   const good = { sub: '1', aud: 'cid', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, email: 'a@b.c', email_verified: true }
   assert(idClaims(tok(good), 'cid') && !idClaims(tok({ ...good, aud: 'other' }), 'cid') && !idClaims(tok({ ...good, email_verified: false }), 'cid') && !idClaims(tok({ ...good, exp: 1 }), 'cid') && !idClaims('junk', 'cid'), 'id_token claims')
+}
+{
+  assert(cleanBirthday({ name: ' Mẹ ', date: '1965-03-08', time: '06:30' })?.name === 'Mẹ' && cleanBirthday({ name: 'A', date: '1990-01-01' })?.time === null, 'birthday ok')
+  assert(!cleanBirthday({ name: 'A', date: '2026-02-30' }) && !cleanBirthday({ name: '', date: '1990-01-01' }) && !cleanBirthday({ name: 'A', date: '1990-01-01', time: '25:00' }) && !cleanBirthday({ name: 'x'.repeat(61), date: '1990-01-01' }) && !cleanBirthday(null), 'birthday rejects')
 }

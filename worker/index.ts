@@ -3,7 +3,7 @@
 // calendar at lich.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
-interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> }
+interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
   DB: { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<unknown> }
   ASSETS: { fetch(r: Request): Promise<Response> }
@@ -15,6 +15,17 @@ type User = { id: number; email: string; name: string; picture: string }
 const DAY = 86400
 const SESSION_DAYS = 30
 const MAX_SETTINGS = 32 * 1024
+const MAX_BIRTHDAYS = 50
+type Birthday = { id: number; name: string; date: string; time: string | null }
+/** A birthday from the client: a name, a real date (1800–2199) and an optional HH:MM; null if anything is off. */
+export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
+  const { name, date, time } = (b ?? {}) as Record<string, unknown>
+  if (typeof name !== 'string' || !name.trim() || name.length > 60 || typeof date !== 'string' || !/^(18|19|20|21)\d\d-\d\d-\d\d$/.test(date)) return null
+  const d = new Date(date + 'T00:00:00Z')
+  if (isNaN(+d) || d.toISOString().slice(0, 10) !== date) return null // 2026-02-30 and the like
+  if (time != null && time !== '' && (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return null
+  return { name: name.trim(), date, time: time ? (time as string) : null }
+}
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -68,14 +79,36 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       .bind(user.id, JSON.stringify(data), Date.now()).run()
     return json({ ok: true })
   }
+  // birthdays saved on the sky calendar
+  if (path === '/api/birthdays' && method === 'GET') return json({ birthdays: await birthdays(env, user.id) })
+  if (path === '/api/birthdays' && method === 'POST') {
+    const b = cleanBirthday(await req.json().catch(() => null))
+    if (!b) return json({ error: 'bad birthday' }, 400)
+    const n = await env.DB.prepare('SELECT count(*) AS n FROM birthdays WHERE user_id = ?').bind(user.id).first<{ n: number }>()
+    if (n!.n >= MAX_BIRTHDAYS) return json({ error: 'too many' }, 409)
+    const row = await env.DB.prepare('INSERT INTO birthdays (user_id, name, date, time, created) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(user.id, b.name, b.date, b.time, Date.now()).first<{ id: number }>()
+    return json({ birthday: { id: row!.id, ...b } })
+  }
+  const bm = path.match(/^\/api\/birthdays\/(\d+)$/)
+  if (bm && method === 'PUT') {
+    const b = cleanBirthday(await req.json().catch(() => null))
+    if (!b) return json({ error: 'bad birthday' }, 400)
+    await env.DB.prepare('UPDATE birthdays SET name = ?, date = ?, time = ? WHERE id = ? AND user_id = ?').bind(b.name, b.date, b.time, +bm[1], user.id).run()
+    return json({ birthday: { id: +bm[1], ...b } })
+  }
+  if (bm && method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM birthdays WHERE id = ? AND user_id = ?').bind(+bm[1], user.id).run()
+    return json({ ok: true })
+  }
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
-    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() } }
+    const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })
   }
   if (path === '/api/me' && method === 'DELETE') {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
     ])
@@ -136,6 +169,9 @@ export function idClaims(idToken: string, clientId: string) {
     return ok ? c : null
   } catch { return null }
 }
+
+const birthdays = async (env: Env, uid: number) =>
+  (await env.DB.prepare('SELECT id, name, date, time FROM birthdays WHERE user_id = ? ORDER BY date').bind(uid).all<Birthday>()).results
 
 async function currentUser(req: Request, env: Env) {
   const t = cookie(req, 'sid')
