@@ -74,6 +74,7 @@
     <section class="card smap natal" aria-labelledby="t-natal">
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span id="t-natal"></span></h2>
       <p class="note" id="t-natal-note"></p>
+      <header class="pdf-head"><p class="kicker">Atlas Calendar</p><h1 id="pdf-title"></h1><p id="pdf-who"></p></header>
       <div class="smap-in">
         <div class="smap-form">
           <label class="field" id="nt-from-f" hidden><span id="l-nt-from"></span><select id="nt-from"></select></label>
@@ -82,11 +83,10 @@
           <label class="field"><span><span id="l-nt-place"></span> <small id="nt-coord" class="coord"></small></span><input id="nt-place" type="text" list="nt-cities" maxlength="100" autocomplete="off" /></label>
           <datalist id="nt-cities"></datalist>
           <div class="row"><label class="field"><span id="l-nt-theme"></span><select id="nt-theme"></select></label><button id="nt-png" class="pill"></button></div>
-          <button id="nt-print" class="pill alt"></button>
-          <div class="now">
-            <h3><span id="t-nt-now"></span> <small id="nt-now-t"></small></h3>
+          <details class="now">
+            <summary><span id="t-nt-now"></span> <small id="nt-now-t"></small></summary>
             <table><tbody id="nt-now"></tbody></table>
-          </div>
+          </details>
         </div>
         <div>
           <p class="note need" id="nt-need"></p>
@@ -94,14 +94,29 @@
         </div>
       </div>
       <div class="read" id="nt-read" hidden>
-        <h3 id="t-nt-read"></h3>
-        <div id="nt-read-list" class="read-grid"></div>
-        <div id="nt-read-more"></div>
+        <div class="read-head">
+          <h3 id="t-nt-read"></h3>
+          <button id="nt-pdf" class="pill alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-nt-pdf"></span></button>
+        </div>
+        <div class="tabs" role="tablist" id="nt-tabs">
+          <button role="tab" id="tb-big" aria-controls="tp-big" aria-selected="true"></button>
+          <button role="tab" id="tb-planets" aria-controls="tp-planets" aria-selected="false" tabindex="-1"></button>
+          <button role="tab" id="tb-houses" aria-controls="tp-houses" aria-selected="false" tabindex="-1"></button>
+          <button role="tab" id="tb-aspects" aria-controls="tp-aspects" aria-selected="false" tabindex="-1"></button>
+          <button role="tab" id="tb-ai" aria-controls="tp-ai" aria-selected="false" tabindex="-1" class="ai-tab"></button>
+        </div>
+        <div class="tabp" role="tabpanel" id="tp-big" aria-labelledby="tb-big"><h3 class="ph" id="ph-big"></h3><div id="nt-read-list" class="read-grid"></div></div>
+        <div class="tabp" role="tabpanel" id="tp-planets" aria-labelledby="tb-planets" hidden></div>
+        <div class="tabp" role="tabpanel" id="tp-houses" aria-labelledby="tb-houses" hidden></div>
+        <div class="tabp" role="tabpanel" id="tp-aspects" aria-labelledby="tb-aspects" hidden></div>
+        <div class="tabp" role="tabpanel" id="tp-ai" aria-labelledby="tb-ai" hidden>
+          <div class="ai-cta" id="nt-ai-cta"><p id="nt-ai-intro"></p><button id="nt-ai" class="pill"></button></div>
+          <div id="nt-ai-out" class="ai-out" hidden></div>
+          <div id="nt-ai-saved" class="ai-saved" hidden></div>
+        </div>
         <p class="note" id="nt-read-note"></p>
-        <button id="nt-ai" class="pill"></button>
-        <div id="nt-ai-out" class="ai-out" hidden></div>
-        <div id="nt-ai-saved" class="ai-saved" hidden></div>
       </div>
+      <p class="pdf-foot" id="nt-pdf-foot"></p>
     </section>
   </main>
   <footer id="foot"></footer>

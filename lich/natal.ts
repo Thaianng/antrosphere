@@ -15,6 +15,9 @@ const T = '︎' // text, not emoji, presentation
 const GLYPH: Record<string, string> = { sun: '☉', moon: '☽', mercury: '☿', venus: '♀', mars: '♂', jupiter: '♃', saturn: '♄', uranus: '♅', neptune: '♆', pluto: '♇', node: '☊', chiron: '⚷', asc: 'AC', mc: 'MC' }
 const ZODIAC = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'].map((z) => z + T)
 const ASPECT_GLYPH = ['☌', '⚹', '□', '△', '☍']
+/** Icons for the AI reading's five parts: overview, personality, feelings, work, growth. */
+const AI_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>', '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-4 3-6 7-6 0 4-3 6-7 6z"/>']
 /** What each house is about, 1–12. */
 const HOUSE_AREA: [string, string][] = [['self and appearance', 'bản thân, ngoại hình'], ['money and values', 'tiền bạc, giá trị'], ['communication, siblings, learning', 'giao tiếp, anh chị em, học hành'], ['home, family, roots', 'nhà, gia đình, cội nguồn'], ['creativity, romance, children', 'sáng tạo, tình yêu, con cái'], ['work, routine, health', 'công việc, nếp sống, sức khoẻ'], ['partners, marriage', 'đối tác, hôn nhân'], ['intimacy, shared resources, change', 'sự thân mật, tài chính chung, biến chuyển'], ['beliefs, study, travel', 'niềm tin, học vấn, đi xa'], ['career, reputation', 'sự nghiệp, danh tiếng'], ['friends, groups, hopes', 'bạn bè, tập thể, ước mơ'], ['inner life, solitude', 'nội tâm, sự tĩnh lặng']]
 const SYM = `'Noto Sans Symbols', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif`
@@ -169,6 +172,7 @@ export function initNatal(ctx: Ctx) {
   const key = (b: Pick<Birth, 'date' | 'time' | 'tz' | 'lat' | 'lon'>) => `${b.date} ${b.time} ${b.tz} ${b.lat.toFixed(3)} ${b.lon.toFixed(3)}`
   let shown = '', watching = 0
   const say = (t: string) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; out.replaceChildren(p); out.hidden = false }
+  const whenOf = (b: Pick<Birth, 'date' | 'time'>) => new Date(`${b.date}T${b.time}:00Z`).toLocaleString(ctx.LOCALE, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   /** Show a reading, whatever its state; while it waits, look again every few seconds. */
   const show = (r: Reading) => {
     shown = key(r.birth); watching = r.id
@@ -179,13 +183,31 @@ export function initNatal(ctx: Ctx) {
       return
     }
     if (r.status === 'failed' || !r.text) return say(L("The model couldn't write this reading; try again later.", 'Mô hình chưa viết được lời giải này, bạn thử lại sau nhé.'))
-    const h = document.createElement('h3'); h.textContent = L('AI reading', 'Luận giải AI')
-    out.replaceChildren(h, ...r.text.split('\n').map((l) => l.replace(/\*\*/g, '').trim()).filter(Boolean).map((l) => {
-      const el = document.createElement(l.startsWith('#') ? 'h4' : 'p'); el.textContent = l.replace(/^#+\s*/, ''); return el
-    }))
+    // the five parts: the overview as a lead, the other four as cards; the sources in brackets set quieter
+    const parts: { title: string; paras: string[] }[] = []
+    for (const l of r.text.split('\n').map((x) => x.replace(/\*\*/g, '').trim()).filter(Boolean)) {
+      if (l.startsWith('#')) parts.push({ title: l.replace(/^#+\s*/, ''), paras: [] })
+      else (parts.at(-1) ?? parts[parts.push({ title: '', paras: [] }) - 1]).paras.push(l)
+    }
+    const para = (t: string) => {
+      const el = document.createElement('p')
+      t.split(/(\([^)]*\))/).forEach((bit, i) => { if (!bit) return; if (i % 2) { const c = document.createElement('span'); c.className = 'cite'; c.textContent = bit; el.append(c) } else el.append(bit) })
+      return el
+    }
+    const part = ({ title, paras }: { title: string; paras: string[] }, i: number) => {
+      const sec = document.createElement('section'), h = document.createElement('h4')
+      sec.className = i ? 'ai-sec' : 'ai-lead'
+      if (title) { h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${AI_ICONS[i] ?? ''}</svg>`; h.append(title); sec.append(h) }
+      sec.append(...paras.map(para))
+      return sec
+    }
+    const head = document.createElement('header'), h = document.createElement('h3'), meta = document.createElement('p'), grid = document.createElement('div')
+    head.className = 'ai-head'; h.textContent = L('AI reading', 'Luận giải AI'); meta.textContent = `${r.birth.name} · ${whenOf(r.birth)} · ${r.birth.place}`; head.append(h, meta)
+    grid.className = 'ai-grid'; grid.append(...parts.slice(1).map((x, i) => part(x, i + 1)))
+    out.replaceChildren(head, ...(parts[0] ? [part(parts[0], 0)] : []), grid)
     const note = document.createElement('p'); note.className = 'note'
     note.textContent = L('Written by a language model from the chart above (it is sent only the positions, not the name, date or place), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các hành tinh, không gửi tên, ngày sinh hay nơi sinh), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.')
-    out.append(note); out.hidden = false
+    out.append(note); out.hidden = false; $('nt-ai-cta').hidden = true
   }
   btn.onclick = async () => {
     const p = params()
@@ -195,6 +217,7 @@ export function initNatal(ctx: Ctx) {
     btn.disabled = false
     const d = await r?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
     if (r?.ok && d?.reading) { show(d.reading); list(); return }
+    $('nt-ai-cta').hidden = false
     say(r?.status === 401 ? L('Sign in to get an AI reading.', 'Đăng nhập để dùng luận giải AI.')
       : r?.status === 429 ? L(`You've used today's ${d?.limit} readings; come back tomorrow.`, `Bạn đã dùng hết ${d?.limit} lượt hôm nay, mai quay lại nhé.`)
       : d?.error === 'busy' ? L('One of your readings is still in the queue; wait for it to finish.', 'Một lời giải của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
@@ -212,13 +235,13 @@ export function initNatal(ctx: Ctx) {
     box.replaceChildren(h, ul)
     ul.append(...rs.map((r) => {
       const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button')
-      const b = r.birth, when = new Date(`${b.date}T${b.time}:00Z`).toLocaleString(ctx.LOCALE, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+      const b = r.birth, when = whenOf(b)
       const state = r.status === 'done' ? '' : r.status === 'failed' ? L(' · failed', ' · lỗi') : L(' · waiting', ' · đang chờ')
       open.textContent = `${b.name} · ${when} · ${b.place}${state}`
       open.onclick = async () => {
         $('nt-name').value = b.name; $('nt-date').value = b.date; $('nt-time').value = b.time; tz.value = String(b.tz); place.value = b.place; setCoords(b.lat, b.lon)
         const full = await (await api(`readings/${r.id}`))?.json().catch(() => null)
-        if (full?.reading) { show(full.reading); requestAnimationFrame(() => requestAnimationFrame(() => out.scrollIntoView({ behavior: 'smooth', block: 'start' }))) }
+        if (full?.reading) { show(full.reading); pick('tb-ai'); requestAnimationFrame(() => requestAnimationFrame(() => $('nt-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }))) }
       }
       del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L('Delete', 'Xoá'))
       del.onclick = async () => { if (watching === r.id) { watching = 0; out.hidden = true }; await api(`readings/${r.id}`, 'DELETE'); list() }
@@ -252,10 +275,11 @@ export function initNatal(ctx: Ctx) {
       el.querySelector('small')!.textContent = sub; el.querySelector('p')!.textContent = text
       return el
     }
-    const section = (title: string, els: HTMLElement[]) => {
+    /** A tab's panel: its heading (shown in the PDF, where every panel follows the last) and its cards. */
+    const panel = (id: string, title: string, els: HTMLElement[]) => {
       const h = document.createElement('h3'), grid = document.createElement('div')
-      h.textContent = title; grid.className = 'read-grid'; grid.append(...els)
-      return [h, grid]
+      h.className = 'ph'; h.textContent = title; grid.className = 'read-grid'; grid.append(...els)
+      $(id).replaceChildren(h, grid)
     }
     const k = VI ? 1 : 0, nm = (id: string) => NAME[id][k]
     const WHAT: Record<string, [string, string]> = { mercury: ['mind and words', 'cách suy nghĩ và giao tiếp'], venus: ['love and taste', 'cách yêu và điều mình trân trọng'], mars: ['drive and action', 'cách hành động'], jupiter: ['growth and luck', 'phát triển và may mắn'], saturn: ['lessons and duty', 'bài học và trách nhiệm'] }
@@ -274,13 +298,12 @@ export function initNatal(ctx: Ctx) {
       if (!t || !t[k]) return []
       return [card(`${GLYPH[p]}${T} ${ASPECT_GLYPH[a.kind]}${T} ${GLYPH[q]}${T}`, `${nm(p)} ${ASP_NAME[a.kind]} ${nm(q)}`, `${L('orb', 'sai số')} ${Math.abs(a.orb).toFixed(1)}°`, t[k])]
     })
-    $('nt-read-more').replaceChildren(
-      ...section(L('The personal planets', 'Các hành tinh cá nhân'), planets),
-      ...section(L('The houses: where it plays out', 'Các nhà: năng lượng thể hiện ở đâu'), houses),
-      ...(asps.length ? section(L('Aspects: how they get along', 'Góc chiếu: các hành tinh tương tác ra sao'), asps) : []),
-    )
+    panel('tp-planets', L('The personal planets', 'Các hành tinh cá nhân'), planets)
+    panel('tp-houses', L('The houses: where it plays out', 'Các nhà: năng lượng thể hiện ở đâu'), houses)
+    panel('tp-aspects', L('Aspects: how they get along', 'Góc chiếu: các hành tinh tương tác ra sao'), asps)
+    $('tb-aspects').hidden = !asps.length
     const p = params()
-    if (p && key(p) !== shown) { watching = 0; shown = ''; out.hidden = true; out.replaceChildren() } // another chart
+    if (p && key(p) !== shown) { watching = 0; shown = ''; out.hidden = true; out.replaceChildren(); $('nt-ai-cta').hidden = false } // another chart
     $('nt-read').hidden = false
   }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
@@ -324,8 +347,40 @@ export function initNatal(ctx: Ctx) {
   $('nt-need').textContent = L('Enter a date and time of birth to draw the chart.', 'Nhập ngày và giờ sinh để vẽ lá số.')
   $('nt-png').textContent = L('Download PNG', 'Tải PNG')
   $('nt-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
-  $('nt-print').textContent = L('Print / save as PDF (with the reading)', 'In / lưu PDF (kèm lời giải)')
-  $('nt-print').onclick = () => { document.body.classList.add('print-natal'); print(); document.body.classList.remove('print-natal') }
+  // Tabs over the readings (arrow keys move between them)
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#nt-tabs [role=tab]')]
+  const pick = (id: string) => { for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on } }
+  tabs.forEach((t) => {
+    t.onclick = () => pick(t.id)
+    t.onkeydown = (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, on = tabs.filter((x) => !x.hidden)
+      if (d) { const n = on[(on.indexOf(t) + d + on.length) % on.length]; pick(n.id); n.focus() }
+    }
+  })
+  for (const [id, en, vi] of [['tb-big', 'Sun, Moon, Rising', 'Bộ ba chính'], ['tb-planets', 'Planets', 'Hành tinh'], ['tb-houses', 'Houses', 'Các nhà'], ['tb-aspects', 'Aspects', 'Góc chiếu'], ['tb-ai', '✦ AI reading', '✦ Luận giải AI']]) $(id).textContent = L(en, vi)
+  $('ph-big').textContent = L('Sun, Moon and Ascendant', 'Mặt Trời, Mặt Trăng và Cung Mọc')
+  $('nt-ai-intro').textContent = L('A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (signed in, 5 a day).',
+    'Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập, 5 lượt mỗi ngày).')
+
+  /** PDF: the browser's print, to “Save as PDF”, with a light starry page (see @media print), the chart drawn sharper for it. */
+  $('t-nt-pdf').textContent = L('Export PDF', 'Xuất PDF')
+  $('nt-pdf').onclick = async () => {
+    const p = params()
+    if (!p) return
+    $('pdf-title').textContent = L('Birth chart', 'Lá số chiêm tinh') + (p.name ? ` · ${p.name}` : '')
+    $('pdf-who').textContent = [whenOf(p) + ` (${tzLabel(p.tz)})`, p.place, `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`].filter(Boolean).join(' · ')
+    const ai = !out.hidden && !!out.querySelector('.ai-lead, .ai-sec')
+    $('nt-pdf-foot').textContent = L(`Atlas Calendar · calendar.antrosphere.space — positions computed from the real sky; astrology has no scientific basis.${ai ? ' The AI reading was written by a language model from the positions only and can be wrong.' : ''}`,
+      `Atlas Calendar · calendar.antrosphere.space — vị trí tính từ bầu trời thật; chiêm tinh không có cơ sở khoa học.${ai ? ' Phần luận giải AI do mô hình ngôn ngữ viết từ vị trí các hành tinh, có thể sai.' : ''}`)
+    const c = birthChart(p), title = document.title
+    await fonts; draw(cv, p, c, 2000, ctx)
+    document.title = [L('Birth chart', 'La so'), p.name].filter(Boolean).join(' - ')
+    // in the PDF the note on traditional meanings goes before the AI reading, not after it
+    const note = $('nt-read-note'); $('tp-ai').before(note)
+    const done = () => { document.body.classList.remove('print-natal'); document.title = title; $('nt-read').append(note); draw(cv, p, c, 1000, ctx) }
+    addEventListener('afterprint', done, { once: true })
+    document.body.classList.add('print-natal'); print()
+  }
   $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
   $('nt-read-note').textContent = L('These are the meanings astrologers traditionally give these placements, written for this site. Read them for fun and for the culture: controlled tests have found no link between birth charts and personality, and descriptions like these tend to feel true for almost anyone (the Barnum effect).',
     'Đây là ý nghĩa mà chiêm tinh truyền thống gán cho các vị trí này, được viết riêng cho trang. Hãy đọc để giải trí và tìm hiểu văn hoá: các thử nghiệm có đối chứng không thấy lá số liên quan tới tính cách, và những mô tả kiểu này thường nghe đúng với hầu như ai (hiệu ứng Barnum).')
