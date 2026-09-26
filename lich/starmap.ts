@@ -10,15 +10,15 @@ export type Params = { title: string; date: string; time: string; tz: number; pl
 type Saved = Params & { id: number }
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 
-const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; label: string; text: string; accent: string }> = {
-  navy: { bg: '#0b1330', disc: '#0b1330', star: '#ffffff', line: 'rgba(255,255,255,0.14)', label: 'rgba(255,255,255,0.62)', text: '#f3efe6', accent: '#e8c77a' },
-  paper: { bg: '#f3ede1', disc: '#101a3a', star: '#ffffff', line: 'rgba(255,255,255,0.14)', label: 'rgba(255,255,255,0.62)', text: '#101a3a', accent: '#9a7a3a' },
-  ink: { bg: '#ffffff', disc: '#ffffff', star: '#000000', line: 'rgba(0,0,0,0.2)', label: 'rgba(0,0,0,0.65)', text: '#000000', accent: '#000000' }, // for a home printer
+const THEMES: Record<string, { bg: string; disc: string; star: string; line: string; hi: string; label: string; text: string; accent: string }> = {
+  navy: { bg: '#0b1330', disc: '#0b1330', star: '#ffffff', line: 'rgba(255,255,255,0.12)', hi: 'rgba(175,205,255,0.62)', label: 'rgba(255,255,255,0.7)', text: '#f3efe6', accent: '#e8c77a' },
+  paper: { bg: '#f3ede1', disc: '#101a3a', star: '#ffffff', line: 'rgba(255,255,255,0.12)', hi: 'rgba(175,205,255,0.62)', label: 'rgba(255,255,255,0.7)', text: '#101a3a', accent: '#9a7a3a' },
+  ink: { bg: '#ffffff', disc: '#ffffff', star: '#000000', line: 'rgba(0,0,0,0.16)', hi: 'rgba(0,0,0,0.6)', label: 'rgba(0,0,0,0.7)', text: '#000000', accent: '#000000' }, // for a home printer
 }
 /** The planets as unlabelled points of light (visual magnitude, roughly) */
 const PLANETS: [string, number][] = [['venus', -4], ['jupiter', -2.2], ['mars', 0.5], ['saturn', 0.7], ['mercury', 0]]
-/** Constellations worth a name on the poster, most recognisable first; at most LABELS of those above the horizon get one,
- *  the rest keep their stars and lines only, so the map reads from across a room. */
+/** Constellations worth featuring, most recognisable first: at most LABELS of those above the horizon get brighter lines
+ *  and (if names are on) a name; the rest keep faint lines and their stars, so the map reads from across a room. */
 const NAMED = ['Orion', 'Ursa Major', 'Cassiopeia', 'Cygnus', 'Scorpius', 'Crux', 'Lyra', 'Sagittarius', 'Leo', 'Ursa Minor', 'Aquila', 'Pegasus', 'Andromeda', 'Taurus', 'Gemini', 'Canis Major', 'Perseus', 'Boötes', 'Virgo', 'Auriga', 'Centaurus', 'Carina', 'Aries', 'Capricornus', 'Aquarius', 'Pisces', 'Cepheus', 'Hercules', 'Draco']
 const LABELS = 12
 const MAG_LIMIT = 6.5
@@ -42,9 +42,20 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
   g.fillStyle = th.bg; g.fillRect(0, 0, W, H)
   g.save()
   g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.fillStyle = th.disc; g.fill(); g.clip()
-  // constellation lines and names
-  g.strokeStyle = th.line; g.lineWidth = 2 * s; g.lineJoin = g.lineCap = 'round'
-  for (const [, , , , , polys] of lines) for (const pl of polys) {
+  // constellation lines: the featured ones brighter, with a soft glow
+  const featured: [string, number, number][] = [] // [name, x, y]
+  for (const name of NAMED) {
+    const c = lines.find((l) => l[0] === name)
+    if (!c) continue
+    const [alt, az] = altAz([c[3], c[4]], p.lat, p.lon, ms)
+    if (alt >= 12 && featured.push([ctx.VI ? c[1] : c[0], ...proj(alt, az)]) === LABELS) break
+  }
+  const hot = new Set(featured.map((f) => f[0]))
+  g.lineJoin = g.lineCap = 'round'
+  for (const [en, vi, , , , polys] of lines) for (const pl of polys) {
+    const on = hot.has(ctx.VI ? vi : en)
+    g.strokeStyle = on ? th.hi : th.line; g.lineWidth = (on ? 3.2 : 2) * s
+    g.shadowColor = on && p.theme !== 'ink' ? th.hi : 'transparent'; g.shadowBlur = 14 * s
     g.beginPath()
     let prev = -99
     for (let i = 0; i < pl.length; i += 2) {
@@ -54,6 +65,7 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
     }
     g.stroke()
   }
+  g.shadowColor = 'transparent'
   // stars, sized by brightness
   g.fillStyle = th.star
   for (let i = 0; i < stars.length; i += 3) {
@@ -72,16 +84,7 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Ctx) {
   g.textAlign = 'center'; g.textBaseline = 'middle'
   if (p.names) {
     g.font = `400 ${Math.round(34 * s)}px 'Space Grotesk', sans-serif`; g.fillStyle = th.label; g.letterSpacing = `${Math.round(3 * s)}px`
-    let n = 0
-    for (const name of NAMED) {
-      const c = lines.find((l) => l[0] === name)
-      if (!c) continue
-      const [alt, az] = altAz([c[3], c[4]], p.lat, p.lon, ms)
-      if (alt < 12) continue
-      const [x, y] = proj(alt, az)
-      g.fillText(ctx.VI ? c[1] : c[0], x, y + 44 * s)
-      if (++n === LABELS) break
-    }
+    for (const [name, x, y] of featured) g.fillText(name, x, y + 44 * s)
     g.letterSpacing = '0px'
   }
   // the Moon, the only body named
