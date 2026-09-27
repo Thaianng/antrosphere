@@ -5,6 +5,7 @@ import { birthSky } from '../src/birth.ts'
 import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
 import { initStarMap, cityField } from './starmap.ts'
 import { initNatal } from './natal.ts'
+import { initTuVi } from './tuvi.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -184,7 +185,7 @@ async function saveBirthday() {
 function syncPeople() {
   const typed = { name: ($('b-name') as HTMLInputElement).value.trim(), date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where() }
   const list = [...saved, ...(typed.date && !saved.some((p) => p.date === typed.date && p.time === typed.time && p.lat === typed.lat) ? [typed] : [])]
-  star.people(list); natal.people(list)
+  star.people(list); natal.people(list); tv.people(list)
 }
 function renderSaved() {
   syncPeople()
@@ -266,6 +267,6 @@ for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input',
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 renderMonth(); renderDay(); renderUpcoming()
-const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE })
+const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
 syncPeople()
 initAccount()

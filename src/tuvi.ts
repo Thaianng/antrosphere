@@ -181,3 +181,15 @@ export function tuvi(y: number, mo: number, d: number, hh: number, gender: Gende
   }
 }
 export const stemBranch = (s: number, b: number) => `${CAN[s]} ${CHI[b]}`
+/** Each star's element (ngũ hành), for its colour; Tham Lang, Thiên Lương, Hóa Quyền and Hóa Khoa as Lyso colours them. */
+export const ELEMENT: Record<string, string> = Object.fromEntries(Object.entries({
+  Kim: 'Thai Phụ, Vũ Khúc, Đà La, Kình Dương, Tử Phù, Văn Xương, Thất Sát, Bạch Hổ, Hoa Cái, Tấu Thư, Trực Phù',
+  Mộc: 'Đào Hoa, Tham Lang, Tang Môn, Ân Quang, Thiên Cơ, Hóa Lộc, Hóa Quyền, Hóa Khoa, Tướng Quân, Đường Phù, Tam Thai, Giải Thần',
+  Thủy: 'Thiên Đồng, Thái Âm, Thiên Không, Hóa Kỵ, Cự Môn, Thiếu Âm, Thiên Tướng, Bác Sỹ, Long Trì, Hồng Loan, Bát Tọa, Thanh Long, Thiên Hư, Long Đức, Thiên Khốc, Thiên Diêu, Thiên Y, Phá Quân, Lưu Hà, Thiên Hỉ, Văn Khúc, Thiên Sứ',
+  Hỏa: 'Đại Hao, Thiên Khôi, Thiếu Dương, Phục Binh, Thái Dương, Quan Phủ, Quan Phù, Thiên Giải, Hỏa Tinh, Lực Sĩ, Thiên Quan, Nguyệt Đức, Thiên Hình, Linh Tinh, Tuế Phá, Thiên Mã, Địa Kiếp, Địa Không, Tiểu Hao, LN Văn Tinh, Thiên Việt, Thiên Phúc, Kiếp Sát, Thiên Đức, Liêm Trinh, Phi Liêm, Điếu Khách, Phá Toái, Hỉ Thần, Đẩu Quân, Thái Tuế',
+  Thổ: 'Thiên Quý, Cô Thần, Thiên Tài, Thiên Thọ, Địa Giải, Lộc Tồn, Hữu Bật, Thiên Lương, Thiên La, Tử Vi, Thiên Trù, Phúc Đức, Phong Cáo, Thiên Thương, Quả Tú, Địa Võng, Thiên Phủ, Quốc Ấn, Bệnh Phù, Phượng Các, Tả Phụ',
+}).flatMap(([e, s]) => s.split(', ').map((n) => [n, e])))
+/** The malefic (hung) stars: a chart lists them in the right-hand column, the rest on the left, as Lyso does. */
+export const HUNG = new Set(('Đà La, Kình Dương, Tử Phù, Bạch Hổ, Hoa Cái, Tang Môn, Thiên Không, Hóa Kỵ, Thiên Hư, Thiên Khốc, Thiên Diêu, Lưu Hà, Thiên Sứ, Đại Hao, '
+  + 'Phục Binh, Quan Phủ, Quan Phù, Hỏa Tinh, Thiên Hình, Linh Tinh, Tuế Phá, Địa Kiếp, Địa Không, Tiểu Hao, Kiếp Sát, Điếu Khách, Phá Toái, Thái Tuế, '
+  + 'Cô Thần, Thiên La, Thiên Thương, Quả Tú, Địa Võng, Bệnh Phù, Đẩu Quân, Trực Phù, Phi Liêm').split(', '))

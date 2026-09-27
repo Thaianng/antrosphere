@@ -2,7 +2,7 @@
 // the images: per palace its name, Tràng Sinh stage, decade, stars with their brightness letter where Lyso prints one
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
 import assert from 'node:assert'
-import { tuvi, type Gender } from './tuvi.ts'
+import { tuvi, MAJOR, type Gender } from './tuvi.ts'
 import { CHI } from './lunar.ts'
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
@@ -97,3 +97,18 @@ for (const f of FIXTURES) {
 }
 console.log(unrated ? `(${unrated} độ sáng Lyso có ghi mà ta để trống: Hóa Lộc/Quyền/Khoa)` : '')
 assert.equal(bad, 0, `${bad} chỗ lệch với Lyso`)
+
+// Any birth 1900–2099: 97 stars, each placed exactly once, 14 annual stars, twelve distinct
+// tiểu hạn years and lưu months.
+let seed = 7
+const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n }
+for (let i = 0; i < 5000; i++) {
+  const y = 1900 + rnd(200), m = 1 + rnd(12), d = 1 + rnd(28), h = rnd(24), c = tuvi(y, m, d, h, rnd(2) ? 'male' : 'female', { view: 1950 + rnd(100), nhamKhoa: rnd(2) ? 'Thiên Phủ' : 'Tả Phụ' })
+  const all = c.palaces.flatMap((p) => p.stars.map((s) => s.name)), where = `${y}-${m}-${d} ${h}h`
+  assert.equal(all.length, 97, where)
+  for (const s of MAJOR) assert.ok(all.includes(s), `${s} ${where}`)
+  assert.equal(new Set(all).size, 97, where)
+  assert.equal(c.palaces.flatMap((p) => p.annual).length, 14, where)
+  assert.equal(new Set(c.palaces.map((p) => p.year)).size, 12, where); assert.equal(new Set(c.palaces.map((p) => p.month)).size, 12, where)
+}
+console.log('✓ 5000 lá số ngẫu nhiên: đủ sao, không trùng')

@@ -1,0 +1,125 @@
+// The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
+// details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
+import { tuvi, MAJOR, ELEMENT, HUNG, stemBranch, type TuVi } from '../src/tuvi.ts'
+import { toLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
+
+type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
+type Person = { name: string; date: string; time: string | null }
+
+/** Where each branch sits on the 4×4 board (row, column): Tỵ top left, round the edge clockwise; the middle is the centre. */
+const CELL: [number, number][] = [[4, 3], [4, 2], [4, 1], [3, 1], [2, 1], [1, 1], [1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [4, 4]]
+const EL_CLASS: Record<string, string> = { Kim: 'kim', Mộc: 'moc', Thủy: 'thuy', Hỏa: 'hoa', Thổ: 'tho' }
+/** The stars that lead their column; the rest follow in the order they were placed. */
+const FIRST = ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ', 'Văn Xương', 'Văn Khúc', 'Tả Phụ', 'Hữu Bật', 'Thiên Khôi', 'Thiên Việt', 'Lộc Tồn', 'Thiên Mã',
+  'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp']
+const rank = (n: string) => { const i = FIRST.indexOf(n); return i < 0 ? FIRST.length : i }
+
+export function initTuVi(ctx: Ctx) {
+  const { L } = ctx
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T
+  const box = $<HTMLDivElement>('tv-chart'), gender = $<HTMLSelectElement>('tv-gender'), from = $<HTMLSelectElement>('tv-from')
+  let people: Person[] = []
+
+  const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
+  const star = (name: string, bright?: string, big = false, bold = false) => {
+    const e = el('span', `st ${EL_CLASS[ELEMENT[name]] ?? ''}${big ? ' big' : ''}${bold ? ' b' : ''}`, name)
+    if (bright) e.append(el('small', '', ` (${bright})`))
+    return e
+  }
+
+  function palace(c: TuVi, b: number) {
+    const p = c.palaces[b], cell = el('div', 'tv-cell' + (b === c.menh ? ' menh' : ''))
+    cell.style.gridArea = `${CELL[b][0]} / ${CELL[b][1]}`
+    const name = p.name === 'Phu Thê' ? (c.gender === 'female' ? 'Phu Quân' : 'Thê Thiếp') : p.name
+    const hd = el('div', 'tv-hd')
+    hd.append(el('span', 'br', `${CAN[p.stem][0]}. ${CHI[b]}`), el('b', '', name))
+    if (b === c.than) hd.append(el('span', 'than', 'Thân'))
+    hd.append(el('span', 'dec', String(p.decade)))
+    const voids = [c.tuan.includes(b) && 'Tuần', c.triet.includes(b) && 'Triệt'].filter(Boolean).join(' · ')
+    if (voids) hd.append(el('span', 'void', voids))
+    const major = el('div', 'tv-major'), good = el('div', 'col'), bad = el('div', 'col'), minor = el('div', 'tv-minor')
+    for (const s of p.stars.filter((s) => MAJOR.includes(s.name))) major.append(star(s.name, s.bright, true))
+    if (!major.childElementCount) major.append(el('span', 'empty', L('(no major star)', 'Vô chính diệu')))
+    for (const s of p.stars.filter((s) => !MAJOR.includes(s.name)).sort((a, b) => rank(a.name) - rank(b.name))) (HUNG.has(s.name) ? bad : good).append(star(s.name, s.bright, false, s.name.startsWith('Hóa ')))
+    for (const s of p.annual) (HUNG.has(s) ? bad : good).append(el('span', 'st luu', `L.${s}`))
+    minor.append(good, bad)
+    const ft = el('div', 'tv-ft')
+    ft.append(el('span', '', `${L('year', 'năm')} ${CHI[p.year]}`), el('b', '', p.stage), el('span', '', `${L('month', 'tháng')} ${p.month}`))
+    cell.append(hd, major, minor, ft)
+    return cell
+  }
+
+  function centre(c: TuVi, name: string, date: string, time: string) {
+    const [y, m, d] = date.split('-').map(Number), l = toLunar(d, m, y)
+    const dayStem = (l.jd + 9) % 10, hourStem = (dayStem % 5) * 2 + c.hour
+    const mid = el('div', 'tv-mid'), dl = el('dl')
+    const row = (k: string, ...v: string[]) => { dl.append(el('dt', '', k)); const dd = el('dd'); dd.append(...v.map((x) => el('span', '', x))); dl.append(dd) }
+    if (name) row(L('Name', 'Họ tên'), name)
+    row(L('Year', 'Năm'), String(y), stemBranch(c.yearStem, c.yearBranch))
+    row(L('Month', 'Tháng'), `${m} · ${L('lunar', 'âm')} ${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`, monthName(l))
+    row(L('Day', 'Ngày'), `${d} · ${L('lunar', 'âm')} ${l.day}`, dayName(l.jd))
+    row(L('Hour', 'Giờ'), time, `${CAN[hourStem % 10]} ${CHI[c.hour]}`)
+    row(L('Year viewed', 'Năm xem'), String(c.view), `${stemBranch((c.view + 6) % 10, (c.view + 8) % 12)} · ${c.view - l.year + 1} ${L('years (lunar)', 'tuổi')}`)
+    const yang = c.yearStem % 2 === 0
+    row(L('Yin/yang', 'Âm dương'), `${yang ? 'Dương' : 'Âm'} ${c.gender === 'male' ? 'Nam' : 'Nữ'}`, c.amDuong)
+    row(L('Destiny (Mệnh)', 'Mệnh'), c.napAm)
+    row(L('Cục', 'Cục'), c.cucName, c.menhCuc, `Thân cư ${c.palaces[c.than].name}`)
+    row(L('Mệnh lord', 'Mệnh chủ'), c.menhChu)
+    row(L('Thân lord', 'Thân chủ'), c.thanChu)
+    mid.append(dl)
+    return mid
+  }
+
+  const params = () => {
+    const date = $('tv-date').value, time = $('tv-time').value
+    return date && time ? { name: $('tv-name').value.trim(), date, time } : null
+  }
+  function redraw() {
+    const p = params()
+    $('tv-need').hidden = !!p; box.hidden = !p
+    if (!p) return
+    const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
+    const view = +$('tv-view').value || new Date().getFullYear()
+    const c = tuvi(y, m, d, hh, gender.value === 'female' ? 'female' : 'male', { view })
+    box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time))
+  }
+
+  gender.replaceChildren(new Option(L('Male', 'Nam'), 'male'), new Option(L('Female', 'Nữ'), 'female'))
+  $('tv-view').value = String(new Date().getFullYear())
+  for (const id of ['tv-name', 'tv-date', 'tv-time', 'tv-gender', 'tv-view']) $(id).addEventListener('input', redraw)
+  from.onchange = () => {
+    const b = people[+from.value]
+    if (!from.value || !b) return
+    $('tv-name').value = b.name; $('tv-date').value = b.date; $('tv-time').value = b.time ?? ''
+    from.value = ''; redraw()
+  }
+
+  $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
+  $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth, in Vietnam time (UTC+7); a leap month counts as the month it repeats. Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
+    'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch, theo giờ Việt Nam (UTC+7); tháng nhuận tính như tháng thường cùng số. Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
+  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Export PDF', 'Xuất PDF']]) $(id).textContent = L(en, vi)
+  $('tv-need').textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
+  $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
+    'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')
+
+  /** PDF: the browser's print, the chart alone on a landscape page (see @media print). */
+  $('tv-pdf').onclick = () => {
+    const p = params()
+    if (!p) return
+    $('tv-pdf-title').textContent = L('Tử Vi chart', 'Lá số Tử Vi') + (p.name ? ` · ${p.name}` : '')
+    $('tv-pdf-foot').textContent = L('Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.', 'Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.')
+    const title = document.title
+    document.title = ['La so Tu Vi', p.name].filter(Boolean).join(' - ')
+    addEventListener('afterprint', () => { document.body.classList.remove('print-tuvi'); document.title = title }, { once: true })
+    document.body.classList.add('print-tuvi'); print()
+  }
+  redraw()
+
+  return {
+    people(list: Person[]) {
+      people = list
+      from.replaceChildren(new Option(L('Choose someone…', 'Chọn một người…'), ''), ...list.map((b, i) => new Option(`${b.name || L('The date above', 'Ngày vừa nhập ở trên')} · ${b.date.split('-').reverse().join('/')}${b.time ? ' ' + b.time : ''}`, String(i))))
+      $('tv-from-f').hidden = !list.length
+    },
+  }
+}

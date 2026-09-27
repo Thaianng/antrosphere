@@ -119,6 +119,24 @@
       </div>
       <p class="pdf-foot" id="nt-pdf-foot"></p>
     </section>
+    <section class="card smap tuvi" aria-labelledby="t-tv">
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="t-tv"></span></h2>
+      <p class="note" id="t-tv-note"></p>
+      <header class="pdf-head"><p class="kicker">Atlas Calendar</p><h1 id="tv-pdf-title"></h1></header>
+      <div class="tv-form">
+        <label class="field" id="tv-from-f" hidden><span id="l-tv-from"></span><select id="tv-from"></select></label>
+        <label class="field"><span id="l-tv-name"></span><input id="tv-name" type="text" maxlength="60" autocomplete="off" /></label>
+        <label class="field"><span id="l-tv-date"></span><input id="tv-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field"><span id="l-tv-time"></span><input id="tv-time" type="time" /></label>
+        <label class="field"><span id="l-tv-gender"></span><select id="tv-gender"></select></label>
+        <label class="field"><span id="l-tv-view"></span><input id="tv-view" type="number" min="1900" max="2199" /></label>
+        <button id="tv-pdf" class="pill alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-tv-pdf"></span></button>
+      </div>
+      <p class="note need" id="tv-need"></p>
+      <div class="tv-scroll"><div class="tv-chart" id="tv-chart" hidden></div></div>
+      <p class="note" id="tv-legend"></p>
+      <p class="pdf-foot" id="tv-pdf-foot"></p>
+    </section>
   </main>
   <footer id="foot"></footer>
   <script type="module" src="./main.ts"></script>
