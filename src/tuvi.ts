@@ -53,7 +53,9 @@ const LOC_TON = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0]
 const KHOI_VIET = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [6, 2], [6, 2], [3, 5], [3, 5]] // Canh: as Tân (not yet checked against a chart)
 const THIEN_QUAN = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6]
 const THIEN_PHUC = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5]
-const LUU_HA = [9, 10, 7, 8, 5, 6, 3, 4, 11, 2] // Canh Mão, Tân Thìn, as Lyso has them (lyso-golden-test-suite E02, T01)
+// Đinh Thân, Canh Mão, Tân Thìn, as Lyso has them (thuha22, lyso-golden-test-suite D01, E02, T01); atlas-tuvi-spec 0.1.0
+// takes one online copy's Đinh Thìn, Canh Thân, Tân Mão (its S03), which those five charts contradict
+const LUU_HA = [9, 10, 7, 8, 5, 6, 3, 4, 11, 2]
 const THIEN_TRU = [5, 6, 0, 5, 6, 8, 2, 6, 9, 10]
 const VAN_TINH = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3]
 const TRIET = [[8, 9], [6, 7], [4, 5], [2, 3], [0, 1]]
@@ -65,6 +67,8 @@ const BAC_SY = ['Bác Sỹ', 'Lực Sĩ', 'Thanh Long', 'Tiểu Hao', 'Tướng 
 const THAI_TUE = ['Thái Tuế', 'Thiếu Dương', 'Tang Môn', 'Thiếu Âm', 'Quan Phù', 'Tử Phù', 'Tuế Phá', 'Long Đức', 'Bạch Hổ', 'Phúc Đức', 'Điếu Khách', 'Trực Phù']
 export const TRANG_SINH = ['Trường Sinh', 'Mộc Dục', 'Quan Đới', 'Lâm Quan', 'Đế Vượng', 'Suy', 'Bệnh', 'Tử', 'Mộ', 'Tuyệt', 'Thai', 'Dưỡng']
 const MENH_CHU = ['Tham Lang', 'Cự Môn', 'Lộc Tồn', 'Văn Khúc', 'Liêm Trinh', 'Vũ Khúc', 'Phá Quân', 'Vũ Khúc', 'Liêm Trinh', 'Văn Khúc', 'Lộc Tồn', 'Cự Môn']
+// by the year's branch, Tý and Ngọ both Hỏa Tinh as on Lyso (lyso-golden-test-suite B01, M05); some modern tables
+// give Tý Linh Tinh (atlas-tuvi-spec 0.1.0, its open issue O-02)
 const THAN_CHU = ['Hỏa Tinh', 'Thiên Tướng', 'Thiên Lương', 'Thiên Đồng', 'Văn Xương', 'Thiên Cơ']
 export const MAJOR = ['Tử Vi', 'Thiên Cơ', 'Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Liêm Trinh', 'Thiên Phủ', 'Thái Âm', 'Tham Lang', 'Cự Môn', 'Thiên Tướng', 'Thiên Lương', 'Thất Sát', 'Phá Quân']
 
