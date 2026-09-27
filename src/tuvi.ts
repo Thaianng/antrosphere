@@ -21,6 +21,13 @@ export function tuviDay(y: number, mo: number, d: number, hh: number, o: TuViOpt
   const t = new Date(Date.UTC(y, mo - 1, d + 1))
   return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]
 }
+/** A birth's clock time where it happened (`tz`: minutes east of UTC, the offset in force then, summer time included)
+ *  as Vietnam time (UTC+7), which the chart is set up in: [date 'YYYY-MM-DD', time 'HH:MM']. */
+export function toVietnamTime(date: string, time: string, tz: number): [string, string] {
+  const [y, mo, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number)
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi) + (420 - tz) * 60e3), p = (n: number) => String(n).padStart(2, '0')
+  return [`${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}`, `${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`]
+}
 /** Lộc, Quyền, Khoa, Kỵ of a stem, with the options' readings of Nhâm and Canh. */
 function tuHoa(stem: number, o: TuViOptions) {
   const r = [...TU_HOA[stem]]

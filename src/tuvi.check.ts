@@ -2,7 +2,7 @@
 // the images: per palace its name, Tràng Sinh stage, decade, stars with their brightness letter where Lyso prints one
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
 import assert from 'node:assert'
-import { tuvi, MAJOR, type Gender } from './tuvi.ts'
+import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
@@ -190,3 +190,9 @@ for (const [id, date, h, g, view] of GOLDEN) {
   assert.deepStrictEqual(snapshot(tuvi(y, m, d, h, g, { view })), (golden as Record<string, unknown>)[id], `golden ${id}`)
 }
 console.log(`✓ ${GOLDEN.length} lá số lyso-golden-test-suite`)
+
+// Births abroad: clock time and its UTC offset → Vietnam time (atlas-targeted-checks TZ-01…05, worked out with zoneinfo)
+for (const [date, time, tz, want] of [['2004-12-28', '21:09', 420, '2004-12-28 21:09'], ['2004-12-28', '00:30', 540, '2004-12-27 22:30'], ['2004-12-28', '21:09', -480, '2004-12-29 12:09'],
+  ['2004-01-15', '12:00', -300, '2004-01-16 00:00'], ['2004-07-15', '12:00', -240, '2004-07-15 23:00'], ['2024-02-29', '23:30', 330, '2024-03-01 01:00']] as const)
+  assert.strictEqual(toVietnamTime(date, time, tz).join(' '), want, `${date} ${time} UTC${tz / 60}`)
+console.log('✓ giờ sinh ở nước ngoài đổi về giờ Việt Nam')

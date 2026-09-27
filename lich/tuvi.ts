@@ -1,11 +1,12 @@
 // The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
-import { tuvi, tuviDay, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
+import { tuvi, tuviDay, toVietnamTime, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { patterns } from '../src/tuvi-patterns.ts'
 import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, domItems, snapshot } from './pdf.ts'
+import { tzLabel } from './starmap.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null }
@@ -170,9 +171,16 @@ export function initTuVi(ctx: Ctx) {
   const showCal = () => { const lunar = cal.value === 'lunar'; $('tv-lunar').hidden = !lunar; $('tv-date-f').hidden = lunar; if (lunar) fromDate() }
   const setDate = (v: string) => { $('tv-date').value = v; if (cal.value === 'lunar') fromDate() }
 
+  /** The birth as the chart takes it: the date and time in Vietnam time (UTC+7), from the clock time where it happened. */
+  const tz = $<HTMLSelectElement>('tv-tz')
   const params = () => {
-    const date = $('tv-date').value, time = $('tv-time').value
-    return date && time ? { name: $('tv-name').value.trim(), date, time } : null
+    const date = $('tv-date').value, time = $('tv-time').value, off = +tz.value
+    $('tv-vn').hidden = !date || !time || off === 420
+    if (!date || !time) return null
+    const [vd, vt] = toVietnamTime(date, time, off)
+    if (off !== 420) $('tv-vn').textContent = L(`${time} ${tzLabel(off)} on ${date.split('-').reverse().join('/')} is ${vt} on ${vd.split('-').reverse().join('/')} in Vietnam (UTC+7), which the chart is set up in.`,
+      `${time} ngày ${date.split('-').reverse().join('/')} (${tzLabel(off)}) là ${vt} ngày ${vd.split('-').reverse().join('/')} giờ Việt Nam (UTC+7); lá số lập theo giờ này.`)
+    return { name: $('tv-name').value.trim(), date: vd, time: vt }
   }
   function redraw() {
     const p = params()
@@ -205,7 +213,7 @@ export function initTuVi(ctx: Ctx) {
     key: (b) => `${b.date} ${b.time} ${b.gender} ${b.view} ${JSON.stringify(b.opts ?? {})}`,
     label: (b) => `${b.name} · ${b.date.split('-').reverse().join('/')} ${b.time} · ${b.gender === 'female' ? L('female', 'nữ') : L('male', 'nam')} · ${L('year', 'năm xem')} ${b.view}`,
     open: (b) => {
-      $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time; gender.value = b.gender; $('tv-view').value = String(b.view); setChoices(b.opts)
+      tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time; gender.value = b.gender; $('tv-view').value = String(b.view); setChoices(b.opts)
       redraw(); $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
     },
     note: ['Written by a language model from the chart above (it is sent only the stars, not the name), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các sao, không gửi tên), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
@@ -213,6 +221,9 @@ export function initTuVi(ctx: Ctx) {
 
   gender.replaceChildren(new Option(L('Male', 'Nam'), 'male'), new Option(L('Female', 'Nữ'), 'female'))
   $('tv-view').value = String(new Date().getFullYear())
+  for (let m = -720; m <= 840; m += 15) tz.add(new Option(m === 420 ? L('UTC+7 (Vietnam)', 'UTC+7 (Việt Nam)') : m === 480 ? L('UTC+8 (also Saigon 1960–1975)', 'UTC+8 (cả Sài Gòn 1960–1975)') : tzLabel(m), String(m)))
+  tz.value = '420'
+  tz.addEventListener('input', redraw)
   /** Each option's choices as CHOICES lists them, the default first. */
   const OPT_LABEL: Record<keyof typeof CHOICES, [string, string][]> = {
     nhamKhoa: [['Tả Phụ (Thái Thứ Lang)', 'Tả Phụ (Thái Thứ Lang)'], ['Thiên Phủ', 'Thiên Phủ']],
@@ -234,14 +245,14 @@ export function initTuVi(ctx: Ctx) {
   from.onchange = () => {
     const b = people[+from.value]
     if (!from.value || !b) return
-    $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time ?? ''
+    tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time ?? ''
     from.value = ''; redraw()
   }
 
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
-  $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth, in Vietnam time (UTC+7); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
-    'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch, theo giờ Việt Nam (UTC+7); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
-  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
+  $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
+    'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch theo giờ Việt Nam (UTC+7; sinh ở nước ngoài thì đổi từ múi giờ nơi sinh); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
+  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-tz', 'Time zone there', 'Múi giờ nơi sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
     ['t-tv-opts', 'Where the books differ', 'Tùy chọn an sao'], ['l-tv-nham', 'Nhâm years: Hóa Khoa', 'Năm Nhâm: Hóa Khoa'], ['l-tv-canh', 'Canh years: Tứ Hóa', 'Năm Canh: Tứ Hóa'],
     ['l-tv-ty', 'Born 23:00–23:59', 'Sinh 23:00–23:59'], ['l-tv-leap', 'Leap month counts', 'Tháng nhuận tính']]) $(id).textContent = L(en, vi)
   $('tv-opts-note').textContent = L('The books agree on almost every star; these are the places they don’t. The defaults are Thái Thứ Lang’s, which Lyso and most Vietnamese charts use. A star an option moves is dashed; the AI reading uses the chart as set here.',
