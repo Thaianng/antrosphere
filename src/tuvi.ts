@@ -1,0 +1,136 @@
+// Tử Vi đẩu số: the natal chart (lá số) — the twelve palaces, Mệnh and Thân, the Cục, the 14 major stars and the usual
+// minor ones, each placed on an earthly branch. Rules as the Vietnamese books give them (Thái Thứ Lang, Tân Biên), checked
+// against charts from lyso.vn in tuvi.check.ts. Placement only: brightness, the annual (lưu) stars and readings are not here.
+// Branches are numbered Tý = 0 … Hợi = 11, stems Giáp = 0 … Quý = 9.
+import { toLunar, CAN, CHI } from './lunar.ts'
+
+export type Gender = 'male' | 'female'
+/** Only where the books disagree. `nhamKhoa`: Nhâm's Hóa Khoa on Tả Phụ (Tân Biên) or Thiên Phủ (a Lyso option);
+ *  `leap`: a leap month counts as the month it repeats ('same') or the next one ('next'). */
+export interface TuViOptions { nhamKhoa?: 'Tả Phụ' | 'Thiên Phủ'; leap?: 'same' | 'next' }
+
+const m12 = (n: number) => ((n % 12) + 12) % 12
+/** Which of the four triads (tam hợp) a branch is in: 0 Thân Tý Thìn, 1 Tỵ Dậu Sửu, 2 Dần Ngọ Tuất, 3 Hợi Mão Mùi. */
+const triad = (b: number) => b % 4
+
+export const PALACES = ['Mệnh', 'Phụ Mẫu', 'Phúc Đức', 'Điền Trạch', 'Quan Lộc', 'Nô Bộc', 'Thiên Di', 'Tật Ách', 'Tài Bạch', 'Tử Tức', 'Phu Thê', 'Huynh Đệ']
+const NAP_AM = ['Hải Trung Kim', 'Lô Trung Hỏa', 'Đại Lâm Mộc', 'Lộ Bàng Thổ', 'Kiếm Phong Kim', 'Sơn Đầu Hỏa', 'Giản Hạ Thủy', 'Thành Đầu Thổ',
+  'Bạch Lạp Kim', 'Dương Liễu Mộc', 'Tuyền Trung Thủy', 'Ốc Thượng Thổ', 'Tích Lịch Hỏa', 'Tùng Bách Mộc', 'Trường Lưu Thủy', 'Sa Trung Kim',
+  'Sơn Hạ Hỏa', 'Bình Địa Mộc', 'Bích Thượng Thổ', 'Kim Bạch Kim', 'Phúc Đăng Hỏa', 'Thiên Hà Thủy', 'Đại Trạch Thổ', 'Thoa Xuyến Kim',
+  'Tang Đố Mộc', 'Đại Khê Thủy', 'Sa Trung Thổ', 'Thiên Thượng Hỏa', 'Thạch Lựu Mộc', 'Đại Hải Thủy']
+/** Nạp âm of a stem-branch pair (the pair's place in the sixty-cycle, two to a name). */
+const napAm = (s: number, b: number) => NAP_AM[Math.floor(((6 * s - 5 * b) % 60 + 60) % 60 / 2)]
+const CUC: Record<string, [number, string]> = { Thủy: [2, 'Thủy Nhị Cục'], Mộc: [3, 'Mộc Tam Cục'], Kim: [4, 'Kim Tứ Cục'], Thổ: [5, 'Thổ Ngũ Cục'], Hỏa: [6, 'Hỏa Lục Cục'] }
+
+/** Lộc, Quyền, Khoa, Kỵ by the year's stem (Tân Biên §8.23). */
+const TU_HOA = [['Liêm Trinh', 'Phá Quân', 'Vũ Khúc', 'Thái Dương'], ['Thiên Cơ', 'Thiên Lương', 'Tử Vi', 'Thái Âm'], ['Thiên Đồng', 'Thiên Cơ', 'Văn Xương', 'Liêm Trinh'],
+  ['Thái Âm', 'Thiên Đồng', 'Thiên Cơ', 'Cự Môn'], ['Tham Lang', 'Thái Âm', 'Hữu Bật', 'Thiên Cơ'], ['Vũ Khúc', 'Tham Lang', 'Thiên Lương', 'Văn Khúc'],
+  ['Thái Dương', 'Vũ Khúc', 'Thái Âm', 'Thiên Đồng'], ['Cự Môn', 'Thái Dương', 'Văn Khúc', 'Văn Xương'], ['Thiên Lương', 'Tử Vi', 'Tả Phụ', 'Vũ Khúc'],
+  ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang']]
+// by the year's stem
+const LOC_TON = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0]
+const KHOI_VIET = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [6, 2], [6, 2], [3, 5], [3, 5]] // Canh: as Tân (not yet checked against a chart)
+const THIEN_QUAN = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6]
+const THIEN_PHUC = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5]
+const LUU_HA = [9, 10, 7, 8, 5, 6, 4, 3, 11, 2]
+const THIEN_TRU = [5, 6, 0, 5, 6, 8, 2, 6, 9, 10]
+const VAN_TINH = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3]
+const TRIET = [[8, 9], [6, 7], [4, 5], [2, 3], [0, 1]]
+// by the year's triad (0 Thân Tý Thìn, 1 Tỵ Dậu Sửu, 2 Dần Ngọ Tuất, 3 Hợi Mão Mùi)
+const HOA_LINH = [[2, 10], [3, 10], [1, 3], [9, 10]] // Hỏa, Linh at giờ Tý
+const THIEN_MA = [2, 11, 8, 5], DAO_HOA = [9, 6, 3, 0], HOA_CAI = [4, 1, 10, 7], KIEP_SAT = [5, 2, 11, 8]
+
+const BAC_SY = ['Bác Sỹ', 'Lực Sĩ', 'Thanh Long', 'Tiểu Hao', 'Tướng Quân', 'Tấu Thư', 'Phi Liêm', 'Hỉ Thần', 'Bệnh Phù', 'Đại Hao', 'Phục Binh', 'Quan Phủ']
+const THAI_TUE = ['Thái Tuế', 'Thiếu Dương', 'Tang Môn', 'Thiếu Âm', 'Quan Phù', 'Tử Phù', 'Tuế Phá', 'Long Đức', 'Bạch Hổ', 'Phúc Đức', 'Điếu Khách', 'Trực Phù']
+export const TRANG_SINH = ['Trường Sinh', 'Mộc Dục', 'Quan Đới', 'Lâm Quan', 'Đế Vượng', 'Suy', 'Bệnh', 'Tử', 'Mộ', 'Tuyệt', 'Thai', 'Dưỡng']
+const MENH_CHU = ['Tham Lang', 'Cự Môn', 'Lộc Tồn', 'Văn Khúc', 'Liêm Trinh', 'Vũ Khúc', 'Phá Quân', 'Vũ Khúc', 'Liêm Trinh', 'Văn Khúc', 'Lộc Tồn', 'Cự Môn']
+const THAN_CHU = ['Hỏa Tinh', 'Thiên Tướng', 'Thiên Lương', 'Thiên Đồng', 'Văn Xương', 'Thiên Cơ']
+export const MAJOR = ['Tử Vi', 'Thiên Cơ', 'Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Liêm Trinh', 'Thiên Phủ', 'Thái Âm', 'Tham Lang', 'Cự Môn', 'Thiên Tướng', 'Thiên Lương', 'Thất Sát', 'Phá Quân']
+
+export interface Palace { branch: number; stem: number; name: string; stars: string[]; stage: string; decade: number }
+export interface TuVi {
+  lunar: { day: number; month: number; year: number; leap: boolean }
+  yearStem: number; yearBranch: number; hour: number; gender: Gender
+  /** Dương Nam / Âm Nữ go forward round the chart; Âm Nam / Dương Nữ backward */
+  forward: boolean
+  menh: number; than: number; napAm: string; cuc: number; cucName: string; menhChu: string; thanChu: string
+  tuan: number[]; triet: number[]
+  /** by branch, Tý first */
+  palaces: Palace[]
+}
+
+/** A birth (local Vietnamese time, UTC+7) → the chart. The hour's branch: 23:00–00:59 is Tý, 01:00–02:59 Sửu, … */
+export function tuvi(y: number, mo: number, d: number, hh: number, gender: Gender, o: TuViOptions = {}): TuVi {
+  const l = toLunar(d, mo, y), h = Math.floor((hh + 1) / 2) % 12
+  const month = l.leap && o.leap === 'next' ? l.month % 12 + 1 : l.month, day = l.day
+  const ys = (l.year + 6) % 10, yb = (l.year + 8) % 12, yang = ys % 2 === 0
+  const forward = yang === (gender === 'male'), dir = forward ? 1 : -1
+  const at = new Map<number, string[]>(), put = (name: string, b: number) => { b = m12(b); at.set(b, [...(at.get(b) ?? []), name]) }
+
+  const menh = m12(2 + month - 1 - h), than = m12(2 + month - 1 + h)
+  const stemOf = (b: number) => ((ys % 5) * 2 + 2 + m12(b - 2)) % 10 // ngũ hổ độn: the stem of Dần follows the year's
+  const na = napAm(stemOf(menh), menh), [cuc, cucName] = CUC[na.split(' ').pop()!]
+
+  // Tử Vi: from the day and the Cục (the day topped up to a multiple of the Cục; an odd top-up steps back, an even one on)
+  let k = 0
+  while ((day + k) % cuc) k++
+  const tv = m12(2 + (day + k) / cuc - 1 + (k % 2 ? -k : k))
+  ;[[0, 'Tử Vi'], [-1, 'Thiên Cơ'], [-3, 'Thái Dương'], [-4, 'Vũ Khúc'], [-5, 'Thiên Đồng'], [-8, 'Liêm Trinh']].forEach(([n, s]) => put(s as string, tv + (n as number)))
+  const tp = m12(4 - tv)
+  ;[[0, 'Thiên Phủ'], [1, 'Thái Âm'], [2, 'Tham Lang'], [3, 'Cự Môn'], [4, 'Thiên Tướng'], [5, 'Thiên Lương'], [6, 'Thất Sát'], [10, 'Phá Quân']].forEach(([n, s]) => put(s as string, tp + (n as number)))
+
+  // by the year's stem
+  const loc = LOC_TON[ys]
+  put('Lộc Tồn', loc); put('Kình Dương', loc + 1); put('Đà La', loc - 1)
+  put('Quốc Ấn', loc + 8); put('Đường Phù', loc + 5)
+  BAC_SY.forEach((s, i) => put(s, loc + dir * i))
+  put('Thiên Khôi', KHOI_VIET[ys][0]); put('Thiên Việt', KHOI_VIET[ys][1])
+  put('Thiên Quan', THIEN_QUAN[ys]); put('Thiên Phúc', THIEN_PHUC[ys]); put('Lưu Hà', LUU_HA[ys]); put('Thiên Trù', THIEN_TRU[ys]); put('LN Văn Tinh', VAN_TINH[ys])
+
+  // by the year's branch
+  THAI_TUE.forEach((s, i) => put(s, yb + i))
+  const t = triad(yb)
+  put('Thiên Mã', THIEN_MA[t]); put('Đào Hoa', DAO_HOA[t]); put('Hoa Cái', HOA_CAI[t]); put('Kiếp Sát', KIEP_SAT[t])
+  put('Thiên Khốc', 6 - yb); put('Thiên Hư', 6 + yb)
+  put('Long Trì', 4 + yb); put('Phượng Các', 10 - yb); put('Giải Thần', 10 - yb)
+  put('Hồng Loan', 3 - yb); put('Thiên Hỉ', 9 - yb)
+  put('Thiên Đức', 9 + yb); put('Nguyệt Đức', 5 + yb)
+  put('Thiên Không', yb + 1)
+  const g = Math.floor(m12(yb + 1) / 3) // Hợi Tý Sửu, Dần Mão Thìn, Tỵ Ngọ Mùi, Thân Dậu Tuất
+  put('Cô Thần', [2, 5, 8, 11][g]); put('Quả Tú', [10, 1, 4, 7][g])
+  put('Phá Toái', [5, 1, 9][yb % 3])
+  put('Thiên Tài', menh + yb); put('Thiên Thọ', than + yb)
+
+  // by month and hour
+  const ta = 4 + month - 1, huu = 10 - (month - 1), xuong = 10 - h, khuc = 4 + h
+  put('Tả Phụ', ta); put('Hữu Bật', huu); put('Văn Xương', xuong); put('Văn Khúc', khuc)
+  put('Tam Thai', ta + day - 1); put('Bát Tọa', huu - (day - 1)); put('Ân Quang', xuong + day - 2); put('Thiên Quý', khuc - (day - 2))
+  put('Thiên Hình', 9 + month - 1); put('Thiên Diêu', 1 + month - 1); put('Thiên Y', 1 + month - 1)
+  put('Thiên Giải', 8 + month - 1); put('Địa Giải', 7 + month - 1)
+  put('Thai Phụ', 6 + h); put('Phong Cáo', 2 + h)
+  put('Địa Kiếp', 11 + h); put('Địa Không', 11 - h)
+  put('Đẩu Quân', yb - (month - 1) + h)
+  const [hoa, linh] = HOA_LINH[t]
+  put('Hỏa Tinh', hoa + dir * h); put('Linh Tinh', linh - dir * h)
+  put('Thiên La', 4); put('Địa Võng', 10)
+  put('Thiên Thương', menh + 5); put('Thiên Sứ', menh + 7)
+
+  // Tứ Hóa: on the star it transforms
+  const star = (s: string) => [...at].find(([, v]) => v.includes(s))![0]
+  const hoas = [...TU_HOA[ys]]
+  if (ys === 8 && o.nhamKhoa === 'Thiên Phủ') hoas[2] = 'Thiên Phủ'
+  ;['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'].forEach((s, i) => put(s, star(hoas[i])))
+
+  // Tràng Sinh starts at Thân for Thủy and Thổ, Hợi for Mộc, Tỵ for Kim, Dần for Hỏa
+  const start = ({ 2: 8, 3: 11, 4: 5, 5: 8, 6: 2 } as Record<number, number>)[cuc]
+  const tuanStart = m12(yb - ys) // the branch that went with this decade's Giáp
+  const palaces = CHI.map((_, b): Palace => {
+    return { branch: b, stem: stemOf(b), name: PALACES[m12(b - menh)], stars: at.get(b) ?? [], stage: TRANG_SINH[m12((b - start) * dir)], decade: cuc + 10 * m12((b - menh) * dir) }
+  })
+  return {
+    lunar: { day, month: l.month, year: l.year, leap: l.leap }, yearStem: ys, yearBranch: yb, hour: h, gender, forward,
+    menh, than, napAm: napAm(ys, yb), cuc, cucName, menhChu: MENH_CHU[menh], thanChu: THAN_CHU[yb % 6],
+    tuan: [m12(tuanStart - 2), m12(tuanStart - 1)], triet: TRIET[ys % 5], palaces,
+  }
+}
+export const stemBranch = (s: number, b: number) => `${CAN[s]} ${CHI[b]}`

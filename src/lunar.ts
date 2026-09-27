@@ -61,8 +61,8 @@ export function toLunar(dd: number, mm: number, yy: number): LunarDate {
   return { day: jd - start + 1, month, year, leap, jd }
 }
 
-const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý']
-const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi']
+export const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý']
+export const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi']
 export const ANIMAL: [string, string][] = [['Rat', 'Chuột'], ['Buffalo', 'Trâu'], ['Tiger', 'Hổ'], ['Cat', 'Mèo'], ['Dragon', 'Rồng'], ['Snake', 'Rắn'],
   ['Horse', 'Ngựa'], ['Goat', 'Dê'], ['Monkey', 'Khỉ'], ['Rooster', 'Gà'], ['Dog', 'Chó'], ['Pig', 'Lợn']]
 export const yearName = (y: number) => `${CAN[(y + 6) % 10]} ${CHI[(y + 8) % 12]}`
