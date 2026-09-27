@@ -5,9 +5,30 @@
 import { toLunar, CAN, CHI } from './lunar.ts'
 
 export type Gender = 'male' | 'female'
-/** Only where the books disagree. `nhamKhoa`: Nhâm's Hóa Khoa on Tả Phụ (Tân Biên) or Thiên Phủ (a Lyso option);
- *  `leap`: a leap month counts as the month it repeats ('same') or the next one ('next'). */
-export interface TuViOptions { nhamKhoa?: 'Tả Phụ' | 'Thiên Phủ'; leap?: 'same' | 'next'; /** the year the annual stars are for (now by default) */ view?: number }
+/** Only where the books disagree; the first of each is the default (Thái Thứ Lang, as Lyso has it). `nhamKhoa`: Nhâm's
+ *  Hóa Khoa on Tả Phụ or Thiên Phủ (a Lyso option); `canhKhoa`: Canh's Khoa and Kỵ, Thái Âm·Thiên Đồng ("Dương Vũ Âm Đồng"),
+ *  Thiên Đồng·Thái Âm ("Dương Vũ Đồng Âm") or Thiên Phủ·Thiên Đồng (Trung Châu); `ty`: a birth from 23:00 is Tý of that
+ *  day ('same') or of the next ('next'); `leap`: a leap month counts as the month it repeats ('same') or the next ('next'). */
+export interface TuViOptions {
+  nhamKhoa?: 'Tả Phụ' | 'Thiên Phủ'; canhKhoa?: 'Thái Âm' | 'Thiên Đồng' | 'Thiên Phủ'; ty?: 'same' | 'next'; leap?: 'same' | 'next'
+  /** the year the annual stars are for (now by default) */ view?: number
+}
+export type TuViChoices = Omit<TuViOptions, 'view'>
+export const CHOICES = { nhamKhoa: ['Tả Phụ', 'Thiên Phủ'], canhKhoa: ['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'], ty: ['same', 'next'], leap: ['same', 'next'] } as const
+/** The day a birth counts as: with `ty: 'next'`, a birth from 23:00 counts as the next day. */
+export function tuviDay(y: number, mo: number, d: number, hh: number, o: TuViOptions = {}): [number, number, number] {
+  if (o.ty !== 'next' || hh < 23) return [y, mo, d]
+  const t = new Date(Date.UTC(y, mo - 1, d + 1))
+  return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]
+}
+/** Lộc, Quyền, Khoa, Kỵ of a stem, with the options' readings of Nhâm and Canh. */
+function tuHoa(stem: number, o: TuViOptions) {
+  const r = [...TU_HOA[stem]]
+  if (stem === 8 && o.nhamKhoa === 'Thiên Phủ') r[2] = 'Thiên Phủ'
+  if (stem === 6 && o.canhKhoa === 'Thiên Đồng') [r[2], r[3]] = ['Thiên Đồng', 'Thái Âm']
+  if (stem === 6 && o.canhKhoa === 'Thiên Phủ') r[2] = 'Thiên Phủ'
+  return r
+}
 
 const m12 = (n: number) => ((n % 12) + 12) % 12
 /** Which of the four triads (tam hợp) a branch is in: 0 Thân Tý Thìn, 1 Tỵ Dậu Sửu, 2 Dần Ngọ Tuất, 3 Hợi Mão Mùi. */
@@ -88,6 +109,7 @@ export interface TuVi {
 
 /** A birth (local Vietnamese time, UTC+7) → the chart. The hour's branch: 23:00–00:59 is Tý, 01:00–02:59 Sửu, … */
 export function tuvi(y: number, mo: number, d: number, hh: number, gender: Gender, o: TuViOptions = {}): TuVi {
+  ;[y, mo, d] = tuviDay(y, mo, d, hh, o)
   const l = toLunar(d, mo, y), h = Math.floor((hh + 1) / 2) % 12
   const month = l.leap && o.leap === 'next' ? l.month % 12 + 1 : l.month, day = l.day
   const ys = (l.year + 6) % 10, yb = (l.year + 8) % 12, yang = ys % 2 === 0
@@ -144,8 +166,7 @@ export function tuvi(y: number, mo: number, d: number, hh: number, gender: Gende
 
   // Tứ Hóa: on the star it transforms
   const star = (s: string) => [...at].find(([, v]) => v.includes(s))![0]
-  const hoas = [...TU_HOA[ys]]
-  if (ys === 8 && o.nhamKhoa === 'Thiên Phủ') hoas[2] = 'Thiên Phủ'
+  const hoas = tuHoa(ys, o)
   const HOA = ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ']
   HOA.forEach((s, i) => put(s, star(hoas[i])))
 
@@ -155,8 +176,7 @@ export function tuvi(y: number, mo: number, d: number, hh: number, gender: Gende
   putA('Thái Tuế', vb); putA('Tang Môn', vb + 2); putA('Bạch Hổ', vb + 8); putA('Thiên Khốc', 6 - vb); putA('Thiên Hư', 6 + vb)
   putA('Lộc Tồn', LOC_TON[vs]); putA('Kình Dương', LOC_TON[vs] + 1); putA('Đà La', LOC_TON[vs] - 1); putA('Thiên Mã', THIEN_MA[triad(vb)])
   putA('Đẩu Quân', vb - (month - 1) + h)
-  const vhoas = [...TU_HOA[vs]]
-  if (vs === 8 && o.nhamKhoa === 'Thiên Phủ') vhoas[2] = 'Thiên Phủ'
+  const vhoas = tuHoa(vs, o)
   HOA.forEach((s, i) => putA(s, star(vhoas[i])))
   // tiểu hạn: the birth year's palace by triad (Tuất, Mùi, Thìn, Sửu), then a year a palace, forward for men, back for women;
   // the lưu months: from the viewed year's palace back to the birth month, on to the birth hour, is month 1

@@ -4,7 +4,7 @@
 import assert from 'node:assert'
 import { tuvi, MAJOR, type Gender } from './tuvi.ts'
 import { CHI } from './lunar.ts'
-import { tuviChart, tuviFacts } from './tuvi-reading.ts'
+import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
@@ -105,7 +105,7 @@ assert.equal(bad, 0, `${bad} chỗ lệch với Lyso`)
 let seed = 7
 const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n }
 for (let i = 0; i < 5000; i++) {
-  const y = 1900 + rnd(200), m = 1 + rnd(12), d = 1 + rnd(28), h = rnd(24), c = tuvi(y, m, d, h, rnd(2) ? 'male' : 'female', { view: 1950 + rnd(100), nhamKhoa: rnd(2) ? 'Thiên Phủ' : 'Tả Phụ' })
+  const y = 1900 + rnd(200), m = 1 + rnd(12), d = 1 + rnd(28), h = rnd(24), c = tuvi(y, m, d, h, rnd(2) ? 'male' : 'female', { view: 1950 + rnd(100), nhamKhoa: rnd(2) ? 'Thiên Phủ' : 'Tả Phụ', canhKhoa: (['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'] as const)[rnd(3)], ty: rnd(2) ? 'next' : 'same', leap: rnd(2) ? 'next' : 'same' })
   const all = c.palaces.flatMap((p) => p.stars.map((s) => s.name)), where = `${y}-${m}-${d} ${h}h`
   assert.equal(all.length, 97, where)
   for (const s of MAJOR) assert.ok(all.includes(s), `${s} ${where}`)
@@ -126,3 +126,17 @@ for (const t of ['Tuổi Đinh Mão, Âm Nam', 'Mệnh (Mão): chính tinh: Thi�
 assert(!tf.includes('Tật Ách'), 'Tử Vi facts leave out Tật Ách')
 assert(tuviFacts(tuviChart({ date: '1995-10-17', time: '12:30', gender: 'female', view: 2024 })).includes('Thân cư Mệnh'), 'Tử Vi facts: Thân cư Mệnh')
 console.log('✓ luận giải AI: yêu cầu và dữ liệu gửi mô hình')
+
+// The options where the books disagree: each moves what it should, and only what it names reaches the Worker
+const at = (c: ReturnType<typeof tuvi>, s: string) => c.palaces.findIndex((p) => p.stars.some((x) => x.name === s))
+const canh = (k?: 'Thái Âm' | 'Thiên Đồng' | 'Thiên Phủ') => tuvi(1990, 3, 15, 5, 'male', { view: 2026, canhKhoa: k })
+assert(at(canh(), 'Hóa Khoa') === at(canh(), 'Thái Âm') && at(canh(), 'Hóa Kỵ') === at(canh(), 'Thiên Đồng'), 'Canh: Dương Vũ Âm Đồng')
+assert(at(canh('Thiên Đồng'), 'Hóa Khoa') === at(canh(), 'Thiên Đồng') && at(canh('Thiên Đồng'), 'Hóa Kỵ') === at(canh(), 'Thái Âm'), 'Canh: Dương Vũ Đồng Âm')
+assert(at(canh('Thiên Phủ'), 'Hóa Khoa') === at(canh(), 'Thiên Phủ') && at(canh('Thiên Phủ'), 'Hóa Kỵ') === at(canh(), 'Thiên Đồng'), 'Canh: Dương Vũ Phủ Đồng')
+const late = tuvi(1987, 6, 28, 23, 'male', { view: 2026, ty: 'next' }), early = tuvi(1987, 6, 29, 0, 'male', { view: 2026 })
+assert(JSON.stringify(late.palaces) === JSON.stringify(early.palaces) && late.lunar.day === early.lunar.day, 'giờ Tý muộn tính sang ngày sau')
+assert(tuvi(1987, 6, 28, 23, 'male', { view: 2026 }).lunar.day === tuvi(1987, 6, 28, 12, 'male').lunar.day, 'giờ Tý muộn giữ ngày cũ')
+assert(JSON.stringify(cleanChoices({ canhKhoa: 'Thiên Đồng', ty: 'same', leap: 'x', nhamKhoa: 1, evil: 'y' })) === '{"canhKhoa":"Thiên Đồng"}' && cleanChoices({ ty: 'same' }) === undefined && cleanChoices(null) === undefined, 'options cleaned')
+const ro = cleanReading({ ...rq, opts: { ty: 'next' } })
+assert(ro && 'kind' in ro.birth && ro.birth.opts?.ty === 'next', 'options reach the Worker')
+console.log('✓ tùy chọn an sao: Canh, Nhâm, giờ Tý, tháng nhuận')

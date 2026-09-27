@@ -4,7 +4,7 @@
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
-import { tuviRequest, tuviChart, type TuViBirth } from '../src/tuvi-reading.ts'
+import { tuviRequest, tuviChart, cleanChoices, type TuViBirth } from '../src/tuvi-reading.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -53,7 +53,8 @@ export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth | Tu
   if (o.kind === 'tuvi') {
     if (!b || !b.time || (o.gender !== 'male' && o.gender !== 'female') || !Number.isInteger(o.view) || (o.view as number) < 1900 || (o.view as number) > 2199) return null
     if (+b.date.slice(0, 4) < 1900 || +b.date.slice(0, 4) > 2099) return null // the range the chart is checked for
-    return { lang: o.lang, birth: { kind: 'tuvi', name: b.name, date: b.date, time: b.time, gender: o.gender, view: o.view as number } }
+    const opts = cleanChoices(o.opts)
+    return { lang: o.lang, birth: { kind: 'tuvi', name: b.name, date: b.date, time: b.time, gender: o.gender, view: o.view as number, ...(opts && { opts }) } }
   }
   if (!Number.isInteger(o.tz) || (o.tz as number) < -720 || (o.tz as number) > 840) return null
   if (!b || !b.time || b.place == null || b.lat == null || b.lon == null) return null

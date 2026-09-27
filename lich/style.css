@@ -266,4 +266,11 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tv-mid dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .tv-mid dd span + span { color: var(--warm); }
 #tv-legend { margin-top: 14px; }
+.tv-opts { margin: -6px 0 18px; }
+.tv-opts summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fg); }
+.tv-opts summary small { color: var(--dim); }
+.tv-opts-in { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 10px; }
+.tv-opts-in .field { min-width: 200px; flex: 1; }
+.tv-cell .st.moved { border: 1px dashed var(--warm); border-radius: 4px; padding: 0 3px; align-self: flex-start; }
+.tv-major .st.moved { align-self: center; }
 

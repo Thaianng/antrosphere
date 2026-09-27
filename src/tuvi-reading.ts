@@ -1,13 +1,23 @@
 // The AI reading of a Tử Vi chart: the facts the model is given (everything already placed and looked up, so it only has
 // to write) and its instructions. Shared by the Worker (which recomputes the chart from the birth), the checks and
 // scripts/tuvi-eval.ts. Like the birth-chart reading, every claim has to cite the star and palace it rests on.
-import { tuvi, MAJOR, type TuVi, type Gender } from './tuvi.ts'
+import { tuvi, MAJOR, CHOICES, type TuVi, type Gender, type TuViChoices } from './tuvi.ts'
 import { CHI } from './lunar.ts'
 
-export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number }
-export const tuviChart = (b: Pick<TuViBirth, 'date' | 'time' | 'gender' | 'view'>) => {
+/** `opts`: where the books disagree, only those set away from the default. */
+export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number; opts?: TuViChoices }
+export const tuviChart = (b: Pick<TuViBirth, 'date' | 'time' | 'gender' | 'view' | 'opts'>) => {
   const [y, m, d] = b.date.split('-').map(Number), [hh] = b.time.split(':').map(Number)
-  return tuvi(y, m, d, hh, b.gender, { view: b.view })
+  return tuvi(y, m, d, hh, b.gender, { ...b.opts, view: b.view })
+}
+/** The options kept from untrusted input: known keys with known values, defaults dropped. */
+export function cleanChoices(o: unknown): TuViChoices | undefined {
+  const r: Record<string, string> = {}
+  for (const [k, vs] of Object.entries(CHOICES) as [string, readonly string[]][]) {
+    const v = (o as Record<string, unknown> | null)?.[k]
+    if (typeof v === 'string' && vs.includes(v) && v !== vs[0]) r[k] = v
+  }
+  return Object.keys(r).length ? r as TuViChoices : undefined
 }
 
 export const BRIGHT_WORD: Record<string, string> = { M: 'miếu', V: 'vượng', Đ: 'đắc', B: 'bình', H: 'hãm' }
