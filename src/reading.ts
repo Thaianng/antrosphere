@@ -108,9 +108,11 @@ Rules:
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: Overview; Personality and presence; Feelings and relationships; Work and direction; Challenges and growth. No other markdown (no bold, no bullet points). No need to say astrology is not science: the page already does.`,
 }
 export const readingPrompt = (c: ChartIn) => [{ role: 'system', content: SYSTEM[c.lang] }, { role: 'user', content: facts(c) }]
-/** The chat-completions body, shared by the Worker and scripts/reading-eval.ts. The model always reasons first (it can only
- *  be turned down, not off) and the reasoning counts against max_tokens, hence the room. */
-export const readingRequest = (c: ChartIn, model: string) => ({ model, messages: readingPrompt(c), max_tokens: 32000, reasoning_effort: 'low', temperature: 0.8 })
+/** The model always reasons first (it can only be turned down, not off) and the reasoning counts against max_tokens, hence
+ *  the room. Shared by readings and follow-up questions (src/ask.ts). */
+export const MAX_TOKENS = 64000
+/** The chat-completions body, shared by the Worker and scripts/reading-eval.ts. */
+export const readingRequest = (c: ChartIn, model: string) => ({ model, messages: readingPrompt(c), max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8 })
 /** Headers for the model server: its bearer token, and a Cloudflare Access service token when the tunnel is behind Access. */
 export const llmHeaders = (e: { LLM_TOKEN?: string; LLM_ACCESS_ID?: string; LLM_ACCESS_SECRET?: string }): Record<string, string> => ({
   'Content-Type': 'application/json', Authorization: `Bearer ${e.LLM_TOKEN}`,

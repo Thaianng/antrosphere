@@ -4,6 +4,7 @@
 import { tuvi, MAJOR, CHOICES, type TuVi, type Gender, type TuViChoices } from './tuvi.ts'
 import { CHI } from './lunar.ts'
 import { patterns } from './tuvi-patterns.ts'
+import { MAX_TOKENS } from './reading.ts'
 
 /** `opts`: where the books disagree, only those set away from the default. */
 export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number; opts?: TuViChoices }
@@ -116,4 +117,4 @@ Format: exactly five parts, each heading on its own line starting with "## ", in
 }
 export const tuviPrompt = (c: TuVi, lang: 'vi' | 'en') => [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: tuviFacts(c) }]
 /** The chat-completions body (see readingRequest in reading.ts for why so many tokens). */
-export const tuviRequest = (c: TuVi, lang: 'vi' | 'en', model: string) => ({ model, messages: tuviPrompt(c, lang), max_tokens: 32000, reasoning_effort: 'low', temperature: 0.8 })
+export const tuviRequest = (c: TuVi, lang: 'vi' | 'en', model: string) => ({ model, messages: tuviPrompt(c, lang), max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8 })

@@ -5,6 +5,7 @@
 
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
 import { tuviRequest, tuviChart, cleanChoices, type TuViBirth } from '../src/tuvi-reading.ts'
+import { askRequest, cleanQuestion, MAX_QUESTIONS } from '../src/ask.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -19,10 +20,12 @@ export interface Env {
   /** Optional: a Cloudflare Access service token, when the model's tunnel is behind Access. Secrets. */
   LLM_ACCESS_ID?: string
   LLM_ACCESS_SECRET?: string
-  /** The queue the readings wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
-  READINGS?: { send(body: { id: number }): Promise<void> }
+  /** The queue the readings and their follow-up questions wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
+  READINGS?: { send(body: Job): Promise<void> }
 }
-type QueueMessage = { body: { id: number }; attempts: number; ack(): void; retry(o?: { delaySeconds?: number }): void }
+/** A reading (`id`) or a follow-up question (`q`). */
+type Job = { id: number } | { q: number }
+type QueueMessage = { body: Job; attempts: number; ack(): void; retry(o?: { delaySeconds?: number }): void }
 type User = { id: number; email: string; name: string; picture: string }
 
 const DAY = 86400
@@ -78,15 +81,16 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try { return await api(req, env, url) } catch (e) { console.error(e); return json({ error: 'server' }, 500) }
   },
-  /** The readings queue, one message (one reading) at a time: ask the model, keep the text; try a request three times. */
+  /** The readings queue, one message (one reading or question) at a time: ask the model, keep the text; try a request three times. */
   async queue(batch: { messages: QueueMessage[] }, env: Env) {
     for (const m of batch.messages) {
+      if ('q' in m.body) { await answer(env, m, m.body.q); continue }
       const r = await env.DB.prepare('SELECT birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ birth: string; lang: 'vi' | 'en'; status: string }>()
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
       const b = JSON.parse(r.birth), model = env.LLM_MODEL || 'glm53-flash'
       const body = b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
-      const text = await ask(env, body).catch((e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' })
+      const text = await ask(env, body).catch(llmFailed(m))
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
       else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
       else { await env.DB.prepare("UPDATE ai_readings SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), m.body.id).run(); m.ack() }
@@ -94,16 +98,37 @@ export default {
   },
 }
 
+const llmFailed = (m: QueueMessage) => (e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' }
+/** A follow-up question: the model gets the chart, its reading and the questions answered before this one. */
+async function answer(env: Env, m: QueueMessage, id: number) {
+  const q = await env.DB.prepare('SELECT q.reading_id, q.question, q.status, r.birth, r.lang, r.text FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.id = ?')
+    .bind(id).first<{ reading_id: number; question: string; status: string; birth: string; lang: 'vi' | 'en'; text: string }>()
+  if (!q || q.status === 'done' || q.status === 'failed') { m.ack(); return }
+  await env.DB.prepare("UPDATE ai_questions SET status = 'running' WHERE id = ?").bind(id).run()
+  const { results } = await env.DB.prepare("SELECT question, answer FROM ai_questions WHERE reading_id = ? AND id < ? AND status = 'done' ORDER BY id").bind(q.reading_id, id).all<{ question: string; answer: string }>()
+  const body = askRequest(JSON.parse(q.birth), q.lang, q.text, results.map((r) => [r.question, r.answer]), q.question, env.LLM_MODEL || 'glm53-flash')
+  const text = await ask(env, body).catch(llmFailed(m))
+  if (text) { await env.DB.prepare("UPDATE ai_questions SET status = 'done', answer = ?, done = ? WHERE id = ?").bind(text, Date.now(), id).run(); m.ack() }
+  else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_questions SET status = 'queued' WHERE id = ?").bind(id).run(); m.retry({ delaySeconds: 15 }) }
+  else { await env.DB.prepare("UPDATE ai_questions SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), id).run(); m.ack() }
+}
+
 type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
-/** One reading, with its place in the queue while it waits (1 = next). */
+type QRow = { id: number; question: string; status: string; answer: string | null; created: number }
+/** How many readings and questions, everyone's, wait ahead of something sent at `created` (the queue is oldest first). */
+const ahead = async (env: Env, created: number) => (await env.DB.prepare(
+  "SELECT (SELECT COUNT(*) FROM ai_readings WHERE status IN ('queued', 'running') AND created < ?1) + (SELECT COUNT(*) FROM ai_questions WHERE status IN ('queued', 'running') AND created < ?1) AS n")
+  .bind(created).first<{ n: number }>())!.n
+/** One reading and its follow-up questions, each with its place in the queue while it waits (1 = next). */
 async function reading(env: Env, uid: number, id: number) {
   const r = await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE id = ? AND user_id = ?').bind(id, uid).first<Row>()
   if (!r) return null
-  const ahead = r.status === 'queued' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_readings WHERE status IN ('queued', 'running') AND id < ?").bind(id).first<{ n: number }>())!.n : 0
-  return { ...r, birth: JSON.parse(r.birth), position: r.status === 'queued' ? ahead + 1 : 0 }
+  const { results } = await env.DB.prepare('SELECT id, question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
+  const place = async (x: { status: string; created: number }) => x.status === 'queued' ? await ahead(env, x.created) + 1 : 0
+  return { ...r, birth: JSON.parse(r.birth), position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))) }
 }
 async function ask(env: Env, body: object) {
-  const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: llmHeaders(env), body: JSON.stringify(body) })
+  const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: llmHeaders(env), body: JSON.stringify(body) })
   if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`)
   return ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 }
@@ -217,13 +242,33 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     return r ? json({ reading: r }) : json({ error: 'not found' }, 404)
   }
   if (rm && method === 'DELETE') {
-    await env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(+rm[1], user.id).run()
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM ai_questions WHERE reading_id = ? AND user_id = ?').bind(+rm[1], user.id),
+      env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(+rm[1], user.id),
+    ])
     return json({ ok: true })
+  }
+  const qm = path.match(/^\/api\/readings\/(\d+)\/questions$/)
+  if (qm && method === 'POST') {
+    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    const text = cleanQuestion(((await req.json().catch(() => null)) as { question?: unknown } | null)?.question)
+    if (!text) return json({ error: 'bad question' }, 400)
+    const r = await env.DB.prepare('SELECT status FROM ai_readings WHERE id = ? AND user_id = ?').bind(+qm[1], user.id).first<{ status: string }>()
+    if (!r) return json({ error: 'not found' }, 404)
+    if (r.status !== 'done') return json({ error: 'not ready' }, 409)
+    const n = await env.DB.prepare("SELECT COALESCE(SUM(reading_id = ? AND status != 'failed'), 0) AS asked, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_questions WHERE user_id = ?")
+      .bind(+qm[1], user.id).first<{ asked: number; open: number }>()
+    if (n!.asked >= MAX_QUESTIONS) return json({ error: 'limit', limit: MAX_QUESTIONS }, 429)
+    if (n!.open) return json({ error: 'busy' }, 409) // one question in the queue at a time
+    const row = await env.DB.prepare('INSERT INTO ai_questions (reading_id, user_id, question, created) VALUES (?, ?, ?, ?) RETURNING id').bind(+qm[1], user.id, text, Date.now()).first<{ id: number }>()
+    await env.READINGS.send({ q: row!.id })
+    return json({ reading: await reading(env, user.id, +qm[1]) })
   }
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
     const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m),
-      aiReadings: (await env.DB.prepare('SELECT birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map((r) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString() })) }
+      aiReadings: await Promise.all((await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map(async ({ id, ...r }) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString(),
+        questions: (await env.DB.prepare('SELECT question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()).results.map((q) => ({ ...q, created: new Date(q.created).toISOString() })) }))) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })
   }
   if (path === '/api/me' && method === 'DELETE') {
@@ -231,6 +276,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM ai_questions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_readings WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),

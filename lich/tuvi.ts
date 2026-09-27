@@ -216,6 +216,7 @@ export function initTuVi(ctx: Ctx) {
       tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time; gender.value = b.gender; $('tv-view').value = String(b.view); setChoices(b.opts)
       redraw(); $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
     },
+    examples: [['What should I watch for in the year viewed?', 'Năm xem tôi nên lưu ý điều gì?'], ['Which line of work suits me?', 'Tôi hợp với nghề nghiệp nào?'], ['What does my Phu Thê palace say?', 'Cung Phu Thê của tôi nói gì?']],
     note: ['Written by a language model from the chart above (it is sent only the stars, not the name), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các sao, không gửi tên), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
   })
 

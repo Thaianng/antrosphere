@@ -1,6 +1,7 @@
 // Run: node src/tuvi.check.ts — the Tử Vi engine against three charts from lyso.vn, star by star. Transcribed by hand from
 // the images: per palace its name, Tràng Sinh stage, decade, stars with their brightness letter where Lyso prints one
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
+import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
@@ -196,3 +197,18 @@ for (const [date, time, tz, want] of [['2004-12-28', '21:09', 420, '2004-12-28 2
   ['2004-01-15', '12:00', -300, '2004-01-16 00:00'], ['2004-07-15', '12:00', -240, '2004-07-15 23:00'], ['2024-02-29', '23:30', 330, '2024-03-01 01:00']] as const)
   assert.strictEqual(toVietnamTime(date, time, tz).join(' '), want, `${date} ${time} UTC${tz / 60}`)
 console.log('✓ giờ sinh ở nước ngoài đổi về giờ Việt Nam')
+
+// Follow-up questions: the conversation the model is given, and what a question may be
+{
+  const tv = { kind: 'tuvi' as const, name: 'x', date: '1987-06-28', time: '08:30', gender: 'male' as const, view: 2026 }
+  const b = askRequest(tv, 'vi', 'BÀI', [['q1', 'a1'], ['q2', 'a2']], 'q3', 'm')
+  assert.deepStrictEqual(b.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'])
+  assert.deepStrictEqual(b.messages.slice(2).map((m) => m.content), ['BÀI', 'q1', 'a1', 'q2', 'a2', 'q3'])
+  assert.ok(b.messages[1].content.includes('Cung Mệnh') && b.messages[0].content.includes('Tử Vi'))
+  const n = askRequest({ name: 'x', date: '1990-05-01', time: '10:00', tz: 420, place: 'HN', lat: 21, lon: 105.8 }, 'en', 'R', [], 'q', 'm')
+  assert.ok(n.messages[1].content.includes('Placements:') && n.messages[0].content.includes('astrology') && n.messages.length === 4)
+  assert.strictEqual(cleanQuestion('  hỏi\u0000 gì\n\n\n\nđó  '), 'hỏi gì\n\nđó')
+  for (const q of ['', '   ', 'x'.repeat(MAX_QUESTION + 1), 42, null]) assert.strictEqual(cleanQuestion(q), null)
+  assert.strictEqual(cleanQuestion('x'.repeat(MAX_QUESTION)), 'x'.repeat(MAX_QUESTION))
+}
+console.log('✓ hỏi đáp: lịch sử hội thoại, câu hỏi hợp lệ')

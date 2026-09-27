@@ -175,6 +175,7 @@ export function initNatal(ctx: Ctx) {
       $('nt-name').value = b.name; $('nt-date').value = b.date; $('nt-time').value = b.time; tz.value = String(b.tz); place.value = b.place; setCoords(b.lat, b.lon)
       pick('tb-ai'); requestAnimationFrame(() => requestAnimationFrame(() => $('nt-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' })))
     },
+    examples: [['What kind of work suits me?', 'Tôi hợp với công việc như thế nào?'], ['How do I come across in love?', 'Trong tình cảm tôi là người thế nào?'], ['What should I work on most?', 'Tôi nên rèn luyện điều gì nhất?']],
     note: ['Written by a language model from the chart above (it is sent only the positions, not the name, date or place), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các hành tinh, không gửi tên, ngày sinh hay nơi sinh), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
   })
   /** The big three, as traditional astrology reads them; a word of caution when a placement sits on a sign's edge. */
