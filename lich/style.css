@@ -284,6 +284,17 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tv-chieu b { font-weight: 500; color: var(--warm); }
 .tv-chieu .x { color: #82b4ff; }
 .tv-chieu .hint { color: var(--dim); }
+.tv-cach { margin-top: 14px; }
+.tv-cach h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.tv-cach ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tv-cach li { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: rgba(6, 10, 22, 0.6); font-size: 13px; line-height: 1.5; color: var(--dim); cursor: default; }
+.tv-cach li:hover, .tv-cach li:focus-visible { border-color: rgba(255, 184, 107, 0.6); outline: none; }
+.tv-cach li b { display: block; font-weight: 500; color: var(--fg); }
+.tv-cach li b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--dim); vertical-align: 1px; }
+.tv-cach li.good b::before { background: #7be0a0; }
+.tv-cach li.bad b::before { background: var(--red); }
+.tv-cach li.mixed b::before { background: var(--warm); }
+.tv-cell.pat { background: rgba(60, 40, 12, 0.92); }
 .tv-opts { margin: -6px 0 18px; }
 .tv-opts summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--fg); }
 .tv-opts summary small { color: var(--dim); }

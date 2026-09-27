@@ -3,6 +3,7 @@
 // scripts/tuvi-eval.ts. Like the birth-chart reading, every claim has to cite the star and palace it rests on.
 import { tuvi, MAJOR, CHOICES, type TuVi, type Gender, type TuViChoices } from './tuvi.ts'
 import { CHI } from './lunar.ts'
+import { patterns } from './tuvi-patterns.ts'
 
 /** `opts`: where the books disagree, only those set away from the default. */
 export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number; opts?: TuViChoices }
@@ -44,6 +45,7 @@ export function tuviFacts(c: TuVi) {
   const m = c.menh, opp = (m + 6) % 12, yin = c.yearStem % 2 ? 'Âm' : 'Dương'
   const age = c.view - c.lunar.year + 1, dec = P.find((p) => age >= p.decade && age < p.decade + 10)
   const tieu = P.find((p) => p.year === (c.view + 8) % 12)!
+  const pats = patterns(c), TONE = { good: 'sách xếp là cách tốt', bad: 'sách xếp là cách xấu', mixed: 'tốt xấu tùy độ sáng và sao đi kèm' }
   const lines = [
     'Lá số Tử Vi đã an sao sẵn. Độ sáng của sao: miếu (mạnh nhất), vượng, đắc, bình, hãm (yếu nhất).',
     '',
@@ -60,19 +62,22 @@ export function tuviFacts(c: TuVi) {
     '3. Tam phương tứ chính của Mệnh (các cung chiếu về Mệnh)',
     ...[(m + 4) % 12, (m + 8) % 12, opp].map((b) => `- ${palace(b, false)}`),
     '',
-    '4. Cung Thân',
+    '4. Cách cục của Mệnh (chỉ những cách có trong lá số này)',
+    ...(pats.length ? pats.map((p) => `- ${p.name}: ${p.vi} (${TONE[p.tone]})`) : ['- Không có cách cục nào trong danh sách được xét.']),
+    '',
+    '5. Cung Thân',
     `- ${c.than === m ? 'Thân cư Mệnh: xem cung Mệnh ở trên.' : palace(c.than)}`,
     '',
-    '5. Tứ Hóa gốc',
+    '6. Tứ Hóa gốc',
     ...['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'].map((h) => { const b = where(h); return `- ${h} ở ${at(b)}, cùng cung với ${main(b)}` }),
     '',
-    '6. Lục sát tinh',
+    '7. Lục sát tinh',
     ...SAT.map((s) => { const b = where(s); return `- ${star(P[b].stars.find((x) => x.name === s)!)} ở ${at(b)}` }),
     '',
-    '7. Mười hai cung',
+    '8. Mười hai cung',
     ...P.map((_, i) => (m + i) % 12).filter((b) => !SKIP.includes(P[b].name)).map((b) => `- ${palace(b)}`),
     '',
-    `8. Vận hạn năm xem ${c.view} (${age} tuổi âm)`,
+    `9. Vận hạn năm xem ${c.view} (${age} tuổi âm)`,
     dec ? `- Đại hạn hiện tại (từ ${dec.decade} đến ${dec.decade + 9} tuổi): ${palace(dec.branch, false)}` : `- Chưa vào đại hạn đầu tiên (bắt đầu từ ${c.cuc} tuổi).`,
     `- Tiểu hạn năm ${c.view}: ${palace(tieu.branch, false)}`,
     `- Sao lưu năm ${c.view}: ${P.flatMap((p) => p.annual.filter((s) => ['Thái Tuế', 'Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ', 'Lộc Tồn', 'Kình Dương', 'Đà La'].includes(s)).map((s) => `Lưu ${s} ở ${at(p.branch)}`)).join('; ')}.`,
@@ -90,7 +95,7 @@ const SYSTEM = {
 Quy tắc:
 1. Chỉ dùng dữ liệu đã cho. Không tự an sao lại, không nhắc sao, cung hay cách cục nào không có trong dữ liệu.
 2. Mỗi nhận định kèm căn cứ trong ngoặc đơn, viết đúng tên sao và tên cung như trong dữ liệu, ví dụ: (Thiên Tướng hãm ở Mệnh) hoặc (Hóa Kỵ ở Tử Tức). Chỉ nói một sao ở cung nào đúng như dữ liệu, và dùng đúng độ sáng đã ghi.
-3. Ưu tiên theo thứ tự: cung Mệnh và tam phương tứ chính, cung Thân, Tứ Hóa, lục sát tinh, rồi các cung khác. Sao miếu, vượng phát huy mặt tốt; sao hãm dễ lộ mặt xấu. Không cần nhắc hết mọi sao.
+3. Ưu tiên theo thứ tự: cung Mệnh và tam phương tứ chính, các cách cục đã liệt kê, cung Thân, Tứ Hóa, lục sát tinh, rồi các cung khác. Sao miếu, vượng phát huy mặt tốt; sao hãm dễ lộ mặt xấu. Không cần nhắc hết mọi sao.
 4. Khi các yếu tố trái ngược nhau, hãy mô tả sự giằng co đó thay vì chỉ chọn một bên.
 5. Kết nối thành chân dung một con người, không liệt kê từng sao. Xưng "bạn". Giọng ấm áp, cụ thể, có cả điểm mạnh và điều cần lưu ý; tránh khen chung chung và tránh dọa.
 6. Không đoán sự kiện cụ thể (cưới xin, ly hôn, tai nạn, kiện tụng, mất người thân), không nói về bệnh tật hay tuổi thọ, không cho rằng số phận đã định sẵn; phần vận hạn chỉ nói xu hướng và điều nên để ý. Không khuyên về y tế, pháp lý hay tài chính.
@@ -102,7 +107,7 @@ Quy tắc:
 Rules:
 1. Use only the data given. Don't place stars yourself, and don't mention stars, palaces or patterns that aren't in the data.
 2. Back every statement with its source in parentheses, with the star and palace names exactly as in the data (Vietnamese), e.g. (Thiên Tướng hãm ở Mệnh) or (Hóa Kỵ ở Tử Tức). Only say a star is in a palace if the data says so, with the brightness it gives. The first time you name a palace, add its meaning in English (Mệnh: self; Phụ Mẫu: parents; Phúc Đức: fortune and inner life; Điền Trạch: home and property; Quan Lộc: career; Nô Bộc: friends and colleagues; Thiên Di: the outside world; Tài Bạch: money; Tử Tức: children; Phu Thê: marriage; Huynh Đệ: siblings). Brightness: miếu strongest, then vượng, đắc, bình, hãm weakest.
-3. Priorities, in order: the Mệnh palace and its three allied palaces, the Thân palace, the four transformations (Tứ Hóa), the six malefic stars, then the other palaces. Bright stars show their good side; stars in hãm show their bad side. No need to cover every star.
+3. Priorities, in order: the Mệnh palace and its three allied palaces, the patterns (cách cục) listed, the Thân palace, the four transformations (Tứ Hóa), the six malefic stars, then the other palaces. Bright stars show their good side; stars in hãm show their bad side. No need to cover every star.
 4. Where the chart pulls in different directions, describe the tension rather than picking a side.
 5. Weave it into a portrait of one person rather than a list. Address the reader as "you". Warm and specific, with strengths and things to watch; no generic praise, no scaremongering.
 6. Don't predict specific events (marriage, divorce, accidents, lawsuits, bereavement), illness or lifespan, and don't present fate as fixed; for the decade and the year give tendencies and things to watch. No medical, legal or financial advice.

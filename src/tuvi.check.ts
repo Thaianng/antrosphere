@@ -6,6 +6,7 @@ import { tuvi, MAJOR, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
+import { patterns } from './tuvi-patterns.ts'
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
   napAm: string; amDuong: string; menhCuc: string; thanCu: string; tuan: string; triet: string
@@ -150,3 +151,21 @@ assert.deepStrictEqual(fromLunar(25, 8, 1995, true), [1995, 10, 18]) // Mai Anh 
 assert(fromLunar(1, 8, 1996, true) === null, 'no leap 8 in 1996')
 assert([...Array(12)].some((_, i) => fromLunar(30, i + 1, 2026) === null), 'a 29-day month has no 30th')
 console.log('✓ nhập âm lịch: 3000 ngày đổi qua lại khớp')
+
+// Cách cục, on the Lyso charts (read off the images): thuha22 has Khôi at Hợi and Việt at Dậu, Không at Mùi and Kiếp in
+// Mệnh (Mão), all in its tam phương tứ chính; Mai Anh Ngọc has Lộc Tồn in Mệnh, so Kình and Đà either side
+const names = (b: [number, number, number, number, Gender]) => patterns(tuvi(...b, { view: 2026 })).map((p) => p.name).sort().join(', ')
+assert.strictEqual(names([1987, 6, 28, 8, 'male']), 'Khôi Việt hội Mệnh, Không Kiếp hội Mệnh')
+assert.strictEqual(names([1995, 10, 17, 12, 'female']), 'Kình Đà giáp Mệnh, Tả Hữu hội Mệnh')
+assert(tuviFacts(tuvi(1987, 6, 28, 8, 'male', { view: 2026 })).includes('- Khôi Việt hội Mệnh: Thiên Khôi và Thiên Việt đều ở tam phương tứ chính của Mệnh.'), 'patterns in the facts')
+// every pattern's palaces hold what it names, on random charts
+for (let i = 0; i < 3000; i++) {
+  const c = tuvi(1900 + Math.floor(Math.random() * 200), 1 + Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28), Math.floor(Math.random() * 24), Math.random() < 0.5 ? 'male' : 'female', { view: 2026 })
+  const tp = [0, 4, 8, 6].map((k) => (c.menh + k) % 12)
+  for (const p of patterns(c)) {
+    assert(p.at.every((b) => b >= 0 && b < 12), `${p.name}: palaces`)
+    if (p.name.endsWith('giáp Mệnh')) assert(p.at.every((b) => (b - c.menh + 12) % 12 === 1 || (c.menh - b + 12) % 12 === 1), `${p.name}: either side`)
+    if (p.name.endsWith('hội Mệnh') || p.name.includes('triều viên')) assert(p.at.every((b) => tp.includes(b)), `${p.name}: in tam phương`)
+  }
+}
+console.log('✓ cách cục: 2 lá số Lyso, 3000 lá số ngẫu nhiên')

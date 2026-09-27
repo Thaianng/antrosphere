@@ -2,6 +2,7 @@
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
 import { tuvi, tuviDay, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
+import { patterns } from '../src/tuvi-patterns.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, domItems, snapshot } from './pdf.ts'
 
@@ -113,6 +114,22 @@ export function initTuVi(ctx: Ctx) {
       L('tam hợp ', 'tam hợp '), bb(at(hop[0])), L(' and ', ' và '), bb(at(hop[1])), L('; xung chiếu ', '; xung chiếu '), bb(at(xung), 'x'),
       L('. Nhị hợp: ', '. Nhị hợp: '), at(nhi), '.', el('span', 'hint', L(' Click a palace to see its own.', ' Bấm vào một cung để xem cung đó.')))
   }
+  /** The patterns (cách cục) of Mệnh; pointing at one lights up its palaces. */
+  function cach(c: TuVi) {
+    const pats = patterns(c), out = $('tv-cach'), ul = el('ul')
+    const light = (at: number[]) => { for (const cell of box.querySelectorAll<HTMLElement>('.tv-cell')) cell.classList.toggle('pat', at.includes(+cell.dataset.b!)) }
+    for (const p of pats) {
+      const li = el('li', p.tone)
+      li.tabIndex = 0
+      li.append(el('b', '', p.name), L(p.en, p.vi))
+      li.onmouseenter = li.onfocus = () => light(p.at)
+      li.onmouseleave = li.onblur = () => light([])
+      ul.append(li)
+    }
+    if (!pats.length) ul.append(el('li', '', L('None of the patterns looked for.', 'Không có cách nào trong số các cách được xét.')))
+    const TONES = L(' · green: counted good, red: counted bad, gold: depends on brightness and company', ' · xanh: sách xếp tốt, đỏ: xấu, vàng: tùy độ sáng và sao đi kèm')
+    out.replaceChildren(el('h3', '', L('Patterns (cách cục) of Mệnh', 'Cách cục của Mệnh') + TONES), ul)
+  }
   const pick = (t: EventTarget | null) => {
     const cell = (t as HTMLElement).closest<HTMLElement>('.tv-cell')
     if (!cell) return
@@ -150,7 +167,7 @@ export function initTuVi(ctx: Ctx) {
   }
   function redraw() {
     const p = params()
-    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p
+    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
     if (!p) return
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
@@ -160,7 +177,7 @@ export function initTuVi(ctx: Ctx) {
     const base = where(tuvi(y, m, d, hh, g, { view }))
     moved = new Set([...where(c)].filter((k) => !base.has(k)))
     box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time, o))
-    chart = c; chieu()
+    chart = c; chieu(); cach(c)
     const n = new Set([...moved].map((k) => k.split(' ').slice(1).join(' '))).size
     $('tv-school').textContent = Object.keys(o).length ? L(`changed: ${n} star${n === 1 ? '' : 's'} moved for this chart (dashed)`, `đã đổi: lá số này có ${n} sao đổi chỗ (viền nét đứt)`) : L('as Thái Thứ Lang and Lyso', 'theo Thái Thứ Lang, như Lyso')
     ai.sync(request())
@@ -242,6 +259,8 @@ export function initTuVi(ctx: Ctx) {
       const ch = $('tv-chieu').cloneNode(true) as HTMLElement
       ch.querySelector('.hint')?.remove()
       doc.add({ note: ch.textContent ?? '' })
+      const pats = chart ? patterns(chart).map((x) => `${x.name}: ${L(x.en, x.vi)}`) : []
+      if (pats.length) doc.add({ note: L('Patterns of Mệnh — ', 'Cách cục của Mệnh — ') + pats.join(' ') })
       doc.add({ note: $('tv-legend').textContent ?? '' })
       if (shownAi) { doc.page(); domItems($('tv-ai-out')).forEach((it) => doc.add(it)) }
       await doc.save(['La so Tu Vi', p.name].filter(Boolean).join(' - '))
