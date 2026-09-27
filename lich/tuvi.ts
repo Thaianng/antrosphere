@@ -3,6 +3,7 @@
 import { tuvi, MAJOR, ELEMENT, HUNG, stemBranch, type TuVi } from '../src/tuvi.ts'
 import { toLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
+import { Doc, domItems, snapshot } from './pdf.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null }
@@ -114,7 +115,7 @@ export function initTuVi(ctx: Ctx) {
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth, in Vietnam time (UTC+7); a leap month counts as the month it repeats. Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch, theo giờ Việt Nam (UTC+7); tháng nhuận tính như tháng thường cùng số. Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
-  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Export PDF', 'Xuất PDF']]) $(id).textContent = L(en, vi)
+  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF']]) $(id).textContent = L(en, vi)
   $('tv-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
   $('tv-ai-intro').textContent = L('A reading written by a language model from this chart: an overview, character, love and family, career and wealth, and the decade and year viewed. It takes a few seconds to a minute and is kept in your account (signed in; 5 AI readings a day in all).',
     'Bài luận giải do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, tình cảm và gia đạo, công danh tài lộc, đại vận và năm xem. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày).')
@@ -122,17 +123,22 @@ export function initTuVi(ctx: Ctx) {
   $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
     'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')
 
-  /** PDF: the browser's print, the chart alone on a landscape page (see @media print). */
-  $('tv-pdf').onclick = () => {
+  /** PDF, made here and downloaded (lich/pdf.ts): the chart as the page shows it, the legend, then the AI reading. */
+  const pdfBtn = $<HTMLButtonElement>('tv-pdf')
+  pdfBtn.onclick = async () => {
     const p = params()
     if (!p) return
-    $('tv-pdf-title').textContent = L('Tử Vi chart', 'Lá số Tử Vi') + (p.name ? ` · ${p.name}` : '')
-    $('tv-pdf-foot').textContent = L(`Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.${ai.shown() ? ' The AI reading was written by a language model and can be wrong.' : ''}`,
-      `Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.${ai.shown() ? ' Phần luận giải AI do mô hình ngôn ngữ viết, có thể sai.' : ''}`)
-    const title = document.title
-    document.title = ['La so Tu Vi', p.name].filter(Boolean).join(' - ')
-    addEventListener('afterprint', () => { document.body.classList.remove('print-tuvi'); document.title = title }, { once: true })
-    document.body.classList.add('print-tuvi'); print()
+    pdfBtn.disabled = true
+    try {
+      const shownAi = ai.shown()
+      const doc = await Doc.make(L(`Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.${shownAi ? ' The AI reading can be wrong.' : ''}`,
+        `Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI có thể sai.' : ''}`))
+      doc.header('Atlas Calendar', L('Tử Vi chart', 'Lá số Tử Vi') + (p.name ? ` · ${p.name}` : ''), '')
+      doc.add({ image: snapshot(box, 2.4) })
+      doc.add({ note: $('tv-legend').textContent ?? '' })
+      if (shownAi) { doc.page(); domItems($('tv-ai-out')).forEach((it) => doc.add(it)) }
+      await doc.save(['La so Tu Vi', p.name].filter(Boolean).join(' - '))
+    } finally { pdfBtn.disabled = false }
   }
   redraw()
 

@@ -7,6 +7,7 @@ import { cityField, tzLabel, drawStarMap } from './starmap.ts'
 import { SUN, MOON, ASC, IN_SIGN, IN_HOUSE, ASPECT } from './readings.ts'
 import { NAME, houseOf as houseIn, birthChart, type Birth } from '../src/reading.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
+import { Doc, domItems } from './pdf.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
@@ -288,26 +289,29 @@ export function initNatal(ctx: Ctx) {
   $('nt-ai-intro').textContent = L('A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (signed in, 5 a day).',
     'Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập, 5 lượt mỗi ngày).')
 
-  /** PDF: the browser's print, to “Save as PDF”, with a light starry page (see @media print), the chart drawn sharper for it. */
-  $('t-nt-pdf').textContent = L('Export PDF', 'Xuất PDF')
-  $('nt-pdf').onclick = async () => {
+  /** PDF, made here and downloaded (lich/pdf.ts): the chart, the sky at birth, the traditional meanings, the AI reading. */
+  $('t-nt-pdf').textContent = L('Download PDF', 'Tải PDF')
+  const pdfBtn = $<HTMLButtonElement>('nt-pdf')
+  pdfBtn.onclick = async () => {
     const p = params()
     if (!p) return
-    $('pdf-title').textContent = L('Birth chart', 'Lá số chiêm tinh') + (p.name ? ` · ${p.name}` : '')
-    $('pdf-who').textContent = [whenOf(p) + ` (${tzLabel(p.tz)})`, p.place, `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`].filter(Boolean).join(' · ')
-    const shownAi = ai.shown()
-    $('nt-pdf-foot').textContent = L(`Atlas Calendar · calendar.antrosphere.space — positions computed from the real sky; astrology has no scientific basis.${shownAi ? ' The AI reading was written by a language model from the positions only and can be wrong.' : ''}`,
-      `Atlas Calendar · calendar.antrosphere.space — vị trí tính từ bầu trời thật; chiêm tinh không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI do mô hình ngôn ngữ viết từ vị trí các hành tinh, có thể sai.' : ''}`)
-    const c = birthChart(p), title = document.title
-    $('pdf-sky-t').textContent = L('The sky at the moment of birth', 'Bầu trời lúc chào đời')
-    await fonts; draw(cv, p, c, 2000, ctx)
-    await drawStarMap($<HTMLCanvasElement>('nt-sky'), { title: p.name, date: p.date, time: p.time, tz: p.tz, place: p.place, lat, lon, theme: p.theme, names: true }, 1800, ctx)
-    document.title = [L('Birth chart', 'La so'), p.name].filter(Boolean).join(' - ')
-    // in the PDF the note on traditional meanings goes before the AI reading, not after it
-    const note = $('nt-read-note'); $('tp-ai').before(note)
-    const done = () => { document.body.classList.remove('print-natal'); document.title = title; $('nt-read').append(note); draw(cv, p, c, 1000, ctx) }
-    addEventListener('afterprint', done, { once: true })
-    document.body.classList.add('print-natal'); print()
+    pdfBtn.disabled = true
+    try {
+      const shownAi = ai.shown(), name = L('Birth chart', 'Lá số chiêm tinh')
+      const doc = await Doc.make(L(`Atlas Calendar · calendar.antrosphere.space — positions from the real sky; astrology has no scientific basis.${shownAi ? ' The AI reading can be wrong.' : ''}`,
+        `Atlas Calendar · calendar.antrosphere.space — vị trí tính từ bầu trời thật; chiêm tinh không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI có thể sai.' : ''}`))
+      const wheel = document.createElement('canvas'), skyMap = document.createElement('canvas')
+      await fonts; draw(wheel, p, birthChart(p), 2000, ctx)
+      await drawStarMap(skyMap, { title: p.name, date: p.date, time: p.time, tz: p.tz, place: p.place, lat, lon, theme: p.theme, names: true }, 1600, ctx)
+      doc.header('Atlas Calendar', name + (p.name ? ` · ${p.name}` : ''), [whenOf(p) + ` (${tzLabel(p.tz)})`, p.place, `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`].filter(Boolean).join(' · '))
+      doc.add({ image: wheel })
+      doc.page(); doc.add({ image: skyMap, caption: L('The sky at the moment of birth', 'Bầu trời lúc chào đời') })
+      doc.page(); doc.header('Atlas Calendar', $('t-nt-read').textContent ?? '', '')
+      for (const id of ['tp-big', 'tp-planets', 'tp-houses', 'tp-aspects']) domItems($(id)).forEach((it) => doc.add(it))
+      doc.add({ note: $('nt-read-note').textContent ?? '' })
+      if (shownAi) { doc.page(); domItems($('nt-ai-out')).forEach((it) => doc.add(it)) }
+      await doc.save([L('Birth chart', 'La so chiem tinh'), p.name].filter(Boolean).join(' - '))
+    } finally { pdfBtn.disabled = false }
   }
   $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
   $('nt-read-note').textContent = L('These are the meanings astrologers traditionally give these placements, written for this site. Read them for fun and for the culture: controlled tests have found no link between birth charts and personality, and descriptions like these tend to feel true for almost anyone (the Barnum effect).',
