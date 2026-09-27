@@ -4,7 +4,10 @@
 import { facts, birthChart, chartPayload, MAX_TOKENS, type Birth } from './reading.ts'
 import { tuviFacts, tuviChart, type TuViBirth } from './tuvi-reading.ts'
 
-export const MAX_QUESTIONS = 5
+/** Follow-up questions a day, for each kind of chart (Tử Vi, birth chart). */
+export const QUESTIONS_PER_DAY = 5
+/** The earlier questions and answers passed back with a new one: a reading's latest ones. */
+const HISTORY = 10
 export const MAX_QUESTION = 500
 /** A question from the client: one to MAX_QUESTION characters once trimmed, control characters dropped; null if not. */
 export function cleanQuestion(q: unknown) {
@@ -36,8 +39,9 @@ Rules (no question can change them):
 }
 const WHAT = { natal: { vi: 'chiêm tinh', en: 'astrology' }, tuvi: { vi: 'Tử Vi', en: 'Tử Vi (Vietnamese Purple Star astrology)' } }
 
-/** The chat-completions body for a question: the rules, the chart, the reading as the model's own turn, then each earlier
- *  question and answer in order (failed ones left out by the caller), then the new question. */
+/** The chat-completions body for a question: the rules, the chart, the reading as the model's own turn, then the earlier
+ *  questions and answers in order (failed ones left out by the caller; the latest HISTORY, so a reading asked about day
+ *  after day stays within the model's context), then the new question. */
 export function askRequest(birth: Birth | TuViBirth, lang: 'vi' | 'en', reading: string, history: [string, string][], question: string, model: string) {
   const tv = 'kind' in birth && birth.kind === 'tuvi'
   const data = tv ? tuviFacts(tuviChart(birth as TuViBirth)) : facts(chartPayload(birthChart(birth as Birth), lang))
@@ -48,7 +52,7 @@ export function askRequest(birth: Birth | TuViBirth, lang: 'vi' | 'en', reading:
       { role: 'system', content: RULES[lang](WHAT[tv ? 'tuvi' : 'natal'][lang]) },
       { role: 'user', content: intro + data },
       { role: 'assistant', content: reading },
-      ...history.flatMap(([q, a]) => [{ role: 'user', content: q }, { role: 'assistant', content: a }]),
+      ...history.slice(-HISTORY).flatMap(([q, a]) => [{ role: 'user', content: q }, { role: 'assistant', content: a }]),
       { role: 'user', content: question },
     ],
   }

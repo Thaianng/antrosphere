@@ -207,6 +207,8 @@ console.log('✓ giờ sinh ở nước ngoài đổi về giờ Việt Nam')
   assert.ok(b.messages[1].content.includes('Cung Mệnh') && b.messages[0].content.includes('Tử Vi'))
   const n = askRequest({ name: 'x', date: '1990-05-01', time: '10:00', tz: 420, place: 'HN', lat: 21, lon: 105.8 }, 'en', 'R', [], 'q', 'm')
   assert.ok(n.messages[1].content.includes('Placements:') && n.messages[0].content.includes('astrology') && n.messages.length === 4)
+  const long = askRequest(tv, 'vi', 'BÀI', Array.from({ length: 12 }, (_, i) => [`q${i}`, `a${i}`] as [string, string]), 'qn', 'm').messages
+  assert.ok(long.length === 3 + 20 + 1 && long[3].content === 'q2', 'the latest ten earlier questions')
   assert.strictEqual(cleanQuestion('  hỏi\u0000 gì\n\n\n\nđó  '), 'hỏi gì\n\nđó')
   for (const q of ['', '   ', 'x'.repeat(MAX_QUESTION + 1), 42, null]) assert.strictEqual(cleanQuestion(q), null)
   assert.strictEqual(cleanQuestion('x'.repeat(MAX_QUESTION)), 'x'.repeat(MAX_QUESTION))

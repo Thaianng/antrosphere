@@ -5,7 +5,7 @@
 
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
 import { tuviRequest, tuviChart, cleanChoices, type TuViBirth } from '../src/tuvi-reading.ts'
-import { askRequest, cleanQuestion, MAX_QUESTIONS } from '../src/ask.ts'
+import { askRequest, cleanQuestion, QUESTIONS_PER_DAY } from '../src/ask.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -119,13 +119,20 @@ type QRow = { id: number; question: string; status: string; answer: string | nul
 const ahead = async (env: Env, created: number) => (await env.DB.prepare(
   "SELECT (SELECT COUNT(*) FROM ai_readings WHERE status IN ('queued', 'running') AND created < ?1) + (SELECT COUNT(*) FROM ai_questions WHERE status IN ('queued', 'running') AND created < ?1) AS n")
   .bind(created).first<{ n: number }>())!.n
-/** One reading and its follow-up questions, each with its place in the queue while it waits (1 = next). */
+/** The follow-up questions a user has asked in the last day on charts of one kind ('tuvi' or 'natal'); failed ones don't count. */
+const askedToday = async (env: Env, uid: number, kind: string) => (await env.DB.prepare(
+  "SELECT COUNT(*) AS n FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.user_id = ? AND q.created > ? AND q.status != 'failed' AND COALESCE(json_extract(r.birth, '$.kind'), 'natal') = ?")
+  .bind(uid, Date.now() - DAY * 1000, kind).first<{ n: number }>())!.n
+/** One reading and its follow-up questions, each with its place in the queue while it waits (1 = next), and how many more
+ *  questions on this kind of chart can be asked today. */
 async function reading(env: Env, uid: number, id: number) {
   const r = await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE id = ? AND user_id = ?').bind(id, uid).first<Row>()
   if (!r) return null
+  const birth = JSON.parse(r.birth)
   const { results } = await env.DB.prepare('SELECT id, question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
   const place = async (x: { status: string; created: number }) => x.status === 'queued' ? await ahead(env, x.created) + 1 : 0
-  return { ...r, birth: JSON.parse(r.birth), position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))) }
+  return { ...r, birth, position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))),
+    asksLeft: Math.max(0, QUESTIONS_PER_DAY - await askedToday(env, uid, birth.kind ?? 'natal')), asksPerDay: QUESTIONS_PER_DAY }
 }
 async function ask(env: Env, body: object) {
   const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: llmHeaders(env), body: JSON.stringify(body) })
@@ -253,13 +260,12 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
     const text = cleanQuestion(((await req.json().catch(() => null)) as { question?: unknown } | null)?.question)
     if (!text) return json({ error: 'bad question' }, 400)
-    const r = await env.DB.prepare('SELECT status FROM ai_readings WHERE id = ? AND user_id = ?').bind(+qm[1], user.id).first<{ status: string }>()
+    const r = await env.DB.prepare("SELECT status, COALESCE(json_extract(birth, '$.kind'), 'natal') AS kind FROM ai_readings WHERE id = ? AND user_id = ?").bind(+qm[1], user.id).first<{ status: string; kind: string }>()
     if (!r) return json({ error: 'not found' }, 404)
     if (r.status !== 'done') return json({ error: 'not ready' }, 409)
-    const n = await env.DB.prepare("SELECT COALESCE(SUM(reading_id = ? AND status != 'failed'), 0) AS asked, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_questions WHERE user_id = ?")
-      .bind(+qm[1], user.id).first<{ asked: number; open: number }>()
-    if (n!.asked >= MAX_QUESTIONS) return json({ error: 'limit', limit: MAX_QUESTIONS }, 429)
-    if (n!.open) return json({ error: 'busy' }, 409) // one question in the queue at a time
+    if (await askedToday(env, user.id, r.kind) >= QUESTIONS_PER_DAY) return json({ error: 'limit', limit: QUESTIONS_PER_DAY }, 429)
+    const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_questions WHERE user_id = ? AND status IN ('queued', 'running')").bind(user.id).first<{ n: number }>()
+    if (open!.n) return json({ error: 'busy' }, 409) // one question in the queue at a time
     const row = await env.DB.prepare('INSERT INTO ai_questions (reading_id, user_id, question, created) VALUES (?, ?, ?, ?) RETURNING id').bind(+qm[1], user.id, text, Date.now()).first<{ id: number }>()
     await env.READINGS.send({ q: row!.id })
     return json({ reading: await reading(env, user.id, +qm[1]) })

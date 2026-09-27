@@ -8,8 +8,8 @@ type Birth = Record<string, any> & { name: string; date: string; time: string }
 export const AI_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
   '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>', '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-4 3-6 7-6 0 4-3 6-7 6z"/>']
 type Question = { id: number; question: string; status: string; answer?: string | null; position?: number }
-export type Reading = { id: number; birth: Birth; lang: string; status: string; text?: string | null; position?: number; created: number; questions?: Question[] }
-const MAX_QUESTIONS = 5, MAX_QUESTION = 500 // as src/ask.ts (not imported: it would pull the chart code into the page twice)
+export type Reading = { id: number; birth: Birth; lang: string; status: string; text?: string | null; position?: number; created: number; questions?: Question[]; asksLeft?: number; asksPerDay?: number }
+const MAX_QUESTION = 500 // as src/ask.ts (not imported: it would pull the chart code into the page twice)
 
 export interface AiOptions {
   ctx: Ctx
@@ -79,11 +79,13 @@ export function aiReadings(o: AiOptions) {
   /** The questions asked on a finished reading, each with its answer or its place in the queue, and the box to ask the
    *  next one; while one waits, look again every few seconds and redraw just this part. */
   const chat = (r: Reading): HTMLElement => {
-    const qs = r.questions ?? [], asked = qs.filter((q) => q.status !== 'failed').length, waiting = qs.some((q) => q.status === 'queued' || q.status === 'running')
+    const qs = r.questions ?? [], left = r.asksLeft ?? 0, per = r.asksPerDay ?? 5, waiting = qs.some((q) => q.status === 'queued' || q.status === 'running')
     const box = document.createElement('section'), h = document.createElement('h3'), intro = document.createElement('p')
     box.className = 'ai-chat'; h.textContent = L('Ask about this chart', 'Hỏi thêm về lá số này')
     intro.className = 'note'
-    intro.textContent = L(`Up to ${MAX_QUESTIONS} questions on this chart and its reading; the AI remembers the reading and your earlier questions.`, `Tối đa ${MAX_QUESTIONS} câu hỏi về lá số và bài luận giải này; AI nhớ bài luận giải và các câu bạn đã hỏi.`)
+    intro.textContent = o.kind === 'tuvi'
+      ? L(`Ask about this chart and its reading, ${per} questions a day on Tử Vi charts; the AI remembers the reading and your earlier questions.`, `Hỏi về lá số và bài luận giải này, ${per} câu mỗi ngày cho lá số Tử Vi; AI nhớ bài luận giải và các câu bạn đã hỏi.`)
+      : L(`Ask about this chart and its reading, ${per} questions a day on birth charts; the AI remembers the reading and your earlier questions.`, `Hỏi về lá số và bài luận giải này, ${per} câu mỗi ngày cho lá số chiêm tinh; AI nhớ bài luận giải và các câu bạn đã hỏi.`)
     box.append(h, intro)
     for (const q of qs) {
       const a = document.createElement('article'), qh = document.createElement('h4')
@@ -105,7 +107,8 @@ export function aiReadings(o: AiOptions) {
       if (d?.reading && watching === r.id && box.isConnected) redraw(d.reading)
     }, 3000)
     const status = document.createElement('p'); status.className = 'ai-left'
-    if (asked >= MAX_QUESTIONS) { status.textContent = L(`You've asked all ${MAX_QUESTIONS} questions on this reading.`, `Bạn đã hỏi đủ ${MAX_QUESTIONS} câu cho bài luận giải này.`); box.append(status); return box }
+    const used = L(`You've asked today's ${per} questions; come back tomorrow.`, `Bạn đã hỏi đủ ${per} câu hôm nay, mai quay lại nhé.`)
+    if (!left && !waiting) { status.textContent = used; box.append(status); return box }
     const form = document.createElement('form'), ta = document.createElement('textarea'), send = document.createElement('button')
     form.className = 'ai-ask'
     ta.maxLength = MAX_QUESTION; ta.rows = 2; ta.required = true
@@ -113,7 +116,7 @@ export function aiReadings(o: AiOptions) {
     ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
     send.type = 'submit'; send.className = 'pill'; send.textContent = L('Ask', 'Hỏi')
     ta.disabled = send.disabled = waiting
-    status.textContent = waiting ? L('Wait for this answer before the next question.', 'Đợi câu trả lời này xong rồi hỏi tiếp nhé.') : L(`${MAX_QUESTIONS - asked} of ${MAX_QUESTIONS} questions left.`, `Còn ${MAX_QUESTIONS - asked}/${MAX_QUESTIONS} câu hỏi.`)
+    status.textContent = waiting ? L('Wait for this answer before the next question.', 'Đợi câu trả lời này xong rồi hỏi tiếp nhé.') : L(`${left} of ${per} questions left today.`, `Hôm nay còn ${left}/${per} câu hỏi.`)
     status.setAttribute('aria-live', 'polite')
     // Enter sends, Shift+Enter makes a new line; not while an input method is composing (Vietnamese typing)
     ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit() } }
@@ -127,7 +130,7 @@ export function aiReadings(o: AiOptions) {
       if (res?.ok && d?.reading) { redraw(d.reading).querySelector('.ai-qa:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return }
       ta.disabled = send.disabled = false
       status.textContent = res?.status === 401 ? L('Sign in to ask.', 'Đăng nhập để hỏi nhé.')
-        : res?.status === 429 ? L(`You've asked all ${d?.limit} questions on this reading.`, `Bạn đã hỏi đủ ${d?.limit} câu cho bài luận giải này.`)
+        : res?.status === 429 ? used
         : d?.error === 'busy' ? L('Another of your questions is still in the queue; wait for it to finish.', 'Một câu hỏi khác của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
         : res?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')
         : L("Couldn't send the question; try again later.", 'Chưa gửi được câu hỏi, bạn thử lại sau nhé.')
