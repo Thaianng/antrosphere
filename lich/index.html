@@ -122,7 +122,16 @@
       <div class="tv-form">
         <label class="field" id="tv-from-f" hidden><span id="l-tv-from"></span><select id="tv-from"></select></label>
         <label class="field"><span id="l-tv-name"></span><input id="tv-name" type="text" maxlength="60" autocomplete="off" /></label>
-        <label class="field"><span id="l-tv-date"></span><input id="tv-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field"><span id="l-tv-cal"></span><select id="tv-cal"></select></label>
+        <label class="field" id="tv-date-f"><span id="l-tv-date"></span><input id="tv-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <fieldset class="tv-lunar" id="tv-lunar" hidden>
+          <legend id="l-tv-lunar"></legend>
+          <input id="tv-ld" type="number" min="1" max="30" inputmode="numeric" aria-label="Ngày" />
+          <select id="tv-lm" aria-label="Tháng"></select>
+          <input id="tv-ly" type="number" min="1900" max="2099" inputmode="numeric" aria-label="Năm" />
+          <label class="chk"><input id="tv-ll" type="checkbox" /> <span id="l-tv-ll"></span></label>
+          <small id="tv-solar"></small>
+        </fieldset>
         <label class="field"><span id="l-tv-time"></span><input id="tv-time" type="time" /></label>
         <label class="field"><span id="l-tv-gender"></span><select id="tv-gender"></select></label>
         <label class="field"><span id="l-tv-view"></span><input id="tv-view" type="number" min="1900" max="2199" /></label>

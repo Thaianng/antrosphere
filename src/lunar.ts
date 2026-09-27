@@ -61,6 +61,16 @@ export function toLunar(dd: number, mm: number, yy: number): LunarDate {
   return { day: jd - start + 1, month, year, leap, jd }
 }
 
+/** The civil day of a lunar date, as [year, month, day], or null if there is no such day (a 30th in a 29-day month, a
+ *  leap month the year doesn't have). */
+export function fromLunar(day: number, month: number, year: number, leap = false): [number, number, number] | null {
+  const guess = jdFromDate(1, 2, year) + INT((month - 1) * 29.53) + day
+  for (let jd = guess - 45; jd <= guess + 45; jd++) {
+    const t = new Date((jd - 2440588) * 864e5), [y, m, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()], l = toLunar(d, m, y)
+    if (l.day === day && l.month === month && l.year === year && l.leap === leap) return [y, m, d]
+  }
+  return null
+}
 export const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý']
 export const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi']
 export const ANIMAL: [string, string][] = [['Rat', 'Chuột'], ['Buffalo', 'Trâu'], ['Tiger', 'Hổ'], ['Cat', 'Mèo'], ['Dragon', 'Rồng'], ['Snake', 'Rắn'],

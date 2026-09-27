@@ -3,7 +3,7 @@
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
 import assert from 'node:assert'
 import { tuvi, MAJOR, type Gender } from './tuvi.ts'
-import { CHI } from './lunar.ts'
+import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
 
@@ -140,3 +140,13 @@ assert(JSON.stringify(cleanChoices({ canhKhoa: 'Thiên Đồng', ty: 'same', lea
 const ro = cleanReading({ ...rq, opts: { ty: 'next' } })
 assert(ro && 'kind' in ro.birth && ro.birth.opts?.ty === 'next', 'options reach the Worker')
 console.log('✓ tùy chọn an sao: Canh, Nhâm, giờ Tý, tháng nhuận')
+
+// Lunar input: every civil day 1900–2099 comes back from its lunar date; days that don't exist are refused
+for (let i = 0; i < 3000; i++) {
+  const t = new Date(Date.UTC(1900, 0, 1) + Math.floor(Math.random() * 73000) * 864e5), [y, m, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()], l = toLunar(d, m, y)
+  assert.deepStrictEqual(fromLunar(l.day, l.month, l.year, l.leap), [y, m, d], `lunar ${l.day}/${l.month}${l.leap ? 'n' : ''}/${l.year}`)
+}
+assert.deepStrictEqual(fromLunar(25, 8, 1995, true), [1995, 10, 18]) // Mai Anh Ngọc's chart: 1995-10-17 is 24/8 nhuận
+assert(fromLunar(1, 8, 1996, true) === null, 'no leap 8 in 1996')
+assert([...Array(12)].some((_, i) => fromLunar(30, i + 1, 2026) === null), 'a 29-day month has no 30th')
+console.log('✓ nhập âm lịch: 3000 ngày đổi qua lại khớp')
