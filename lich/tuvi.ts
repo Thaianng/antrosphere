@@ -2,6 +2,7 @@
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
 import { tuvi, MAJOR, ELEMENT, HUNG, stemBranch, type TuVi } from '../src/tuvi.ts'
 import { toLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
+import { aiReadings, AI_ICONS } from './ai.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null }
@@ -76,13 +77,29 @@ export function initTuVi(ctx: Ctx) {
   }
   function redraw() {
     const p = params()
-    $('tv-need').hidden = !!p; box.hidden = !p
+    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p
     if (!p) return
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
     const c = tuvi(y, m, d, hh, gender.value === 'female' ? 'female' : 'male', { view })
     box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time))
+    ai.sync(request())
   }
+  /** The chart on screen, as the server takes it for a reading (it sets the chart up again from these). */
+  const request = () => {
+    const p = params()
+    return p && { kind: 'tuvi', name: p.name || L('Tử Vi chart', 'Lá số Tử Vi'), date: p.date, time: p.time, gender: gender.value === 'female' ? 'female' : 'male', view: +$('tv-view').value || new Date().getFullYear() }
+  }
+  const ai = aiReadings({
+    ctx, out: 'tv-ai-out', cta: 'tv-ai-cta', btn: 'tv-ai', saved: 'tv-ai-saved', kind: 'tuvi', icons: AI_ICONS, request,
+    key: (b) => `${b.date} ${b.time} ${b.gender} ${b.view}`,
+    label: (b) => `${b.name} · ${b.date.split('-').reverse().join('/')} ${b.time} · ${b.gender === 'female' ? L('female', 'nữ') : L('male', 'nam')} · ${L('year', 'năm xem')} ${b.view}`,
+    open: (b) => {
+      $('tv-name').value = b.name; $('tv-date').value = b.date; $('tv-time').value = b.time; gender.value = b.gender; $('tv-view').value = String(b.view)
+      redraw(); $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    },
+    note: ['Written by a language model from the chart above (it is sent only the stars, not the name), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các sao, không gửi tên), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
+  })
 
   gender.replaceChildren(new Option(L('Male', 'Nam'), 'male'), new Option(L('Female', 'Nữ'), 'female'))
   $('tv-view').value = String(new Date().getFullYear())
@@ -98,6 +115,9 @@ export function initTuVi(ctx: Ctx) {
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth, in Vietnam time (UTC+7); a leap month counts as the month it repeats. Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch, theo giờ Việt Nam (UTC+7); tháng nhuận tính như tháng thường cùng số. Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
   for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Export PDF', 'Xuất PDF']]) $(id).textContent = L(en, vi)
+  $('tv-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
+  $('tv-ai-intro').textContent = L('A reading written by a language model from this chart: an overview, character, love and family, career and wealth, and the decade and year viewed. It takes a few seconds to a minute and is kept in your account (signed in; 5 AI readings a day in all).',
+    'Bài luận giải do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, tình cảm và gia đạo, công danh tài lộc, đại vận và năm xem. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày).')
   $('tv-need').textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
   $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
     'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')
@@ -107,7 +127,8 @@ export function initTuVi(ctx: Ctx) {
     const p = params()
     if (!p) return
     $('tv-pdf-title').textContent = L('Tử Vi chart', 'Lá số Tử Vi') + (p.name ? ` · ${p.name}` : '')
-    $('tv-pdf-foot').textContent = L('Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.', 'Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.')
+    $('tv-pdf-foot').textContent = L(`Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.${ai.shown() ? ' The AI reading was written by a language model and can be wrong.' : ''}`,
+      `Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.${ai.shown() ? ' Phần luận giải AI do mô hình ngôn ngữ viết, có thể sai.' : ''}`)
     const title = document.title
     document.title = ['La so Tu Vi', p.name].filter(Boolean).join(' - ')
     addEventListener('afterprint', () => { document.body.classList.remove('print-tuvi'); document.title = title }, { once: true })

@@ -216,7 +216,7 @@ console.log('astro checks ok')
     assert(f.includes(t), `AI facts: ${t}`)
   assert(facts(chartPayload(chart(Date.UTC(1995, 7, 8, 8, 8), 69.65, 18.96), 'en')).includes('equal houses'), 'AI facts: polar')
   const rq = { lang: 'vi', name: 'Thư', date: '2004-12-28', time: '21:09', tz: 420, place: 'Nam Định', lat: 20.42, lon: 106.17 }, rc = cleanReading(rq)
-  assert(rc && facts(chartPayload(birthChart(rc.birth), rc.lang)) === f, 'AI reading request → the same chart')
+  assert(rc && !('kind' in rc.birth) && facts(chartPayload(birthChart(rc.birth), rc.lang)) === f, 'AI reading request → the same chart')
   assert(!cleanReading({ ...rq, lang: 'fr' }) && !cleanReading({ ...rq, time: '' }) && !cleanReading({ ...rq, tz: 7 * 60 + 0.5 }) && !cleanReading({ ...rq, tz: 900 }) && !cleanReading({ ...rq, place: '' }) && !cleanReading({ ...rq, lat: 95 }) && !cleanReading({ ...rq, name: '' }) && !cleanReading(null), 'AI reading request rejects')
 }
 

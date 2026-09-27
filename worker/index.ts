@@ -4,6 +4,7 @@
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
+import { tuviRequest, tuviChart, type TuViBirth } from '../src/tuvi-reading.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -44,10 +45,17 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 const MAX_STAR_MAPS = 50
 const READINGS_PER_DAY = 5
 const MAX_READINGS = 100
-/** A request for an AI reading: the birth (a name, date, time, time zone and place with coordinates) and the language. */
-export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth } | null {
+/** A request for an AI reading and its language. A birth chart's: a name, date, time, time zone and place with coordinates;
+ *  a Tử Vi chart's (kind 'tuvi'): a name, date, time (Vietnam time), gender and the year to read. */
+export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth | TuViBirth } | null {
   const o = (r ?? {}) as Record<string, unknown>, b = cleanBirthday(o)
-  if ((o.lang !== 'vi' && o.lang !== 'en') || !Number.isInteger(o.tz) || (o.tz as number) < -720 || (o.tz as number) > 840) return null
+  if (o.lang !== 'vi' && o.lang !== 'en') return null
+  if (o.kind === 'tuvi') {
+    if (!b || !b.time || (o.gender !== 'male' && o.gender !== 'female') || !Number.isInteger(o.view) || (o.view as number) < 1900 || (o.view as number) > 2199) return null
+    if (+b.date.slice(0, 4) < 1900 || +b.date.slice(0, 4) > 2099) return null // the range the chart is checked for
+    return { lang: o.lang, birth: { kind: 'tuvi', name: b.name, date: b.date, time: b.time, gender: o.gender, view: o.view as number } }
+  }
+  if (!Number.isInteger(o.tz) || (o.tz as number) < -720 || (o.tz as number) > 840) return null
   if (!b || !b.time || b.place == null || b.lat == null || b.lon == null) return null
   return { lang: o.lang, birth: { name: b.name, date: b.date, time: b.time, tz: o.tz as number, place: b.place, lat: b.lat, lon: b.lon } }
 }
@@ -75,7 +83,9 @@ export default {
       const r = await env.DB.prepare('SELECT birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ birth: string; lang: 'vi' | 'en'; status: string }>()
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
-      const text = await ask(env, chartPayload(birthChart(JSON.parse(r.birth)), r.lang)).catch((e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' })
+      const b = JSON.parse(r.birth), model = env.LLM_MODEL || 'glm53-flash'
+      const body = b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
+      const text = await ask(env, body).catch((e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' })
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
       else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
       else { await env.DB.prepare("UPDATE ai_readings SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), m.body.id).run(); m.ack() }
@@ -91,12 +101,8 @@ async function reading(env: Env, uid: number, id: number) {
   const ahead = r.status === 'queued' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_readings WHERE status IN ('queued', 'running') AND id < ?").bind(id).first<{ n: number }>())!.n : 0
   return { ...r, birth: JSON.parse(r.birth), position: r.status === 'queued' ? ahead + 1 : 0 }
 }
-async function ask(env: Env, c: Parameters<typeof readingRequest>[0]) {
-  const r = await fetch(env.LLM_URL!, {
-    method: 'POST', signal: AbortSignal.timeout(180_000),
-    headers: llmHeaders(env),
-    body: JSON.stringify(readingRequest(c, env.LLM_MODEL || 'glm53-flash')),
-  })
+async function ask(env: Env, body: object) {
+  const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: llmHeaders(env), body: JSON.stringify(body) })
   if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`)
   return ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
 }

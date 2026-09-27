@@ -4,6 +4,8 @@
 import assert from 'node:assert'
 import { tuvi, MAJOR, type Gender } from './tuvi.ts'
 import { CHI } from './lunar.ts'
+import { tuviChart, tuviFacts } from './tuvi-reading.ts'
+import { cleanReading } from '../worker/index.ts'
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
   napAm: string; amDuong: string; menhCuc: string; thanCu: string; tuan: string; triet: string
@@ -112,3 +114,15 @@ for (let i = 0; i < 5000; i++) {
   assert.equal(new Set(c.palaces.map((p) => p.year)).size, 12, where); assert.equal(new Set(c.palaces.map((p) => p.month)).size, 12, where)
 }
 console.log('✓ 5000 lá số ngẫu nhiên: đủ sao, không trùng')
+
+// The AI reading: a request comes back as the same chart; the facts hold what the reading must stand on
+const rq = { kind: 'tuvi', lang: 'vi', name: 'thuha22', date: '1987-06-28', time: '08:30', gender: 'male', view: 2026 }, rc = cleanReading(rq)
+assert(rc && 'kind' in rc.birth && rc.birth.gender === 'male' && rc.birth.view === 2026, 'Tử Vi request accepted')
+assert(!cleanReading({ ...rq, gender: 'x' }) && !cleanReading({ ...rq, time: '' }) && !cleanReading({ ...rq, view: 2026.5 }) && !cleanReading({ ...rq, date: '1850-01-01' }) && !cleanReading({ ...rq, lang: 'fr' }), 'Tử Vi request rejects')
+const tf = tuviFacts(tuviChart(rc.birth as Parameters<typeof tuviChart>[0]))
+for (const t of ['Tuổi Đinh Mão, Âm Nam', 'Mệnh (Mão): chính tinh: Thiên Phủ (bình)', 'Thân cư Tài Bạch', 'Hóa Kỵ ở Điền Trạch (Ngọ), cùng cung với Cự Môn (vượng)',
+  'Địa Kiếp (hãm) ở Mệnh (Mão)', 'Đại hạn hiện tại (từ 34 đến 43 tuổi): Tử Tức (Tý)', 'Tiểu hạn năm 2026: Phụ Mẫu (Thìn)', 'Lưu Hóa Kỵ ở Phúc Đức (Tỵ)'])
+  assert(tf.includes(t), `Tử Vi facts: ${t}`)
+assert(!tf.includes('Tật Ách'), 'Tử Vi facts leave out Tật Ách')
+assert(tuviFacts(tuviChart({ date: '1995-10-17', time: '12:30', gender: 'female', view: 2024 })).includes('Thân cư Mệnh'), 'Tử Vi facts: Thân cư Mệnh')
+console.log('✓ luận giải AI: yêu cầu và dữ liệu gửi mô hình')
