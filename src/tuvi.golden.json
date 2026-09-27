@@ -1,0 +1,223 @@
+{
+ "G01": {
+  "head": "4/3/1994 Tỵ · Sơn Đầu Hỏa · Hỏa Lục Cục · Thân Dậu · Tuần Thân,Dậu · Triệt Thân,Dậu",
+  "palaces": {
+   "Tý": "Phụ Mẫu 16 Thai năm Ngọ th3 | Giải Thần, Hóa Khoa Đ, Phượng Các, Phục Binh, Tang Môn H, Thiên Phủ M, Vũ Khúc V | ",
+   "Sửu": "Phúc Đức 26 Dưỡng năm Mùi th4 | Hóa Kỵ B, Phá Toái, Quan Phủ, Thiên Khôi, Thiếu Âm, Thái Dương Đ, Thái Âm Đ, Đà La Đ, Đẩu Quân | Hóa Quyền, Thái Tuế",
+   "Dần": "Điền Trạch 36 Trường Sinh năm Thân th5 | Bác Sỹ, Long Trì, Lộc Tồn M, Quan Phù, Tham Lang Đ | ",
+   "Mão": "Quan Lộc 46 Mộc Dục năm Dậu th6 | Cự Môn M, Kình Dương H, Lực Sĩ, Nguyệt Đức, Thiên Cơ M, Thiên Diêu Đ, Thiên Y, Tử Phù, Đào Hoa | Hóa Lộc, Tang Môn",
+   "Thìn": "Nô Bộc 56 Quan Đới năm Tuất th7 | Thanh Long, Thiên Hư H, Thiên La, Thiên Thương, Thiên Tướng V, Tuế Phá, Tử Vi V, Địa Kiếp H | Đẩu Quân",
+   "Tỵ": "Thiên Di 66 Lâm Quan năm Hợi th8 | Bát Tọa, Hồng Loan, LN Văn Tinh, Long Đức, Thiên Lương H, Thiên Trù, Tiểu Hao H, Văn Xương M | Hóa Kỵ, Thiên Khốc",
+   "Ngọ": "Tật Ách 76 Đế Vượng năm Tý th9 | Bạch Hổ H, Hỏa Tinh Đ, Thiên Sứ, Thất Sát M, Tướng Quân, Tả Phụ, Địa Không H | ",
+   "Mùi": "Tài Bạch 86 Suy năm Sửu th10 | Phong Cáo, Phúc Đức, Quả Tú, Thiên Quan, Thiên Quý, Thiên Thọ, Thiên Việt, Thiên Đức, Tấu Thư, Ân Quang, Đường Phù | Thiên Hư",
+   "Thân": "Tử Tức 96 Bệnh năm Dần th11 | Hóa Lộc Đ, Hữu Bật, Liêm Trinh V, Phi Liêm, Thiên Khốc H, Thiên Mã H, Điếu Khách | Đà La",
+   "Dậu": "Phu Thê 106 Tử năm Mão th12 | Hỉ Thần, Lưu Hà, Tam Thai, Thiên Phúc, Thiên Tài, Trực Phù, Văn Khúc M, Địa Giải | Bạch Hổ, Hóa Khoa, Lộc Tồn",
+   "Tuất": "Huynh Đệ 116 Mộ năm Thìn th1 | Bệnh Phù, Hoa Cái, Hóa Quyền V, Linh Tinh H, Phá Quân Đ, Quốc Ấn, Thiên Giải, Thái Tuế, Địa Võng | Kình Dương",
+   "Hợi": "Mệnh 6 Tuyệt năm Tỵ th2 | Cô Thần, Kiếp Sát, Thai Phụ, Thiên Hình H, Thiên Hỉ, Thiên Không, Thiên Đồng Đ, Thiếu Dương, Đại Hao H | Thiên Mã"
+  }
+ },
+ "T01": {
+  "head": "21/10/1991 Sửu · Lộ Bàng Thổ · Mộc Tam Cục · Thân Tý · Tuần Tuất,Hợi · Triệt Thìn,Tỵ",
+  "palaces": {
+   "Tý": "Phúc Đức 103 Dưỡng năm Ngọ th1 | LN Văn Tinh, Liêm Trinh V, Nguyệt Đức, Thiên Tướng V, Tử Phù, Đào Hoa, Đại Hao H, Địa Kiếp H | Kình Dương",
+   "Sửu": "Điền Trạch 93 Thai năm Mùi th2 | Bệnh Phù, Hữu Bật, Phá Toái, Thiên Hư Đ, Thiên Lương Đ, Tuế Phá, Tả Phụ | Hóa Khoa, Hóa Lộc",
+   "Dần": "Quan Lộc 83 Tuyệt năm Thân th3 | Hỉ Thần, Long Đức, Thiên Hỉ, Thiên Việt, Thất Sát M, Đường Phù | Thái Tuế",
+   "Mão": "Nô Bộc 73 Mộ năm Dậu th4 | Bạch Hổ Đ, Giải Thần, Phi Liêm, Phong Cáo, Phượng Các, Thiên Thương, Thiên Đồng Đ | ",
+   "Thìn": "Thiên Di 63 Tử năm Tuất th5 | Lưu Hà, Phúc Đức, Quả Tú, Thiên La, Thiên Đức, Tấu Thư, Vũ Khúc M, Ân Quang, Địa Giải | Hóa Kỵ, Tang Môn, Thiên Khốc",
+   "Tỵ": "Tật Ách 53 Bệnh năm Hợi th6 | Bát Tọa, Hóa Khoa Đ, Hóa Quyền Đ, Quốc Ấn, Thiên Giải, Thiên Mã Đ, Thiên Phúc, Thiên Sứ, Thiên Tài, Thái Dương M, Tướng Quân, Văn Khúc M, Điếu Khách | ",
+   "Ngọ": "Tài Bạch 43 Suy năm Tý th7 | Phá Quân M, Thiên Hình H, Thiên Khôi, Thiên Trù, Tiểu Hao H, Trực Phù | Đẩu Quân",
+   "Mùi": "Tử Tức 33 Đế Vượng năm Sửu th8 | Hoa Cái, Thai Phụ, Thanh Long, Thiên Cơ Đ, Thiên Thọ, Thái Tuế | ",
+   "Thân": "Phu Thê 23 Lâm Quan năm Dần th9 | Cô Thần, Hỏa Tinh H, Hồng Loan, Kiếp Sát, Lực Sĩ, Thiên Không, Thiên Phủ M, Thiếu Dương, Tử Vi M, Đà La H | Hóa Quyền, Thiên Hư, Thiên Mã",
+   "Dậu": "Huynh Đệ 13 Quan Đới năm Mão th10 | Bác Sỹ, Hóa Kỵ H, Lộc Tồn B, Tam Thai, Tang Môn Đ, Thiên Quan, Thái Âm M, Văn Xương M | ",
+   "Tuất": "Mệnh 3 Mộc Dục năm Thìn th11 | Kình Dương Đ, Quan Phủ, Tham Lang V, Thiên Diêu Đ, Thiên Quý, Thiên Y, Thiếu Âm, Địa Không H, Địa Võng | Bạch Hổ, Đà La",
+   "Hợi": "Phụ Mẫu 113 Trường Sinh năm Tỵ th12 | Cự Môn Đ, Hóa Lộc Đ, Linh Tinh H, Long Trì, Phục Binh, Quan Phù, Thiên Khốc H, Đẩu Quân | Lộc Tồn"
+  }
+ },
+ "B01": {
+  "head": "8/10/1996 Hợi · Giản Hạ Thủy · Thổ Ngũ Cục · Thân Tuất · Tuần Thân,Dậu · Triệt Thìn,Tỵ",
+  "palaces": {
+   "Tý": "Mệnh 5 Mộ năm Tuất th12 | Hóa Lộc B, Thiên Phúc, Thiên Trù, Thiên Tài, Thiên Đồng V, Thái Tuế, Thái Âm V, Tấu Thư, Địa Không H | ",
+   "Sửu": "Phụ Mẫu 115 Tử năm Dậu th1 | Hữu Bật, Phong Cáo, Quốc Ấn, Tham Lang M, Thiên Không, Thiếu Dương, Tướng Quân, Tả Phụ, Vũ Khúc M | Hóa Lộc, Hóa Quyền, Tang Môn, Đẩu Quân",
+   "Dần": "Phúc Đức 105 Bệnh năm Thân th2 | Cô Thần, Cự Môn V, Tang Môn Đ, Thiên Mã Đ, Thái Dương V, Tiểu Hao Đ, Đẩu Quân | ",
+   "Mão": "Điền Trạch 95 Suy năm Mùi th3 | Hỏa Tinh Đ, Hồng Loan, Thanh Long, Thiên Tướng H, Thiếu Âm, Văn Khúc Đ | Hóa Kỵ",
+   "Thìn": "Quan Lộc 85 Đế Vượng năm Ngọ th4 | Hoa Cái, Hóa Quyền Đ, Long Trì, Lực Sĩ, Quan Phù, Thiên Cơ M, Thiên La, Thiên Lương M, Đà La Đ, Địa Giải | Hóa Khoa",
+   "Tỵ": "Nô Bộc 75 Lâm Quan năm Tỵ th5 | Bác Sỹ, Kiếp Sát, Lộc Tồn Đ, Nguyệt Đức, Phá Toái, Thai Phụ, Thiên Giải, Thiên Quan, Thiên Thương, Thất Sát V, Tử Phù, Tử Vi M, Ân Quang | Thiên Hư, Thiên Mã, Đà La",
+   "Ngọ": "Thiên Di 65 Quan Đới năm Thìn th6 | Bát Tọa, Kình Dương H, Quan Phủ, Thiên Hình H, Thiên Hư Đ, Thiên Khốc Đ, Tuế Phá | Lộc Tồn",
+   "Mùi": "Tật Ách 55 Mộc Dục năm Mão th7 | Long Đức, Lưu Hà, Phục Binh, Thiên Sứ | Bạch Hổ, Kình Dương, Thiên Khốc",
+   "Thân": "Tài Bạch 45 Trường Sinh năm Dần th8 | Bạch Hổ Đ, LN Văn Tinh, Tam Thai, Đại Hao Đ | ",
+   "Dậu": "Tử Tức 35 Dưỡng năm Sửu th9 | Bệnh Phù, Hóa Kỵ H, Linh Tinh H, Liêm Trinh H, Phá Quân H, Phúc Đức, Thiên Hỉ, Thiên Quý, Thiên Việt, Thiên Đức, Đào Hoa | ",
+   "Tuất": "Phu Thê 25 Thai năm Tý th10 | Giải Thần, Hỉ Thần, Phượng Các, Quả Tú, Thiên Diêu Đ, Thiên Thọ, Thiên Y, Điếu Khách, Đường Phù, Địa Kiếp H, Địa Võng | ",
+   "Hợi": "Huynh Đệ 15 Tuyệt năm Hợi th11 | Hóa Khoa Đ, Phi Liêm, Thiên Khôi, Thiên Phủ Đ, Trực Phù, Văn Xương Đ | Thái Tuế"
+  }
+ },
+ "D01": {
+  "head": "1/9/1987 Sửu · Lô Trung Hỏa · Thổ Ngũ Cục · Thân Hợi · Tuần Tuất,Hợi · Triệt Dần,Mão",
+  "palaces": {
+   "Tý": "Điền Trạch 35 Đế Vượng năm Thìn th7 | Hồng Loan, Phi Liêm, Phúc Đức, Tam Thai, Tham Lang H, Thiên Tài, Thiên Đức, Tả Phụ, Đào Hoa, Địa Kiếp H | ",
+   "Sửu": "Quan Lộc 45 Suy năm Mão th8 | Cự Môn H, Hóa Kỵ B, Hóa Quyền V, Hỉ Thần, Quả Tú, Thiên Đồng H, Điếu Khách | Hóa Kỵ, Hóa Quyền",
+   "Dần": "Nô Bộc 55 Bệnh năm Dần th9 | Bát Tọa, Bệnh Phù, Hữu Bật, Quốc Ấn, Thiên Quan, Thiên Thương, Thiên Thọ, Thiên Tướng M, Trực Phù, Vũ Khúc V | ",
+   "Mão": "Thiên Di 65 Tử năm Sửu th10 | Phong Cáo, Thiên Khốc Đ, Thiên Lương V, Thái Dương V, Thái Tuế, Đại Hao Đ, Địa Giải | Thiên Khốc, Thái Tuế",
+   "Thìn": "Tật Ách 75 Mộ năm Tý th11 | Phục Binh, Thiên Giải, Thiên Không, Thiên La, Thiên Sứ, Thiếu Dương, Thất Sát H | ",
+   "Tỵ": "Tài Bạch 85 Tuyệt năm Hợi th12 | Cô Thần, Hóa Khoa Đ, Phá Toái, Quan Phủ, Tang Môn H, Thiên Cơ V, Thiên Hình H, Thiên Mã Đ, Thiên Trù, Văn Khúc M, Đà La H | Hóa Khoa, Tang Môn, Thiên Mã, Đà La",
+   "Ngọ": "Tử Tức 95 Thai năm Tuất th1 | Bác Sỹ, Lộc Tồn M, Thiên Hỉ, Thiên Quý, Thiếu Âm, Tử Vi M | Lộc Tồn",
+   "Mùi": "Phu Thê 105 Dưỡng năm Dậu th2 | Giải Thần, Hoa Cái, Kình Dương Đ, Long Trì, Lực Sĩ, Phượng Các, Quan Phù, Thai Phụ | Kình Dương",
+   "Thân": "Huynh Đệ 115 Trường Sinh năm Thân th3 | Kiếp Sát, Lưu Hà, Nguyệt Đức, Phá Quân H, Thanh Long, Tử Phù, Ân Quang, Đẩu Quân | Đẩu Quân",
+   "Dậu": "Mệnh 5 Mộc Dục năm Mùi th4 | LN Văn Tinh, Linh Tinh H, Thiên Diêu Đ, Thiên Hư Đ, Thiên Việt, Thiên Y, Tiểu Hao Đ, Tuế Phá, Văn Xương M | Thiên Hư",
+   "Tuất": "Phụ Mẫu 15 Quan Đới năm Ngọ th5 | Hỏa Tinh H, Liêm Trinh M, Long Đức, Thiên Phủ V, Tướng Quân, Địa Không H, Địa Võng | ",
+   "Hợi": "Phúc Đức 25 Lâm Quan năm Tỵ th6 | Bạch Hổ H, Hóa Lộc Đ, Thiên Khôi, Thiên Phúc, Thái Âm M, Tấu Thư, Đường Phù | Bạch Hổ, Hóa Lộc"
+  }
+ },
+ "K01": {
+  "head": "18/6/1979 Mão · Thiên Thượng Hỏa · Mộc Tam Cục · Thân Tuất · Tuần Tý,Sửu · Triệt Thân,Dậu",
+  "palaces": {
+   "Tý": "Tài Bạch 43 Dưỡng năm Ngọ th3 | Bát Tọa, Cự Môn V, Nguyệt Đức, Phi Liêm, Thiên Khôi, Tử Phù, Đào Hoa, Địa Giải | Thiên Hư, Thiên Khốc",
+   "Sửu": "Tử Tức 33 Thai năm Mùi th4 | Linh Tinh H, Phá Toái, Thiên Giải, Thiên Hư Đ, Thiên Tướng Đ, Tuế Phá, Tấu Thư | ",
+   "Dần": "Phu Thê 23 Tuyệt năm Thân th5 | Hóa Khoa Đ, Long Đức, Quốc Ấn, Tam Thai, Thiên Hình Đ, Thiên Hỉ, Thiên Lương V, Thiên Phúc, Thiên Đồng M, Tướng Quân, Địa Kiếp Đ | Bạch Hổ, Hóa Lộc",
+   "Mão": "Huynh Đệ 13 Mộ năm Dậu th6 | Bạch Hổ Đ, Giải Thần, Hóa Lộc Đ, Phượng Các, Thiên Quý, Thất Sát H, Tiểu Hao Đ, Vũ Khúc Đ | ",
+   "Thìn": "Mệnh 3 Tử năm Tuất th7 | Phúc Đức, Quả Tú, Thanh Long, Thiên La, Thiên Đức, Thái Dương V | Đà La, Đẩu Quân",
+   "Tỵ": "Phụ Mẫu 113 Bệnh năm Hợi th8 | Hữu Bật, Lực Sĩ, Phong Cáo, Thiên Mã Đ, Thiên Thọ, Điếu Khách, Đà La H, Đẩu Quân | Lộc Tồn",
+   "Ngọ": "Phúc Đức 103 Suy năm Tý th9 | Bác Sỹ, Hỏa Tinh Đ, Lưu Hà, Lộc Tồn M, Thiên Cơ Đ, Thiên Diêu H, Thiên Y, Trực Phù | Hóa Quyền, Kình Dương, Thái Tuế",
+   "Mùi": "Điền Trạch 93 Đế Vượng năm Sửu th10 | Hoa Cái, Hóa Kỵ B, Kình Dương Đ, Phá Quân V, Quan Phủ, Thái Tuế, Tử Vi Đ, Văn Khúc V, Văn Xương Đ | Hóa Khoa",
+   "Thân": "Quan Lộc 83 Lâm Quan năm Dần th11 | Cô Thần, Hồng Loan, Kiếp Sát, Phục Binh, Thiên Không, Thiên Trù, Thiên Việt, Thiếu Dương, Địa Không Đ | Tang Môn, Thiên Mã",
+   "Dậu": "Nô Bộc 73 Quan Đới năm Mão th12 | LN Văn Tinh, Tang Môn Đ, Thai Phụ, Thiên Phủ B, Thiên Quan, Thiên Thương, Tả Phụ, Đại Hao Đ | ",
+   "Tuất": "Thiên Di 63 Mộc Dục năm Thìn th1 | Bệnh Phù, Thiếu Âm, Thái Âm M, Địa Võng | ",
+   "Hợi": "Tật Ách 53 Trường Sinh năm Tỵ th2 | Hóa Quyền Đ, Hỉ Thần, Liêm Trinh H, Long Trì, Quan Phù, Tham Lang H, Thiên Khốc H, Thiên Sứ, Thiên Tài, Ân Quang, Đường Phù | Hóa Kỵ"
+  }
+ },
+ "M05": {
+  "head": "23/8/2008 Mùi · Tích Lịch Hỏa · Thủy Nhị Cục · Thân Thìn · Tuần Ngọ,Mùi · Triệt Tý,Sửu",
+  "palaces": {
+   "Tý": "Phu Thê 22 Mộ năm Tuất th9 | Thái Tuế, Tấu Thư, Tử Vi B, Ân Quang, Đẩu Quân | Thiên Hư, Thiên Khốc",
+   "Sửu": "Huynh Đệ 12 Tử năm Dậu th10 | Quốc Ấn, Thai Phụ, Thiên Khôi, Thiên Không, Thiếu Dương, Tướng Quân | ",
+   "Dần": "Mệnh 2 Bệnh năm Thân th11 | Cô Thần, Phá Quân H, Tang Môn Đ, Thiên Mã Đ, Thiên Quý, Thiên Tài, Tiểu Hao Đ, Địa Giải | Bạch Hổ",
+   "Mão": "Phụ Mẫu 112 Suy năm Mùi th12 | Hóa Khoa Đ, Hồng Loan, Hữu Bật, Thanh Long, Thiên Giải, Thiên Phúc, Thiên Quan, Thiếu Âm, Văn Xương Đ | Hóa Khoa",
+   "Thìn": "Phúc Đức 102 Đế Vượng năm Ngọ th1 | Hoa Cái, Liêm Trinh M, Long Trì, Lực Sĩ, Quan Phù, Thiên Hình H, Thiên La, Thiên Phủ V, Thiên Thọ, Đà La Đ, Địa Không H | Hóa Kỵ, Đà La",
+   "Tỵ": "Điền Trạch 92 Lâm Quan năm Tỵ th2 | Bác Sỹ, Bát Tọa, Hóa Quyền Đ, Kiếp Sát, Linh Tinh Đ, Lưu Hà, Lộc Tồn Đ, Nguyệt Đức, Phá Toái, Thái Âm H, Tử Phù | Lộc Tồn",
+   "Ngọ": "Quan Lộc 82 Quan Đới năm Thìn th3 | Hóa Lộc B, Kình Dương H, Quan Phủ, Tham Lang H, Thiên Hư Đ, Thiên Khốc Đ, Thiên Trù, Tuế Phá, Địa Kiếp H | Kình Dương, Thái Tuế, Đẩu Quân",
+   "Mùi": "Nô Bộc 72 Mộc Dục năm Mão th4 | Cự Môn H, Hỏa Tinh H, Long Đức, Phục Binh, Thiên Thương, Thiên Việt, Thiên Đồng H | Hóa Lộc",
+   "Thân": "Thiên Di 62 Trường Sinh năm Dần th5 | Bạch Hổ Đ, LN Văn Tinh, Thiên Diêu H, Thiên Tướng M, Thiên Y, Vũ Khúc V, Đại Hao Đ | Tang Môn, Thiên Mã",
+   "Dậu": "Tật Ách 52 Dưỡng năm Sửu th6 | Bệnh Phù, Phong Cáo, Phúc Đức, Tam Thai, Thiên Hỉ, Thiên Lương H, Thiên Sứ, Thiên Đức, Thái Dương H, Đào Hoa | ",
+   "Tuất": "Tài Bạch 42 Thai năm Tý th7 | Giải Thần, Hỉ Thần, Phượng Các, Quả Tú, Thất Sát H, Điếu Khách, Đường Phù, Địa Võng | ",
+   "Hợi": "Tử Tức 32 Tuyệt năm Hợi th8 | Hóa Kỵ H, Phi Liêm, Thiên Cơ H, Trực Phù, Tả Phụ, Văn Khúc V | Hóa Quyền"
+  }
+ },
+ "N01": {
+  "head": "19/3/1992 Tỵ · Kiếm Phong Kim · Kim Tứ Cục · Thân Dậu · Tuần Tuất,Hợi · Triệt Dần,Mão",
+  "palaces": {
+   "Tý": "Phụ Mẫu 14 Tử năm Tuất th2 | Kình Dương H, Long Trì, Lực Sĩ, Quan Phù, Tam Thai, Thiên Đồng V, Thái Âm V | Hóa Lộc, Thiên Hư, Thiên Khốc",
+   "Sửu": "Phúc Đức 24 Mộ năm Hợi th3 | Hóa Kỵ B, Nguyệt Đức, Tham Lang M, Thanh Long, Thiên Hỉ, Tử Phù, Vũ Khúc M | ",
+   "Dần": "Điền Trạch 34 Tuyệt năm Tý th4 | Bát Tọa, Cự Môn V, Giải Thần, LN Văn Tinh, Phượng Các, Thiên Hư H, Thiên Mã Đ, Thái Dương V, Tiểu Hao Đ, Tuế Phá | Bạch Hổ",
+   "Mão": "Quan Lộc 44 Thai năm Sửu th5 | Long Đức, Thiên Diêu Đ, Thiên Khôi, Thiên Tướng H, Thiên Y, Tướng Quân | ",
+   "Thìn": "Nô Bộc 54 Dưỡng năm Dần th6 | Bạch Hổ H, Hoa Cái, Hóa Lộc V, Thiên Cơ M, Thiên La, Thiên Lương M, Thiên Quý, Thiên Thương, Tấu Thư, Đường Phù, Địa Kiếp H | Hóa Quyền, Đà La",
+   "Tỵ": "Thiên Di 64 Trường Sinh năm Mão th7 | Hóa Quyền Đ, Kiếp Sát, Linh Tinh Đ, Phi Liêm, Phúc Đức, Thiên Thọ, Thiên Việt, Thiên Đức, Thất Sát V, Tử Vi M, Văn Xương M | Hóa Khoa, Lộc Tồn",
+   "Ngọ": "Tật Ách 74 Mộc Dục năm Thìn th8 | Hóa Khoa Đ, Hỉ Thần, Thiên Phúc, Thiên Sứ, Tả Phụ, Điếu Khách, Địa Không H | Kình Dương, Thái Tuế",
+   "Mùi": "Tài Bạch 84 Quan Đới năm Tỵ th9 | Bệnh Phù, Hỏa Tinh H, Hồng Loan, Phong Cáo, Quả Tú, Quốc Ấn, Thiên Tài, Trực Phù | ",
+   "Thân": "Tử Tức 94 Lâm Quan năm Ngọ th10 | Hữu Bật, Thái Tuế, Đại Hao Đ | Tang Môn, Thiên Mã",
+   "Dậu": "Phu Thê 104 Đế Vượng năm Mùi th11 | Liêm Trinh H, Phá Quân H, Phá Toái, Phục Binh, Thiên Không, Thiên Trù, Thiếu Dương, Văn Khúc M, Đào Hoa, Địa Giải | Hóa Kỵ, Đẩu Quân",
+   "Tuất": "Huynh Đệ 114 Suy năm Thân th12 | Quan Phủ, Tang Môn H, Thiên Giải, Thiên Khốc H, Thiên Quan, Ân Quang, Đà La Đ, Địa Võng | ",
+   "Hợi": "Mệnh 4 Bệnh năm Dậu th1 | Bác Sỹ, Cô Thần, Lưu Hà, Lộc Tồn Đ, Thai Phụ, Thiên Hình H, Thiên Phủ Đ, Thiếu Âm, Đẩu Quân | "
+  }
+ },
+ "Q01": {
+  "head": "10/1/1993 Mão · Kiếm Phong Kim · Thủy Nhị Cục · Thân Tỵ · Tuần Tuất,Hợi · Triệt Tý,Sửu",
+  "palaces": {
+   "Tý": "Phụ Mẫu 12 Đế Vượng năm Thìn th8 | Bác Sỹ, Hóa Kỵ H, Lộc Tồn Đ, Tham Lang H, Thiên Hỉ, Thiếu Âm, Đẩu Quân | Kình Dương",
+   "Sửu": "Phúc Đức 22 Suy năm Mão th9 | Bát Tọa, Cự Môn H, Giải Thần, Hoa Cái, Hóa Quyền V, Kình Dương Đ, Long Trì, Lực Sĩ, Phượng Các, Quan Phù, Tam Thai, Thiên Diêu H, Thiên Y, Thiên Đồng H | ",
+   "Dần": "Điền Trạch 32 Bệnh năm Dần th10 | Kiếp Sát, Lưu Hà, Nguyệt Đức, Thanh Long, Thiên Thọ, Thiên Tướng M, Tử Phù, Vũ Khúc V, Địa Kiếp Đ | Hóa Kỵ, Thái Tuế",
+   "Mão": "Quan Lộc 42 Tử năm Sửu th11 | LN Văn Tinh, Thiên Hư Đ, Thiên Khôi, Thiên Lương V, Thái Dương V, Tiểu Hao Đ, Tuế Phá, Ân Quang | Hóa Lộc",
+   "Thìn": "Nô Bộc 52 Mộ năm Tý th12 | Long Đức, Thiên La, Thiên Thương, Thất Sát H, Tướng Quân, Tả Phụ | Hóa Khoa, Tang Môn, Thiên Khốc",
+   "Tỵ": "Thiên Di 62 Tuyệt năm Hợi th1 | Bạch Hổ H, Phong Cáo, Phá Toái, Thiên Cơ V, Thiên Phúc, Thiên Việt, Tấu Thư, Đường Phù | Đẩu Quân",
+   "Ngọ": "Tật Ách 72 Thai năm Tuất th2 | Hỏa Tinh Đ, Hồng Loan, Phi Liêm, Phúc Đức, Thiên Quan, Thiên Sứ, Thiên Đức, Tử Vi M, Đào Hoa | Hóa Quyền",
+   "Mùi": "Tài Bạch 82 Dưỡng năm Dậu th3 | Hỉ Thần, Linh Tinh H, Quả Tú, Văn Khúc V, Văn Xương Đ, Điếu Khách, Địa Giải | ",
+   "Thân": "Tử Tức 92 Trường Sinh năm Thân th4 | Bệnh Phù, Hóa Lộc Đ, Phá Quân H, Quốc Ấn, Thiên Giải, Thiên Tài, Trực Phù, Địa Không Đ | Thiên Hư, Thiên Mã",
+   "Dậu": "Phu Thê 102 Mộc Dục năm Mùi th5 | Thai Phụ, Thiên Hình Đ, Thiên Khốc Đ, Thái Tuế, Đại Hao Đ | ",
+   "Tuất": "Huynh Đệ 112 Quan Đới năm Ngọ th6 | Hữu Bật, Liêm Trinh M, Phục Binh, Thiên Không, Thiên Phủ V, Thiên Trù, Thiếu Dương, Địa Võng | Bạch Hổ, Đà La",
+   "Hợi": "Mệnh 2 Lâm Quan năm Tỵ th7 | Cô Thần, Hóa Khoa Đ, Quan Phủ, Tang Môn H, Thiên Mã H, Thiên Quý, Thái Âm M, Đà La H | Lộc Tồn"
+  }
+ },
+ "E01_TY": {
+  "head": "28/1/1985 Tý · Hải Trung Kim · Thổ Ngũ Cục · Thân Dần · Tuần Tuất,Hợi · Triệt Ngọ,Mùi",
+  "palaces": {
+   "Tý": "Phu Thê 105 Đế Vượng năm Thân th11 | Hóa Quyền B, Thiên Khôi, Thiên Lương V, Trực Phù, Ân Quang, Đại Hao H | Thiên Hư, Thiên Khốc",
+   "Sửu": "Huynh Đệ 115 Suy năm Mùi th12 | Hoa Cái, Liêm Trinh Đ, Phá Toái, Phục Binh, Thiên Diêu H, Thiên Y, Thái Tuế, Thất Sát Đ, Đẩu Quân | Hóa Kỵ",
+   "Dần": "Mệnh 5 Bệnh năm Ngọ th1 | Cô Thần, Hồng Loan, Kiếp Sát, Phong Cáo, Quan Phủ, Thiên Không, Thiên Quý, Thiếu Dương, Đà La H | Bạch Hổ",
+   "Mão": "Phụ Mẫu 15 Tử năm Tỵ th2 | Bác Sỹ, Hỏa Tinh Đ, Lộc Tồn M, Tang Môn Đ, Thiên Thọ, Thiên Tài | ",
+   "Thìn": "Phúc Đức 25 Mộ năm Thìn th3 | Kình Dương Đ, Lực Sĩ, Thiên La, Thiên Quan, Thiên Đồng H, Thiếu Âm, Tả Phụ, Văn Khúc Đ | Hóa Lộc, Đà La",
+   "Tỵ": "Điền Trạch 35 Tuyệt năm Mão th4 | Long Trì, Phá Quân H, Quan Phù, Thanh Long, Thiên Khốc H, Vũ Khúc H | Lộc Tồn",
+   "Ngọ": "Quan Lộc 45 Thai năm Dần th5 | LN Văn Tinh, Nguyệt Đức, Thai Phụ, Thiên Trù, Thái Dương M, Tiểu Hao H, Tử Phù, Đào Hoa | Kình Dương, Thái Tuế, Đẩu Quân",
+   "Mùi": "Nô Bộc 55 Dưỡng năm Sửu th6 | Bát Tọa, Tam Thai, Thiên Hư Đ, Thiên Phủ Đ, Thiên Thương, Tuế Phá, Tướng Quân, Địa Giải | ",
+   "Thân": "Thiên Di 65 Trường Sinh năm Tý th7 | Hóa Kỵ H, Hóa Lộc Đ, Long Đức, Thiên Cơ V, Thiên Giải, Thiên Hỉ, Thiên Phúc, Thiên Việt, Thái Âm V, Tấu Thư, Đường Phù | Hóa Quyền, Tang Môn, Thiên Mã",
+   "Dậu": "Tật Ách 75 Mộc Dục năm Hợi th8 | Bạch Hổ Đ, Giải Thần, Hóa Khoa Đ, Phi Liêm, Phượng Các, Tham Lang H, Thiên Hình Đ, Thiên Sứ, Tử Vi B | ",
+   "Tuất": "Tài Bạch 85 Quan Đới năm Tuất th9 | Cự Môn H, Hỉ Thần, Hữu Bật, Linh Tinh H, Lưu Hà, Phúc Đức, Quả Tú, Thiên Đức, Văn Xương H, Địa Võng | Hóa Khoa",
+   "Hợi": "Tử Tức 95 Lâm Quan năm Dậu th10 | Bệnh Phù, Quốc Ấn, Thiên Mã H, Thiên Tướng Đ, Điếu Khách, Địa Không Đ, Địa Kiếp Đ | "
+  }
+ },
+ "E01_SUU": {
+  "head": "28/1/1985 Sửu · Hải Trung Kim · Hỏa Lục Cục · Thân Mão · Tuần Tuất,Hợi · Triệt Ngọ,Mùi",
+  "palaces": {
+   "Tý": "Huynh Đệ 116 Thai năm Thân th10 | Liêm Trinh V, Thiên Khôi, Thiên Tướng V, Trực Phù, Đại Hao H, Địa Kiếp H | Hóa Kỵ, Thiên Hư, Thiên Khốc",
+   "Sửu": "Mệnh 6 Dưỡng năm Mùi th11 | Hoa Cái, Hóa Quyền V, Phá Toái, Phục Binh, Thiên Diêu H, Thiên Lương Đ, Thiên Y, Thái Tuế | ",
+   "Dần": "Phụ Mẫu 16 Trường Sinh năm Ngọ th12 | Cô Thần, Hồng Loan, Kiếp Sát, Quan Phủ, Thiên Không, Thiên Tài, Thiếu Dương, Thất Sát M, Đà La H, Đẩu Quân | Bạch Hổ",
+   "Mão": "Phúc Đức 26 Mộc Dục năm Tỵ th1 | Bác Sỹ, Lộc Tồn M, Phong Cáo, Tang Môn Đ, Thiên Quý, Thiên Đồng Đ | Hóa Lộc",
+   "Thìn": "Điền Trạch 36 Quan Đới năm Thìn th2 | Hỏa Tinh Đ, Kình Dương Đ, Lực Sĩ, Thiên La, Thiên Quan, Thiên Thọ, Thiếu Âm, Tả Phụ, Vũ Khúc M | Đà La",
+   "Tỵ": "Quan Lộc 46 Lâm Quan năm Mão th3 | Long Trì, Quan Phù, Thanh Long, Thiên Khốc H, Thái Dương M, Văn Khúc M | Lộc Tồn",
+   "Ngọ": "Nô Bộc 56 Đế Vượng năm Dần th4 | LN Văn Tinh, Nguyệt Đức, Phá Quân M, Thiên Thương, Thiên Trù, Tiểu Hao H, Tử Phù, Đào Hoa | Kình Dương, Thái Tuế",
+   "Mùi": "Thiên Di 66 Suy năm Sửu th5 | Bát Tọa, Hóa Lộc Đ, Tam Thai, Thai Phụ, Thiên Cơ Đ, Thiên Hư Đ, Tuế Phá, Tướng Quân, Địa Giải | Hóa Quyền, Đẩu Quân",
+   "Thân": "Tật Ách 76 Bệnh năm Tý th6 | Hóa Khoa Đ, Long Đức, Thiên Giải, Thiên Hỉ, Thiên Phúc, Thiên Phủ M, Thiên Sứ, Thiên Việt, Tấu Thư, Tử Vi M, Đường Phù | Tang Môn, Thiên Mã",
+   "Dậu": "Tài Bạch 86 Tử năm Hợi th7 | Bạch Hổ Đ, Giải Thần, Hóa Kỵ H, Linh Tinh H, Phi Liêm, Phượng Các, Thiên Hình Đ, Thái Âm M, Văn Xương M | Hóa Khoa",
+   "Tuất": "Tử Tức 96 Mộ năm Tuất th8 | Hỉ Thần, Hữu Bật, Lưu Hà, Phúc Đức, Quả Tú, Tham Lang V, Thiên Đức, Địa Không H, Địa Võng | ",
+   "Hợi": "Phu Thê 106 Tuyệt năm Dậu th9 | Bệnh Phù, Cự Môn Đ, Quốc Ấn, Thiên Mã H, Ân Quang, Điếu Khách | "
+  }
+ },
+ "E02_A": {
+  "head": "26/5/2000 Tý · Bạch Lạp Kim · Mộc Tam Cục · Thân Ngọ · Tuần Thân,Dậu · Triệt Ngọ,Mùi",
+  "palaces": {
+   "Tý": "Thiên Di 63 Dưỡng năm Dần th8 | Bạch Hổ H, Bệnh Phù, Thiên Giải, Thiên Lương V, Đẩu Quân | Hóa Quyền",
+   "Sửu": "Tật Ách 53 Thai năm Sửu th9 | Hỉ Thần, Liêm Trinh Đ, Phá Toái, Phúc Đức, Quả Tú, Thiên Hình H, Thiên Sứ, Thiên Đức, Thất Sát Đ, Đường Phù | Bạch Hổ, Thiên Khốc, Đẩu Quân",
+   "Dần": "Tài Bạch 43 Tuyệt năm Tý th10 | Hỏa Tinh Đ, Phi Liêm, Phong Cáo, Thiên Khốc H, Thiên Mã Đ, Thiên Trù, Thiên Việt, Điếu Khách | Đà La",
+   "Mão": "Tử Tức 33 Mộ năm Hợi th11 | Lưu Hà, Trực Phù, Tấu Thư | Lộc Tồn",
+   "Thìn": "Phu Thê 23 Tử năm Tuất th12 | Hoa Cái, Hóa Kỵ B, Quốc Ấn, Thiên La, Thiên Quý, Thiên Đồng H, Thái Tuế, Tướng Quân, Văn Khúc Đ | Kình Dương",
+   "Tỵ": "Huynh Đệ 13 Bệnh năm Dậu th1 | Bát Tọa, Cô Thần, Hóa Quyền Đ, Kiếp Sát, Phá Quân H, Thiên Diêu H, Thiên Hỉ, Thiên Không, Thiên Y, Thiếu Dương, Tiểu Hao H, Vũ Khúc H | Thái Tuế",
+   "Ngọ": "Mệnh 3 Suy năm Thân th2 | Giải Thần, Hóa Lộc B, Hữu Bật, Phượng Các, Tang Môn H, Thai Phụ, Thanh Long, Thiên Khôi, Thiên Phúc, Thái Dương M | ",
+   "Mùi": "Phụ Mẫu 113 Đế Vượng năm Mùi th3 | Lực Sĩ, Thiên Phủ Đ, Thiếu Âm, Đà La Đ | Tang Môn",
+   "Thân": "Phúc Đức 103 Lâm Quan năm Ngọ th4 | Bác Sỹ, Hóa Khoa Đ, Long Trì, Lộc Tồn B, Quan Phù, Thiên Cơ V, Thái Âm V, Tả Phụ | Hóa Kỵ, Hóa Lộc",
+   "Dậu": "Điền Trạch 93 Quan Đới năm Tỵ th5 | Kình Dương H, Nguyệt Đức, Quan Phủ, Tam Thai, Tham Lang H, Tử Phù, Tử Vi B, Đào Hoa | Hóa Khoa",
+   "Tuất": "Quan Lộc 83 Mộc Dục năm Thìn th6 | Cự Môn H, Linh Tinh H, Phục Binh, Thiên Hư H, Thiên Thọ, Thiên Tài, Tuế Phá, Văn Xương H, Ân Quang, Địa Võng | ",
+   "Hợi": "Nô Bộc 73 Trường Sinh năm Mão th7 | Hồng Loan, LN Văn Tinh, Long Đức, Thiên Quan, Thiên Thương, Thiên Tướng Đ, Đại Hao H, Địa Giải, Địa Không Đ, Địa Kiếp Đ | Thiên Hư, Thiên Mã"
+  }
+ },
+ "E02_B": {
+  "head": "27/5/2000 Tý · Bạch Lạp Kim · Mộc Tam Cục · Thân Ngọ · Tuần Thân,Dậu · Triệt Ngọ,Mùi",
+  "palaces": {
+   "Tý": "Thiên Di 63 Dưỡng năm Dần th8 | Bạch Hổ H, Bệnh Phù, Thiên Giải, Thất Sát M, Đẩu Quân | ",
+   "Sửu": "Tật Ách 53 Thai năm Sửu th9 | Hỉ Thần, Phá Toái, Phúc Đức, Quả Tú, Thiên Hình H, Thiên Sứ, Thiên Đức, Đường Phù | Bạch Hổ, Thiên Khốc, Đẩu Quân",
+   "Dần": "Tài Bạch 43 Tuyệt năm Tý th10 | Hỏa Tinh Đ, Liêm Trinh V, Phi Liêm, Phong Cáo, Thiên Khốc H, Thiên Mã Đ, Thiên Trù, Thiên Việt, Điếu Khách | Đà La",
+   "Mão": "Tử Tức 33 Mộ năm Hợi th11 | Lưu Hà, Thiên Quý, Trực Phù, Tấu Thư | Lộc Tồn",
+   "Thìn": "Phu Thê 23 Tử năm Tuất th12 | Bát Tọa, Hoa Cái, Phá Quân Đ, Quốc Ấn, Thiên La, Thái Tuế, Tướng Quân, Văn Khúc Đ | Kình Dương",
+   "Tỵ": "Huynh Đệ 13 Bệnh năm Dậu th1 | Cô Thần, Hóa Kỵ H, Kiếp Sát, Thiên Diêu H, Thiên Hỉ, Thiên Không, Thiên Y, Thiên Đồng Đ, Thiếu Dương, Tiểu Hao H | Thái Tuế",
+   "Ngọ": "Mệnh 3 Suy năm Thân th2 | Giải Thần, Hóa Quyền Đ, Hữu Bật, Phượng Các, Tang Môn H, Thai Phụ, Thanh Long, Thiên Khôi, Thiên Phúc, Thiên Phủ M, Vũ Khúc V | ",
+   "Mùi": "Phụ Mẫu 113 Đế Vượng năm Mùi th3 | Hóa Khoa Đ, Hóa Lộc Đ, Lực Sĩ, Thiếu Âm, Thái Dương Đ, Thái Âm Đ, Đà La Đ | Hóa Kỵ, Tang Môn",
+   "Thân": "Phúc Đức 103 Lâm Quan năm Ngọ th4 | Bác Sỹ, Long Trì, Lộc Tồn B, Quan Phù, Tham Lang Đ, Tả Phụ | ",
+   "Dậu": "Điền Trạch 93 Quan Đới năm Tỵ th5 | Cự Môn M, Kình Dương H, Nguyệt Đức, Quan Phủ, Thiên Cơ M, Tử Phù, Đào Hoa | Hóa Lộc",
+   "Tuất": "Quan Lộc 83 Mộc Dục năm Thìn th6 | Linh Tinh H, Phục Binh, Tam Thai, Thiên Hư H, Thiên Thọ, Thiên Tài, Thiên Tướng V, Tuế Phá, Tử Vi V, Văn Xương H, Địa Võng | Hóa Khoa",
+   "Hợi": "Nô Bộc 73 Trường Sinh năm Mão th7 | Hồng Loan, LN Văn Tinh, Long Đức, Thiên Lương H, Thiên Quan, Thiên Thương, Ân Quang, Đại Hao H, Địa Giải, Địa Không Đ, Địa Kiếp Đ | Hóa Quyền, Thiên Hư, Thiên Mã"
+  }
+ },
+ "L02": {
+  "head": "24/9/1995 Ngọ · Sơn Đầu Hỏa · Kim Tứ Cục · Thân Thìn · Tuần Thân,Dậu · Triệt Ngọ,Mùi",
+  "palaces": {
+   "Tý": "Tài Bạch 84 Tử năm Tý th9 | Cự Môn V, Thai Phụ, Thiên Khôi, Thiên Không, Thiên Quý, Thiếu Dương, Tả Phụ, Đào Hoa, Đại Hao H | Thiên Hư, Thiên Khốc",
+   "Sửu": "Tử Tức 94 Mộ năm Hợi th10 | Phục Binh, Tang Môn H, Thiên Tướng Đ | ",
+   "Dần": "Phu Thê 104 Tuyệt năm Tuất th11 | Cô Thần, Hóa Quyền Đ, Hữu Bật, Quan Phủ, Thiên Lương V, Thiên Đồng M, Thiếu Âm, Ân Quang, Đà La H | Bạch Hổ, Hóa Lộc",
+   "Mão": "Huynh Đệ 114 Thai năm Dậu th12 | Bác Sỹ, Bát Tọa, Hỏa Tinh Đ, Long Trì, Lộc Tồn M, Quan Phù, Thiên Thọ, Thiên Tài, Thất Sát H, Vũ Khúc Đ, Địa Giải | ",
+   "Thìn": "Mệnh 4 Dưỡng năm Thân th1 | Hồng Loan, Kình Dương Đ, Linh Tinh Đ, Lực Sĩ, Nguyệt Đức, Thiên Giải, Thiên La, Thiên Quan, Thái Dương V, Tử Phù, Văn Xương Đ | Hóa Khoa, Đà La, Đẩu Quân",
+   "Tỵ": "Phụ Mẫu 14 Trường Sinh năm Mùi th2 | Thanh Long, Thiên Hình H, Thiên Hư H, Thiên Mã Đ, Tuế Phá, Địa Không Đ, Địa Kiếp Đ | Lộc Tồn",
+   "Ngọ": "Phúc Đức 24 Mộc Dục năm Ngọ th3 | Hóa Lộc B, LN Văn Tinh, Long Đức, Thiên Cơ Đ, Thiên Trù, Tiểu Hao H | Hóa Quyền, Kình Dương, Thái Tuế",
+   "Mùi": "Điền Trạch 34 Quan Đới năm Tỵ th4 | Bạch Hổ H, Hoa Cái, Hóa Khoa Đ, Phá Quân V, Thiên Khốc Đ, Tướng Quân, Tử Vi Đ | ",
+   "Thân": "Quan Lộc 44 Lâm Quan năm Thìn th5 | Kiếp Sát, Phong Cáo, Phúc Đức, Thiên Phúc, Thiên Việt, Thiên Đức, Tấu Thư, Đường Phù | Tang Môn, Thiên Mã",
+   "Dậu": "Nô Bộc 54 Đế Vượng năm Mão th6 | Phi Liêm, Phá Toái, Thiên Diêu Đ, Thiên Phủ B, Thiên Thương, Thiên Y, Điếu Khách, Đẩu Quân | ",
+   "Tuất": "Thiên Di 64 Suy năm Dần th7 | Hóa Kỵ B, Hỉ Thần, Lưu Hà, Quả Tú, Thiên Hỉ, Thái Âm M, Trực Phù, Văn Khúc H, Địa Võng | ",
+   "Hợi": "Tật Ách 74 Bệnh năm Sửu th8 | Bệnh Phù, Giải Thần, Liêm Trinh H, Phượng Các, Quốc Ấn, Tam Thai, Tham Lang H, Thiên Sứ, Thái Tuế | Hóa Kỵ"
+  }
+ }
+}

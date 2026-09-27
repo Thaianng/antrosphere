@@ -217,7 +217,7 @@ export function initTuVi(ctx: Ctx) {
   const OPT_LABEL: Record<keyof typeof CHOICES, [string, string][]> = {
     nhamKhoa: [['Tả Phụ (Thái Thứ Lang)', 'Tả Phụ (Thái Thứ Lang)'], ['Thiên Phủ', 'Thiên Phủ']],
     canhKhoa: [['Dương Vũ Âm Đồng (Thái Thứ Lang)', 'Dương Vũ Âm Đồng (Thái Thứ Lang)'], ['Dương Vũ Đồng Âm', 'Dương Vũ Đồng Âm'], ['Dương Vũ Phủ Đồng (Trung Châu)', 'Dương Vũ Phủ Đồng (Trung Châu)']],
-    ty: [['Tý of that day', 'Tý của ngày đó'], ['Tý of the next day', 'Tý của ngày hôm sau']],
+    ty: [['Tý of the next day (Lyso)', 'Tý của ngày hôm sau (Lyso)'], ['Tý of that day', 'Tý của ngày đó']],
     leap: [['as the month it repeats (Lyso)', 'như tháng thường cùng số (Lyso)'], ['as the next month', 'như tháng sau']],
   }
   for (const e of optSel) {

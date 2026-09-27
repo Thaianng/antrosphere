@@ -8,6 +8,8 @@ import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
 import { patterns } from './tuvi-patterns.ts'
 import { saoChieuMenh, tamTai, kimLau, hoangOc } from './tuvi-han.ts'
+import { GOLDEN, snapshot } from '../scripts/tuvi-golden.ts'
+import golden from './tuvi.golden.json' with { type: 'json' }
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
   napAm: string; amDuong: string; menhCuc: string; thanCu: string; tuan: string; triet: string
@@ -107,7 +109,7 @@ assert.equal(bad, 0, `${bad} chỗ lệch với Lyso`)
 let seed = 7
 const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n }
 for (let i = 0; i < 5000; i++) {
-  const y = 1900 + rnd(200), m = 1 + rnd(12), d = 1 + rnd(28), h = rnd(24), c = tuvi(y, m, d, h, rnd(2) ? 'male' : 'female', { view: 1950 + rnd(100), nhamKhoa: rnd(2) ? 'Thiên Phủ' : 'Tả Phụ', canhKhoa: (['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'] as const)[rnd(3)], ty: rnd(2) ? 'next' : 'same', leap: rnd(2) ? 'next' : 'same' })
+  const y = 1900 + rnd(200), m = 1 + rnd(12), d = 1 + rnd(28), h = rnd(24), c = tuvi(y, m, d, h, rnd(2) ? 'male' : 'female', { view: 1950 + rnd(100), nhamKhoa: rnd(2) ? 'Thiên Phủ' : 'Tả Phụ', canhKhoa: (['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'] as const)[rnd(3)], ty: rnd(2) ? 'same' : 'next', leap: rnd(2) ? 'next' : 'same' })
   const all = c.palaces.flatMap((p) => p.stars.map((s) => s.name)), where = `${y}-${m}-${d} ${h}h`
   assert.equal(all.length, 97, where)
   for (const s of MAJOR) assert.ok(all.includes(s), `${s} ${where}`)
@@ -135,12 +137,12 @@ const canh = (k?: 'Thái Âm' | 'Thiên Đồng' | 'Thiên Phủ') => tuvi(1990,
 assert(at(canh(), 'Hóa Khoa') === at(canh(), 'Thái Âm') && at(canh(), 'Hóa Kỵ') === at(canh(), 'Thiên Đồng'), 'Canh: Dương Vũ Âm Đồng')
 assert(at(canh('Thiên Đồng'), 'Hóa Khoa') === at(canh(), 'Thiên Đồng') && at(canh('Thiên Đồng'), 'Hóa Kỵ') === at(canh(), 'Thái Âm'), 'Canh: Dương Vũ Đồng Âm')
 assert(at(canh('Thiên Phủ'), 'Hóa Khoa') === at(canh(), 'Thiên Phủ') && at(canh('Thiên Phủ'), 'Hóa Kỵ') === at(canh(), 'Thiên Đồng'), 'Canh: Dương Vũ Phủ Đồng')
-const late = tuvi(1987, 6, 28, 23, 'male', { view: 2026, ty: 'next' }), early = tuvi(1987, 6, 29, 0, 'male', { view: 2026 })
+const late = tuvi(1987, 6, 28, 23, 'male', { view: 2026 }), early = tuvi(1987, 6, 29, 0, 'male', { view: 2026 })
 assert(JSON.stringify(late.palaces) === JSON.stringify(early.palaces) && late.lunar.day === early.lunar.day, 'giờ Tý muộn tính sang ngày sau')
-assert(tuvi(1987, 6, 28, 23, 'male', { view: 2026 }).lunar.day === tuvi(1987, 6, 28, 12, 'male').lunar.day, 'giờ Tý muộn giữ ngày cũ')
-assert(JSON.stringify(cleanChoices({ canhKhoa: 'Thiên Đồng', ty: 'same', leap: 'x', nhamKhoa: 1, evil: 'y' })) === '{"canhKhoa":"Thiên Đồng"}' && cleanChoices({ ty: 'same' }) === undefined && cleanChoices(null) === undefined, 'options cleaned')
-const ro = cleanReading({ ...rq, opts: { ty: 'next' } })
-assert(ro && 'kind' in ro.birth && ro.birth.opts?.ty === 'next', 'options reach the Worker')
+assert(tuvi(1987, 6, 28, 23, 'male', { view: 2026, ty: 'same' }).lunar.day === tuvi(1987, 6, 28, 12, 'male').lunar.day, 'giờ Tý muộn giữ ngày cũ')
+assert(JSON.stringify(cleanChoices({ canhKhoa: 'Thiên Đồng', ty: 'next', leap: 'x', nhamKhoa: 1, evil: 'y' })) === '{"canhKhoa":"Thiên Đồng"}' && cleanChoices({ ty: 'next' }) === undefined && cleanChoices(null) === undefined, 'options cleaned')
+const ro = cleanReading({ ...rq, opts: { ty: 'same' } })
+assert(ro && 'kind' in ro.birth && ro.birth.opts?.ty === 'same', 'options reach the Worker')
 console.log('✓ tùy chọn an sao: Canh, Nhâm, giờ Tý, tháng nhuận')
 
 // Lunar input: every civil day 1900–2099 comes back from its lunar date; days that don't exist are refused
@@ -180,3 +182,11 @@ assert.deepStrictEqual([12, 15, 17, 19, 21, 24, 26, 28, 30].map((a) => !!kimLau(
 assert(!kimLau(20) && !kimLau(22) && kimLau(37) === 'Kim lâu thân', 'kim lâu')
 assert.deepStrictEqual([30, 31, 32, 33, 34, 35, 36, 37, 40, 10].map((a) => hoangOc(a)![0]), ['Tam Địa Sát', 'Tứ Tấn Tài', 'Ngũ Thọ Tử', 'Lục Hoang Ốc', 'Nhất Cát', 'Nhì Nghi', 'Tam Địa Sát', 'Tứ Tấn Tài', 'Tứ Tấn Tài', 'Nhất Cát'])
 console.log('✓ sao chiếu mệnh, tam tai, kim lâu, hoang ốc')
+
+// lyso-golden-test-suite: 13 more Lyso charts (every stem, both genders, 00:30, 01:49 and 23:05 births), checked by eye
+// against their images palace by palace, then kept here (scripts/tuvi-golden.ts) so any change shows
+for (const [id, date, h, g, view] of GOLDEN) {
+  const [y, m, d] = date.split('-').map(Number)
+  assert.deepStrictEqual(snapshot(tuvi(y, m, d, h, g, { view })), (golden as Record<string, unknown>)[id], `golden ${id}`)
+}
+console.log(`✓ ${GOLDEN.length} lá số lyso-golden-test-suite`)

@@ -7,17 +7,17 @@ import { toLunar, CAN, CHI } from './lunar.ts'
 export type Gender = 'male' | 'female'
 /** Only where the books disagree; the first of each is the default (Thái Thứ Lang, as Lyso has it). `nhamKhoa`: Nhâm's
  *  Hóa Khoa on Tả Phụ or Thiên Phủ (a Lyso option); `canhKhoa`: Canh's Khoa and Kỵ, Thái Âm·Thiên Đồng ("Dương Vũ Âm Đồng"),
- *  Thiên Đồng·Thái Âm ("Dương Vũ Đồng Âm") or Thiên Phủ·Thiên Đồng (Trung Châu); `ty`: a birth from 23:00 is Tý of that
- *  day ('same') or of the next ('next'); `leap`: a leap month counts as the month it repeats ('same') or the next ('next'). */
+ *  Thiên Đồng·Thái Âm ("Dương Vũ Đồng Âm") or Thiên Phủ·Thiên Đồng (Trung Châu); `ty`: a birth from 23:00 is Tý of the
+ *  next day ('next', as Lyso: lyso-golden-test-suite E02) or of that day ('same'); `leap`: a leap month counts as the month it repeats ('same') or the next ('next'). */
 export interface TuViOptions {
-  nhamKhoa?: 'Tả Phụ' | 'Thiên Phủ'; canhKhoa?: 'Thái Âm' | 'Thiên Đồng' | 'Thiên Phủ'; ty?: 'same' | 'next'; leap?: 'same' | 'next'
+  nhamKhoa?: 'Tả Phụ' | 'Thiên Phủ'; canhKhoa?: 'Thái Âm' | 'Thiên Đồng' | 'Thiên Phủ'; ty?: 'next' | 'same'; leap?: 'same' | 'next'
   /** the year the annual stars are for (now by default) */ view?: number
 }
 export type TuViChoices = Omit<TuViOptions, 'view'>
-export const CHOICES = { nhamKhoa: ['Tả Phụ', 'Thiên Phủ'], canhKhoa: ['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'], ty: ['same', 'next'], leap: ['same', 'next'] } as const
-/** The day a birth counts as: with `ty: 'next'`, a birth from 23:00 counts as the next day. */
+export const CHOICES = { nhamKhoa: ['Tả Phụ', 'Thiên Phủ'], canhKhoa: ['Thái Âm', 'Thiên Đồng', 'Thiên Phủ'], ty: ['next', 'same'], leap: ['same', 'next'] } as const
+/** The day a birth counts as: from 23:00 the next day, unless `ty: 'same'`. */
 export function tuviDay(y: number, mo: number, d: number, hh: number, o: TuViOptions = {}): [number, number, number] {
-  if (o.ty !== 'next' || hh < 23) return [y, mo, d]
+  if (o.ty === 'same' || hh < 23) return [y, mo, d]
   const t = new Date(Date.UTC(y, mo - 1, d + 1))
   return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]
 }
@@ -53,7 +53,7 @@ const LOC_TON = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0]
 const KHOI_VIET = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [6, 2], [6, 2], [3, 5], [3, 5]] // Canh: as Tân (not yet checked against a chart)
 const THIEN_QUAN = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6]
 const THIEN_PHUC = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5]
-const LUU_HA = [9, 10, 7, 8, 5, 6, 4, 3, 11, 2]
+const LUU_HA = [9, 10, 7, 8, 5, 6, 3, 4, 11, 2] // Canh Mão, Tân Thìn, as Lyso has them (lyso-golden-test-suite E02, T01)
 const THIEN_TRU = [5, 6, 0, 5, 6, 8, 2, 6, 9, 10]
 const VAN_TINH = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3]
 const TRIET = [[8, 9], [6, 7], [4, 5], [2, 3], [0, 1]]
@@ -77,15 +77,17 @@ export interface Palace {
 }
 
 /** Miếu, Vượng, Đắc, Bình, Hãm by branch, Tý first ('.' where no rating is known). The 14 major stars and the rest as the
- *  Vietnamese books have them (as in lasotuvi); Văn Xương/Khúc by triad as Lyso shows them (Hợi Mão Mùi not yet seen). */
+ *  Vietnamese books have them (as in lasotuvi); Văn Xương/Khúc, Lộc Tồn and the Tứ Hóa as Lyso prints them, read off 16
+ *  of its charts ('.' where none of them has the star there). */
 const BRIGHT: Record<string, string> = {
   'Tử Vi': 'BĐMBVMMĐMBVB', 'Liêm Trinh': 'VĐVHMHVĐVHMH', 'Thiên Đồng': 'VHMĐHĐHHMHHĐ', 'Vũ Khúc': 'VMVĐMHVMVĐMH',
   'Thái Dương': 'HĐVVVMMĐHHHH', 'Thiên Cơ': 'ĐĐHMMVĐĐVMMH', 'Thiên Phủ': 'MĐMBVĐMĐMBVĐ', 'Thái Âm': 'VĐHHHHHĐVMMM',
   'Tham Lang': 'HMĐHVHHMĐHVH', 'Cự Môn': 'VHVMHHVHĐMHĐ', 'Thiên Tướng': 'VĐMHVĐVĐMHVĐ', 'Thiên Lương': 'VĐVVMHMĐVHMH',
   'Thất Sát': 'MĐMHHVMĐMHHV', 'Phá Quân': 'MVHHĐHMVHHĐH',
   'Kình Dương': 'HĐHHĐHHĐHHĐH', 'Đà La': 'HĐHHĐHHĐHHĐH', 'Địa Không': 'HHĐHHĐHHĐHHĐ', 'Địa Kiếp': 'HHĐHHĐHHĐHHĐ',
-  'Hỏa Tinh': 'HHĐĐĐĐĐHHHHH', 'Linh Tinh': 'HHĐĐĐĐĐHHHHH', 'Văn Xương': 'ĐMH.ĐMH.ĐMH.', 'Văn Khúc': 'ĐMH.ĐMH.ĐMH.',
-  'Lộc Tồn': 'MMMMMMMMMMMM', 'Thiên Mã': 'HHĐHHĐHHHHHH', 'Hóa Kỵ': 'HĐHHĐHHĐHHĐH',
+  'Hỏa Tinh': 'HHĐĐĐĐĐHHHHH', 'Linh Tinh': 'HHĐĐĐĐĐHHHHH', 'Văn Xương': 'ĐMHĐĐMHĐĐMHĐ', 'Văn Khúc': 'ĐMHĐĐMHVĐMHV',
+  'Lộc Tồn': 'Đ.MM.ĐM.BB.Đ', 'Thiên Mã': 'HHĐHHĐHHHHHH',
+  'Hóa Lộc': 'BV.ĐV.BĐĐ..Đ', 'Hóa Quyền': 'BVĐ.ĐĐĐ.B.VĐ', 'Hóa Khoa': 'Đ.ĐĐ.ĐĐĐĐĐ.Đ', 'Hóa Kỵ': 'HBHHBHHBHHBH',
   'Đại Hao': 'HHĐĐHHHHĐĐHH', 'Tiểu Hao': 'HHĐĐHHHHĐĐHH', 'Thiên Hình': 'HHĐĐHHHHĐĐHH', 'Thiên Diêu': 'HHĐĐHHHHHĐĐH',
   'Thiên Khốc': 'ĐĐHĐHHĐĐHĐHH', 'Thiên Hư': 'ĐĐHĐHHĐĐHĐHH', 'Tang Môn': 'HHĐĐHHHHĐĐHH', 'Bạch Hổ': 'HHĐĐHHHHĐĐHH',
 }
