@@ -13,6 +13,9 @@ export const GOLDEN: [string, string, number, Gender, number][] = [
   ['N01', '1992-04-21', 9, 'male', 2026], ['Q01', '1993-02-01', 6, 'female', 2022], ['E01_TY', '1985-02-17', 0, 'female', 2026],
   ['E01_SUU', '1985-02-17', 1, 'female', 2026], ['E02_A', '2000-06-27', 0, 'female', 2025], ['E02_B', '2000-06-27', 23, 'female', 2025],
   ['L02', '1995-11-16', 12, 'female', 2026],
+  ['CA01', '1984-02-11', 22, 'female', 2026], ['CA02', '1985-01-21', 22, 'female', 2026], ['CA03', '1988-02-22', 22, 'female', 2026],
+  ['CA04', '1990-01-30', 22, 'female', 2026], ['CA05', '1984-02-09', 22, 'female', 2026], ['CA06', '1987-03-14', 22, 'female', 2026],
+  ['CA07', '1989-04-20', 22, 'male', 2026],
 ]
 export const snapshot = (c: ReturnType<typeof tuvi>) => ({
   head: `${c.lunar.day}/${c.lunar.month}${c.lunar.leap ? 'n' : ''}/${c.lunar.year} ${CHI[c.hour]} · ${c.napAm} · ${c.cucName} · Thân ${CHI[c.than]} · Tuần ${c.tuan.map((b) => CHI[b])} · Triệt ${c.triet.map((b) => CHI[b])}`,

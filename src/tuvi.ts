@@ -98,7 +98,7 @@ const BRIGHT: Record<string, string> = {
   'Kình Dương': 'HĐHHĐHHĐHHĐH', 'Đà La': 'HĐHHĐHHĐHHĐH', 'Địa Không': 'HHĐHHĐHHĐHHĐ', 'Địa Kiếp': 'HHĐHHĐHHĐHHĐ',
   'Hỏa Tinh': 'HHĐĐĐĐĐHHHHH', 'Linh Tinh': 'HHĐĐĐĐĐHHHHH', 'Văn Xương': 'ĐMHĐĐMHĐĐMHĐ', 'Văn Khúc': 'ĐMHĐĐMHVĐMHV',
   'Lộc Tồn': 'Đ.MM.ĐM.BB.Đ', 'Thiên Mã': 'HHĐHHĐHHHHHH',
-  'Hóa Lộc': 'BV.ĐV.BĐĐ..Đ', 'Hóa Quyền': 'BVĐ.ĐĐĐ.B.VĐ', 'Hóa Khoa': 'Đ.ĐĐ.ĐĐĐĐĐ.Đ', 'Hóa Kỵ': 'HBHHBHHBHHBH',
+  'Hóa Lộc': 'BVĐĐVĐBĐĐĐVĐ', 'Hóa Quyền': 'BVĐVĐĐĐĐBBVĐ', 'Hóa Khoa': 'ĐVĐĐVĐĐĐĐĐVĐ', 'Hóa Kỵ': 'HBHHBHHBHHBH',
   'Đại Hao': 'HHĐĐHHHHĐĐHH', 'Tiểu Hao': 'HHĐĐHHHHĐĐHH', 'Thiên Hình': 'HHĐĐHHHHĐĐHH', 'Thiên Diêu': 'HHĐĐHHHHHĐĐH',
   'Thiên Khốc': 'ĐĐHĐHHĐĐHĐHH', 'Thiên Hư': 'ĐĐHĐHHĐĐHĐHH', 'Tang Môn': 'HHĐĐHHHHĐĐHH', 'Bạch Hổ': 'HHĐĐHHHHĐĐHH',
 }
