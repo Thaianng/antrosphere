@@ -31,10 +31,12 @@ export function initTuVi(ctx: Ctx) {
     return e
   }
 
+  const pname = (c: TuVi, b: number) => { const n = c.palaces[b].name; return n === 'Phu Thê' ? (c.gender === 'female' ? 'Phu Quân' : 'Thê Thiếp') : n }
   function palace(c: TuVi, b: number) {
     const p = c.palaces[b], cell = el('div', 'tv-cell' + (b === c.menh ? ' menh' : ''))
     cell.style.gridArea = `${CELL[b][0]} / ${CELL[b][1]}`
-    const name = p.name === 'Phu Thê' ? (c.gender === 'female' ? 'Phu Quân' : 'Thê Thiếp') : p.name
+    cell.dataset.b = String(b); cell.tabIndex = 0; cell.setAttribute('role', 'button')
+    const name = pname(c, b)
     const hd = el('div', 'tv-hd')
     hd.append(el('span', 'br', `${CAN[p.stem][0]}. ${CHI[b]}`), el('b', '', name))
     if (b === c.than) hd.append(el('span', 'than', 'Thân'))
@@ -70,9 +72,56 @@ export function initTuVi(ctx: Ctx) {
     row(L('Cục', 'Cục'), c.cucName, c.menhCuc, `Thân cư ${c.palaces[c.than].name}`)
     row(L('Mệnh lord', 'Mệnh chủ'), c.menhChu)
     row(L('Thân lord', 'Thân chủ'), c.thanChu)
-    mid.append(dl)
+    mid.append(el('canvas'), dl)
     return mid
   }
+
+  /** Tam phương tứ chính of the palace picked (Mệnh until another is clicked): its two tam hợp palaces and the one
+   *  opposite (xung chiếu) are the ones that shine on it; nhị hợp (lục hợp) is its partner. Lines across the centre, as
+   *  charts draw them, and a sentence under the chart. */
+  let chart: TuVi | null = null, sel = -1
+  const m12 = (n: number) => ((n % 12) + 12) % 12
+  function chieu() {
+    const c = chart
+    if (!c) return
+    const b = sel < 0 ? c.menh : sel, hop = [m12(b + 4), m12(b + 8)], xung = m12(b + 6), nhi = m12(13 - b)
+    for (const cell of box.querySelectorAll<HTMLElement>('.tv-cell')) {
+      const i = +cell.dataset.b!
+      cell.classList.toggle('sel', i === b); cell.classList.toggle('hop', hop.includes(i)); cell.classList.toggle('xung', i === xung)
+      cell.setAttribute('aria-pressed', String(i === b))
+    }
+    // the lines, from where each palace meets the centre
+    const mid = box.querySelector<HTMLElement>('.tv-mid')!, cv = mid.querySelector('canvas')!, r = mid.getBoundingClientRect(), dpr = devicePixelRatio || 1
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr)
+    const g = cv.getContext('2d')!
+    g.scale(dpr, dpr)
+    const pt = (i: number): [number, number] => {
+      const q = box.querySelector(`.tv-cell[data-b="${i}"]`)!.getBoundingClientRect()
+      return [Math.min(Math.max(q.left + q.width / 2 - r.left, 0), r.width), Math.min(Math.max(q.top + q.height / 2 - r.top, 0), r.height)]
+    }
+    const line = (a: number, z: number, color: string, dash: number[]) => { g.beginPath(); g.setLineDash(dash); g.strokeStyle = color; g.moveTo(...pt(a)); g.lineTo(...pt(z)); g.stroke() }
+    g.lineWidth = 1.3
+    line(b, hop[0], 'rgba(255, 184, 107, 0.55)', []); line(hop[0], hop[1], 'rgba(255, 184, 107, 0.55)', []); line(hop[1], b, 'rgba(255, 184, 107, 0.55)', [])
+    line(b, xung, 'rgba(130, 180, 255, 0.6)', [5, 4])
+    // the sentence
+    const at = (i: number) => {
+      const majors = c.palaces[i].stars.filter((s) => MAJOR.includes(s.name)).map((s) => s.name + (s.bright ? ` (${s.bright})` : ''))
+      return `${pname(c, i)} (${CHI[i]}${majors.length ? ': ' + majors.join(', ') : L(': no major star', ': vô chính diệu')})`
+    }
+    const out = $('tv-chieu'), bb = (t: string, cls = '') => el('b', cls, t)
+    out.replaceChildren(bb(L(`${pname(c, b)} (${CHI[b]})`, `Cung ${pname(c, b)} (${CHI[b]})`)), L(' is shone on by ', ' được chiếu bởi: '),
+      L('tam hợp ', 'tam hợp '), bb(at(hop[0])), L(' and ', ' và '), bb(at(hop[1])), L('; xung chiếu ', '; xung chiếu '), bb(at(xung), 'x'),
+      L('. Nhị hợp: ', '. Nhị hợp: '), at(nhi), '.', el('span', 'hint', L(' Click a palace to see its own.', ' Bấm vào một cung để xem cung đó.')))
+  }
+  const pick = (t: EventTarget | null) => {
+    const cell = (t as HTMLElement).closest<HTMLElement>('.tv-cell')
+    if (!cell) return
+    const b = +cell.dataset.b!
+    sel = sel === b ? -1 : b; chieu()
+  }
+  box.addEventListener('click', (e) => pick(e.target))
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target) } })
+  new ResizeObserver(() => chieu()).observe(box)
 
   const params = () => {
     const date = $('tv-date').value, time = $('tv-time').value
@@ -80,7 +129,7 @@ export function initTuVi(ctx: Ctx) {
   }
   function redraw() {
     const p = params()
-    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p
+    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p
     if (!p) return
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
@@ -90,6 +139,7 @@ export function initTuVi(ctx: Ctx) {
     const base = where(tuvi(y, m, d, hh, g, { view }))
     moved = new Set([...where(c)].filter((k) => !base.has(k)))
     box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time, o))
+    chart = c; chieu()
     const n = new Set([...moved].map((k) => k.split(' ').slice(1).join(' '))).size
     $('tv-school').textContent = Object.keys(o).length ? L(`changed: ${n} star${n === 1 ? '' : 's'} moved for this chart (dashed)`, `đã đổi: lá số này có ${n} sao đổi chỗ (viền nét đứt)`) : L('as Thái Thứ Lang and Lyso', 'theo Thái Thứ Lang, như Lyso')
     ai.sync(request())
@@ -164,6 +214,9 @@ export function initTuVi(ctx: Ctx) {
         `Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI có thể sai.' : ''}`))
       doc.header('Atlas Calendar', L('Tử Vi chart', 'Lá số Tử Vi') + (p.name ? ` · ${p.name}` : ''), '')
       doc.add({ image: snapshot(box, 2.4) })
+      const ch = $('tv-chieu').cloneNode(true) as HTMLElement
+      ch.querySelector('.hint')?.remove()
+      doc.add({ note: ch.textContent ?? '' })
       doc.add({ note: $('tv-legend').textContent ?? '' })
       if (shownAi) { doc.page(); domItems($('tv-ai-out')).forEach((it) => doc.add(it)) }
       await doc.save(['La so Tu Vi', p.name].filter(Boolean).join(' - '))

@@ -152,6 +152,7 @@ export function snapshot(root: HTMLElement, scale = 2) {
     const s = getComputedStyle(e), r = e.getBoundingClientRect(), x = r.left - r0.left, y = r.top - r0.top
     if (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') { g.fillStyle = s.backgroundColor; g.fillRect(x, y, r.width, r.height) }
     if (parseFloat(s.borderTopWidth) > 0 && e !== root) { g.strokeStyle = s.borderTopColor; g.lineWidth = parseFloat(s.borderTopWidth); g.beginPath(); g.roundRect(x + 0.5, y + 0.5, r.width - 1, r.height - 1, parseFloat(s.borderTopLeftRadius) || 0); g.stroke() }
+    if (e instanceof HTMLCanvasElement) g.drawImage(e, x, y, r.width, r.height)
     if (s.boxShadow.includes('inset')) { const m = s.boxShadow.match(/rgba?\([^)]*\)/); if (m) { g.strokeStyle = m[0]; g.lineWidth = 1.5; g.strokeRect(x + 1, y + 1, r.width - 2, r.height - 2) } }
   }
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), range = document.createRange()
