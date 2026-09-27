@@ -3,6 +3,7 @@
 import { tuvi, tuviDay, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { patterns } from '../src/tuvi-patterns.ts'
+import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, domItems, snapshot } from './pdf.ts'
 
@@ -67,6 +68,14 @@ export function initTuVi(ctx: Ctx) {
     row(L('Day', 'Ngày'), `${d}${d !== d0 ? L(' (Tý of the next day)', ' (giờ Tý tính sang ngày sau)') : ''} · ${L('lunar', 'âm')} ${l.day}`, dayName(l.jd))
     row(L('Hour', 'Giờ'), time, `${CAN[hourStem % 10]} ${CHI[c.hour]}`)
     row(L('Year viewed', 'Năm xem'), String(c.view), `${stemBranch((c.view + 6) % 10, (c.view + 8) % 12)} · ${c.view - l.year + 1} ${L('years (lunar)', 'tuổi')}`)
+    // the almanac's reading of the year viewed, by lunar age
+    const age = c.view - c.lunar.year + 1, TONE = { good: L('good', 'tốt'), bad: L('bad', 'xấu'), mixed: L('middling', 'trung') }
+    if (age >= 1) {
+      const dieu = saoChieuMenh(age, c.gender), tt = tamTai(c.yearBranch, (c.view + 8) % 12), kl = kimLau(age), ho = hoangOc(age)
+      row(L(`Year star ${c.view}`, `Sao chiếu mệnh ${c.view}`), dieu, TONE[DIEU_TONE[dieu]])
+      const han = [tt && L(`Tam tai, year ${tt} of 3`, `Tam tai (năm thứ ${tt})`), kl, ho && `${ho[0]} (${TONE[ho[1]]})`].filter(Boolean) as string[]
+      if (han.length) row(L('Age taboos', 'Hạn tuổi'), ...han)
+    }
     const yang = c.yearStem % 2 === 0
     row(L('Yin/yang', 'Âm dương'), `${yang ? 'Dương' : 'Âm'} ${c.gender === 'male' ? 'Nam' : 'Nữ'}`, c.amDuong)
     row(L('Destiny (Mệnh)', 'Mệnh'), c.napAm)

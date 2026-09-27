@@ -7,6 +7,7 @@ import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
 import { patterns } from './tuvi-patterns.ts'
+import { saoChieuMenh, tamTai, kimLau, hoangOc } from './tuvi-han.ts'
 
 type Fixture = { name: string; birth: [number, number, number, number, Gender]; view: number; menh: string; than: string; cuc: string; menhChu: string; thanChu: string
   napAm: string; amDuong: string; menhCuc: string; thanCu: string; tuan: string; triet: string
@@ -169,3 +170,13 @@ for (let i = 0; i < 3000; i++) {
   }
 }
 console.log('✓ cách cục: 2 lá số Lyso, 3000 lá số ngẫu nhiên')
+
+// Sao chiếu mệnh and the age's taboos, against the almanac tables
+assert.deepStrictEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 37].map((a) => saoChieuMenh(a, 'male')), ['La Hầu', 'Thổ Tú', 'Thủy Diệu', 'Thái Bạch', 'Thái Dương', 'Vân Hớn', 'Kế Đô', 'Thái Âm', 'Mộc Đức', 'La Hầu'])
+assert.deepStrictEqual([10, 11, 12, 13, 14, 15, 16, 17, 18].map((a) => saoChieuMenh(a, 'female')), ['Kế Đô', 'Vân Hớn', 'Mộc Đức', 'Thái Âm', 'Thổ Tú', 'La Hầu', 'Thái Dương', 'Thái Bạch', 'Thủy Diệu'])
+assert.deepStrictEqual([2, 3, 4, 5].map((v) => tamTai(0, v)), [1, 2, 3, 0]) // Tý: Dần Mão Thìn
+assert(tamTai(3, 6) === 2 && tamTai(7, 5) === 1 && tamTai(6, 8) === 1 && tamTai(9, 1) === 3, 'tam tai') // Mão in Ngọ, Mùi in Tỵ, Ngọ in Thân, Dậu in Sửu
+assert.deepStrictEqual([12, 15, 17, 19, 21, 24, 26, 28, 30].map((a) => !!kimLau(a)), Array(9).fill(true))
+assert(!kimLau(20) && !kimLau(22) && kimLau(37) === 'Kim lâu thân', 'kim lâu')
+assert.deepStrictEqual([30, 31, 32, 33, 34, 35, 36, 37, 40, 10].map((a) => hoangOc(a)![0]), ['Tam Địa Sát', 'Tứ Tấn Tài', 'Ngũ Thọ Tử', 'Lục Hoang Ốc', 'Nhất Cát', 'Nhì Nghi', 'Tam Địa Sát', 'Tứ Tấn Tài', 'Tứ Tấn Tài', 'Nhất Cát'])
+console.log('✓ sao chiếu mệnh, tam tai, kim lâu, hoang ốc')
