@@ -54,7 +54,12 @@
         <ul class="up" id="up"></ul>
       </section>
     </aside>
-    <section class="card smap" aria-labelledby="t-map">
+    <div class="tabs tools" role="tablist" id="tools">
+      <button role="tab" id="tt-map" aria-controls="map" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l3 2 4-3 1 5-3 3M8 9l-1 5"/></svg><span></span></button>
+      <button role="tab" id="tt-natal" aria-controls="natal" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span></span></button>
+      <button role="tab" id="tt-tuvi" aria-controls="tuvi" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span></span></button>
+    </div>
+    <section class="card smap" id="map" role="tabpanel" aria-labelledby="tt-map" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l3 2 4-3 1 5-3 3M8 9l-1 5"/></svg><span id="t-map"></span></h2>
       <p class="note" id="t-map-note"></p>
       <ul id="sm-list" class="b-list" hidden></ul>
@@ -71,7 +76,7 @@
         <div class="poster"><canvas id="sm-canvas" width="1000" height="1414" role="img" aria-label="Star map preview"></canvas></div>
       </div>
     </section>
-    <section class="card smap natal" aria-labelledby="t-natal">
+    <section class="card smap natal" id="natal" role="tabpanel" aria-labelledby="tt-natal" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span id="t-natal"></span></h2>
       <p class="note" id="t-natal-note"></p>
       <div class="smap-in">
@@ -116,7 +121,7 @@
         <p class="note" id="nt-read-note"></p>
       </div>
     </section>
-    <section class="card smap tuvi" aria-labelledby="t-tv">
+    <section class="card smap tuvi" id="tuvi" role="tabpanel" aria-labelledby="tt-tuvi" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="t-tv"></span></h2>
       <p class="note" id="t-tv-note"></p>
       <div class="tv-form">

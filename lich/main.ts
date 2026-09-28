@@ -268,5 +268,32 @@ for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input',
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 renderMonth(); renderDay(); renderUpcoming()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
+
+// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi), else the last one used
+{
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'] }
+  $('tools').setAttribute('aria-label', L('Charts', 'Các loại lá số'))
+  for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
+  const pick = (id: string, keep = true) => {
+    for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
+    if (!keep) return
+    const panel = $(id).getAttribute('aria-controls')!
+    history.replaceState(null, '', `#${panel}`)
+    try { localStorage.setItem('tool', panel) } catch { /* not kept */ }
+  }
+  tabs.forEach((t) => {
+    t.onclick = () => pick(t.id)
+    t.onkeydown = (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      if (d) { const n = tabs[(tabs.indexOf(t) + d + tabs.length) % tabs.length]; pick(n.id); n.focus() }
+    }
+  })
+  let last = ''
+  try { last = localStorage.getItem('tool') ?? '' } catch { /* private window */ }
+  const start = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash) ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0]
+  pick(start.id, false)
+  addEventListener('hashchange', () => { const t = tabs.find((x) => `#${x.getAttribute('aria-controls')}` === location.hash); if (t) pick(t.id, false) })
+}
 syncPeople()
 initAccount()
