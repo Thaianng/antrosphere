@@ -3,9 +3,10 @@
 // left, as when you lie on your back looking up. Signed in, only the parameters are saved; the picture is redrawn.
 import { altAz } from '../src/tonight.ts'
 import { FEATURED } from '../src/birth.ts'
-import starsUrl from '../public/data/stars.json?url'
-import constUrl from '../public/data/constellations.json?url'
-import citiesUrl from '../public/data/cities.json?url'
+import starsUrl from '../public/data/stars.bin?url'
+import constUrl from '../public/data/constellations.bin?url'
+import citiesUrl from '../public/data/cities.bin?url'
+import { loadPacked } from '../src/pack.ts'
 
 export type Params = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 type Saved = Params & { id: number }
@@ -26,7 +27,7 @@ const LABELS = 12
 const MAG_LIMIT = 6.5
 
 let stars: number[] = [], lines: [string, string, number, number, number, number[][]][] = []
-const load = Promise.all([fetch(starsUrl).then((r) => r.json()), fetch(constUrl).then((r) => r.json())]).then(([s, c]: [number[], typeof lines]) => {
+const load = Promise.all([loadPacked(starsUrl), loadPacked(constUrl)]).then(([s, c]: [number[], typeof lines]) => {
   for (let i = 0; i < s.length; i += 4) if (s[i + 2] <= MAG_LIMIT) stars.push(s[i], s[i + 1], s[i + 2])
   lines = c
 })
@@ -140,7 +141,7 @@ export async function drawStarMap(cv: HTMLCanvasElement, p: Params, W: number, c
 
 export function cityField(input: HTMLInputElement, list: HTMLDataListElement, onPick: (c: City | null) => void) {
   const suggest = () => {
-    if (!cities) { citiesP ??= fetch(citiesUrl).then((r) => r.json()).then((c: City[]) => (cities = c)); citiesP.then(suggest); return }
+    if (!cities) { citiesP ??= loadPacked(citiesUrl).then((c: City[]) => (cities = c)); citiesP.then(suggest); return }
     const q = fold(input.value)
     list.replaceChildren(...(q ? cities.filter((c) => fold(c[0]).startsWith(q)).slice(0, 12) : []).map((c) => new Option(c[0])))
     onPick(q ? cities.find((c) => fold(c[0]) === q) ?? null : null)

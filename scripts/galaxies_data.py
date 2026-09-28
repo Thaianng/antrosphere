@@ -1,4 +1,4 @@
-"""Build public/data/galaxies.json from the 2MASS Redshift Survey (Huchra et al. 2012, ~44,600 galaxies to K = 11.75).
+"""Build data/galaxies.json from the 2MASS Redshift Survey (Huchra et al. 2012, ~44,600 galaxies to K = 11.75).
 
 Input (download first):
   2mrs.tsv  https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=J/ApJS/199/26/table3&-out.max=unlimited&-out=RAJ2000,DEJ2000,Kcmag,cz,type
@@ -21,5 +21,5 @@ for line in open(sys.argv[1]):
     a, d, mly = math.radians(ra), math.radians(dec), mpc * 3.26156
     # x, y, z: million light years, J2000 equatorial; absolute K magnitude; B−V
     flat += [round(mly * math.cos(d) * math.cos(a), 2), round(mly * math.cos(d) * math.sin(a), 2), round(mly * math.sin(d), 2), round(k - 5 * math.log10(mpc * 1e6) + 5, 1), bv]
-json.dump(flat, open('public/data/galaxies.json', 'w'), separators=(',', ':'))
+json.dump(flat, open('data/galaxies.json', 'w'), separators=(',', ':'))
 print('galaxies', len(flat) // 5)

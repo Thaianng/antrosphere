@@ -4,12 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node scripts/pack-data.ts && vite",
+    "build": "node scripts/pack-data.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
+    "data": "node scripts/pack-data.ts",
     "check": "node src/astro.check.ts && node src/tuvi.check.ts",
-    "dev:lich": "vite -c vite.lich.config.ts",
-    "build:lich": "tsc --noEmit && vite build -c vite.lich.config.ts"
+    "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
+    "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts"
   },
   "dependencies": {
     "satellite.js": "^7.1.0",

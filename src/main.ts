@@ -10,6 +10,7 @@ import { ABOUT } from './about'
 import * as G from './galaxy'
 import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
 import * as S from './shaders'
+import { loadData } from './pack'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
@@ -586,7 +587,7 @@ function kelvinToRgb(k: number): [number, number, number] {
 }
 const skyStarFade = { value: 1 } // fixed star dome hands over to the 3D catalogue as you leave the Sun
 manager.itemStart('stars')
-fetch('data/stars.json').then((r) => r.json()).then((d: number[]) => {
+loadData('stars').then((d: number[]) => {
   const n = d.length / 4
   const pos = new Float32Array(n * 3), mag = new Float32Array(n), col = new Float32Array(n * 3)
   const v = V3()
@@ -1048,7 +1049,7 @@ let starCloud: THREE.Points | null = null
 const namedAbs = new Map<Node, number>()
 namedAbs.set(tcrb, 0) // labelled like a bright named star
 namedAbs.set(etacar, -8)
-const loadStars3D = () => fetch('data/stars3d.json').then((r) => r.json()).then((d: { s: number[]; n: [number, string][] }) => {
+const loadStars3D = () => loadData('stars3d').then((d: { s: number[]; n: [number, string][] }) => {
   const kms = (x: number, y: number, z: number, out = V3()) => eqToScene(x, y, z, out).multiplyScalar(LYU / C_KMS)
   starCloud = G.starField(d.s, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), kms, kelvinToRgb, DPR)
   deepRoot.add(starCloud)
@@ -1086,7 +1087,7 @@ const structNodes = STRUCTURES.map((s) => {
 let galField: THREE.Points | null = null, galLoading = false
 function loadGalaxies() {
   galLoading = true
-  fetch('data/galaxies.json').then((r) => r.json()).then((d: number[]) => {
+  loadData('galaxies').then((d: number[]) => {
     const n = d.length / 5, flat = new Array<number>(n * 8).fill(0)
     for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) flat[i * 8 + k] = d[i * 5 + k] * 1e6; flat[i * 8 + 3] = d[i * 5 + 3]; flat[i * 8 + 4] = d[i * 5 + 4] }
     galField = G.starField(flat, (x, y, z, out) => eqToScene(x, y, z, out).multiplyScalar(LYU), (_x, _y, _z, out) => out.set(0, 0, 0), kelvinToRgb, DPR)
@@ -1159,7 +1160,7 @@ function systemNode(i: number) {
   sysNodes.set(i, sys)
   return sys
 }
-const loadExoplanets = () => fetch('data/exoplanets.json').then((r) => r.json()).then((d: Host[]) => {
+const loadExoplanets = () => loadData('exoplanets').then((d: Host[]) => {
   hosts = d
   hostPos = new Float32Array(d.length * 3)
   hostVel = new Float32Array(d.length * 3)
@@ -1326,7 +1327,7 @@ const _fly = V3(), _flyP = V3()
 // Telescopes around L2: daily Horizons positions (scripts/l2_data.py), straight lines between days
 type Eph = { t0: number; step: number; rows: [number, number, number][] }
 let ephs: Record<string, Eph> = {}
-fetch('data/l2.json').then((r) => r.json()).then((d) => (ephs = d)).catch(() => {})
+loadData('l2').then((d) => (ephs = d)).catch(() => {})
 function ephAt(e: Eph | undefined, ms: number, out: THREE.Vector3) {
   const x = e ? (ms - e.t0) / e.step : -1, i = Math.floor(x)
   if (!e || x < 0 || i >= e.rows.length - 1) return false // before launch, or past the table
@@ -1339,7 +1340,7 @@ const ephOk = new Set<Node>()
 // or while in orbit; the last one is the whole flight around the Sun
 type ProbeSeg = { c: string; t0: number; step: number; rows: number[][]; last?: number }
 const probes: Record<string, ProbeSeg[]> = {}
-for (const n of nodes) if (n.b.probe) fetch(`data/probes/${n.b.probe}.json`).then((r) => r.json()).then((d) => { probes[n.b.probe!] = d; buildTrail(n) }).catch(() => {})
+for (const n of nodes) if (n.b.probe) loadData(`probes/${n.b.probe}`).then((d) => { probes[n.b.probe!] = d; buildTrail(n) }).catch(() => {})
 const segEnd = (s: ProbeSeg) => s.last ?? s.t0 + (s.rows.length - 1) * s.step
 /** The probe's flight so far as an orbit line, fading back towards launch. */
 function buildTrail(n: Node) {
@@ -2029,7 +2030,7 @@ let citiesLoading = false
 function loadCities() {
   if (citiesLoading) return
   citiesLoading = true
-  fetch('data/cities.json').then((r) => r.json()).then((d) => { cities = d; if (document.activeElement === search) renderResults() })
+  loadData('cities').then((d) => { cities = d; if (document.activeElement === search) renderResults() })
 }
 /** Fly above a place on a body (altitude in body radii); tilt > 0 then leans towards the horizon to show relief. */
 function flyToPlace(n: Node, lat: number, lon: number, alt: number, tilt = 0) {
@@ -3464,7 +3465,7 @@ function focusConstellation(i: number) {
 }
 function updateConstellations() {
   const on = !!layers.constellations && camera.position.distanceTo(sun.vis) < 0.02 * LYU // the figures only hold from near the Sun
-  if (on && !constData && !constLoading) { constLoading = true; fetch('data/constellations.json').then((r) => r.json()).then(buildConstellations) }
+  if (on && !constData && !constLoading) { constLoading = true; loadData('constellations').then(buildConstellations) }
   const lines = scene.getObjectByName('constellations')
   if (lines) lines.visible = on
   if (!sky) constFade.value = 1

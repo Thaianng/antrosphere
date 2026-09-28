@@ -1,4 +1,4 @@
-"""Build public/data/probes/<id>.json: where the deep-space probes are, from JPL Horizons.
+"""Build data/probes/<id>.json: where the deep-space probes are, from JPL Horizons.
 
 Per probe, a list of segments [{c, t0, step, rows}], rows = [x, y, z, vx, vy, vz] (km, km/s, ecliptic J2000); between
 rows the app runs two-body orbits (src/flyby.ts tableAt), so periapsis passes stay sharp at coarse steps. The app's
@@ -154,8 +154,8 @@ def build(cmd, first, last, coarse, flybys, orbits):
     return segs
 
 
-os.makedirs('public/data/probes', exist_ok=True)
+os.makedirs('data/probes', exist_ok=True)
 for name in sys.argv[1:] or PROBES:
     segs = build(*PROBES[name])
-    json.dump(segs, open(f'public/data/probes/{name}.json', 'w'), separators=(',', ':'))
+    json.dump(segs, open(f'data/probes/{name}.json', 'w'), separators=(',', ':'))
     print(name, len(segs), 'segments', sum(len(s['rows']) for s in segs), 'rows', flush=True)

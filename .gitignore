@@ -3,3 +3,6 @@ dist
 dist-lich
 .dev.vars
 .wrangler
+atlas-targeted-checks/
+atlas-tuvi-spec-v0.1.0/
+public/data/**/*.bin

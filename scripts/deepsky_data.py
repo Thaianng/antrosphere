@@ -1,4 +1,4 @@
-"""Build public/data/stars3d.json and exoplanets.json.
+"""Build data/stars3d.json and exoplanets.json.
 
 Inputs (download first):
   hyg.csv  https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv
@@ -23,7 +23,7 @@ for r in csv.DictReader(open(hyg)):
     v = [round(float(r[k] or 0) * 977792.2, 1) for k in ('vx', 'vy', 'vz')]  # HYG velocities are parsecs per year
     flat += [round(float(r['x']) * PC_LY, 3), round(float(r['y']) * PC_LY, 3), round(float(r['z']) * PC_LY, 3), round(float(r['absmag']), 2), round(ci, 2), *v]
     if r['proper']: names.append([i, r['proper']])
-json.dump({'s': flat, 'n': names}, open('public/data/stars3d.json', 'w'), separators=(',', ':'))
+json.dump({'s': flat, 'n': names}, open('data/stars3d.json', 'w'), separators=(',', ':'))
 print('stars', len(flat) // 8, 'named', len(names))
 
 f = lambda v, k=3: round(float(v), k) if v not in ('', None) else None
@@ -49,5 +49,5 @@ for s in systems.values():
                 if sep ** 0.5 < bd and abs(ly - s[3]) < 0.15 * s[3]: best, bd = v, sep ** 0.5
     s.append(best)  # [vx, vy, vz] km/s (J2000 equatorial) or None
 out = sorted(systems.values(), key=lambda s: s[3])
-json.dump(out, open('public/data/exoplanets.json', 'w'), separators=(',', ':'))
+json.dump(out, open('data/exoplanets.json', 'w'), separators=(',', ':'))
 print('systems', len(out), 'planets', sum(len(s[7]) for s in out))

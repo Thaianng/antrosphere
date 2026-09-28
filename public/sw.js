@@ -1,6 +1,6 @@
 // Offline cache. Static assets and map tiles: cache-first (they never change under the same URL —
 // bump STATIC when a texture is replaced). Page, TLEs, live clouds and the live Sun: network only.
-const STATIC = 'atlas-static-v1', TILES = 'atlas-tiles-v1', MAX_TILES = 4000
+const STATIC = 'atlas-static-v2', TILES = 'atlas-tiles-v1', MAX_TILES = 4000
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
@@ -12,7 +12,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return
   const u = new URL(e.request.url)
   const tile = u.hostname === 'tiles.maps.eox.at' || (u.hostname === 'trek.nasa.gov' && u.pathname.startsWith('/tiles/'))
-  const asset = u.origin === location.origin && /\/(assets|textures|models|draco)\/|\/data\/stars\.json$/.test(u.pathname)
+  const asset = u.origin === location.origin && /\/(assets|textures|models|draco)\/|\/data\/stars\.bin$/.test(u.pathname)
   if (tile || asset) e.respondWith(cacheFirst(e.request, tile ? TILES : STATIC))
 })
 

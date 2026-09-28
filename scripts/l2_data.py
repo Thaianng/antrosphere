@@ -1,4 +1,4 @@
-"""Build public/data/l2.json: where the telescopes around the Sun–Earth L2 point are, from JPL Horizons.
+"""Build data/l2.json: where the telescopes around the Sun–Earth L2 point are, from JPL Horizons.
 
 Daily geocentric positions, ecliptic J2000, km (their halo orbits take ~6 months, so a day between rows is plenty).
 Download first, one file per craft (Horizons ids: JWST -170, Gaia -139479, Euclid -680):
@@ -23,4 +23,4 @@ for arg in sys.argv[1:]:
     # t0: Unix ms of the first row (TDB, ~69 s off UTC: nothing at this scale)
     out[name] = {'t0': round((jd0 - 2440587.5) * 864e5), 'step': 864e5, 'rows': rows}
     print(name, len(rows))
-json.dump(out, open('public/data/l2.json', 'w'), separators=(',', ':'))
+json.dump(out, open('data/l2.json', 'w'), separators=(',', ':'))
