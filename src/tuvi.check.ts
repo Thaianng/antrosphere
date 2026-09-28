@@ -1,6 +1,7 @@
 // Run: node src/tuvi.check.ts — the Tử Vi engine against three charts from lyso.vn, star by star. Transcribed by hand from
 // the images: per palace its name, Tràng Sinh stage, decade, stars with their brightness letter where Lyso prints one
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
+import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './tarot.ts'
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
@@ -122,7 +123,7 @@ console.log('✓ 5000 lá số ngẫu nhiên: đủ sao, không trùng')
 
 // The AI reading: a request comes back as the same chart; the facts hold what the reading must stand on
 const rq = { kind: 'tuvi', lang: 'vi', name: 'thuha22', date: '1987-06-28', time: '08:30', gender: 'male', view: 2026 }, rc = cleanReading(rq)
-assert(rc && 'kind' in rc.birth && rc.birth.gender === 'male' && rc.birth.view === 2026, 'Tử Vi request accepted')
+assert(rc && 'kind' in rc.birth && rc.birth.kind === 'tuvi' && rc.birth.gender === 'male' && rc.birth.view === 2026, 'Tử Vi request accepted')
 assert(!cleanReading({ ...rq, gender: 'x' }) && !cleanReading({ ...rq, time: '' }) && !cleanReading({ ...rq, view: 2026.5 }) && !cleanReading({ ...rq, date: '1850-01-01' }) && !cleanReading({ ...rq, lang: 'fr' }), 'Tử Vi request rejects')
 const tf = tuviFacts(tuviChart(rc.birth as Parameters<typeof tuviChart>[0]))
 for (const t of ['Tuổi Đinh Mão, Âm Nam', 'Mệnh (Mão): chính tinh: Thiên Phủ (bình)', 'Thân cư Tài Bạch', 'Hóa Kỵ ở Điền Trạch (Ngọ), cùng cung với Cự Môn (vượng)',
@@ -143,7 +144,7 @@ assert(JSON.stringify(late.palaces) === JSON.stringify(early.palaces) && late.lu
 assert(tuvi(1987, 6, 28, 23, 'male', { view: 2026, ty: 'same' }).lunar.day === tuvi(1987, 6, 28, 12, 'male').lunar.day, 'giờ Tý muộn giữ ngày cũ')
 assert(JSON.stringify(cleanChoices({ canhKhoa: 'Thiên Đồng', ty: 'next', leap: 'x', nhamKhoa: 1, evil: 'y' })) === '{"canhKhoa":"Thiên Đồng"}' && cleanChoices({ ty: 'next' }) === undefined && cleanChoices(null) === undefined, 'options cleaned')
 const ro = cleanReading({ ...rq, opts: { ty: 'same' } })
-assert(ro && 'kind' in ro.birth && ro.birth.opts?.ty === 'same', 'options reach the Worker')
+assert(ro && 'kind' in ro.birth && ro.birth.kind === 'tuvi' && ro.birth.opts?.ty === 'same', 'options reach the Worker')
 console.log('✓ tùy chọn an sao: Canh, Nhâm, giờ Tý, tháng nhuận')
 
 // Lunar input: every civil day 1900–2099 comes back from its lunar date; days that don't exist are refused
@@ -214,3 +215,27 @@ console.log('✓ giờ sinh ở nước ngoài đổi về giờ Việt Nam')
   assert.strictEqual(cleanQuestion('x'.repeat(MAX_QUESTION)), 'x'.repeat(MAX_QUESTION))
 }
 console.log('✓ hỏi đáp: lịch sử hội thoại, câu hỏi hợp lệ')
+
+// Tarot: the deck, the draw, what the Worker accepts, and the facts and rules the model gets
+{
+  assert.strictEqual(DECK.length, 78)
+  assert.strictEqual(new Set(DECK.map((c) => c.name[0])).size, 78); assert.strictEqual(new Set(DECK.map((c) => c.name[1])).size, 78)
+  assert.ok(DECK.every((c, i) => c.id === i && c.up.every(Boolean) && c.rev.every(Boolean)))
+  for (const s of Object.keys(SPREADS) as (keyof typeof SPREADS)[]) for (let i = 0; i < 200; i++) {
+    const d = drawTarot(s)
+    assert.ok(d.length === SPREADS[s].pos.length && new Set(d.map((c) => c[0])).size === d.length)
+  }
+  const seen = new Set<number>(); for (let i = 0; i < 3000; i++) seen.add(drawTarot('one')[0][0])
+  assert.strictEqual(seen.size, 78, 'every card can come up')
+  const t = { kind: 'tarot', lang: 'vi', spread: 'three', cards: [[0, false], [36, true], [77, false]], question: 'Công việc của tôi?' }
+  const ok = cleanReading(t)
+  assert.ok(ok && 'kind' in ok.birth && ok.birth.kind === 'tarot' && ok.birth.cards.length === 3 && /^\d{4}-\d\d-\d\d$/.test(ok.birth.date))
+  for (const bad of [{ spread: 'x' }, { cards: [[0, false], [0, true], [1, false]] }, { cards: [[0, false], [1, false]] }, { cards: [[0, false], [1, false], [78, false]] }, { cards: [[0, 'no'], [1, false], [2, false]] }, { question: 'x'.repeat(301) }])
+    assert.strictEqual(cleanReading({ ...t, ...bad }), null, JSON.stringify(bad))
+  const f = tarotFacts(ok.birth as never, 'vi')
+  assert.ok(f.includes('Kẻ Khờ, xuôi') && f.includes('Át Cốc (ngược), ngược') && f.includes('Vua Tiền, xuôi') && f.includes('«Công việc của tôi?»') && f.includes('Lá ngược: 1/3'))
+  const a = askRequest(ok.birth, 'vi', 'R', [], 'q', 'm')
+  assert.ok(a.messages[1].content.startsWith('Trải bài:') && !a.messages[0].content.includes('lá số này') && a.messages[0].content.includes('tarot'))
+  assert.ok(tarotRequest(ok.birth as never, 'en', 'm').messages[1].content.includes('The Fool'))
+}
+console.log('✓ tarot: 78 lá, rút bài, kiểm tra yêu cầu, dữ kiện cho AI')

@@ -6,6 +6,7 @@ import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
 import { initStarMap, cityField } from './starmap.ts'
 import { initNatal } from './natal.ts'
 import { initTuVi } from './tuvi.ts'
+import { initTarot } from './tarot.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -268,11 +269,12 @@ for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input',
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 renderMonth(); renderDay(); renderUpcoming()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
+initTarot({ VI, L, LOCALE })
 
-// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi), else the last one used
+// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot), else the last one used
 {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
-  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'] }
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'] }
   $('tools').setAttribute('aria-label', L('Charts', 'Các loại lá số'))
   for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {
