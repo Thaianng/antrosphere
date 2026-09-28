@@ -131,7 +131,7 @@ export function pdf(jpegs: Uint8Array[]) {
 export function domItems(root: Element): Item[] {
   const items: Item[] = []
   const runs = (p: Element): Run[] => [...p.childNodes].map((n) => ({ text: n.textContent ?? '', color: n instanceof Element && n.classList.contains('cite') ? DIM : p.classList.contains('edge') ? WARM : INK }))
-  for (const e of root.querySelectorAll('h3.ph, .ai-head h3, .ai-chat:has(.ai-qa > p:not(.note)) > h3, article:has(> p:not(.note)), .ai-lead, .ai-sec')) {
+  for (const e of root.querySelectorAll('h3.ph, .ai-head h3, .ai-chat:has(.ai-a > p:not(.note)) h3, article:has(p:not(.note)), .ai-lead, .ai-sec')) {
     if (e.matches('h3')) { items.push({ heading: e.textContent ?? '' }); continue }
     const h = e.querySelector('h4'), small = h?.querySelector('small')
     const title = h ? [...h.childNodes].filter((n) => n !== small).map((n) => n.textContent).join('').trim() : ''

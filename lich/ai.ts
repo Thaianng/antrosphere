@@ -10,6 +10,8 @@ export const AI_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v
 type Question = { id: number; question: string; status: string; answer?: string | null; position?: number }
 export type Reading = { id: number; birth: Birth; lang: string; status: string; text?: string | null; position?: number; created: number; questions?: Question[]; asksLeft?: number; asksPerDay?: number }
 const MAX_QUESTION = 500 // as src/ask.ts (not imported: it would pull the chart code into the page twice)
+const ICON_CHAT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>'
+const ICON_AI = '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>'
 
 export interface AiOptions {
   ctx: Ctx
@@ -76,29 +78,48 @@ export function aiReadings(o: AiOptions) {
     t.split(/(\([^)]*\))/).forEach((bit, i) => { if (!bit) return; if (i % 2) { const c = document.createElement('span'); c.className = 'cite'; c.textContent = bit; el.append(c) } else el.append(bit) })
     return el
   }
-  /** The questions asked on a finished reading, each with its answer or its place in the queue, and the box to ask the
-   *  next one; while one waits, look again every few seconds and redraw just this part. */
+  /** The questions asked on a finished reading as a conversation (the question on the right, the AI's answer on the left, or
+   *  its place in the queue), then the box to ask the next one; while one waits, look again every few seconds and redraw
+   *  just this part. */
   const chat = (r: Reading): HTMLElement => {
     const qs = r.questions ?? [], left = r.asksLeft ?? 0, per = r.asksPerDay ?? 5, waiting = qs.some((q) => q.status === 'queued' || q.status === 'running')
-    const box = document.createElement('section'), h = document.createElement('h3'), intro = document.createElement('p')
-    box.className = 'ai-chat'; h.textContent = L('Ask about this chart', 'Hỏi thêm về lá số này')
-    intro.className = 'note'
-    intro.textContent = o.kind === 'tuvi'
-      ? L(`Ask about this chart and its reading, ${per} questions a day on Tử Vi charts; the AI remembers the reading and your earlier questions.`, `Hỏi về lá số và bài luận giải này, ${per} câu mỗi ngày cho lá số Tử Vi; AI nhớ bài luận giải và các câu bạn đã hỏi.`)
-      : L(`Ask about this chart and its reading, ${per} questions a day on birth charts; the AI remembers the reading and your earlier questions.`, `Hỏi về lá số và bài luận giải này, ${per} câu mỗi ngày cho lá số chiêm tinh; AI nhớ bài luận giải và các câu bạn đã hỏi.`)
-    box.append(h, intro)
-    for (const q of qs) {
-      const a = document.createElement('article'), qh = document.createElement('h4')
-      a.className = 'ai-qa'; qh.textContent = q.question; a.append(qh)
-      if (q.status === 'done' && q.answer) a.append(...q.answer.split('\n').map((x) => x.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()).filter(Boolean).map(para))
-      else {
-        const p = document.createElement('p'); p.className = 'note'
-        p.textContent = q.status === 'failed' ? L("The model couldn't answer this one; it doesn't count, ask again.", 'Mô hình chưa trả lời được câu này (không tính lượt), bạn hỏi lại nhé.')
-          : q.status === 'running' ? L('Writing the answer…', 'Đang viết câu trả lời…')
-          : L(`In the queue: ${q.position === 1 ? 'you are next' : `number ${q.position}`}.`, `Đang xếp hàng: ${q.position === 1 ? 'bạn là người tiếp theo' : `bạn đứng thứ ${q.position}`}.`)
-        a.append(p)
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
+    const box = el('section', 'ai-chat'), head = el('header', 'ai-chat-head'), h = el('h3')
+    h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
+    h.append(L('Ask about this chart', 'Hỏi thêm về lá số này'))
+    // today's questions left, as dots and in words
+    const quota = el('p', 'ai-quota'), dots = el('span', 'dots')
+    dots.setAttribute('aria-hidden', 'true')
+    dots.append(...Array.from({ length: per }, (_, i) => el('i', i < left ? 'on' : '')))
+    quota.append(dots, L(`${left}/${per} left today`, `Hôm nay còn ${left}/${per} câu`))
+    head.append(h, quota)
+    const intro = el('p', 'note', o.kind === 'tuvi'
+      ? L('The AI answers from this chart and the reading above, and remembers what you asked before. Tử Vi and birth charts each have their own questions a day.', 'AI trả lời dựa trên lá số và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi. Tử Vi và chiêm tinh có lượt hỏi riêng mỗi ngày.')
+      : L('The AI answers from this chart and the reading above, and remembers what you asked before. Birth charts and Tử Vi each have their own questions a day.', 'AI trả lời dựa trên lá số và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi. Chiêm tinh và Tử Vi có lượt hỏi riêng mỗi ngày.'))
+    box.append(head, intro)
+    if (qs.length) {
+      const thread = el('div', 'ai-thread')
+      thread.setAttribute('role', 'log'); thread.setAttribute('aria-live', 'polite')
+      for (const q of qs) {
+        const a = el('article', 'ai-qa'), ans = el('div', 'ai-a'), who = el('span', 'ai-who')
+        a.append(el('h4', 'ai-q', q.question))
+        who.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_AI}</svg>`
+        who.append('Atlas AI')
+        ans.append(who)
+        if (q.status === 'done' && q.answer) ans.append(...q.answer.split('\n').map((x) => x.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()).filter(Boolean).map(para))
+        else if (q.status === 'failed') { ans.classList.add('failed'); ans.append(el('p', 'note', L("The model couldn't answer this one; it doesn't count, ask again.", 'Mô hình chưa trả lời được câu này (không tính lượt), bạn hỏi lại nhé.'))) }
+        else {
+          ans.setAttribute('aria-busy', 'true')
+          const t = el('p', 'note ai-typing')
+          t.append(el('span', 'bounce'), q.status === 'running' ? L('Writing the answer…', 'Đang viết câu trả lời…')
+            : L(`In the queue: ${q.position === 1 ? 'you are next' : `number ${q.position}`}.`, `Đang xếp hàng: ${q.position === 1 ? 'bạn là người tiếp theo' : `bạn đứng thứ ${q.position}`}.`))
+          t.firstElementChild!.append(el('i'), el('i'), el('i'))
+          ans.append(t)
+        }
+        a.append(ans)
+        thread.append(a)
       }
-      box.append(a)
+      box.append(thread)
     }
     const redraw = (d: Reading) => { const n = chat(d); box.replaceWith(n); return n }
     if (waiting) setTimeout(async () => {
@@ -106,43 +127,47 @@ export function aiReadings(o: AiOptions) {
       const d = await (await api(`readings/${r.id}`))?.json().catch(() => null)
       if (d?.reading && watching === r.id && box.isConnected) redraw(d.reading)
     }, 3000)
-    const status = document.createElement('p'); status.className = 'ai-left'
-    const used = L(`You've asked today's ${per} questions; come back tomorrow.`, `Bạn đã hỏi đủ ${per} câu hôm nay, mai quay lại nhé.`)
-    if (!left && !waiting) { status.textContent = used; box.append(status); return box }
-    const form = document.createElement('form'), ta = document.createElement('textarea'), send = document.createElement('button')
-    form.className = 'ai-ask'
-    ta.maxLength = MAX_QUESTION; ta.rows = 2; ta.required = true
-    ta.placeholder = L('e.g. What kind of work suits me?', 'Ví dụ: Tôi hợp với công việc như thế nào?')
-    ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
-    send.type = 'submit'; send.className = 'pill'; send.textContent = L('Ask', 'Hỏi')
-    ta.disabled = send.disabled = waiting
-    status.textContent = waiting ? L('Wait for this answer before the next question.', 'Đợi câu trả lời này xong rồi hỏi tiếp nhé.') : L(`${left} of ${per} questions left today.`, `Hôm nay còn ${left}/${per} câu hỏi.`)
+    const status = el('p', 'ai-left')
     status.setAttribute('aria-live', 'polite')
+    const used = L(`You've asked today's ${per} questions; come back tomorrow.`, `Bạn đã hỏi đủ ${per} câu hôm nay, mai quay lại nhé.`)
+    if (!left && !waiting) { status.textContent = used; status.classList.add('done'); box.append(status); return box }
+    if (!qs.length) {
+      const ex = el('div', 'ai-ex')
+      ex.append(...o.examples.map((x) => { const b = el('button', 'chip', L(...x)); b.type = 'button'; b.onclick = () => { ta.value = b.textContent ?? ''; fit(); ta.focus() }; return b }))
+      box.append(ex)
+    }
+    const form = el('form', 'ai-ask'), field = el('div', 'ai-field'), ta = el('textarea'), send = el('button', 'ai-send'), foot = el('div', 'ai-foot'), count = el('span', 'ai-count')
+    ta.maxLength = MAX_QUESTION; ta.rows = 1; ta.required = true; ta.enterKeyHint = 'send'
+    ta.placeholder = waiting ? L('Waiting for the answer…', 'Đang đợi câu trả lời…') : L('Ask anything about this chart…', 'Hỏi bất cứ điều gì về lá số này…')
+    ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
+    send.type = 'submit'; send.setAttribute('aria-label', L('Send', 'Gửi'))
+    send.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 180)}px`; count.textContent = `${ta.value.length}/${MAX_QUESTION}`; count.classList.toggle('near', ta.value.length > MAX_QUESTION - 50); send.disabled = waiting || !ta.value.trim() }
+    ta.oninput = fit
+    ta.disabled = waiting
     // Enter sends, Shift+Enter makes a new line; not while an input method is composing (Vietnamese typing)
     ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit() } }
     form.onsubmit = async (e) => {
       e.preventDefault()
       const question = ta.value.trim()
       if (!question) return
-      ta.disabled = send.disabled = true
+      ta.disabled = send.disabled = true; form.classList.add('sending')
       const res = await api(`readings/${r.id}/questions`, 'POST', { question })
       const d = await res?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
-      if (res?.ok && d?.reading) { redraw(d.reading).querySelector('.ai-qa:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return }
-      ta.disabled = send.disabled = false
+      if (res?.ok && d?.reading) { redraw(d.reading).querySelector('.ai-qa:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return }
+      ta.disabled = false; form.classList.remove('sending'); fit()
+      status.classList.add('err')
       status.textContent = res?.status === 401 ? L('Sign in to ask.', 'Đăng nhập để hỏi nhé.')
         : res?.status === 429 ? used
         : d?.error === 'busy' ? L('Another of your questions is still in the queue; wait for it to finish.', 'Một câu hỏi khác của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
         : res?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')
         : L("Couldn't send the question; try again later.", 'Chưa gửi được câu hỏi, bạn thử lại sau nhé.')
     }
-    form.append(ta, send)
-    box.append(form)
-    if (!qs.length && !waiting) {
-      const ex = document.createElement('div'); ex.className = 'ai-ex'
-      ex.append(...o.examples.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = L(...x); b.onclick = () => { ta.value = b.textContent ?? ''; ta.focus() }; return b }))
-      box.append(ex)
-    }
-    box.append(status)
+    field.append(ta, send)
+    foot.append(el('span', 'ai-hint', waiting ? L('One question at a time: wait for this answer.', 'Mỗi lần một câu: đợi câu trả lời này đã nhé.') : L('Enter to send · Shift+Enter for a new line', 'Enter để gửi · Shift+Enter để xuống dòng')), count)
+    form.append(field, foot)
+    box.append(form, status)
+    fit()
     return box
   }
   btn.onclick = async () => {
