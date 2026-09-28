@@ -227,12 +227,12 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tr-table[data-spread='three'] { --cw: clamp(92px, 26vw, 170px); grid-template-areas: 'c1 c2 c3'; }
 .tr-table[data-spread='celtic'] { --cw: clamp(54px, 13vw, 104px); gap: 14px 12px; grid-template-areas: '. c5 . . c10' 'c4 c1 c6 . c9' '. c3 . . c8' '. . . . c7'; }
 .tr-table[data-spread='celtic'] .slot.s2 { grid-area: c1 !important; z-index: 2; align-self: center; }
-.tr-table[data-spread='celtic'] .slot.s2 .tcard { transform: rotate(90deg); }
+.tr-table[data-spread='celtic'] .slot.s2 .tcard { --rot: 90deg; }
 .tr-table[data-spread='celtic'] .cap { display: none; }
-.slot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .cap { max-width: var(--cw); color: var(--dim); font-size: 13px; text-align: center; }
-.tcard { position: relative; width: var(--cw); aspect-ratio: 3 / 5; padding: 0; border-radius: calc(var(--cw) * 0.075); cursor: pointer; }
-.tcard .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.7s var(--ease); }
+.tcard { position: relative; width: var(--cw); aspect-ratio: 3 / 5; padding: 0; border-radius: calc(var(--cw) * 0.075); cursor: pointer; perspective: 900px; transform: perspective(700px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.tcard .in { position: absolute; inset: 0; border-radius: inherit; transform-style: preserve-3d; transition: transform 0.7s var(--ease); }
 .tcard.up .in { transform: rotateY(180deg); }
 .tcard .back, .tcard .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: inherit; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
 .tcard .face { transform: rotateY(180deg); }
@@ -241,6 +241,23 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tcard:hover .face, .tcard:hover .back { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 184, 107, 0.35); }
 .tcard .num { position: absolute; top: -9px; left: -9px; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--warm); color: #231300; font-family: var(--mono); font-size: 11px; font-weight: 600; }
 .tr-table[data-spread='one'] .num { display: none; }
+/* the card coming up: its emblem drawn in gold line by line, its fills and words after; a sheen across it once, and after
+   that under the pointer; a few sparks off it; the back's star turning slowly and its stars twinkling */
+.tcard.up .art * { animation: t-draw 1.1s 0.32s var(--ease) both; }
+.tcard.up .art text { animation-name: t-fade; }
+@keyframes t-draw { 0% { stroke-dasharray: 1 1; stroke-dashoffset: 1; fill-opacity: 0; } 60% { fill-opacity: 0; } 99.9% { stroke-dasharray: 1 1; stroke-dashoffset: 0; } 100% { stroke-dasharray: none; stroke-dashoffset: 0; fill-opacity: 1; } }
+@keyframes t-fade { from { opacity: 0; } }
+.tcard .shine { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 232, 180, 0.2) 46%, rgba(160, 205, 255, 0.13) 52%, transparent 62%) var(--sx, 100%) var(--sy, 0) / 300% 300%; transition: opacity 0.3s var(--ease); }
+.tcard.up .shine { animation: t-sheen 1.3s 0.55s ease-in-out both; }
+.tcard.up.tilt .shine { animation: none; opacity: 1; }
+@keyframes t-sheen { 0% { opacity: 0; background-position: 100% 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; background-position: 0 100%; } }
+.tcard .tw { animation: t-tw 2.8s ease-in-out infinite alternate; }
+.tcard .tw:nth-of-type(2n) { animation-duration: 3.7s; animation-delay: -1.3s; }
+@keyframes t-tw { to { opacity: 0.05; } }
+.tcard .back .spin { transform-origin: 60px 100px; animation: t-spin 60s linear infinite; }
+@keyframes t-spin { to { transform: rotate(360deg); } }
+.spark { position: absolute; left: 50%; top: 42%; z-index: 3; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ffe2a8; box-shadow: 0 0 6px 1px rgba(255, 196, 110, 0.8); pointer-events: none; animation: t-spark var(--t, 0.9s) var(--ease) forwards; }
+@keyframes t-spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
 #tr-read > h3 { margin-top: 0; }
 .tr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 22px; padding: 0; list-style: none; counter-reset: tr; }
 .tr-list li { counter-increment: tr; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.03); transition: border-color 0.3s var(--ease), background 0.3s var(--ease); }
@@ -254,7 +271,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
   .tr-table { gap: 16px 10px; }
   .tcard .num { width: 20px; height: 20px; top: -7px; left: -7px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .tcard .in { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tcard .in { transition: none; } .tcard.up .art *, .tcard.up .shine, .tcard .tw, .tcard .back .spin { animation: none; } .spark { display: none; } }
 @media (max-width: 560px) {
   .tabs.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 22px; }
   .tabs.tools button { min-height: 44px; }

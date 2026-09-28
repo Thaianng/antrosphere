@@ -20,6 +20,16 @@ export function initTarot(ctx: Ctx) {
   let state: State | null = null, spread: Spread = 'three'
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+  /** A few sparks flying off a card as it comes up. */
+  const sparks = (slot: HTMLElement) => {
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('i'), a = (i / 12) * 2 * Math.PI + Math.random() * 0.5, d = 40 + Math.random() * 50
+      s.className = 'spark'
+      s.style.cssText = `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 20).toFixed(0)}px;--t:${(0.7 + Math.random() * 0.5).toFixed(2)}s`
+      s.onanimationend = () => s.remove()
+      slot.append(s)
+    }
+  }
   const setSpread = (s: Spread) => { spread = s; for (const b of spreadBtns) b.setAttribute('aria-pressed', String(b.dataset.spread === s)) }
   /** Lay the draw out; `turn` turns the cards over one by one, else they're shown face up at once. */
   const render = (st: State, turn: boolean) => {
@@ -30,11 +40,20 @@ export function initTarot(ctx: Ctx) {
       slot.className = `slot s${i + 1}`; slot.style.gridArea = `c${i + 1}`
       card.type = 'button'; card.className = `tcard${rev ? ' rev' : ''}`
       card.setAttribute('aria-label', `${i + 1}. ${pos[i][k]}: ${drawnName([id, rev], VI ? 'vi' : 'en')}`)
-      card.innerHTML = `<span class="in"><span class="back">${BACK}</span><span class="face">${face(id, VI)}</span></span><span class="num" aria-hidden="true">${i + 1}</span>`
+      card.innerHTML = `<span class="in"><span class="back">${BACK}</span><span class="face">${face(id, VI)}<span class="shine"></span></span></span><span class="num" aria-hidden="true">${i + 1}</span>`
       card.onclick = () => { const li = list.children[i] as HTMLElement; li.classList.remove('lit'); void li.offsetWidth; li.classList.add('lit'); li.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' }) }
+      // the card leans toward a mouse over it, and the sheen follows
+      card.onpointermove = (e) => {
+        if (e.pointerType !== 'mouse' || still() || !card.classList.contains('up')) return
+        const b = card.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height
+        card.classList.add('tilt')
+        card.style.setProperty('--rx', `${((0.5 - y) * 14).toFixed(1)}deg`); card.style.setProperty('--ry', `${((x - 0.5) * 14).toFixed(1)}deg`)
+        card.style.setProperty('--sx', `${(100 - x * 100).toFixed(0)}%`); card.style.setProperty('--sy', `${(y * 100).toFixed(0)}%`)
+      }
+      card.onpointerleave = () => { card.classList.remove('tilt'); for (const v of ['--rx', '--ry']) card.style.removeProperty(v) }
       cap.className = 'cap'; cap.textContent = pos[i][k]
       slot.append(card, cap)
-      if (turn && !still()) setTimeout(() => card.classList.add('up'), 450 + i * 280)
+      if (turn && !still()) setTimeout(() => { card.classList.add('up'); setTimeout(() => sparks(slot), 330) }, 450 + i * 280)
       else card.classList.add('up')
       return slot
     }))

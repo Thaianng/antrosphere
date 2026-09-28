@@ -116,16 +116,26 @@ export function face(id: number, VI: boolean) {
     ][court] + icon(c.suit, 60, 116, 1.7)
   }
   const long = name.length > 15
-  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="9" fill="#0b1326" stroke="${GOLD}" stroke-width="1.4"/>`
-    + `<rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>`
+  // a faint sky of its own behind every card (the same each time the card comes up), corner marks, and the emblem in a
+  // glow, each line of it with pathLength 1 so the page can draw it in as the card turns (lich/style.css)
+  let seed = id * 7919 + 17
+  const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  const sky = [...Array(16)].map((_, i) => `<circle cx="${f(12 + r() * 96)}" cy="${f(34 + r() * 124)}" r="${f(0.35 + r() * 0.6)}" fill="${INK}" opacity="${(0.12 + r() * 0.3).toFixed(2)}"${i % 4 ? '' : ' class="tw"'}/>`).join('')
+  const gem = (x: number, y: number, d: number) => `M${x} ${y - d}l${d} ${d}l${-d} ${d}l${-d} ${-d}z`
+  const marks = [[13, 13], [107, 13], [13, 187], [107, 187]].map(([x, y]) => gem(x, y, 2.6)).join('') + gem(60, 32, 1.8) + 'M42 32h13M65 32h13' + gem(60, 168, 1.8) + 'M30 168h25M65 168h25'
+  return `<svg viewBox="0 0 120 200" aria-hidden="true"><defs><radialGradient id="tc-bg" cx="50%" cy="48%" r="62%"><stop offset="0" stop-color="#15234a"/><stop offset="1" stop-color="#070d1d"/></radialGradient>`
+    + `<filter id="tc-glow" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`
+    + `<rect x="1" y="1" width="118" height="198" rx="9" fill="url(#tc-bg)" stroke="${GOLD}" stroke-width="1.4"/>`
+    + `<rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>${sky}`
+    + `<path d="${marks}" fill="${FAINT}" stroke="none"/>`
     + `<text x="60" y="24" text-anchor="middle" fill="${GOLD}" font-size="12" font-family="IBM Plex Mono, monospace" letter-spacing="1">${esc(top)}</text>`
-    + `<g fill="none" stroke="${GOLD}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${art}</g>`
+    + `<g class="art" filter="url(#tc-glow)" fill="none" stroke="${GOLD}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${art.replace(/<(path|circle|ellipse|rect)\b/g, '<$1 pathLength="1"')}</g>`
     + `<text x="60" y="182" text-anchor="middle" fill="${INK}" font-size="${long ? 8.4 : 9.5}" font-family="Space Grotesk, sans-serif"${name.length > 18 ? ' textLength="104" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(name)}</text></svg>`
 }
-/** The back, the same for every card: a star of eight points in a ring, on a sky of fixed stars. */
+/** The back, the same for every card: a star of eight points in a ring (turning slowly), on a sky of fixed stars. */
 export const BACK = (() => {
   let seed = 4242
   const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  const stars = [...Array(26)].map(() => `<circle cx="${f(12 + r() * 96)}" cy="${f(12 + r() * 176)}" r="${f(0.4 + r() * 0.9)}" fill="${INK}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`).join('')
-  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="9" fill="#101a36" stroke="${GOLD}" stroke-width="1.4"/><rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>${stars}<circle cx="60" cy="100" r="34" fill="none" stroke="rgba(232,194,122,0.45)" stroke-width="0.8"/><path d="${star(60, 100, 26, 9, 8, 0)}" fill="rgba(232,194,122,0.22)" stroke="${GOLD}" stroke-width="0.9" stroke-linejoin="round"/></svg>`
+  const stars = [...Array(26)].map((_, i) => `<circle cx="${f(12 + r() * 96)}" cy="${f(12 + r() * 176)}" r="${f(0.4 + r() * 0.9)}" fill="${INK}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"${i % 3 ? '' : ' class="tw"'}/>`).join('')
+  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="9" fill="#101a36" stroke="${GOLD}" stroke-width="1.4"/><rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>${stars}<g class="spin"><circle cx="60" cy="100" r="34" fill="none" stroke="rgba(232,194,122,0.45)" stroke-width="0.8"/><path d="${star(60, 100, 26, 9, 8, 0)}" fill="rgba(232,194,122,0.22)" stroke="${GOLD}" stroke-width="0.9" stroke-linejoin="round"/></g></svg>`
 })()
