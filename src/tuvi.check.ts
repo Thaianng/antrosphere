@@ -237,5 +237,8 @@ console.log('✓ hỏi đáp: lịch sử hội thoại, câu hỏi hợp lệ')
   const a = askRequest(ok.birth, 'vi', 'R', [], 'q', 'm')
   assert.ok(a.messages[1].content.startsWith('Trải bài:') && !a.messages[0].content.includes('lá số này') && a.messages[0].content.includes('tarot'))
   assert.ok(tarotRequest(ok.birth as never, 'en', 'm').messages[1].content.includes('The Fool'))
+  // with a question the reading opens by answering it; without one, an overview
+  assert.ok(tarotRequest(ok.birth as never, 'vi', 'm').messages[0].content.includes('## ') && tarotRequest(ok.birth as never, 'vi', 'm').messages[0].content.includes('theo thứ tự: Trả lời câu hỏi của bạn;'))
+  assert.ok(tarotRequest({ ...ok.birth, question: '' } as never, 'vi', 'm').messages[0].content.includes('theo thứ tự: Tổng quan;'))
 }
 console.log('✓ tarot: 78 lá, rút bài, kiểm tra yêu cầu, dữ kiện cho AI')
