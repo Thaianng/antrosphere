@@ -3,6 +3,8 @@
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
 import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './tarot.ts'
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
+import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
+import { HEX_TEXT } from './iching-text.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
@@ -242,3 +244,43 @@ console.log('✓ hỏi đáp: lịch sử hội thoại, câu hỏi hợp lệ')
   assert.ok(tarotRequest({ ...ok.birth, question: '' } as never, 'vi', 'm').messages[0].content.includes('theo thứ tự: Tổng quan;'))
 }
 console.log('✓ tarot: 78 lá, rút bài, kiểm tra yêu cầu, dữ kiện cho AI')
+
+// I Ching: King Wen order, the texts, the three hexagrams of a cast, Mai Hoa by the time, the coins, what the Worker accepts
+{
+  const seen = new Set<number>()
+  for (let b = 0; b < 64; b++) seen.add(hexagrams(Array.from({ length: 6 }, (_, i) => ((b >> i) & 1 ? 7 : 8)) as Line[]).primary.num)
+  assert.equal(seen.size, 64)
+  assert.equal(HEX_TEXT.length, 64)
+  assert.ok(HEX_TEXT.every((h) => h[4].length === 6 && h[5].length === 6 && h.every((x) => (Array.isArray(x) ? x.every((t) => t.length > 10) : x.length > 1))))
+  // Truân: Water over Thunder (yang at the bottom and the fifth line); its nuclear hexagram is Bác, 23
+  const tr = hexagrams([7, 8, 8, 8, 7, 8])
+  assert.equal(tr.primary.num, 3); assert.equal(hexName(tr.primary, 'vi'), 'Thủy Lôi Truân'); assert.equal(tr.nuclear.num, 23); assert.equal(tr.changed, null)
+  assert.equal(hexagrams([7, 7, 7, 7, 7, 7]).primary.num, 1); assert.equal(hexName(hexagrams([8, 8, 8, 8, 8, 8]).primary, 'vi'), 'Thuần Khôn')
+  assert.equal(hexagrams([7, 8, 7, 8, 7, 8]).primary.num, 63); assert.equal(hexagrams([8, 7, 8, 7, 8, 7]).primary.num, 64)
+  assert.equal(hexagrams([9, 9, 9, 9, 9, 9]).changed!.num, 2)
+  // Mai Hoa: year Ngọ (7), month 8, day 8, hour Ngọ (7): 23 → Cấn above, 30 → Khảm below, moving line 6: Mông, changing into Sư
+  const mh = maiHoa([7, 8, 8, 7]), h = hexagrams(mh)
+  assert.deepEqual(mh, [8, 7, 8, 8, 8, 9]); assert.equal(h.primary.num, 4); assert.equal(h.changed!.num, 7)
+  assert.ok(theDung(mh, 'vi')!.startsWith('Thể: Khảm (Thủy); Dụng: Cấn (Thổ); Dụng khắc Thể'))
+  // the hour of Tý starts the next day: 23:30 in Vietnam is the next lunar day, hour 1
+  const l = toLunar(30, 9, 2026), at = maiHoaMoment(new Date('2026-09-29T16:30:00Z'))
+  assert.deepEqual(at, [7, l.month, l.day, 1]); assert.equal(maiHoaMoment(new Date('2026-09-29T05:00:00Z'))[3], 7)
+  // the coins: 6 and 9 one time in eight, 7 and 8 three in eight
+  const n = [0, 0, 0, 0]; for (let i = 0; i < 80000; i++) n[tossCoins().reduce((a, b) => a + b, 0) - 6]++
+  assert.ok(Math.abs(n[0] / 80000 - 0.125) < 0.01 && Math.abs(n[1] / 80000 - 0.375) < 0.01 && Math.abs(n[3] / 80000 - 0.125) < 0.01)
+  // what to read: two moving lines, the upper leads; five, the one still line of the changed hexagram
+  assert.ok(focus([9, 7, 6, 8, 7, 8], 'vi').includes('hào trên (Lục Tam)'))
+  assert.ok(focus([9, 9, 9, 6, 7, 9], 'vi').startsWith('Năm hào động') && focus([9, 9, 9, 6, 7, 9], 'vi').includes('Cửu Ngũ'))
+  // the Worker: a time cast must be what its moment gives; the coins any six lines
+  assert.ok(cleanReading({ kind: 'iching', lang: 'vi', method: 'time', lines: mh, moment: [7, 8, 8, 7], question: 'Có nên đổi việc?' }))
+  assert.equal(cleanReading({ kind: 'iching', lang: 'vi', method: 'time', lines: [7, 7, 8, 8, 8, 9], moment: [7, 8, 8, 7] }), null)
+  assert.equal(cleanReading({ kind: 'iching', lang: 'vi', method: 'coins', lines: [7, 7, 5, 8, 8, 9] }), null)
+  const ok = cleanReading({ kind: 'iching', lang: 'vi', method: 'coins', lines: [9, 8, 8, 8, 7, 8], question: 'Anh ấy có quay lại không?' })!
+  assert.ok(ok && 'kind' in ok.birth && ok.birth.kind === 'iching')
+  const f = ichingFacts(ok.birth as never, 'vi')
+  assert.ok(f.includes('quẻ 3 Thủy Lôi Truân') && f.includes('Sơ Cửu – ĐỘNG') && f.includes('Quẻ biến') && f.includes('«Anh ấy có quay lại không?»'))
+  assert.ok(ichingRequest(ok.birth as never, 'vi', 'm').messages[0].content.includes('theo thứ tự: Trả lời câu hỏi của bạn;'))
+  const a = askRequest(ok.birth, 'vi', 'R', [], 'q', 'm')
+  assert.ok(a.messages[1].content.startsWith('Quẻ đã lập:') && a.messages[0].content.includes('Kinh Dịch') && a.messages[0].content.includes('lập một quẻ mới'))
+}
+console.log('✓ Kinh Dịch: 64 quẻ, gieo xu, Mai Hoa theo giờ, quẻ biến và quẻ hỗ, kiểm tra yêu cầu, dữ kiện cho AI')
