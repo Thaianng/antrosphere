@@ -1,72 +1,13 @@
 // Tarot: pick a spread, ask a question (or not), draw from a shuffled deck; the cards turn over one by one and each one's
-// meaning at its position is listed below. The cards are drawn here (SVG, in the page's colours): the major arcana each a
-// constellation of its own, the minor arcana their suit's sign laid out like playing-card pips, the court cards crowned.
+// meaning at its position is listed below. The cards themselves are drawn in lich/tarot-art.ts.
 // The AI reading and follow-up questions come from lich/ai.ts, as for the charts.
 import { DECK, SPREADS, draw, drawnName, MAX_TAROT_QUESTION, type Drawn, type Spread } from '../src/tarot.ts'
 import { aiReadings } from './ai.ts'
+import { face, BACK } from './tarot-art.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type State = { spread: Spread; question: string; cards: Drawn }
 
-const GOLD = '#e8c27a', INK = '#f3e6c8'
-const SUIT_ICON = [
-  '<path d="M12 2.5v19M12 7l3.2-2.6M12 11.5l-3.2-2.6M12 16l3.2-2.6"/><circle cx="12" cy="2.5" r="1.2"/>', // wands
-  '<path d="M6 4h12l-1.3 6.2a4.8 4.8 0 0 1-9.4 0zM12 15v4.5M8.2 20.5h7.6"/>', // cups
-  '<path d="M12 2l1.7 3.2v10h-3.4v-10zM7.2 15.2h9.6M12 15.2V21"/>', // swords
-  `<circle cx="12" cy="12" r="9"/><path d="${[...Array(5)].map((_, i) => { const a = -Math.PI / 2 + (i * 4 * Math.PI) / 5; return `${i ? 'L' : 'M'}${(12 + 6.5 * Math.cos(a)).toFixed(2)} ${(12 + 6.5 * Math.sin(a)).toFixed(2)}` }).join('')}Z"/>`, // pentacles
-]
-/** Pip positions for 1–10, x and y in −1…1. */
-const PIPS: [number, number][][] = [
-  [[0, 0]], [[0, -0.6], [0, 0.6]], [[0, -0.7], [0, 0], [0, 0.7]], [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]],
-  [[-0.5, -0.55], [0.5, -0.55], [0, 0], [-0.5, 0.55], [0.5, 0.55]],
-  [[-0.5, -0.7], [0.5, -0.7], [-0.5, 0], [0.5, 0], [-0.5, 0.7], [0.5, 0.7]],
-  [[-0.5, -0.7], [0.5, -0.7], [0, -0.35], [-0.5, 0], [0.5, 0], [-0.5, 0.7], [0.5, 0.7]],
-  [[-0.5, -0.7], [0.5, -0.7], [0, -0.35], [-0.5, 0], [0.5, 0], [0, 0.35], [-0.5, 0.7], [0.5, 0.7]],
-  [[-0.5, -0.75], [0.5, -0.75], [-0.5, -0.25], [0.5, -0.25], [0, 0], [-0.5, 0.25], [0.5, 0.25], [-0.5, 0.75], [0.5, 0.75]],
-  [[-0.5, -0.75], [0.5, -0.75], [0, -0.5], [-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25], [0, 0.5], [-0.5, 0.75], [0.5, 0.75]],
-]
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI']
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-/** A small seeded random (mulberry32), so each major card keeps its constellation. */
-const seeded = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32 }
-const icon = (s: number, x: number, y: number, k: number) => `<g transform="translate(${x - 12 * k} ${y - 12 * k}) scale(${k})" fill="none" stroke="${GOLD}" stroke-width="${(1.5 / k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${SUIT_ICON[s]}</g>`
-
-/** A card's face, 120 × 200. */
-function face(id: number, VI: boolean) {
-  const c = DECK[id], k = VI ? 1 : 0, name = c.name[k]
-  let art = '', top = ''
-  if (c.major) {
-    top = ROMAN[c.num]
-    const r = seeded(id * 7919 + 17), n = 5 + (id % 4), pts: [number, number][] = []
-    while (pts.length < n) { const a = r() * 2 * Math.PI, d = 8 + r() * 30, p: [number, number] = [60 + d * Math.cos(a), 98 + d * Math.sin(a) * 1.25]; if (pts.every(([x, y]) => Math.hypot(x - p[0], y - p[1]) > 14)) pts.push(p) }
-    pts.sort((a, b) => Math.atan2(a[1] - 98, a[0] - 60) - Math.atan2(b[1] - 98, b[0] - 60))
-    art = `<circle cx="60" cy="98" r="44" fill="rgba(255,184,107,0.07)" stroke="rgba(232,194,122,0.35)" stroke-width="0.6"/>`
-      + `<path d="${pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}${id % 3 ? '' : 'Z'}" fill="none" stroke="rgba(232,194,122,0.55)" stroke-width="0.8"/>`
-      + pts.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.3 + (i % 3) * 0.7).toFixed(1)}" fill="${INK}"/>`).join('')
-  } else if (c.num <= 10) {
-    top = c.num === 1 ? 'A' : String(c.num)
-    const k2 = c.num === 1 ? 1.9 : c.num <= 3 ? 1 : 0.78
-    art = PIPS[c.num - 1].map(([x, y]) => icon(c.suit, 60 + x * 30, 98 + y * 48, k2)).join('')
-  } else {
-    const court = c.num - 11 // page, knight, queen, king
-    top = VI ? ['TĐ', 'HS', 'HH', 'V'][court] : ['P', 'Kn', 'Q', 'K'][court]
-    const pts = court + 1, w = 16 + court * 6, x0 = 60 - w / 2
-    const crown = `M${x0} 70${[...Array(pts)].map((_, i) => ` L${(x0 + (w * (i + 0.5)) / pts).toFixed(1)} 58 L${(x0 + (w * (i + 1)) / pts).toFixed(1)} 70`).join('')} Z`
-    art = `<path d="${crown}" fill="rgba(232,194,122,0.18)" stroke="${GOLD}" stroke-width="1.2" stroke-linejoin="round"/>` + icon(c.suit, 60, 108, 1.7)
-  }
-  const long = name.length > 15
-  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="9" fill="#0b1326" stroke="${GOLD}" stroke-width="1.4"/>`
-    + `<rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>`
-    + `<text x="60" y="24" text-anchor="middle" fill="${GOLD}" font-size="12" font-family="IBM Plex Mono, monospace" letter-spacing="1">${esc(top)}</text>`
-    + art
-    + `<text x="60" y="180" text-anchor="middle" fill="${INK}" font-size="${long ? 8.4 : 9.5}" font-family="Space Grotesk, sans-serif"${name.length > 18 ? ' textLength="104" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(name)}</text></svg>`
-}
-/** The back, the same for every card. */
-const BACK = (() => {
-  const r = seeded(4242), stars = [...Array(26)].map(() => `<circle cx="${(12 + r() * 96).toFixed(1)}" cy="${(12 + r() * 176).toFixed(1)}" r="${(0.4 + r() * 0.9).toFixed(1)}" fill="${INK}" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`).join('')
-  const star = [...Array(16)].map((_, i) => { const a = (i * Math.PI) / 8, d = i % 2 ? 9 : 26; return `${i ? 'L' : 'M'}${(60 + d * Math.cos(a)).toFixed(1)} ${(100 + d * Math.sin(a)).toFixed(1)}` }).join('') + 'Z'
-  return `<svg viewBox="0 0 120 200" aria-hidden="true"><rect x="1" y="1" width="118" height="198" rx="9" fill="#101a36" stroke="${GOLD}" stroke-width="1.4"/><rect x="6" y="6" width="108" height="188" rx="6" fill="none" stroke="rgba(232,194,122,0.35)" stroke-width="0.7"/>${stars}<circle cx="60" cy="100" r="34" fill="none" stroke="rgba(232,194,122,0.45)" stroke-width="0.8"/><path d="${star}" fill="rgba(232,194,122,0.22)" stroke="${GOLD}" stroke-width="0.9" stroke-linejoin="round"/></svg>`
-})()
 /** Icons for the tarot reading's four parts: overview, the cards, what to watch, advice. */
 const TAROT_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', '<rect x="4" y="4" width="10" height="15" rx="1.5"/><path d="M17 7l3 1-3.5 12.5-6-1.6"/>',
   '<path d="M12 3l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/>', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>']
