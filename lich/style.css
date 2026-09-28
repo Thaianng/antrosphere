@@ -219,6 +219,28 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tr-spreads button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge); color: var(--dim); font-size: 14px; text-align: left; }
 .tr-spreads button:hover { color: var(--fg); border-color: rgba(232, 194, 122, 0.4); }
 .tr-spreads button[aria-pressed='true'] { color: var(--warm); border-color: rgba(232, 194, 122, 0.7); background: rgba(255, 184, 107, 0.1); }
+.tr-sub { display: block; margin-top: 14px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.tr-modes { flex-direction: row; }
+.tr-modes button { flex: 1; text-align: center; }
+/* picking by hand: the shuffled deck face down in a fan (an arc where it fits, else a strip to swipe along); a card
+   picked flies to its place in the spread, which waits as a dashed outline */
+.tr-pick { margin: -6px 0 28px; text-align: center; }
+.tr-pick-status { min-height: 1.5em; margin: 0 0 4px; color: var(--warm); font-size: 15px; }
+.tr-fan { --fw: 58px; display: flex; overflow-x: auto; overflow-y: hidden; padding: 30px 16px 26px; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(232, 194, 122, 0.35) transparent; }
+.tr-fan.arc { justify-content: center; overflow: visible; padding-bottom: 50px; }
+.fcard { flex: none; width: var(--fw); aspect-ratio: 3 / 5; padding: 0; border-radius: 5px; margin-left: calc(var(--step, 14px) - var(--fw)); transform: translateY(var(--y, 0px)) rotate(var(--a, 0deg)); transform-origin: 50% 100%; box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.55); transition: transform 0.2s var(--ease), opacity 0.25s var(--ease); }
+.fcard:first-child { margin-left: 0; }
+.fcard svg { display: block; width: 100%; height: 100%; }
+.fcard:hover, .fcard:focus-visible { z-index: 1; transform: translateY(calc(var(--y, 0px) - 16px)) rotate(var(--a, 0deg)); }
+.fcard:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+.fcard.taken { opacity: 0; pointer-events: none; }
+.tr-fan.deal .fcard { animation: t-deal 0.5s var(--ease) both; animation-delay: calc(var(--i) * 7ms); }
+@keyframes t-deal { from { opacity: 0; translate: 0 -24px; } }
+.tr-pick .note { display: block; margin: 0 0 8px; font-size: 12.5px; }
+.tr-undo { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge); color: var(--dim); font-size: 13.5px; }
+.tr-undo:hover { color: var(--fg); border-color: rgba(232, 194, 122, 0.4); }
+.tr-undo:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+.tcard.hole { border: 1.5px dashed rgba(232, 194, 122, 0.35); background: rgba(255, 184, 107, 0.03); cursor: default; }
 .tr-spreads button:focus-visible, .tcard:focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; }
 #tr-draw { grid-column: 1 / -1; justify-self: start; min-height: 48px; padding: 0 26px; background: var(--warm); color: #231300; }
 #tr-draw:hover { box-shadow: 0 0 22px rgba(255, 184, 107, 0.45); }
@@ -271,7 +293,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
   .tr-table { gap: 16px 10px; }
   .tcard .num { width: 20px; height: 20px; top: -7px; left: -7px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .tcard .in { transition: none; } .tcard.up .art *, .tcard.up .shine, .tcard .tw, .tcard .back .spin { animation: none; } .spark { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tr-fan.deal .fcard { animation: none; } .fcard { transition: none; } .tcard .in { transition: none; } .tcard.up .art *, .tcard.up .shine, .tcard .tw, .tcard .back .spin { animation: none; } .spark { display: none; } }
 @media (max-width: 560px) {
   .tabs.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 22px; }
   .tabs.tools button { min-height: 44px; }

@@ -129,10 +129,12 @@ export type Drawn = [number, boolean][]
 export const MAX_TAROT_QUESTION = 300
 
 /** Draw a spread from a well-shuffled deck (crypto randomness; each card reversed one time in two). */
-export function draw(spread: Spread, rand = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n): Drawn {
+export const draw = (spread: Spread, rand?: (n: number) => number): Drawn => shuffle(rand).slice(0, SPREADS[spread].pos.length)
+/** The whole deck shuffled, each card upright or reversed: for laying out face down and picking from. */
+export function shuffle(rand = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n): Drawn {
   const ids = DECK.map((c) => c.id)
   for (let i = ids.length - 1; i > 0; i--) { const j = rand(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]] } // ponytail: modulo bias of 2^32 % 78, negligible
-  return ids.slice(0, SPREADS[spread].pos.length).map((id) => [id, rand(2) === 1])
+  return ids.map((id) => [id, rand(2) === 1])
 }
 
 /** A tarot reading as saved (the date and time are the server's, when it was asked). */

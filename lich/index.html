@@ -171,10 +171,12 @@
       <p class="note" id="t-tr-note"></p>
       <div class="tr-form">
         <label class="field tr-q"><span id="l-tr-q"></span><textarea id="tr-q" maxlength="300" rows="2"></textarea><small id="tr-q-hint" class="note"></small></label>
-        <div class="field"><span id="l-tr-spread"></span><div class="tr-spreads" id="tr-spreads"><button type="button" data-spread="one"></button><button type="button" data-spread="three"></button><button type="button" data-spread="celtic"></button></div></div>
+        <div class="field"><span id="l-tr-spread"></span><div class="tr-spreads" id="tr-spreads"><button type="button" data-spread="one"></button><button type="button" data-spread="three"></button><button type="button" data-spread="celtic"></button></div>
+          <span id="l-tr-mode" class="tr-sub"></span><div class="tr-spreads tr-modes" id="tr-modes"><button type="button" data-mode="quick"></button><button type="button" data-mode="pick"></button></div></div>
         <button id="tr-draw" class="pill"></button>
       </div>
       <div id="tr-table" class="tr-table" hidden></div>
+      <div id="tr-pick" class="tr-pick" hidden><p id="tr-pick-status" class="tr-pick-status" aria-live="polite"></p><div id="tr-fan" class="tr-fan" role="group"></div><small id="tr-pick-hint" class="note"></small><button id="tr-undo" type="button" class="tr-undo" hidden></button></div>
       <div id="tr-read" hidden>
         <h3 id="t-tr-list"></h3>
         <ol id="tr-list" class="tr-list"></ol>
