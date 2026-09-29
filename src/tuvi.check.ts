@@ -427,3 +427,12 @@ console.log('✓ lời nhắc buổi sáng: nội dung, push service hợp lệ,
   assert.equal(q.messages.length, 2); assert.ok(q.messages[0].content.includes('Hôm nay của bạn'))
 }
 console.log('✓ AI đọc cho hôm nay: ngày VN, kiểm ngày sinh, dữ kiện')
+{ // bản đồ sao: AC của lá số nằm trên chân trời phía Đông, MC trên kinh tuyến
+  const { eclAltAz } = await import('./tonight.ts'), { chart } = await import('./natal.ts')
+  for (const [ms, lat, lon] of [[Date.UTC(1990, 5, 1, 1), 21.03, 105.85], [Date.UTC(2026, 8, 29, 14), 10.82, 106.63], [Date.UTC(2000, 0, 1, 20), 51.5, -0.13]]) {
+    const c = chart(ms, lat, lon), [aAlt, aAz] = eclAltAz(c.asc, lat, lon, ms), [mAlt, mAz] = eclAltAz(c.mc, lat, lon, ms)
+    assert.ok(Math.abs(aAlt) < 0.05 && aAz > 0 && aAz < 180, `AC ${aAlt} ${aAz}`)
+    assert.ok(mAlt > 0 && Math.abs(Math.sin(mAz * Math.PI / 180)) < 0.002, `MC ${mAlt} ${mAz}`)
+  }
+}
+console.log('✓ bản đồ sao: AC trên chân trời phía Đông, MC trên kinh tuyến')

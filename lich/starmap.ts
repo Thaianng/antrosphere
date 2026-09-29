@@ -1,7 +1,8 @@
 // A printable star map: the whole sky above a place at a moment, drawn in the browser from the atlas's own star and
 // constellation data and the same ephemeris (src/tonight.ts). Stereographic from the zenith, north up and east on the
 // left, as when you lie on your back looking up. Signed in, only the parameters are saved; the picture is redrawn.
-import { altAz } from '../src/tonight.ts'
+import { altAz, eclAltAz } from '../src/tonight.ts'
+import { chart } from '../src/natal.ts'
 import { FEATURED } from '../src/birth.ts'
 import starsUrl from '../public/data/stars.bin?url'
 import constUrl from '../public/data/constellations.bin?url'
@@ -69,6 +70,17 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Pick<Ctx, 'VI' |
     g.stroke()
   }
   g.shadowColor = 'transparent'
+  // the ecliptic, faint and dashed (with the names on, as are the AC and MC below)
+  if (p.names) {
+    g.strokeStyle = th.accent; g.globalAlpha = 0.6; g.lineWidth = 4 * s; g.setLineDash([18 * s, 14 * s])
+    g.beginPath()
+    for (let l = 0, prev = -99; l <= 360; l += 2) {
+      const [alt, az] = eclAltAz(l, p.lat, p.lon, ms), [x, y] = proj(Math.max(alt, -40), az)
+      if (alt > -40 && prev > -40) g.lineTo(x, y); else g.moveTo(x, y)
+      prev = alt
+    }
+    g.stroke(); g.setLineDash([]); g.globalAlpha = 1
+  }
   // stars, sized by brightness
   g.fillStyle = th.star
   for (let i = 0; i < stars.length; i += 3) {
@@ -107,6 +119,19 @@ function draw(cv: HTMLCanvasElement, p: Params, W: number, ctx: Pick<Ctx, 'VI' |
   g.fillStyle = th.accent; g.font = `500 ${Math.round(34 * s)}px 'Space Grotesk', sans-serif`
   const [N, E, S, Wd] = ctx.VI ? ['B', 'Đ', 'N', 'T'] : ['N', 'E', 'S', 'W']
   g.fillText(N, cx, cy - R - 50 * s); g.fillText(S, cx, cy + R + 52 * s); g.fillText(E, cx - R - 52 * s, cy); g.fillText(Wd, cx + R + 52 * s, cy)
+  // the Ascendant (the ecliptic rising in the east, on the horizon) and the Midheaven (the ecliptic on the meridian),
+  // the same points as the birth chart's AC and MC; each a dot with its name towards the centre
+  if (p.names) {
+    const c = chart(ms, p.lat, p.lon)
+    g.font = `500 ${Math.round(38 * s)}px 'Space Grotesk', sans-serif`
+    for (const [t, l] of [['AC', c.asc], ['MC', c.mc]] as const) {
+      const [alt, az] = eclAltAz(l, p.lat, p.lon, ms)
+      if (alt < -0.5) continue
+      const [x, y] = t === 'AC' ? proj(0, az) : proj(alt, az), k = Math.hypot(x - cx, y - cy) || 1
+      g.beginPath(); g.arc(x, y, 12 * s, 0, 2 * Math.PI); g.fill()
+      g.fillText(t, x + ((cx - x) / k) * 50 * s, y + ((cy - y) / k) * 50 * s)
+    }
+  }
   // caption
   g.fillStyle = th.text
   let fs = 110 * s
@@ -227,7 +252,7 @@ export function initStarMap(ctx: Ctx) {
   $('sm-title').placeholder = L('Title (e.g. The night we met)', 'Tiêu đề (vd: Đêm ta gặp nhau)')
   place.placeholder = L('City', 'Thành phố')
   $('sm-here').textContent = L('My location', 'Vị trí của tôi')
-  $('sm-names-l').append(L('Constellation names', 'Tên chòm sao'))
+  $('sm-names-l').append(L('Names, ecliptic, AC and MC', 'Tên chòm sao, hoàng đạo, AC, MC'))
   $('sm-tz-l').textContent = L('Time zone', 'Múi giờ')
   $('sm-png').textContent = L('Download PNG', 'Tải PNG')
   redraw()

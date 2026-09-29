@@ -25,7 +25,15 @@ function raDec(v: V, jd: number): [number, number] {
 const eclOf = (ra: number, dec: number) => eqToEcl(Math.cos(dec * DEG) * Math.cos(ra * DEG), Math.cos(dec * DEG) * Math.sin(ra * DEG), Math.sin(dec * DEG))
 /** Altitude and azimuth (degrees; azimuth from north through east) of a source at time ms. */
 export function altAz(src: Src, lat: number, lon: number, ms: number): [number, number] {
-  const jd = toJD(ms), [ra, dec] = raDec(typeof src === 'string' ? geoEcl(src, jd) : eclOf(src[0], src[1]), jd)
+  const jd = toJD(ms)
+  return horizon(raDec(typeof src === 'string' ? geoEcl(src, jd) : eclOf(src[0], src[1]), jd), lat, lon, jd)
+}
+/** Altitude and azimuth of a point on the ecliptic of date (longitude in degrees, as the birth chart's AC and MC). */
+export function eclAltAz(l: number, lat: number, lon: number, ms: number): [number, number] {
+  const jd = toJD(ms), a = (l - 1.396971 * ((jd - J2000) / 36525)) * DEG // back to J2000; raDec precesses it again
+  return horizon(raDec([Math.cos(a), Math.sin(a), 0], jd), lat, lon, jd)
+}
+function horizon([ra, dec]: [number, number], lat: number, lon: number, jd: number): [number, number] {
   const lst = (280.46061837 + 360.98564736629 * (jd - J2000) + lon) * DEG, H = lst - ra, f = lat * DEG
   const alt = Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(H))
   const az = Math.atan2(-Math.sin(H) * Math.cos(dec), Math.cos(f) * Math.sin(dec) - Math.sin(f) * Math.cos(dec) * Math.cos(H))
