@@ -96,6 +96,37 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .day dd { margin: 0; text-align: right; }
 
 /* upcoming */
+/* the day's almanac, under the day's facts */
+.alm { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--faint); }
+.alm-day { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; }
+.alm-day.good { background: rgba(255, 184, 107, 0.12); color: var(--warm); }
+.alm-day.bad { background: rgba(255, 255, 255, 0.04); color: var(--dim); }
+.alm-day b { font-weight: 500; }
+.alm dl { grid-template-columns: auto 1fr; }
+.alm dd { text-align: left; }
+.alm-h { margin: 12px 0 6px; color: var(--dim); font-size: 13.5px; }
+.hours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hours li { display: grid; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--faint); text-align: center; font-size: 13px; }
+.hours li small { color: var(--dim); font-family: var(--mono); font-size: 11px; }
+.hours li.now { border-color: rgba(232, 194, 122, 0.7); background: rgba(255, 184, 107, 0.1); color: var(--warm); }
+/* your day */
+.me-today .td-body { display: grid; gap: 10px; font-size: 13.5px; line-height: 1.55; }
+.me-today .td-body p { margin: 0; }
+.td-age small { display: block; margin-bottom: 2px; color: var(--dim); font-size: 12px; }
+.td-age.good, .td-kind.good { color: #f3e6c8; }
+.td-age.bad { color: #ffb3a1; }
+.td-edit { padding: 0; color: var(--accent); font-size: 12px; text-decoration: underline; min-height: 24px; }
+.td-kind, .td-hours { color: #d4dcea; }
+.td-ask input { width: 100%; }
+.td-card { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; padding: 12px; border-radius: 14px; border: 1px solid rgba(232, 194, 122, 0.3); background: rgba(255, 184, 107, 0.05); }
+.td-face { display: block; width: 64px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+.td-face svg { display: block; width: 100%; height: auto; }
+.td-face.rev svg { transform: rotate(180deg); }
+.td-card small { display: block; color: var(--dim); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.td-card b { display: block; margin: 2px 0 4px; color: var(--warm); font-weight: 500; }
+.td-card p { margin: 0 0 6px; color: #d4dcea; }
+.td-go { color: var(--accent); font-size: 13px; text-decoration: none; }
+.td-go:hover { text-decoration: underline; }
 .up { list-style: none; margin: 0; padding: 0; }
 .up li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 9px 0; border-top: 1px solid var(--faint); font-size: 13.5px; }
 .up li:first-child { border-top: 0; }
@@ -175,7 +206,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .col, .side { display: contents; } /* phone order: month, the chosen day, birthday sky, coming up, star map */
-  .cal { order: 1; } .day { order: 2; } .birth { order: 3; } .side > .card:not(.day) { order: 4; } .tabs.tools, .smap { order: 5; }
+  .cal { order: 1; } .day, .me-today { order: 2; } .birth { order: 3; } .side > .card:not(.day):not(.me-today) { order: 4; } .tabs.tools, .smap { order: 5; }
   .cal-hd { flex-wrap: wrap; }
   .cal-title { flex-basis: 100%; order: -1; margin-bottom: 4px; }
   .cal-title h1 { font-size: 20px; }

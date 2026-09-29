@@ -5,6 +5,7 @@ import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './ta
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
+import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
@@ -284,3 +285,29 @@ console.log('✓ tarot: 78 lá, rút bài, kiểm tra yêu cầu, dữ kiện ch
   assert.ok(a.messages[1].content.startsWith('Quẻ đã lập:') && a.messages[0].content.includes('Kinh Dịch') && a.messages[0].content.includes('lập một quẻ mới'))
 }
 console.log('✓ Kinh Dịch: 64 quẻ, gieo xu, Mai Hoa theo giờ, quẻ biến và quẻ hỗ, kiểm tra yêu cầu, dữ kiện cho AI')
+
+// The day almanac: 2000-01-01 is a Mậu Ngọ day; a Tý day's good hours are Tý, Sửu, Mão, Ngọ, Thân, Dậu; in the first lunar
+// month Thanh Long rules the Tý days; the Trực is Kiến when the day's branch is the term month's, and repeats once at each
+// of the twelve terms that begin a month
+{
+  assert.equal(almanac(2000, 1, 1).dayBranch, 6)
+  let ty: ReturnType<typeof almanac> | null = null, repeats = 0, prev = -1, kien = 0
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 864e5) {
+    const d = new Date(t), a = almanac(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()), l = toLunar(d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear())
+    if (a.dayBranch === 0 && l.month === 1 && !l.leap) ty = a
+    if (a.truc === prev) repeats++
+    if (a.truc === 0) kien++
+    prev = a.truc
+  }
+  assert.ok(ty && SPIRITS[ty.spirit].name[0] === 'Thanh Long' && ty.good)
+  assert.deepEqual(ty!.goodHours, [0, 1, 3, 6, 8, 9])
+  assert.equal(repeats, 12); assert.ok(kien >= 29 && kien <= 32)
+  // Lập xuân 2026 falls on 4 February; the next Dần day in that month is Kiến
+  const lx = [...Array(15)].map((_, i) => almanac(2026, 2, 4 + i)).find((a) => a.dayBranch === 2)!
+  assert.equal(lx.truc, 0)
+  assert.equal(hourBranchNow(new Date('2026-09-29T16:30:00Z')), 0); assert.equal(hourBranchNow(new Date('2026-09-29T05:00:00Z')), 6)
+  assert.equal(hourSpan(0), '23–01'); assert.equal(hourSpan(6), '11–13')
+  assert.equal(birthBranch('1990-01-15'), 5); assert.equal(birthBranch('1990-03-01'), 6) // before Tết 1990: still Kỷ Tỵ
+  assert.equal(meet(6, 0), 'clash'); assert.equal(meet(6, 10), 'trine'); assert.equal(meet(6, 7), 'pair'); assert.equal(meet(6, 6), 'same'); assert.equal(meet(6, 1), 'none')
+}
+console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi xung hợp')

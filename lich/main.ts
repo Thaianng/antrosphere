@@ -8,6 +8,7 @@ import { initNatal } from './natal.ts'
 import { initTuVi } from './tuvi.ts'
 import { initTarot } from './tarot.ts'
 import { initIChing } from './iching.ts'
+import { almanacBlock, initToday } from './today.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -106,6 +107,8 @@ function renderDay() {
   if (f) { el.querySelector('.feast b')!.textContent = VI ? f[3] : f[2]; el.querySelector('.feast span')!.textContent = VI ? f[6] : f[5] }
   const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
+  const t = vnNow()
+  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d))
 }
 
 function renderUpcoming() {
@@ -272,6 +275,7 @@ renderMonth(); renderDay(); renderUpcoming()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
+initToday({ VI, L })
 
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching), else the last one used
 {
