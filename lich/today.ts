@@ -183,15 +183,14 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
     days.sort((x, y) => y.score - x.score || +x.t - +y.t)
     const top = days.slice(0, 8).sort((x, y) => +x.t - +y.t)
     if (!top.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = L('No day in this span fits; try a longer one.', 'Không có ngày phù hợp trong khoảng này; thử khoảng dài hơn.'); list.replaceChildren(li); return }
-    list.replaceChildren(...top.map(({ t, a, l, why, score }) => {
-      const li = document.createElement('li'), btn = document.createElement('button'), when = document.createElement('b'), lun = document.createElement('small'), w = document.createElement('span'), hrs = document.createElement('small')
+    list.replaceChildren(...top.map(({ t, l, why, score }) => {
+      const li = document.createElement('li'), btn = document.createElement('button'), when = document.createElement('b'), lun = document.createElement('small'), w = document.createElement('span')
       btn.type = 'button'
       when.textContent = t.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
       lun.textContent = `${L('lunar', 'âm')} ${l.day}/${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`
       w.textContent = why.join(' · ')
-      hrs.textContent = `${L('Good hours', 'Giờ tốt')}: ${a.goodHours.map((x) => `${branchName(x)} ${hourSpan(x)}`).join(', ')}`
       if (score >= 6) li.className = 'best'
-      btn.append(when, lun, w, hrs)
+      btn.append(when, lun, w)
       btn.onclick = () => ctx.show(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())
       li.append(btn)
       return li

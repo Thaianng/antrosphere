@@ -50,14 +50,15 @@
         <div id="b-out"></div>
       </section>
     </div>
-    <aside class="side">
-      <section class="card day" id="day" aria-live="polite"></section>
-      <section class="card me-today" id="me-today"></section>
-      <section class="card pick" id="pick-days"></section>
-      <section class="card">
-        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="t-up"></span></h2>
-        <ul class="up" id="up"></ul>
-      </section>
+    <aside class="side card">
+      <div class="tabs side-tabs" role="tablist" id="side-tabs">
+        <button role="tab" id="st-day" aria-controls="day" aria-selected="true"></button>
+        <button role="tab" id="st-me" aria-controls="me-today" aria-selected="false" tabindex="-1"></button>
+        <button role="tab" id="st-pick" aria-controls="pick-days" aria-selected="false" tabindex="-1"></button>
+      </div>
+      <section class="sidep day" id="day" role="tabpanel" aria-labelledby="st-day" aria-live="polite"></section>
+      <section class="sidep me-today" id="me-today" role="tabpanel" aria-labelledby="st-me" hidden></section>
+      <section class="sidep pick" id="pick-days" role="tabpanel" aria-labelledby="st-pick" hidden></section>
     </aside>
     <div class="tabs tools" role="tablist" id="tools">
       <button role="tab" id="tt-map" aria-controls="map" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l3 2 4-3 1 5-3 3M8 9l-1 5"/></svg><span></span></button>

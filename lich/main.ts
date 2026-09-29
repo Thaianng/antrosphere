@@ -84,7 +84,7 @@ function renderMonth() {
     b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${f ? '' : bd ? ' bd' : ' term'}"></span>` : ''}`
     if (tag) b.querySelector('.tag')!.textContent = tag
     b.setAttribute('aria-label', `${a.d}/${a.m}/${a.y} · ${L('lunar', 'âm lịch')} ${l.day}/${l.month}${tag ? ' · ' + tag : ''}`)
-    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay() }
+    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay(); sideTab('st-day') }
     grid.append(b)
   }
 }
@@ -111,30 +111,6 @@ function renderDay() {
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
   const t = vnNow()
   el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d))
-}
-
-function renderUpcoming() {
-  const t0 = vnNow(), terms = termDays(t0, 400), items: [number, string, string][] = [] // [ms, title, when]
-  for (let i = 0; i < 400; i++) {
-    const a = addDays(t0, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), dayMs = Date.UTC(a.y, a.m - 1, a.d, 5)
-    const d = new Date(dayMs).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
-    if (f && f[5]) items.push([dayMs, VI ? f[3] : f[2], `${d} · ${L('lunar', 'âm')} ${l.day}/${l.month}`])
-    if (tm && tm[0] % 3 === 0) items.push([tm[1], VI ? TERMS[tm[0]][1] : `${TERMS[tm[0]][0]} (${TERMS[tm[0]][1]})`, fmtTime(tm[1])])
-    for (const p of saved) {
-      const [y, m, dd] = p.date.split('-').map(Number), pl = toLunar(dd, m, y)
-      if (a.m === m && a.d === dd && a.y > y) items.push([dayMs, L(`${p.name}’s birthday`, `Sinh nhật ${p.name}`), `${d} · ${VI ? `tròn ${a.y - y} tuổi` : `turns ${a.y - y}`}`])
-      if (!l.leap && l.day === pl.day && l.month === pl.month && l.year > pl.year) items.push([dayMs, L(`${p.name}’s lunar birthday`, `Sinh nhật âm lịch ${p.name}`), `${d} · ${L('lunar', 'âm')} ${l.day}/${l.month}`])
-    }
-  }
-  items.sort((x, y) => x[0] - y[0])
-  $('up').replaceChildren(...items.slice(0, 10).map(([ms, title, when]) => {
-    const li = document.createElement('li'), days = Math.round((ms - Date.now()) / 864e5)
-    li.innerHTML = '<b></b><span></span><small></small>'
-    li.querySelector('b')!.textContent = title
-    li.querySelector('span')!.textContent = when
-    li.querySelector('small')!.textContent = days <= 0 ? L('today', 'hôm nay') : VI ? `còn ${days} ngày` : `in ${days} days`
-    return li
-  }))
 }
 
 // ───────────── Account (signed in on the atlas's root domain; the cookie is shared) and saved birthdays ─────────────
@@ -178,7 +154,7 @@ async function initAccount() {
   if (r.ok) saved = (await r.json() as { birthdays: Saved[] }).birthdays
   const mine = saved.find((p) => p.self)
   if (mine && !($('b-date') as HTMLInputElement).value) loadInto(mine)
-  renderSaved(); renderMonth(); renderUpcoming(); announce()
+  renderSaved(); renderMonth(); announce()
   let skipped = false
   try { skipped = !!localStorage.getItem('profile-skip') } catch { /* private window: ask */ }
   if (r.ok && !mine && !skipped) askProfile()
@@ -198,7 +174,7 @@ function askProfile() {
     if (!r?.ok) { err.textContent = r?.status === 409 ? L('You already have 50 saved birthdays: mark one of them as you instead.', 'Bạn đã lưu đủ 50 ngày sinh: hãy đánh dấu "Đây là tôi" cho một người trong số đó.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'); err.hidden = false; return }
     const b = (await r.json() as { birthday: Saved }).birthday
     saved = [b, ...saved.map((x) => ({ ...x, self: false }))]
-    loadInto(b); renderSaved(); renderMonth(); renderUpcoming(); announce(); d.close()
+    loadInto(b); renderSaved(); renderMonth(); announce(); d.close()
   }
   d.showModal()
 }
@@ -212,7 +188,7 @@ async function saveBirthday() {
   const b = (await r.json() as { birthday: Saved }).birthday
   saved = (editing ? saved.map((x) => (x.id === b.id ? b : x)) : [...saved, b]).map((x) => (self && x.id !== b.id ? { ...x, self: false } : x)).sort((x, y) => +y.self - +x.self)
   editing = b.id
-  renderSaved(); renderMonth(); renderUpcoming(); announce()
+  renderSaved(); renderMonth(); announce()
 }
 /** Put a saved birthday into the fields above, to see its sky and edit it. */
 function loadInto(p: Saved) {
@@ -243,7 +219,7 @@ function renderSaved() {
       if (!confirm(L(`Delete ${p.name}’s birthday?`, `Xoá ngày sinh của ${p.name}?`))) return
       if (!(await api(`birthdays/${p.id}`, 'DELETE')).ok) return
       saved = saved.filter((x) => x !== p); if (editing === p.id) editing = null
-      renderSaved(); renderMonth(); renderUpcoming()
+      renderSaved(); renderMonth()
     }
     li.append(pick, del)
     return li
@@ -292,7 +268,6 @@ atlas.href = ATLAS
 atlas.textContent = 'Atlas of Space ↗'
 $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
-$('t-up').textContent = L('Coming up', 'Sắp tới')
 for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-b-place', 'Birthplace', 'Nơi sinh'], ['l-b-gender', 'Gender', 'Giới tính'], ['l-b-self', 'This is me', 'Đây là tôi'],
   ['pf-title', 'About you', 'Hồ sơ của bạn'], ['l-pf-name', 'Name', 'Tên'], ['l-pf-date', 'Date of birth', 'Ngày sinh'], ['l-pf-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-pf-gender', 'Gender (optional)', 'Giới tính (không bắt buộc)'],
   ['pf-skip', 'Later', 'Để sau'], ['pf-save', 'Save', 'Lưu'],
@@ -303,20 +278,40 @@ $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’
   'Tính ngay trong trình duyệt từ chuyển động của Mặt Trăng và Mặt Trời (giờ Việt Nam, UTC+7; thuật toán âm lịch của Hồ Ngọc Đức). Một phần của Atlas of Space.')
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
 $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
-$('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
+$('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay(); sideTab('st-day') }
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
-renderMonth(); renderDay(); renderUpcoming()
+renderMonth(); renderDay()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
 initToday({ VI, L })
-initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); $('day').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
+initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
+
+// The side card's tabs: the chosen day, "Your day" (also #me-today, where the morning reminder opens) and "Pick a good day"
+function sideTab(id: string, keep = true) {
+  for (const t of document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
+  if (keep) try { localStorage.setItem('side-tab', id) } catch { /* not kept */ }
+}
+{
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')], names: Record<string, [string, string]> = { 'st-day': ['Day', 'Ngày'], 'st-me': ['Your day', 'Hôm nay của bạn'], 'st-pick': ['Good days', 'Chọn ngày tốt'] }
+  $('side-tabs').setAttribute('aria-label', L('The day', 'Ngày'))
+  tabs.forEach((t, i) => {
+    t.textContent = L(...names[t.id])
+    t.onclick = () => sideTab(t.id)
+    t.onkeydown = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; sideTab(n.id); n.focus() } }
+  })
+  const fromHash = () => { if (location.hash === '#me-today') sideTab('st-me', false) }
+  let last = ''
+  try { last = localStorage.getItem('side-tab') ?? '' } catch { /* none */ }
+  if (tabs.some((t) => t.id === last)) sideTab(last, false)
+  fromHash(); addEventListener('hashchange', fromHash)
+}
 
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num), else the last one used
 {
