@@ -325,20 +325,27 @@ console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi 
   const v = Object.fromEntries(r.criteria.map((c) => [c.key, c]))
   assert.ok(v.menh.detail[0].startsWith('Hải Trung Kim và Lộ Bàng Thổ') && v.menh.verdict === 'good')
   assert.equal(v.can.verdict, 'hard'); assert.equal(v.chi.verdict, 'hard'); assert.ok(v.chi.detail[0].includes('lục xung'))
-  assert.equal(v.cung.detail[0], 'chồng cung Đoài, vợ cung Cấn: Diên Niên (cát)') // 1984: man Đoài
+  assert.equal(v.cung.detail[0], 'nam cung Đoài, nữ cung Cấn: Diên Niên (cát)') // 1984: man Đoài
   assert.equal(couple(P('1984-06-01'), P('1989-06-01')).criteria[1].verdict, 'good') // Giáp–Kỷ
   assert.equal(couple(P('1990-01-15'), P('1990-06-01')).criteria[2].detail[0], 'Tỵ và Ngọ: không xung không hợp') // before Tết: Kỷ Tỵ
   assert.ok(!couple(P('1990-06-01'), P('1991-06-01')).criteria.some((c) => c.key === 'cung'))
   assert.ok(r.cross.every((x) => x.a !== 'moon' && x.b !== 'moon') && couple(P('1990-06-01', '', '08:00'), P('1991-06-01', '', '20:00')).cross.length > 0)
-  const ok = cleanCouple({ a: P('1990-06-01', 'male'), b: { ...P('1992-02-03', 'female', '07:30'), name: ' Lan ' }, question: 'Có nên cưới?' })!
+  // Ngọ and Mão: the same group of tứ hành xung, not an opposite pair; Tý and Ngọ: the opposite pair
+  assert.ok(couple(P('1990-06-01'), P('1987-06-01')).criteria[2].detail[0].endsWith('cùng nhóm tứ hành xung Tý Ngọ Mão Dậu nhưng không phải cặp lục xung'))
+  assert.ok(v.chi.detail[0].includes('cặp đối nhau trong nhóm tứ hành xung'))
+  // a woman born in Nhâm Thân (1992) is 35 by tuổi mụ in Bính Ngọ (2026): Kim lâu lục súc; neither is in Tam Tai
+  const y26 = couple(P('1990-06-01', 'male'), { ...P('1992-02-20', 'female'), name: 'Lan' }, 2026).years[0]
+  assert.deepEqual([y26.name, y26.kimLau, y26.tamTai], ['Bính Ngọ', [{ name: 'Lan', age: 35, kim: 'Kim lâu lục súc' }], []])
+  assert.deepEqual(couple(P('1990-06-01'), P('1984-06-01'), 2022).years.map((w) => w.tamTai.map((x) => x.n)), [[1], [2]]) // Giáp Tý: Tam Tai in Dần, Mão, Thìn years (2022–24)
+  const ok = cleanCouple({ a: P('1990-06-01', 'male'), b: { ...P('1992-02-03', 'female', '07:30'), name: ' Lan ' }, question: 'Có nên cưới?' }, new Date('2026-09-29T03:00:00Z'))!
   assert.ok(ok && ok.b.name === 'Lan' && ok.name === 'X & Lan')
   assert.equal(cleanCouple({ a: P('1990-13-01'), b: P('1990-06-01') }), null); assert.equal(cleanCouple({ a: P('1990-06-01', 'x' as 'male'), b: P('1990-06-01') }), null)
   assert.equal(cleanCouple({ a: P('1990-06-01'), b: P('1990-06-01'), question: 'x'.repeat(301) }), null)
   assert.equal((cleanReading({ lang: 'vi', kind: 'couple', a: P('1990-06-01'), b: P('1991-06-01') })!.birth as { kind: string }).kind, 'couple')
   const f = coupleFacts(ok, 'vi')
-  assert.ok(f.includes('Có nên cưới?') && f.includes('không rõ giờ sinh') && f.includes('Cung phi (Bát trạch)'))
+  assert.ok(f.includes('Có nên cưới?') && f.includes('không rõ giờ sinh') && f.includes('Cung phi (Bát trạch)') && f.includes('Năm 2026 (Bính Ngọ): Lan tuổi mụ 36 không phạm Kim Lâu; Lan gặp Tam Tai (năm thứ 2/3)')) // born before Tết 1992: Tân Mùi
   const q = coupleRequest(ok, 'vi', 'm').messages[0].content
-  assert.ok(q.includes('## Trả lời câu hỏi của hai bạn') === false && q.includes('Trả lời câu hỏi của hai bạn; Điểm hợp nhau') && q.includes('111'))
+  assert.ok(q.includes('Trả lời câu hỏi của bạn; Điểm hợp nhau') && q.includes('tứ hành xung') && q.includes('cúng giải') && q.includes('111'))
   const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
   assert.ok(a.messages[1].content.startsWith('Hai người:') && a.messages[0].content.includes('cặp đôi') && a.temperature === 0.8)
 }

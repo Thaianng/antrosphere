@@ -3,6 +3,7 @@
 // reading of the pair with follow-up questions (lich/ai.ts). The form is kept on this device only.
 import { couple, planetName, MAX_COUPLE_QUESTION, type Person } from '../src/couple.ts'
 import { aiReadings } from './ai.ts'
+import { toLunar } from '../src/lunar.ts'
 import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
@@ -22,7 +23,7 @@ export function initCouple(ctx: Ctx) {
 
   const BADGE = { good: L('favourable', 'thuận'), fair: L('neutral', 'bình'), hard: L('needs care', 'cần dung hòa') }
   const render = (a: Person, b: Person) => {
-    const r = couple(a, b), n = { good: 0, fair: 0, hard: 0 }
+    const v = new Date(Date.now() + 7 * 3600e3), r = couple(a, b, toLunar(v.getUTCDate(), v.getUTCMonth() + 1, v.getUTCFullYear()).year), n = { good: 0, fair: 0, hard: 0 }
     for (const c of r.criteria) n[c.verdict]++
     const li = (cls: string, small: string, title: string, text: string) => {
       const e = document.createElement('li'), h = document.createElement('h4'), s = document.createElement('small'), p = document.createElement('p'), t = document.createElement('span')
@@ -47,7 +48,21 @@ export function initCouple(ctx: Ctx) {
     h1.textContent = L(`${a.name} & ${b.name}: the two ages`, `${a.name} & ${b.name}: xem tuổi`)
     h2.textContent = L('Between the two charts', 'Góc chiếu giữa hai lá số')
     const noMoon = !a.time || !b.time ? [Object.assign(document.createElement('p'), { className: 'note', textContent: L('Without both birth times the Moon is left out.', 'Thiếu giờ sinh của một người nên không xét Mặt Trăng.') })] : []
-    $('cp-table').replaceChildren(h1, sum, list, h2, asp, ...noMoon)
+    // the folk checks for a wedding this lunar year and next
+    const h3 = document.createElement('h3'), wed = document.createElement('ul'), wnote = document.createElement('p')
+    h3.textContent = L('If you are planning a wedding', 'Nếu tính chuyện cưới')
+    wed.className = 'cp-asp'
+    wed.append(...r.years.map((w) => {
+      const e = document.createElement('li'), bad = w.kimLau.some((x) => x.kim) || w.tamTai.length
+      e.className = bad ? 'hard' : 'good'
+      e.textContent = `${L('Lunar year', 'Năm')} ${w.year} (${w.name}): ${[
+        ...w.kimLau.map((x) => `${x.name} ${L(`aged ${x.age}`, `${x.age} tuổi mụ`)}, ${x.kim ?? L('no Kim Lâu', 'không phạm Kim Lâu')}`),
+        ...w.tamTai.map((x) => `${x.name} ${L(`in Tam Tai (${x.n}/3)`, `gặp Tam Tai (năm ${x.n}/3)`)}`)].join('; ') || L('no Tam Tai for either', 'không ai gặp Tam Tai')}`
+      return e
+    }))
+    wnote.className = 'note'
+    wnote.textContent = L('Kim Lâu (by the woman\'s age counted the Vietnamese way) and Tam Tai are folk taboos on a wedding\'s timing, not on whether two people suit each other.', 'Kim Lâu (theo tuổi mụ của người nữ) và Tam Tai là kiêng kỵ dân gian về thời điểm cưới, không nói gì về việc hai người hợp hay không.')
+    $('cp-table').replaceChildren(h1, sum, list, h2, asp, ...noMoon, h3, wed, wnote)
     result.hidden = false
   }
 
