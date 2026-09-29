@@ -10,7 +10,8 @@ import { DECK, cardOfDay, drawnName } from './tarot.ts'
 type Lang = 'vi' | 'en'
 type Person = { name: string; date: string; self?: boolean }
 
-export function dailyNote(people: Person[], lang: Lang, now = new Date()) {
+/** `nudge`: yesterday has no journal page, so the note asks for a few lines. */
+export function dailyNote(people: Person[], lang: Lang, now = new Date(), nudge = false) {
   const L = (en: string, vi: string) => (lang === 'vi' ? vi : en)
   const v = new Date(+now + 7 * 3600e3), y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate()
   const l = toLunar(d, m, y), a = almanac(y, m, d), me = people.find((p) => p.self)
@@ -31,6 +32,7 @@ export function dailyNote(people: Person[], lang: Lang, now = new Date()) {
   body.push(...bdays)
   const [id, rev] = cardOfDay(`${y}-${m}-${d}`, me?.date ?? '')
   body.push(`${L('Card of the day', 'Lá bài hôm nay')}: ${drawnName([id, rev], lang)}. ${(rev ? DECK[id].rev : DECK[id].up)[lang === 'vi' ? 1 : 0]}`)
+  if (nudge) body.push(L('No journal page yesterday: a few lines tonight?', 'Hôm qua bạn chưa viết nhật ký, tối nay ghi vài dòng nhé?'))
   return {
     title: `${L('Today', 'Hôm nay')} ${d}/${m} · ${lunar} ${L('lunar', 'âm lịch')}, ${L('year', 'năm')} ${yearName(l.year)}${special}`,
     body: body.filter(Boolean).join('\n'),

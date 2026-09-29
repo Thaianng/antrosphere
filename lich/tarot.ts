@@ -87,10 +87,7 @@ export function initTarot(ctx: Ctx) {
     ctx, out: 'tr-ai-out', cta: 'tr-ai-cta', btn: 'tr-ai', saved: 'tr-ai-saved', kind: 'tarot', icons: TAROT_ICONS, request,
     key: (b) => JSON.stringify([b.spread, b.cards, b.question]),
     label: (b) => `${SPREADS[b.spread as Spread]?.name[k] ?? 'Tarot'} · ${b.question ? `«${b.question.length > 40 ? b.question.slice(0, 40) + '…' : b.question}»` : L('general reading', 'đọc chung')}${b.date ? ` · ${new Date(`${b.date}T${b.time || '00:00'}:00Z`).toLocaleDateString(LOCALE)}` : ''}`,
-    open: (b) => {
-      state = { spread: b.spread, question: b.question ?? '', cards: b.cards }; setSpread(b.spread); q.value = state.question; save()
-      render(state, false); $('tr-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
-    },
+    open: (b) => reopen({ spread: b.spread as Spread, question: b.question ?? '', cards: b.cards as Drawn }),
     examples: [['How do these cards fit together?', 'Các lá này liên kết với nhau thế nào?'], ['What should I focus on first?', 'Tôi nên tập trung vào điều gì trước?'], ['What small step can I take this week?', 'Tuần này tôi có thể làm một bước nhỏ nào?']],
     note: ['Written by a language model from the cards drawn and your question, so it can be wrong. Tarot is for reflection, not for telling the future. Kept in your account.', 'Do mô hình ngôn ngữ viết từ các lá đã rút và câu hỏi của bạn, nên có thể sai. Tarot để suy ngẫm, không phải để đoán trước tương lai. Đã lưu trong tài khoản của bạn.'],
   })
@@ -103,11 +100,42 @@ export function initTarot(ctx: Ctx) {
       lines: state.cards.map(([id, rev], i) => ({ head: `${few ? '' : `${i + 1}. `}${pos[i][k]}: ${drawnName([id, rev], VI ? 'vi' : 'en')}`, text: few ? (rev ? DECK[id].rev : DECK[id].up)[k] : undefined })),
     }
   }, () => `tarot-${state?.spread ?? ''}`))
-  /** A complete draw, however it was made: kept, read and turned over. */
+  /** A draw from before (a saved reading or the history) laid out again. */
+  const reopen = (b: State) => {
+    state = { spread: b.spread, question: b.question ?? '', cards: b.cards }; setSpread(b.spread); q.value = state.question; save(); ai.sync(request())
+    render(state, false); $('tr-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  /** A complete draw, however it was made: kept, read and turned over, and (signed in) added to the history. */
   const done = (cards: Drawn) => {
     state = { spread, question: q.value.trim().slice(0, MAX_TAROT_QUESTION), cards }
     save(); ai.sync(request()); render(state, true)
+    api('tarot', 'POST', state).then((r) => { if (r?.ok) loadHist() })
   }
+
+  // the history: the spreads drawn while signed in, newest first; one opens it again
+  type Past = State & { id: number; created: number }
+  const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null)
+  const hist = document.createElement('details'), sum = document.createElement('summary'), hl = document.createElement('ul')
+  hist.className = 'tr-hist'; hist.hidden = true; hl.className = 'tr-hist-list'; hist.append(sum, hl); $('tarot').append(hist)
+  let past: Past[] = []
+  const showHist = () => {
+    hist.hidden = !past.length
+    sum.textContent = `${L('Your past spreads', 'Lịch sử trải bài')} (${past.length}${past.length >= 50 ? '+' : ''})`
+    hl.replaceChildren(...past.map((d) => {
+      const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button'), when = document.createElement('small'), what = document.createElement('b'), cards = document.createElement('span')
+      open.type = del.type = 'button'
+      when.textContent = new Date(d.created).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      what.textContent = `${SPREADS[d.spread]?.name[k] ?? 'Tarot'}${d.question ? ` · «${d.question.length > 60 ? d.question.slice(0, 60) + '…' : d.question}»` : ''}`
+      cards.textContent = d.cards.map((c) => drawnName(c, VI ? 'vi' : 'en')).join(' · ')
+      open.append(when, what, cards); open.onclick = () => reopen(d)
+      del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L('Delete from the history', 'Xoá khỏi lịch sử'))
+      del.onclick = async () => { if ((await api(`tarot/${d.id}`, 'DELETE'))?.ok) { past = past.filter((x) => x !== d); showHist() } }
+      li.append(open, del)
+      return li
+    }))
+  }
+  const loadHist = async () => { const r = await api('tarot'); if (r?.ok) { past = (await r.json() as { draws: Past[] }).draws.filter((d) => d.spread in SPREADS); showHist() } }
+  loadHist()
 
   // picking by hand
   const pickStatus = () => {

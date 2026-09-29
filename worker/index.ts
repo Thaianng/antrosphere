@@ -11,7 +11,7 @@ import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
 import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 import { cleanNumerology, numerologyRequest, type NumerologyBirth } from '../src/numerology.ts'
 import { dailyNote, cleanDaily, dailyRequest } from '../src/daily.ts'
-import { cleanDay, cleanMonth, cleanText, journalRequest, MIN_ENTRIES, type Entry } from '../src/journal.ts'
+import { cleanDay, cleanMonth, cleanText, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -145,6 +145,10 @@ async function answer(env: Env, m: QueueMessage, id: number) {
   else { await env.DB.prepare("UPDATE ai_questions SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), id).run(); m.ack() }
 }
 
+const MAX_DRAWS = 200
+/** An account's latest tarot draws, newest first. */
+const draws = async (env: Env, uid: number, limit: number) => (await env.DB.prepare('SELECT id, spread, question, cards, created FROM tarot_draws WHERE user_id = ? ORDER BY id DESC LIMIT ?').bind(uid, limit)
+  .all<{ id: number; spread: string; question: string; cards: string; created: number }>()).results.map((d) => ({ ...d, cards: JSON.parse(d.cards) }))
 /** A month's journal entries, oldest first. */
 const entries = async (env: Env, uid: number, month: string) => (await env.DB.prepare('SELECT day, text FROM journal WHERE user_id = ? AND day LIKE ? ORDER BY day').bind(uid, `${month}-%`).all<Entry>()).results
 type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
@@ -232,7 +236,8 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   }
   if (path === '/api/push/today' && method === 'GET') {
     const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'vi'
-    return json(dailyNote(await birthdays(env, user.id), lang), 200, { 'Cache-Control': 'no-store' })
+    const wrote = await env.DB.prepare('SELECT 1 FROM journal WHERE user_id = ? AND day = ?').bind(user.id, vnDay(new Date(Date.now() - DAY * 1000))).first()
+    return json(dailyNote(await birthdays(env, user.id), lang, new Date(), !wrote), 200, { 'Cache-Control': 'no-store' })
   }
   // birthdays saved on the sky calendar
   if (path === '/api/birthdays' && method === 'GET') return json({ birthdays: await birthdays(env, user.id) })
@@ -308,6 +313,17 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     await env.READINGS.send({ id: row!.id })
     return json({ reading: await reading(env, user.id, row!.id) })
   }
+  // tarot spreads drawn while signed in: the latest 50 to look back on, one kept per draw (the latest MAX_DRAWS), one deleted
+  if (path === '/api/tarot' && method === 'GET') return json({ draws: await draws(env, user.id, 50) })
+  if (path === '/api/tarot' && method === 'POST') {
+    const t = cleanTarot((await req.json().catch(() => null)) ?? {})
+    if (!t) return json({ error: 'bad draw' }, 400)
+    const row = await env.DB.prepare('INSERT INTO tarot_draws (user_id, spread, question, cards, created) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(user.id, t.spread, t.question, JSON.stringify(t.cards), Date.now()).first<{ id: number }>()
+    await env.DB.prepare('DELETE FROM tarot_draws WHERE user_id = ? AND id NOT IN (SELECT id FROM tarot_draws WHERE user_id = ? ORDER BY id DESC LIMIT ?)').bind(user.id, user.id, MAX_DRAWS).run()
+    return json({ id: row!.id })
+  }
+  const tm = path.match(/^\/api\/tarot\/(\d+)$/)
+  if (tm && method === 'DELETE') { await env.DB.prepare('DELETE FROM tarot_draws WHERE id = ? AND user_id = ?').bind(+tm[1], user.id).run(); return json({ ok: true }) }
   // the journal: a month's entries; one entry a day, written or cleared; and a look back at a month by the model (at
   // least MIN_ENTRIES entries; outside the daily limit; asked again at most once a day, replacing the last)
   if (path === '/api/journal' && method === 'GET') {
@@ -368,6 +384,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
     const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m),
+      tarotDraws: (await draws(env, user.id, MAX_DRAWS)).map(({ id: _, created, ...d }) => ({ ...d, created: new Date(created).toISOString() })),
       journal: (await env.DB.prepare('SELECT day, text, updated FROM journal WHERE user_id = ? ORDER BY day').bind(user.id).all<Entry & { updated: number }>()).results.map((e) => ({ ...e, updated: new Date(e.updated).toISOString() })),
       aiReadings: await Promise.all((await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map(async ({ id, ...r }) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString(),
         questions: (await env.DB.prepare('SELECT question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()).results.map((q) => ({ ...q, created: new Date(q.created).toISOString() })) }))) }
@@ -378,6 +395,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM journal WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM tarot_draws WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_questions WHERE user_id = ?').bind(user.id),

@@ -634,3 +634,16 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .jr-out h4 { margin: 14px 0 6px; color: var(--warm); font-size: 14.5px; font-weight: 500; }
 .jr-out p { margin: 0 0 8px; color: #e6ebf5; font-size: 14.5px; line-height: 1.65; }
 .jr-out p.note { color: var(--dim); font-size: 13.5px; }
+/* tarot: the spreads drawn before (signed in) */
+.tr-hist { margin-top: 22px; border-top: 1px solid var(--faint); padding-top: 14px; }
+.tr-hist summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-size: 14px; }
+.tr-hist-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tr-hist-list li { display: flex; align-items: stretch; border: 1px solid var(--edge); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
+.tr-hist-list li:hover { border-color: rgba(160, 190, 255, 0.3); }
+.tr-hist-list button:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 10px 14px; text-align: left; }
+.tr-hist-list small { color: var(--dim); font-size: 12px; }
+.tr-hist-list b { font-weight: 500; font-size: 14px; color: var(--warm); overflow-wrap: anywhere; }
+.tr-hist-list span { color: #c9d3e3; font-size: 13px; line-height: 1.5; }
+.tr-hist-list .x { min-width: 44px; color: var(--dim); font-size: 18px; }
+.tr-hist-list .x:hover { color: var(--red); }
+.day-card { margin-top: 14px; }

@@ -45,6 +45,20 @@ export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, to
   return box
 }
 
+/** The card of a day for the Day tab: the same card "Your day" showed on it (it follows the day and your birth date). */
+export function dayCard({ VI, L }: Ctx, y: number, m: number, d: number) {
+  let birth = ''
+  try { birth = localStorage.getItem(K) ?? '' } catch { /* none */ }
+  const [id, rev] = cardOfDay(`${y}-${m}-${d}`, birth), card = document.createElement('div'), pic = document.createElement('span'), txt = document.createElement('div')
+  card.className = 'td-card day-card'
+  pic.className = `td-face${rev ? ' rev' : ''}`; pic.innerHTML = face(id, VI)
+  txt.innerHTML = '<small></small><b></b><p></p>'
+  txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài của ngày')
+  txt.querySelector('b')!.textContent = drawnName([id, rev], VI ? 'vi' : 'en')
+  txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[VI ? 1 : 0]
+  card.append(pic, txt)
+  return card
+}
 
 export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }) {
   const { VI, L } = ctx, k = VI ? 1 : 0

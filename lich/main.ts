@@ -10,7 +10,7 @@ import { initTarot } from './tarot.ts'
 import { initIChing } from './iching.ts'
 import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
-import { almanacBlock, initToday, initPickDays } from './today.ts'
+import { almanacBlock, dayCard, initToday, initPickDays } from './today.ts'
 import { initJournal } from './journal.ts'
 import './style.css'
 
@@ -112,7 +112,7 @@ function renderDay() {
   const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
   const t = vnNow()
-  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d), dayJournal.root)
+  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d), dayCard({ VI, L }, sel.y, sel.m, sel.d), dayJournal.root)
   dayJournal.show(`${sel.y}-${String(sel.m).padStart(2, '0')}-${String(sel.d).padStart(2, '0')}`)
 }
 
@@ -295,6 +295,7 @@ initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
 initToday({ VI, L, journal })
+addEventListener('me-birth', renderDay) // the card of the day follows the birth date
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
 // The side card's tabs: the chosen day, "Your day" (also #me-today, where the morning reminder opens) and "Pick a good day"

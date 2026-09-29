@@ -449,3 +449,8 @@ console.log('✓ bản đồ sao: AC trên chân trời phía Đông, MC trên k
   assert.ok(q.messages[0].content.includes('## Your month') && q.messages[0].content.includes('support line'))
 }
 console.log('✓ nhật ký: ngày, tháng, nội dung, dữ kiện cho AI')
+{ // lời nhắc buổi sáng: nhắc nhật ký chỉ khi hôm qua chưa viết
+  const at = new Date('2026-09-30T01:00:00Z')
+  assert.ok(dailyNote([], 'vi', at, true).body.endsWith('tối nay ghi vài dòng nhé?')); assert.ok(!dailyNote([], 'vi', at).body.includes('nhật ký'))
+}
+console.log('✓ lời nhắc buổi sáng: nhắc viết nhật ký')
