@@ -68,6 +68,7 @@
       <button role="tab" id="tt-iching" aria-controls="iching" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 9.5h5.5M13.5 9.5H19M5 14h14M5 18.5h5.5M13.5 18.5H19"/></svg><span></span></button>
       <button role="tab" id="tt-couple" aria-controls="couple" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span></span></button>
       <button role="tab" id="tt-num" aria-controls="num" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span></span></button>
+      <button role="tab" id="tt-year" aria-controls="year" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2"/></svg><span></span></button>
     </div>
     <section class="card smap" id="map" role="tabpanel" aria-labelledby="tt-map" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 9l3 2 4-3 1 5-3 3M8 9l-1 5"/></svg><span id="t-map"></span></h2>
@@ -246,6 +247,30 @@
         <div id="cp-ai-out" class="ai-out" hidden></div>
       </div>
       <div id="cp-ai-saved" class="ai-saved" hidden></div>
+    </section>
+    <section class="card smap year" id="year" role="tabpanel" aria-labelledby="tt-year" hidden>
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2"/></svg><span id="t-yr"></span></h2>
+      <p class="note" id="t-yr-note"></p>
+      <div class="nu-form yr-form">
+        <label class="field"><span id="l-yr-name"></span><input id="yr-name" type="text" maxlength="60" autocomplete="off" /></label>
+        <label class="field"><span id="l-yr-date"></span><input id="yr-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field"><span id="l-yr-time"></span><input id="yr-time" type="time" /></label>
+        <label class="field"><span id="l-yr-gender"></span><select id="yr-gender"></select></label>
+        <label class="field"><span id="l-yr-place"></span><input id="yr-place" type="text" list="yr-cities" maxlength="100" autocomplete="off" /><datalist id="yr-cities"></datalist></label>
+        <label class="field"><span id="l-yr-view"></span><select id="yr-view"></select></label>
+      </div>
+      <div class="tr-form">
+        <label class="field tr-q"><span id="l-yr-q"></span><textarea id="yr-q" maxlength="300" rows="2"></textarea></label>
+        <button id="yr-go" class="pill"></button>
+      </div>
+      <p id="yr-err" class="note cp-err" role="alert" hidden></p>
+      <div id="yr-result" hidden>
+        <div id="yr-table"></div>
+        <div class="share-row" id="yr-share"></div>
+        <div class="ai-cta" id="yr-ai-cta"><p id="yr-ai-intro"></p><button id="yr-ai" class="pill"></button></div>
+        <div id="yr-ai-out" class="ai-out" hidden></div>
+      </div>
+      <div id="yr-ai-saved" class="ai-saved" hidden></div>
     </section>
     <section class="card smap num" id="num" role="tabpanel" aria-labelledby="tt-num" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span id="t-nu"></span></h2>

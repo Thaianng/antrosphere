@@ -18,7 +18,7 @@ export interface AiOptions {
   /** the element ids: the output, the call to action (intro + button), the button, the saved list */
   out: string; cta: string; btn: string; saved: string
   /** this panel's readings ('natal' readings were saved before kinds existed, so have none) */
-  kind: 'natal' | 'tuvi' | 'tarot' | 'iching' | 'couple' | 'numerology'
+  kind: 'natal' | 'tuvi' | 'tarot' | 'iching' | 'couple' | 'numerology' | 'year'
   /** the request body for the chart on screen (without lang), or null when it's incomplete */
   request(): Birth | null
   /** what makes two births the same chart */

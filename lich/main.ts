@@ -10,6 +10,7 @@ import { initTarot } from './tarot.ts'
 import { initIChing } from './iching.ts'
 import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
+import { initYear } from './year.ts'
 import { almanacBlock, dayCard, initToday, initPickDays } from './today.ts'
 import { initJournal } from './journal.ts'
 import './style.css'
@@ -294,6 +295,7 @@ initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
+initYear({ VI, L, LOCALE })
 initToday({ VI, L, journal })
 addEventListener('me-birth', renderDay) // the card of the day follows the birth date
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
@@ -340,10 +342,10 @@ function sideTab(id: string, keep = true) {
   addEventListener('scroll', light, { passive: true }); light()
 }
 
-// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num), else the last one used
+// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num, #year), else the last one used
 {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
-  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'] }
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'], 'tt-year': ['Your year', 'Vận hạn năm'] }
   $('tools').setAttribute('aria-label', L('Explore', 'Khám phá'))
   for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {

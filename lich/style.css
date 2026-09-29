@@ -647,3 +647,18 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tr-hist-list .x { min-width: 44px; color: var(--dim); font-size: 18px; }
 .tr-hist-list .x:hover { color: var(--red); }
 .day-card { margin-top: 14px; }
+/* your year */
+.yr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 4px 0 8px; }
+.yr-head b { font-family: var(--mono); font-size: 22px; font-weight: 400; color: var(--warm); }
+.yr-head span { color: var(--dim); font-size: 14px; }
+#yr-table h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 500; }
+#yr-table .cp-asp b { font-weight: 500; color: var(--fg); }
+#yr-table .cp-asp small { color: var(--dim); }
+#yr-table .cp-asp em { color: var(--warm); font-style: normal; }
+.yr-py { margin: 0 0 10px; color: #d4dcea; font-size: 14px; }
+.yr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.yr-months li { display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: 10px; border: 1px solid var(--faint); }
+.yr-months li small { color: var(--dim); font-size: 11px; }
+.yr-months li b { font-family: var(--mono); font-size: 16px; font-weight: 400; }
+.yr-months li.now { border-color: rgba(232, 194, 122, 0.7); background: rgba(255, 184, 107, 0.1); color: var(--warm); }
+@media (max-width: 640px) { .yr-months { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

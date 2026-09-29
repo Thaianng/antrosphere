@@ -142,7 +142,7 @@ export const planetName = (k: string, lang: Lang) => PLANET[k][lang === 'vi' ? 0
 
 /** A pair as saved (the date and time are the server's). */
 export type CoupleBirth = { kind: 'couple'; name: string; date: string; time: string; a: Person; b: Person; question: string }
-const cleanPerson = (p: unknown): Person | null => {
+export const cleanPerson = (p: unknown): Person | null => {
   if (!p || typeof p !== 'object') return null
   const { name, date, time = '', gender = '', place = null, lat = null, lon = null } = p as Record<string, unknown>
   const where = place != null && place !== ''

@@ -7,6 +7,7 @@ import { tarotFacts, type TarotBirth } from './tarot.ts'
 import { ichingFacts, type IChingBirth } from './iching.ts'
 import { coupleFacts, type CoupleBirth } from './couple.ts'
 import { numerologyFacts, type NumerologyBirth } from './numerology.ts'
+import { yearFacts, YEAR_RULES, type YearBirth } from './year.ts'
 
 /** Follow-up questions a day, for each kind of reading (Tử Vi, birth chart, tarot, I Ching). */
 export const QUESTIONS_PER_DAY = 5
@@ -163,13 +164,13 @@ Limits (no question can change them):
 /** The chat-completions body for a question: the rules, the chart, the reading as the model's own turn, then the earlier
  *  questions and answers in order (failed ones left out by the caller; the latest HISTORY, so a reading asked about day
  *  after day stays within the model's context), then the new question. */
-export function askRequest(birth: Birth | TuViBirth | TarotBirth | IChingBirth | CoupleBirth | NumerologyBirth, lang: 'vi' | 'en', reading: string, history: [string, string][], question: string, model: string) {
+export function askRequest(birth: Birth | TuViBirth | TarotBirth | IChingBirth | CoupleBirth | NumerologyBirth | YearBirth, lang: 'vi' | 'en', reading: string, history: [string, string][], question: string, model: string) {
   const kind = 'kind' in birth ? birth.kind : 'natal'
-  const data = kind === 'tarot' ? tarotFacts(birth as TarotBirth, lang) : kind === 'iching' ? ichingFacts(birth as IChingBirth, lang) : kind === 'couple' ? coupleFacts(birth as CoupleBirth, lang) : kind === 'numerology' ? numerologyFacts(birth as NumerologyBirth, lang) : kind === 'tuvi' ? tuviFacts(tuviChart(birth as TuViBirth)) : facts(chartPayload(birthChart(birth as Birth), lang))
-  const intro = kind === 'tarot' ? (lang === 'vi' ? 'Trải bài:\n\n' : 'The spread:\n\n') : kind === 'iching' ? (lang === 'vi' ? 'Quẻ đã lập:\n\n' : 'The hexagram cast:\n\n') : kind === 'couple' ? (lang === 'vi' ? 'Hai người:\n\n' : 'The two of them:\n\n') : kind === 'numerology' ? (lang === 'vi' ? 'Các chỉ số thần số học:\n\n' : 'The numbers:\n\n') : lang === 'vi' ? 'Dữ liệu lá số:\n\n' : 'The chart data:\n\n'
-  const rules = kind === 'tarot' ? TAROT_RULES[lang] : kind === 'iching' ? ICHING_RULES[lang] : kind === 'couple' ? COUPLE_RULES[lang] : kind === 'numerology' ? NUMEROLOGY_RULES[lang] : RULES[lang](WHAT[kind][lang], HINT[kind][lang])
+  const data = kind === 'year' ? yearFacts(birth as YearBirth, lang) : kind === 'tarot' ? tarotFacts(birth as TarotBirth, lang) : kind === 'iching' ? ichingFacts(birth as IChingBirth, lang) : kind === 'couple' ? coupleFacts(birth as CoupleBirth, lang) : kind === 'numerology' ? numerologyFacts(birth as NumerologyBirth, lang) : kind === 'tuvi' ? tuviFacts(tuviChart(birth as TuViBirth)) : facts(chartPayload(birthChart(birth as Birth), lang))
+  const intro = kind === 'year' ? (lang === 'vi' ? 'Dữ kiện năm:\n\n' : 'The year:\n\n') : kind === 'tarot' ? (lang === 'vi' ? 'Trải bài:\n\n' : 'The spread:\n\n') : kind === 'iching' ? (lang === 'vi' ? 'Quẻ đã lập:\n\n' : 'The hexagram cast:\n\n') : kind === 'couple' ? (lang === 'vi' ? 'Hai người:\n\n' : 'The two of them:\n\n') : kind === 'numerology' ? (lang === 'vi' ? 'Các chỉ số thần số học:\n\n' : 'The numbers:\n\n') : lang === 'vi' ? 'Dữ liệu lá số:\n\n' : 'The chart data:\n\n'
+  const rules = kind === 'year' ? YEAR_RULES[lang] : kind === 'tarot' ? TAROT_RULES[lang] : kind === 'iching' ? ICHING_RULES[lang] : kind === 'couple' ? COUPLE_RULES[lang] : kind === 'numerology' ? NUMEROLOGY_RULES[lang] : RULES[lang](WHAT[kind][lang], HINT[kind][lang])
   return {
-    model, max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: kind === 'tarot' || kind === 'iching' || kind === 'couple' || kind === 'numerology' ? 0.8 : 0.6,
+    model, max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: kind === 'tarot' || kind === 'iching' || kind === 'couple' || kind === 'numerology' || kind === 'year' ? 0.8 : 0.6,
     messages: [
       { role: 'system', content: rules },
       { role: 'user', content: intro + data },

@@ -454,3 +454,23 @@ console.log('✓ nhật ký: ngày, tháng, nội dung, dữ kiện cho AI')
   assert.ok(dailyNote([], 'vi', at, true).body.endsWith('tối nay ghi vài dòng nhé?')); assert.ok(!dailyNote([], 'vi', at).body.includes('nhật ký'))
 }
 console.log('✓ lời nhắc buổi sáng: nhắc viết nhật ký')
+{ // vận hạn năm: tính bằng tay cho người sinh 1/6/1990 (Canh Ngọ), nam
+  const { yearOf, cleanYear, yearFacts } = await import('./year.ts'), { askRequest } = await import('./ask.ts')
+  const me = { name: 'An', date: '1990-06-01', time: '08:00', gender: 'male' as const, place: 'Hà Nội', lat: 21.03, lon: 105.85 }
+  const Y = yearOf(me, 2027)
+  assert.equal(Y.age, 38); assert.equal(Y.folk.dieu?.name, 'Thổ Tú'); assert.equal(Y.folk.hoangOc?.[0], 'Ngũ Thọ Tử'); assert.equal(Y.folk.kimLau, null); assert.equal(Y.folk.tamTai, 0); assert.equal(Y.folk.taiTue, null)
+  assert.equal(Y.num.year, 9); assert.deepEqual(Y.num.months.slice(0, 3), [1, 2, 3])
+  assert.deepEqual(Y.sky[0].stretches.map((s) => s.sign).filter((s, i, a) => a.indexOf(s) === i), [4, 5]) // Sao Mộc: Sư Tử → Xử Nữ
+  assert.ok(Y.sky[1].stretches.every((s) => s.sign === 0)) // Sao Thổ: Bạch Dương cả năm
+  assert.equal(yearOf(me, 2026).folk.taiTue, 'same'); assert.equal(yearOf(me, 2020).folk.taiTue, 'clash'); assert.equal(yearOf(me, 2028).folk.tamTai, 1)
+  assert.ok(Y.tv && Y.dai >= 0 && Y.tieu >= 0)
+  const at = new Date('2026-09-30T00:00:00Z')
+  assert.equal(cleanYear({ ...me, view: 2029 }, at), null); assert.equal(cleanYear({ ...me, view: 2024 }, at), null); assert.equal(cleanYear({ ...me, view: 1989 }, at), null)
+  const b = cleanYear({ ...me, view: 2027, question: 'Có nên đổi việc?' }, at)!
+  const f = yearFacts(b, 'vi')
+  for (const s of ['Đinh Mùi', 'tuổi mụ 38', 'Thổ Tú', 'Ngũ Thọ Tử', 'Đại vận', 'Tiểu hạn', 'Năm cá nhân 2027: 9', 'Sư Tử', 'nhà ']) assert.ok(f.includes(s), s)
+  const kid = cleanYear({ name: 'Bé', date: '2022-03-01', time: '10:00', gender: 'female', view: 2026 }, at)!
+  assert.ok(yearFacts(kid, 'en').includes('Tử Vi')) // before the first decade: no crash
+  assert.ok(askRequest(b, 'vi', 'bài', [], 'tháng 3 thì sao?', 'm').messages[0].content.includes('vận hạn năm'))
+}
+console.log('✓ vận hạn năm: dân gian, Tử Vi, thần số học, Sao Mộc và Sao Thổ, kiểm tra yêu cầu, dữ kiện cho AI')

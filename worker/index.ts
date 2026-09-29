@@ -11,6 +11,7 @@ import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
 import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 import { cleanNumerology, numerologyRequest, type NumerologyBirth } from '../src/numerology.ts'
 import { dailyNote, cleanDaily, dailyRequest } from '../src/daily.ts'
+import { cleanYear, yearRequest, type YearBirth } from '../src/year.ts'
 import { cleanDay, cleanMonth, cleanText, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
 
@@ -66,13 +67,14 @@ const MAX_READINGS = 100
 /** A request for an AI reading and its language. A birth chart's: a name, date, time, time zone and place with coordinates;
  *  a Tử Vi chart's (kind 'tuvi'): a name, date, time (Vietnam time), gender and the year to read; a tarot draw's (kind
  *  'tarot'): the spread, its cards and the question; an I Ching cast's (kind 'iching'): the method, six lines and the question; a pair's (kind 'couple'): two people and the question; numerology's (kind 'numerology'): a name, a birth date and the question. */
-export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth | TuViBirth | TarotBirth | IChingBirth | CoupleBirth | NumerologyBirth } | null {
+export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth | TuViBirth | TarotBirth | IChingBirth | CoupleBirth | NumerologyBirth | YearBirth } | null {
   const o = (r ?? {}) as Record<string, unknown>
   if (o.lang !== 'vi' && o.lang !== 'en') return null
   if (o.kind === 'tarot') { const t = cleanTarot(o); return t && { lang: o.lang, birth: t } }
   if (o.kind === 'iching') { const t = cleanIChing(o); return t && { lang: o.lang, birth: t } }
   if (o.kind === 'couple') { const t = cleanCouple(o); return t && { lang: o.lang, birth: t } }
   if (o.kind === 'numerology') { const t = cleanNumerology(o); return t && { lang: o.lang, birth: t } }
+  if (o.kind === 'year') { const t = cleanYear(o); return t && { lang: o.lang, birth: t } }
   const b = cleanBirthday(o)
   if (o.kind === 'tuvi') {
     if (!b || !b.time || (o.gender !== 'male' && o.gender !== 'female') || !Number.isInteger(o.view) || (o.view as number) < 1900 || (o.view as number) > 2199) return null
@@ -121,7 +123,7 @@ export default {
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
       const b = JSON.parse(r.birth), model = env.LLM_MODEL || 'glm53-flash'
-      const body = b.kind === 'journal' ? journalRequest(b.month, await entries(env, r.user_id, b.month), r.lang, model) : b.kind === 'tarot' ? tarotRequest(b, r.lang, model) : b.kind === 'iching' ? ichingRequest(b, r.lang, model) : b.kind === 'couple' ? coupleRequest(b, r.lang, model) : b.kind === 'numerology' ? numerologyRequest(b, r.lang, model) : b.kind === 'daily' ? dailyRequest(b, r.lang, model) : b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
+      const body = b.kind === 'journal' ? journalRequest(b.month, await entries(env, r.user_id, b.month), r.lang, model) : b.kind === 'tarot' ? tarotRequest(b, r.lang, model) : b.kind === 'iching' ? ichingRequest(b, r.lang, model) : b.kind === 'couple' ? coupleRequest(b, r.lang, model) : b.kind === 'numerology' ? numerologyRequest(b, r.lang, model) : b.kind === 'daily' ? dailyRequest(b, r.lang, model) : b.kind === 'year' ? yearRequest(b, r.lang, model) : b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
       const text = await ask(env, body).catch(llmFailed(m))
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
       else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
