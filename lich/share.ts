@@ -29,7 +29,9 @@ function wrap(c: CanvasRenderingContext2D, text: string, w: number, max: number)
 }
 
 export async function drawShare(s: Share) {
-  await Promise.all([`500 64px ${SANS}`, `400 34px ${SANS}`, `400 26px ${MONO}`].map((f) => document.fonts.load(f).catch(() => null)))
+  // the Vietnamese letters live in their own subset of each font, loaded only when asked for with the text itself
+  const text = [s.kicker.toUpperCase(), s.title, s.sub ?? '', ...s.lines.flatMap((l) => [l.head ?? '', l.text ?? '']), ...(s.art ?? []).map((a) => a.cap ?? '')].join(' ')
+  await Promise.all([`500 64px ${SANS}`, `400 34px ${SANS}`, `400 26px ${MONO}`].map((f) => document.fonts.load(f, text).catch(() => null)))
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d')!
   // the sky: deep blue with a warm glow low down and a scatter of stars (the same every time)
   const g = c.createLinearGradient(0, 0, 0, H)

@@ -6,6 +6,7 @@ import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
 import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
+import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
@@ -360,3 +361,27 @@ console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi 
   assert.equal(cleanCouple({ a: { ...P('1990-06-01'), place: 'Hà Nội', lat: 21, lon: 105 }, b: P('1990-06-01') })!.a.lat, 21)
 }
 console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chiếu, kiểm tra yêu cầu, dữ kiện cho AI')
+
+// Numerology, worked by hand: 1990-06-01 adds to 26, life path 8; 1978-12-01 to 29, 11; 1980-01-03 to 22; 1991-01-07 to 28,
+// 10. "Nguyễn Văn An" is NGUYENVANAN: vowels 17 → 8, consonants 31 → 4, all 48 → 3. The personal year for 1990-06-01 in
+// 2026: 0+6+0+1 + 2+0+2+6 = 17 → 8, and September's month 8 + 9 → 8. Its chart has 1 ×2, 6, 9 ×2: the 2-5-8 and 3-5-7
+// lines are empty (hypersensitivity, scepticism), none full
+{
+  assert.deepEqual(['1990-06-01', '1978-12-01', '1980-01-03', '1991-01-07', '1999-11-29'].map(lifePath), [8, 11, 22, 10, 5])
+  assert.equal(plain('Nguyễn Văn Đạt'), 'NGUYENVANDAT'); assert.deepEqual(nameNumbers('Nguyễn Văn An'), { soul: 8, personality: 4, expression: 3 })
+  assert.equal(personalYear('1990-06-01', 2026), 8); assert.equal(personalMonth('1990-06-01', 2026, 9), 8)
+  const nu = numerology('An', '1990-06-01', '2026-09-29')
+  assert.deepEqual(nu.chart.slice(1), [2, 0, 0, 0, 0, 1, 0, 0, 2]); assert.deepEqual(nu.arrows.map((a) => [a.name[0], a.full]), [['Mũi tên Nhạy cảm', false], ['Mũi tên Hoài nghi', false]])
+  assert.ok([...Array(400)].every((_, i) => { const d = new Date(Date.UTC(1950, 0, 1) + i * 31 * 864e5).toISOString().slice(0, 10); return PATH[lifePath(d)] }))
+  const ok = cleanNumerology({ name: ' Lan ', date: '1992-02-29', question: 'Năm nay có nên đổi việc?' }, new Date('2026-09-29T20:00:00Z'))!
+  assert.ok(ok.name === 'Lan' && ok.today === '2026-09-30') // already the 30th in Vietnam
+  assert.equal(cleanNumerology({ name: 'A', date: '1990-02-30' }), null); assert.equal(cleanNumerology({ name: '', date: '1990-02-03' }), null)
+  assert.equal((cleanReading({ lang: 'vi', kind: 'numerology', name: 'A', date: '1990-06-01' })!.birth as { kind: string }).kind, 'numerology')
+  const f = numerologyFacts(ok, 'vi')
+  assert.ok(f.includes('Số chủ đạo: 7') && f.includes('Năm cá nhân 2026') && f.includes('Năm nay có nên đổi việc?'))
+  const q = numerologyRequest(ok, 'vi', 'm').messages[0].content
+  assert.ok(q.includes('## ') && q.includes('Trả lời câu hỏi của bạn; Con người bạn') && q.includes('đổi tên') && q.includes('111'))
+  const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
+  assert.ok(a.messages[1].content.startsWith('Các chỉ số thần số học:') && a.messages[0].content.includes('thần số học') && a.temperature === 0.8)
+}
+console.log('✓ thần số học: số chủ đạo, chỉ số tên, biểu đồ và mũi tên, năm cá nhân, kiểm tra yêu cầu, dữ kiện cho AI')
