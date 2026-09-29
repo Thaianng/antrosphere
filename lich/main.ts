@@ -299,7 +299,7 @@ function sideTab(id: string, keep = true) {
   if (keep) try { localStorage.setItem('side-tab', id) } catch { /* not kept */ }
 }
 {
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')], names: Record<string, [string, string]> = { 'st-day': ['Day', 'Ngày'], 'st-me': ['Your day', 'Hôm nay của bạn'], 'st-pick': ['Good days', 'Chọn ngày tốt'] }
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')], names: Record<string, [string, string]> = { 'st-day': ['Day', 'Ngày'], 'st-me': ['Your day', 'Hôm nay'], 'st-pick': ['Good days', 'Ngày tốt'] }
   $('side-tabs').setAttribute('aria-label', L('The day', 'Ngày'))
   tabs.forEach((t, i) => {
     t.textContent = L(...names[t.id])
@@ -311,6 +311,28 @@ function sideTab(id: string, keep = true) {
   try { last = localStorage.getItem('side-tab') ?? '' } catch { /* none */ }
   if (tabs.some((t) => t.id === last)) sideTab(last, false)
   fromHash(); addEventListener('hashchange', fromHash)
+}
+
+// Phones: the bar at the bottom. Each button scrolls to its section ("Your day" also opens its tab); the one in view is lit
+{
+  const go: Record<string, [() => HTMLElement, string, string]> = {
+    cal: [() => document.querySelector('.cal')!, 'Month', 'Lịch'], me: [() => document.querySelector('.side')!, 'Your day', 'Hôm nay'],
+    tools: [() => $('tools'), 'Explore', 'Khám phá'], birth: [() => document.querySelector('.birth')!, 'Birthdays', 'Ngày sinh'],
+  }
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('#dock button')]
+  $('dock').setAttribute('aria-label', L('Sections', 'Các mục'))
+  for (const b of btns) {
+    const [el, en, vi] = go[b.dataset.go!]
+    b.querySelector('span')!.textContent = L(en, vi)
+    b.onclick = () => { if (b.dataset.go === 'me') sideTab('st-me'); el().scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  }
+  // the lit one: the last section whose top is above the middle of the screen (the page's order on a phone)
+  const light = () => {
+    let on = btns[0]
+    for (const b of btns) if (go[b.dataset.go!][0]().getBoundingClientRect().top < innerHeight / 2) on = b
+    for (const b of btns) { b.classList.toggle('on', b === on); if (b === on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current') }
+  }
+  addEventListener('scroll', light, { passive: true }); light()
 }
 
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num), else the last one used

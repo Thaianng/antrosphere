@@ -49,8 +49,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 24px; display: grid; g
 .cal { align-self: start; }
 .side { min-width: 0; }
 /* the side card: the chosen day, "Your day" and "Pick a good day" as tabs, one shown at a time */
-.side-tabs { width: 100%; margin-bottom: 16px; }
-.side-tabs button { flex: 1 1 auto; padding: 0 12px; }
+.tabs.side-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-bottom: 16px; border-radius: 999px; }
+.tabs.side-tabs button { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
 .sidep > h2:not(.big) { display: none; } /* the tab names it */
 h1, h2 { margin: 0; font-weight: 500; }
 h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #b7c3d6; margin-bottom: 12px; }
@@ -108,8 +108,8 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .alm dl { grid-template-columns: auto 1fr; }
 .alm dd { text-align: left; }
 .alm-h { margin: 12px 0 6px; color: var(--dim); font-size: 13.5px; }
-.hours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.hours li { display: grid; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--faint); text-align: center; font-size: 13px; }
+.hours { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hours li { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--faint); font-size: 13px; }
 .hours li small { color: var(--dim); font-family: var(--mono); font-size: 11px; }
 .hours li.now { border-color: rgba(232, 194, 122, 0.7); background: rgba(255, 184, 107, 0.1); color: var(--warm); }
 /* pick a good day */
@@ -607,3 +607,13 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .td-ai-out p.note { color: var(--dim); font-size: 13.5px; }
 .td-ai-out small { display: block; margin-top: 2px; font-size: 12px; }
 .td-ai-btn { gap: 8px; min-height: 44px; background: var(--warm); color: #231300; }
+/* phones: a bar at the bottom to the month, your day, the charts and birthdays; the section in view lit */
+.dock { display: none; }
+@media (max-width: 860px) {
+  .dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(5, 8, 18, 0.82); border-top: 1px solid var(--edge); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+  .dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border-radius: 14px; color: var(--dim); font-size: 11.5px; }
+  .dock .ic { width: 22px; height: 22px; color: currentColor; }
+  .dock button.on { color: var(--accent); background: rgba(127, 227, 255, 0.1); }
+  footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .cal, .side, .tabs.tools, .birth { scroll-margin-top: 12px; }
+}
