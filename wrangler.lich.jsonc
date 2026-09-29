@@ -12,6 +12,8 @@
     "producers": [{ "binding": "READINGS", "queue": "ai-readings" }],
     "consumers": [{ "queue": "ai-readings", "max_batch_size": 1, "max_concurrency": 1, "max_retries": 3 }]
   },
+  // the morning note by web push, 7:00 in Vietnam
+  "triggers": { "crons": ["0 0 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "antrosphere", "database_id": "2d334207-82cd-4c5f-9190-843e97aa3f09", "migrations_dir": "migrations" }
   ]

@@ -10,6 +10,8 @@ import { cleanTarot, tarotRequest, type TarotBirth } from '../src/tarot.ts'
 import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
 import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 import { cleanNumerology, numerologyRequest, type NumerologyBirth } from '../src/numerology.ts'
+import { dailyNote } from '../src/daily.ts'
+import { pushEndpoint, sendPush } from './push.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -26,6 +28,11 @@ export interface Env {
   LLM_ACCESS_SECRET?: string
   /** The queue the readings and their follow-up questions wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
   READINGS?: { send(body: Job): Promise<void> }
+  /** Web push for the calendar's morning note (scripts/vapid-keys.mjs makes them): the public key and its private scalar,
+   *  both secrets of the calendar Worker; unset = the feature is off. VAPID_SUBJECT: who the push services can contact. */
+  VAPID_PUBLIC?: string
+  VAPID_PRIVATE?: string
+  VAPID_SUBJECT?: string
 }
 /** A reading (`id`) or a follow-up question (`q`). */
 type Job = { id: number } | { q: number }
@@ -52,6 +59,7 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 }
 
 const MAX_STAR_MAPS = 50
+const MAX_PUSH = 5 // devices a person can get the morning note on
 const READINGS_PER_DAY = 5
 const MAX_READINGS = 100
 /** A request for an AI reading and its language. A birth chart's: a name, date, time, time zone and place with coordinates;
@@ -92,6 +100,17 @@ export default {
     const url = new URL(req.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try { return await api(req, env, url) } catch (e) { console.error(e); return json({ error: 'server' }, 500) }
+  },
+  /** Every morning at 7:00 in Vietnam (the cron in wrangler.lich.jsonc): an empty push to each subscription; the service
+   *  worker then fetches the note. Gone subscriptions are dropped. */
+  async scheduled(_: unknown, env: Env) {
+    if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return
+    const subs = (await env.DB.prepare('SELECT endpoint FROM push_subs').all<{ endpoint: string }>()).results
+    // ponytail: one at a time from one cron run; batch them through the queue if the list grows past a few thousand
+    for (const { endpoint } of subs) {
+      const status = await sendPush(endpoint, env.VAPID_PUBLIC, env.VAPID_PRIVATE, env.VAPID_SUBJECT || 'https://calendar.antrosphere.space').catch(() => 0)
+      if (status === 404 || status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(endpoint).run()
+    }
   },
   /** The readings queue, one message (one reading or question) at a time: ask the model, keep the text; try a request three times. */
   async queue(batch: { messages: QueueMessage[] }, env: Env) {
@@ -196,6 +215,22 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       .bind(user.id, JSON.stringify(data), Date.now()).run()
     return json({ ok: true })
   }
+  // the morning note by web push: the public key, subscribing and unsubscribing, and the note itself (for the service worker)
+  if (path === '/api/push/key' && method === 'GET') return env.VAPID_PUBLIC ? json({ key: env.VAPID_PUBLIC }) : json({ error: 'off' }, 503)
+  if (path === '/api/push' && (method === 'POST' || method === 'DELETE')) {
+    const b = (await req.json().catch(() => null)) as { endpoint?: unknown; lang?: unknown } | null, endpoint = pushEndpoint(b?.endpoint)
+    if (!endpoint) return json({ error: 'bad endpoint' }, 400)
+    if (method === 'DELETE') { await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?').bind(endpoint, user.id).run(); return json({ ok: true }) }
+    const n = await env.DB.prepare('SELECT count(*) AS n FROM push_subs WHERE user_id = ? AND endpoint != ?').bind(user.id, endpoint).first<{ n: number }>()
+    if (n!.n >= MAX_PUSH) return json({ error: 'too many' }, 409)
+    await env.DB.prepare('INSERT INTO push_subs (endpoint, user_id, lang, created) VALUES (?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, lang = excluded.lang')
+      .bind(endpoint, user.id, b?.lang === 'en' ? 'en' : 'vi', Date.now()).run()
+    return json({ ok: true })
+  }
+  if (path === '/api/push/today' && method === 'GET') {
+    const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'vi'
+    return json(dailyNote(await birthdays(env, user.id), lang), 200, { 'Cache-Control': 'no-store' })
+  }
   // birthdays saved on the sky calendar
   if (path === '/api/birthdays' && method === 'GET') return json({ birthdays: await birthdays(env, user.id) })
   if (path === '/api/birthdays' && method === 'POST') {
@@ -294,6 +329,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (path === '/api/me' && method === 'DELETE') {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_questions WHERE user_id = ?').bind(user.id),

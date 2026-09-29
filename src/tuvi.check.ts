@@ -7,6 +7,9 @@ import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ic
 import { HEX_TEXT } from './iching-text.ts'
 import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
 import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
+import { dailyNote } from './daily.ts'
+import { cardOfDay, drawnName } from './tarot.ts'
+import { pushEndpoint, sendPush } from '../worker/push.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
@@ -385,3 +388,30 @@ console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chi�
   assert.ok(a.messages[1].content.startsWith('Các chỉ số thần số học:') && a.messages[0].content.includes('thần số học') && a.temperature === 0.8)
 }
 console.log('✓ thần số học: số chủ đạo, chỉ số tên, biểu đồ và mũi tên, năm cá nhân, kiểm tra yêu cầu, dữ kiện cho AI')
+
+// The morning note: 30/9/2026 is 20/8 lunar, a Kim Đường day with Trực Khai; a saved birthday on 30/9 and a lunar one on
+// 19/8 both show; the card is the same one "Your day" draws. Push: only the browsers' push services are accepted, and the
+// VAPID token verifies with the public key
+{
+  const people = [{ name: 'Tôi', date: '1990-06-01', self: true }, { name: 'Mẹ', date: '1965-09-30' }, { name: 'Bố', date: (([y, m, d]) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`)(fromLunar(20, 8, 1960)!) }] // born on 20/8 lunar
+  const n = dailyNote(people, 'vi', new Date('2026-09-30T01:00:00Z'))
+  assert.ok(n.title.startsWith('Hôm nay 30/9 · 20/8 âm lịch, năm Bính Ngọ'), n.title)
+  assert.ok(n.body.startsWith('Ngày Hoàng đạo (Kim Đường), Trực Khai.') && n.body.includes('Sinh nhật Mẹ') && n.body.includes('Sinh nhật âm lịch Bố'), n.body)
+  const [cid, crev] = cardOfDay('2026-9-30', '1990-06-01')
+  assert.ok(n.body.includes(`Lá bài hôm nay: ${drawnName([cid, crev], 'vi')}`))
+  assert.ok(dailyNote([], 'en', new Date('2026-09-30T01:00:00Z')).title.startsWith('Today 30/9'))
+  assert.equal(pushEndpoint('https://fcm.googleapis.com/fcm/send/abc'), 'https://fcm.googleapis.com/fcm/send/abc')
+  assert.ok(pushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x') && pushEndpoint('https://web.push.apple.com/Q'))
+  assert.equal(pushEndpoint('https://evil.example/fcm.googleapis.com'), null); assert.equal(pushEndpoint('http://fcm.googleapis.com/x'), null)
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const pub = Buffer.from(await crypto.subtle.exportKey('raw', kp.publicKey)).toString('base64url'), d = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d!
+  const real = globalThis.fetch
+  let seen: { url: string; auth: string; ttl: string } | null = null
+  globalThis.fetch = (async (u: string, i: RequestInit) => { const h = i.headers as Record<string, string>; seen = { url: u, auth: h.Authorization, ttl: h.TTL }; return new Response(null, { status: 201 }) }) as typeof fetch
+  assert.equal(await sendPush('https://fcm.googleapis.com/fcm/send/abc', pub, d, 'https://calendar.antrosphere.space'), 201)
+  globalThis.fetch = real
+  const [, jwt, k] = seen!.auth.match(/^vapid t=([^,]+), k=(.+)$/)!, [h, c, sig] = jwt.split('.')
+  assert.equal(k, pub); assert.equal(JSON.parse(Buffer.from(c, 'base64url').toString()).aud, 'https://fcm.googleapis.com')
+  assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${h}.${c}`)))
+}
+console.log('✓ lời nhắc buổi sáng: nội dung, push service hợp lệ, chữ ký VAPID')

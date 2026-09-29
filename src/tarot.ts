@@ -221,3 +221,15 @@ Format: exactly four parts, each heading on its own line starting with "## ", in
 export const tarotRequest = (b: TarotBirth, lang: Lang, model: string) => ({
   model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: tarotFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
 })
+
+/** A small seeded random, so the card of the day is the same all day for the same person. */
+function seeded(s: string) {
+  let h = 2166136261
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 }
+}
+/** The card of the day for a Vietnamese day ("2026-9-30", unpadded) and a birth date ('' for none): the same all day. */
+export function cardOfDay(ymd: string, birth: string): [number, boolean] {
+  const r = seeded(`${ymd}|${birth}`)
+  return [Math.floor(r() * 78), r() < 0.5]
+}
