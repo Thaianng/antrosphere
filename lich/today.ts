@@ -107,6 +107,13 @@ export function initToday(ctx: Ctx) {
     txt.append(go); card.append(pic, txt); body.append(card)
   }
   render()
+  // signed in with a profile: that birth date is "you"
+  addEventListener('profile', (e) => {
+    const date = (e as CustomEvent<{ date: string }>).detail.date
+    if (date === get()) return
+    try { localStorage.setItem(K, date) } catch { /* not kept */ }
+    render(); dispatchEvent(new Event('me-birth'))
+  })
   // a new day, a new card: look again when the page comes back into view and every few minutes (the hours change too)
   let shown = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 13)
   const again = () => { const key = `${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 13)}`; if (key !== shown) { shown = key; render() } }

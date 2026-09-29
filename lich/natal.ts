@@ -246,13 +246,14 @@ export function initNatal(ctx: Ctx) {
     big.toBlob((b) => { if (!b) return; const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: `birth-chart-${p.date}.png` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4) }, 'image/png')
   }
   const from = $<HTMLSelectElement>('nt-from')
-  from.onchange = () => {
-    const b = people[+from.value]
-    if (!from.value || !b) return
+  const use = (b: Person) => {
     $('nt-name').value = b.name; $('nt-date').value = b.date; $('nt-time').value = b.time ?? ''
     if (b.lat != null && b.lon != null) { place.value = b.place ?? ''; setCoords(b.lat, b.lon) }
-    from.value = ''; redraw()
+    redraw()
   }
+  from.onchange = () => { const b = people[+from.value]; from.value = ''; if (b) use(b) }
+  // the account's profile is where the chart starts
+  addEventListener('profile', (e) => use((e as CustomEvent<Person>).detail))
 
   // the planets right now, as a small live table
   const now = () => {

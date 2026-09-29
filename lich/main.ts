@@ -137,7 +137,7 @@ function renderUpcoming() {
 }
 
 // ───────────── Account (signed in on the atlas's root domain; the cookie is shared) and saved birthdays ─────────────
-type Saved = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null }
+type Saved = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null; gender: 'male' | 'female' | null; self: boolean }
 let me: { name: string; picture: string } | null = null, saved: Saved[] = [], editing: number | null = null
 /** The birthplace typed above, once it matches a city in the list. */
 let bWhere: { lat: number; lon: number } | null = null
@@ -172,20 +172,54 @@ async function initAccount() {
   acct.querySelector('button')!.textContent = L('Sign out', 'Đăng xuất')
   acct.querySelector('button')!.onclick = async () => { await api('auth/logout', 'POST'); location.reload() }
   save.onclick = saveBirthday
+  $('b-gender-f').hidden = $('b-self-f').hidden = false
   const r = await api('birthdays')
   if (r.ok) saved = (await r.json() as { birthdays: Saved[] }).birthdays
-  renderSaved(); renderMonth(); renderUpcoming()
+  const mine = saved.find((p) => p.self)
+  if (mine && !($('b-date') as HTMLInputElement).value) loadInto(mine)
+  renderSaved(); renderMonth(); renderUpcoming(); announce()
+  let skipped = false
+  try { skipped = !!localStorage.getItem('profile-skip') } catch { /* private window: ask */ }
+  if (r.ok && !mine && !skipped) askProfile()
+}
+/** Tell every tool who "me" is: the account's own profile, the default for the charts, "Your day" and Couple. */
+const announce = () => { const mine = saved.find((p) => p.self); if (mine) dispatchEvent(new CustomEvent('profile', { detail: mine })) }
+/** Once, after the first sign-in: the profile (name, birth date; time and gender optional), with consent. Skippable. */
+function askProfile() {
+  const d = $('profile') as HTMLDialogElement, f = (id: string) => $(id) as HTMLInputElement, err = $('pf-err')
+  f('pf-name').value = me?.name ?? ''
+  try { f('pf-date').value = localStorage.getItem('me-birth') ?? '' } catch { /* nothing kept */ }
+  $('pf-skip').onclick = () => { try { localStorage.setItem('profile-skip', '1') } catch { /* asked again next time */ } d.close() }
+  $('pf-form').onsubmit = async (e) => {
+    e.preventDefault()
+    const body = { name: f('pf-name').value, date: f('pf-date').value, time: f('pf-time').value || null, gender: f('pf-gender').value || null, self: true }
+    const r = await api('birthdays', 'POST', body).catch(() => null)
+    if (!r?.ok) { err.textContent = r?.status === 409 ? L('You already have 50 saved birthdays: mark one of them as you instead.', 'Bạn đã lưu đủ 50 ngày sinh: hãy đánh dấu "Đây là tôi" cho một người trong số đó.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'); err.hidden = false; return }
+    const b = (await r.json() as { birthday: Saved }).birthday
+    saved = [b, ...saved.map((x) => ({ ...x, self: false }))]
+    loadInto(b); renderSaved(); renderMonth(); renderUpcoming(); announce(); d.close()
+  }
+  d.showModal()
 }
 const login = () => (location.href = `/api/auth/login?return=${encodeURIComponent(location.href)}`)
 async function saveBirthday() {
-  const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where() }
+  const self = ($('b-self') as HTMLInputElement).checked
+  const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where(), gender: ($('b-gender') as HTMLSelectElement).value || null, self }
   if (!body.name.trim() || !body.date) { ($(body.name.trim() ? 'b-date' : 'b-name') as HTMLInputElement).focus(); return }
   const r = await api(editing ? `birthdays/${editing}` : 'birthdays', editing ? 'PUT' : 'POST', body)
   if (!r.ok) return alert(r.status === 409 ? L('You can save up to 50 birthdays.', 'Bạn lưu được tối đa 50 ngày sinh.') : L('Couldn’t save, please try again.', 'Không lưu được, bạn thử lại nhé.'))
   const b = (await r.json() as { birthday: Saved }).birthday
-  saved = editing ? saved.map((x) => (x.id === b.id ? b : x)) : [...saved, b]
+  saved = (editing ? saved.map((x) => (x.id === b.id ? b : x)) : [...saved, b]).map((x) => (self && x.id !== b.id ? { ...x, self: false } : x)).sort((x, y) => +y.self - +x.self)
   editing = b.id
-  renderSaved(); renderMonth(); renderUpcoming()
+  renderSaved(); renderMonth(); renderUpcoming(); announce()
+}
+/** Put a saved birthday into the fields above, to see its sky and edit it. */
+function loadInto(p: Saved) {
+  editing = p.id
+  ;($('b-name') as HTMLInputElement).value = p.name; ($('b-date') as HTMLInputElement).value = p.date; ($('b-time') as HTMLInputElement).value = p.time ?? ''
+  ;($('b-place') as HTMLInputElement).value = p.place ?? ''; bWhere = p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null
+  ;($('b-gender') as HTMLSelectElement).value = p.gender ?? ''; ($('b-self') as HTMLInputElement).checked = p.self
+  renderBirth()
 }
 /** Offer the star map the saved birthdays, plus the one typed above if it isn't one of them. */
 function syncPeople() {
@@ -201,12 +235,8 @@ function renderSaved() {
     const li = document.createElement('li'), pick = document.createElement('button'), del = document.createElement('button')
     li.classList.toggle('on', p.id === editing)
     pick.textContent = `${p.name} · ${p.date.split('-').reverse().join('/')}`
-    pick.onclick = () => {
-      editing = p.id
-      ;($('b-name') as HTMLInputElement).value = p.name; ($('b-date') as HTMLInputElement).value = p.date; ($('b-time') as HTMLInputElement).value = p.time ?? ''
-      ;($('b-place') as HTMLInputElement).value = p.place ?? ''; bWhere = p.lat != null && p.lon != null ? { lat: p.lat, lon: p.lon } : null
-      renderSaved(); renderBirth()
-    }
+    if (p.self) pick.append(Object.assign(document.createElement('span'), { className: 'me', textContent: L('(you)', '(tôi)') }))
+    pick.onclick = () => { loadInto(p); renderSaved() }
     del.className = 'x'; del.textContent = '×'; del.setAttribute('aria-label', L(`Delete ${p.name}`, `Xoá ${p.name}`))
     del.onclick = async () => {
       if (!confirm(L(`Delete ${p.name}’s birthday?`, `Xoá ngày sinh của ${p.name}?`))) return
@@ -221,7 +251,7 @@ function renderSaved() {
     editing = null
     for (const id of ['b-name', 'b-date', 'b-place']) ($(id) as HTMLInputElement).value = ''
     bWhere = null
-    ;($('b-time') as HTMLInputElement).value = ''
+    ;($('b-time') as HTMLInputElement).value = ''; ($('b-gender') as HTMLSelectElement).value = ''; ($('b-self') as HTMLInputElement).checked = false
     renderSaved(); renderBirth(); ($('b-name') as HTMLInputElement).focus()
   }
   $('b-save').textContent = editing ? L('Update', 'Cập nhật') : L('Save', 'Lưu')
@@ -249,6 +279,10 @@ function renderBirth() {
 
 // static text
 $('t-brand').textContent = 'Atlas Calendar'
+for (const id of ['b-gender', 'pf-gender']) $(id).replaceChildren(...[['', L('Not given', 'Không nêu')], ['male', L('Male', 'Nam')], ['female', L('Female', 'Nữ')]].map(([v, t]) => new Option(t, v)))
+$('pf-note').textContent = L('Enter your birth once and every tool starts from it: your birthday sky, birth chart, Tử Vi, "Your day" and Couple. You can still look up anyone else, and change or delete this any time in "Birthday sky".',
+  'Nhập ngày sinh một lần, mọi công cụ sẽ mặc định dùng nó: bầu trời ngày sinh, lá số chiêm tinh, Tử Vi, "Hôm nay của bạn" và Hợp đôi. Bạn vẫn xem cho người khác được, và sửa hay xoá bất cứ lúc nào ở mục "Bầu trời ngày sinh".')
+$('l-pf-ok').textContent = L('Keep my birth date and time in my account to personalise the site (see the privacy page).', 'Tôi đồng ý lưu ngày giờ sinh vào tài khoản để cá nhân hoá trang (xem trang quyền riêng tư).')
 document.title = L('Atlas Calendar · Vietnamese lunar calendar, solar terms and your birthday sky', 'Atlas Calendar · Âm lịch, tiết khí và bầu trời ngày sinh')
 $('lang').textContent = VI ? 'English' : 'Tiếng Việt'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
@@ -258,7 +292,9 @@ atlas.textContent = 'Atlas of Space ↗'
 $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
 $('t-up').textContent = L('Coming up', 'Sắp tới')
-for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-b-place', 'Birthplace', 'Nơi sinh'],
+for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-b-place', 'Birthplace', 'Nơi sinh'], ['l-b-gender', 'Gender', 'Giới tính'], ['l-b-self', 'This is me', 'Đây là tôi'],
+  ['pf-title', 'About you', 'Hồ sơ của bạn'], ['l-pf-name', 'Name', 'Tên'], ['l-pf-date', 'Date of birth', 'Ngày sinh'], ['l-pf-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-pf-gender', 'Gender (optional)', 'Giới tính (không bắt buộc)'],
+  ['pf-skip', 'Later', 'Để sau'], ['pf-save', 'Save', 'Lưu'],
   ['l-sm-title', 'Title', 'Tiêu đề'], ['l-sm-date', 'Date', 'Ngày'], ['l-sm-time', 'Time', 'Giờ'], ['l-sm-place', 'Place', 'Nơi chốn'], ['l-sm-theme', 'Style', 'Kiểu']]) $(id).textContent = L(en, vi)
 $('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
 $('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Worked out in your browser; a date is only kept if you sign in and save it, and saved birthdays show up in the calendar.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Mọi thứ được tính ngay trong trình duyệt; ngày sinh chỉ được lưu khi bạn đăng nhập và bấm Lưu, và sinh nhật đã lưu sẽ hiện trên lịch.')

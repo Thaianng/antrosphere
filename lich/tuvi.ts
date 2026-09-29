@@ -9,7 +9,7 @@ import { Doc, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
-type Person = { name: string; date: string; time: string | null }
+type Person = { name: string; date: string; time: string | null; gender?: 'male' | 'female' | null }
 
 /** Where each branch sits on the 4×4 board (row, column): Tỵ top left, round the edge clockwise; the middle is the centre. */
 const CELL: [number, number][] = [[4, 3], [4, 2], [4, 1], [3, 1], [2, 1], [1, 1], [1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [4, 4]]
@@ -243,12 +243,14 @@ export function initTuVi(ctx: Ctx) {
   $('tv-lm').replaceChildren(...[...Array(12)].map((_, i) => new Option(L(`month ${i + 1}`, `tháng ${i + 1}`), String(i + 1))))
   cal.onchange = showCal
   for (const id of ['tv-ld', 'tv-lm', 'tv-ly', 'tv-ll']) $(id).addEventListener('input', toDate)
-  from.onchange = () => {
-    const b = people[+from.value]
-    if (!from.value || !b) return
+  const use = (b: Person) => {
     tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time ?? ''
-    from.value = ''; redraw()
+    if (b.gender) gender.value = b.gender
+    redraw()
   }
+  from.onchange = () => { const b = people[+from.value]; from.value = ''; if (b) use(b) }
+  // the account's profile is where the chart starts
+  addEventListener('profile', (e) => use((e as CustomEvent<Person>).detail))
 
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',

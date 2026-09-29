@@ -12,7 +12,7 @@ import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
-  DB: { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<unknown> }
+  DB: { prepare(sql: string): Stmt; batch(s: Stmt[]): Promise<{ results: unknown[] }[]> }
   ASSETS: { fetch(r: Request): Promise<Response> }
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
@@ -35,17 +35,19 @@ const DAY = 86400
 const SESSION_DAYS = 30
 const MAX_SETTINGS = 32 * 1024
 const MAX_BIRTHDAYS = 50
-type Birthday = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null }
-/** A birthday from the client: a name, a real date (1800–2199), an optional HH:MM and an optional birthplace with its coordinates; null if anything is off. */
+type Birthday = { id: number; name: string; date: string; time: string | null; place: string | null; lat: number | null; lon: number | null; gender: 'male' | 'female' | null; self: boolean }
+/** A birthday from the client: a name, a real date (1800–2199), an optional HH:MM, an optional birthplace with its coordinates,
+ *  an optional gender, and whether it's the account's own (the profile); null if anything is off. */
 export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
-  const { name, date, time, place, lat, lon } = (b ?? {}) as Record<string, unknown>
+  const { name, date, time, place, lat, lon, gender = null, self = false } = (b ?? {}) as Record<string, unknown>
+  if ((gender !== null && gender !== 'male' && gender !== 'female') || typeof self !== 'boolean') return null
   if (typeof name !== 'string' || !name.trim() || name.length > 60 || typeof date !== 'string' || !/^(18|19|20|21)\d\d-\d\d-\d\d$/.test(date)) return null
   const d = new Date(date + 'T00:00:00Z')
   if (isNaN(+d) || d.toISOString().slice(0, 10) !== date) return null // 2026-02-30 and the like
   if (time != null && time !== '' && (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return null
   const where = place != null && place !== ''
   if (where && (typeof place !== 'string' || place.length > 100 || typeof lat !== 'number' || typeof lon !== 'number' || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180))) return null
-  return { name: name.trim(), date, time: time ? (time as string) : null, place: where ? (place as string).trim() : null, lat: where ? (lat as number) : null, lon: where ? (lon as number) : null }
+  return { name: name.trim(), date, time: time ? (time as string) : null, place: where ? (place as string).trim() : null, lat: where ? (lat as number) : null, lon: where ? (lon as number) : null, gender, self }
 }
 
 const MAX_STAR_MAPS = 50
@@ -199,14 +201,16 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!b) return json({ error: 'bad birthday' }, 400)
     const n = await env.DB.prepare('SELECT count(*) AS n FROM birthdays WHERE user_id = ?').bind(user.id).first<{ n: number }>()
     if (n!.n >= MAX_BIRTHDAYS) return json({ error: 'too many' }, 409)
-    const row = await env.DB.prepare('INSERT INTO birthdays (user_id, name, date, time, place, lat, lon, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(user.id, b.name, b.date, b.time, b.place, b.lat, b.lon, Date.now()).first<{ id: number }>()
-    return json({ birthday: { id: row!.id, ...b } })
+    const [, ins] = await env.DB.batch([unself(env, user.id, b.self),
+      env.DB.prepare('INSERT INTO birthdays (user_id, name, date, time, place, lat, lon, gender, self, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(user.id, b.name, b.date, b.time, b.place, b.lat, b.lon, b.gender, +b.self, Date.now())])
+    return json({ birthday: { id: (ins.results[0] as { id: number }).id, ...b } })
   }
   const bm = path.match(/^\/api\/birthdays\/(\d+)$/)
   if (bm && method === 'PUT') {
     const b = cleanBirthday(await req.json().catch(() => null))
     if (!b) return json({ error: 'bad birthday' }, 400)
-    await env.DB.prepare('UPDATE birthdays SET name = ?, date = ?, time = ?, place = ?, lat = ?, lon = ? WHERE id = ? AND user_id = ?').bind(b.name, b.date, b.time, b.place, b.lat, b.lon, +bm[1], user.id).run()
+    await env.DB.batch([unself(env, user.id, b.self),
+      env.DB.prepare('UPDATE birthdays SET name = ?, date = ?, time = ?, place = ?, lat = ?, lon = ?, gender = ?, self = ? WHERE id = ? AND user_id = ?').bind(b.name, b.date, b.time, b.place, b.lat, b.lon, b.gender, +b.self, +bm[1], user.id)])
     return json({ birthday: { id: +bm[1], ...b } })
   }
   if (bm && method === 'DELETE') {
@@ -354,7 +358,9 @@ export function idClaims(idToken: string, clientId: string) {
 }
 
 const birthdays = async (env: Env, uid: number) =>
-  (await env.DB.prepare('SELECT id, name, date, time, place, lat, lon FROM birthdays WHERE user_id = ? ORDER BY date').bind(uid).all<Birthday>()).results
+  (await env.DB.prepare('SELECT id, name, date, time, place, lat, lon, gender, self FROM birthdays WHERE user_id = ? ORDER BY self DESC, date').bind(uid).all<Birthday>()).results.map((b) => ({ ...b, self: !!b.self }))
+/** Saving someone as the account's own profile takes the mark off whoever had it (a no-op otherwise). */
+const unself = (env: Env, uid: number, self: boolean) => env.DB.prepare('UPDATE birthdays SET self = 0 WHERE user_id = ? AND self = 1 AND ?').bind(uid, +self)
 
 const starMaps = async (env: Env, uid: number) =>
   (await env.DB.prepare('SELECT id, data FROM star_maps WHERE user_id = ? ORDER BY created').bind(uid).all<{ id: number; data: string }>()).results.map((r) => ({ id: r.id, ...(JSON.parse(r.data) as StarMap) }))

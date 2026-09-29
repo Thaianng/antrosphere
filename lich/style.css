@@ -187,8 +187,8 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .smap-form .field .row { flex-wrap: nowrap; align-items: stretch; }
 .smap-form .ghost { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge); color: var(--accent); font-size: 13px; white-space: nowrap; }
 .smap-form .ghost:hover { background: rgba(127, 227, 255, 0.1); }
-.smap-form .chk, .tv-lunar .chk { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--dim); font-size: 13.5px; cursor: pointer; }
-.smap-form .chk input, .tv-lunar .chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+.birth-in .chk, .profile .chk, .smap-form .chk, .tv-lunar .chk { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--dim); font-size: 13.5px; cursor: pointer; }
+.birth-in .chk input, .profile .chk input, .smap-form .chk input, .tv-lunar .chk input { width: 18px; height: 18px; accent-color: var(--accent); }
 .coord { color: var(--dim); font-family: var(--mono); font-size: 11px; text-transform: none; letter-spacing: 0; opacity: 0.8; }
 .pill.alt { background: rgba(127, 227, 255, 0.06); color: var(--accent); border: 1px solid rgba(127, 227, 255, 0.5); }
 .poster { position: sticky; top: 20px; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge); }
@@ -556,3 +556,13 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .cp-asp li.good::before { background: #9fe6b8; } .cp-asp li.hard::before { background: #ffc98b; }
 #cp-table h3 { margin: 18px 0 4px; }
 @media (max-width: 700px) { .cp-people { grid-template-columns: minmax(0, 1fr); } }
+
+/* The profile, asked once after the first sign-in */
+.profile { width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--edge); border-radius: 20px; background: #0b1020; color: var(--fg); }
+.profile::backdrop { background: rgba(2, 4, 12, 0.7); backdrop-filter: blur(4px); }
+.profile form { display: grid; gap: 14px; padding: 22px 22px 20px; }
+.profile h2 { margin: 0; font-size: 19px; }
+.profile .note { margin: 0; }
+.pf-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pf-btns { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.b-list .me { color: var(--accent); font-size: 12px; margin-left: 4px; }

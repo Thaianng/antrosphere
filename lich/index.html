@@ -42,6 +42,8 @@
           <label class="field"><span id="l-b-time"></span><input id="b-time" type="time" /></label>
           <label class="field"><span id="l-b-place"></span><input id="b-place" type="text" list="b-cities" maxlength="100" autocomplete="off" /></label>
           <datalist id="b-cities"></datalist>
+          <label class="field" id="b-gender-f" hidden><span id="l-b-gender"></span><select id="b-gender"></select></label>
+          <label class="chk" id="b-self-f" hidden><input id="b-self" type="checkbox" /> <span id="l-b-self"></span></label>
           <button id="b-save" class="pill" hidden></button>
         </div>
         <div id="b-out"></div>
@@ -238,6 +240,21 @@
       <div id="cp-ai-saved" class="ai-saved" hidden></div>
     </section>
   </main>
+  <dialog id="profile" class="profile" aria-labelledby="pf-title">
+    <form method="dialog" id="pf-form">
+      <h2 id="pf-title"></h2>
+      <p class="note" id="pf-note"></p>
+      <label class="field"><span id="l-pf-name"></span><input id="pf-name" type="text" maxlength="60" required autocomplete="name" /></label>
+      <div class="pf-row">
+        <label class="field"><span id="l-pf-date"></span><input id="pf-date" type="date" min="1900-01-01" max="2099-12-31" required /></label>
+        <label class="field"><span id="l-pf-time"></span><input id="pf-time" type="time" /></label>
+      </div>
+      <label class="field"><span id="l-pf-gender"></span><select id="pf-gender"></select></label>
+      <label class="chk"><input id="pf-ok" type="checkbox" required /> <span id="l-pf-ok"></span></label>
+      <p class="note cp-err" id="pf-err" role="alert" hidden></p>
+      <div class="pf-btns"><button type="button" id="pf-skip" class="pill alt"></button><button type="submit" id="pf-save" class="pill"></button></div>
+    </form>
+  </dialog>
   <footer id="foot"></footer>
   <script type="module" src="./main.ts"></script>
 </body>

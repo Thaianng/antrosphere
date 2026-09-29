@@ -90,6 +90,12 @@ export function initCouple(ctx: Ctx) {
   $('cp-ai-intro').textContent = L('A reading of the two of you and your question, written by a language model: the answer or overview, where you meet, what needs care and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
     'Bài luận về hai bạn theo câu hỏi, do mô hình ngôn ngữ viết: trả lời câu hỏi, điểm hợp nhau, điểm cần dung hòa và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
 
+  // the first person is the account's profile, unless someone else was put there
+  addEventListener('profile', (e) => {
+    const p = (e as CustomEvent<{ name: string; date: string; time: string | null; gender: Person['gender'] | null }>).detail, a = person('a')
+    if (a.date && a.date !== p.date && a.name !== p.name) return
+    fill('a', { name: p.name, date: p.date, time: p.time ?? '', gender: p.gender ?? '' })
+  })
   // the last pair, else the first person's date from "Your day"
   try {
     const s = JSON.parse(localStorage.getItem(K) ?? 'null') as { a: Person; b: Person; question: string } | null
