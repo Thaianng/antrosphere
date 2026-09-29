@@ -5,6 +5,7 @@ import { DECK, drawnName, cardOfDay } from '../src/tarot.ts'
 import { yearName, toLunar } from '../src/lunar.ts'
 import { face } from './tarot-art.ts'
 import { pushToggle } from './push.ts'
+import { dailyAi } from './daily.ts'
 import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
@@ -48,7 +49,7 @@ export function initToday(ctx: Ctx) {
   const { VI, L } = ctx, k = VI ? 1 : 0
   const el = document.getElementById('me-today')!
   const get = () => { try { return localStorage.getItem(K) ?? '' } catch { return '' } }
-  const push = pushToggle({ VI, L })
+  const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L })
   const render = () => {
     const v = new Date(Date.now() + 7 * 3600e3), y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate(), ymd = `${y}-${m}-${d}`
     const a = almanac(y, m, d), birth = get(), now = hourBranchNow()
@@ -108,7 +109,8 @@ export function initToday(ctx: Ctx) {
     }), () => `la-bai-${ymd}`)
     sh.classList.add('td-share')
     txt.append(go, sh); card.append(pic, txt); body.append(card)
-    el.append(push)
+    el.append(ai.box, push)
+    ai.sync(ymd, birth)
   }
   render()
   // signed in with a profile: that birth date is "you"

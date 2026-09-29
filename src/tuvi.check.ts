@@ -7,7 +7,7 @@ import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ic
 import { HEX_TEXT } from './iching-text.ts'
 import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
 import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
-import { dailyNote } from './daily.ts'
+import { dailyNote, cleanDaily, dailyFacts, dailyRequest } from './daily.ts'
 import { cardOfDay, drawnName } from './tarot.ts'
 import { pushEndpoint, sendPush } from '../worker/push.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
@@ -415,3 +415,15 @@ console.log('✓ thần số học: số chủ đạo, chỉ số tên, biểu �
   assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${h}.${c}`)))
 }
 console.log('✓ lời nhắc buổi sáng: nội dung, push service hợp lệ, chữ ký VAPID')
+{ // AI đọc cho hôm nay: ngày theo giờ Việt Nam, ngày sinh hợp lệ, dữ kiện đủ
+  const at = new Date('2026-09-29T18:00:00Z') // 1:00 sáng 30/9 giờ VN
+  assert.equal(cleanDaily({ date: '1990-06-01' }, at)?.day, '2026-09-30')
+  assert.equal(cleanDaily({}, at)?.date, ''); assert.equal(cleanDaily({ date: '1990-02-30' }, at), null); assert.equal(cleanDaily({ date: 5 }, at), null)
+  const f = dailyFacts({ date: '1990-06-01', day: '2026-09-30' }, 'vi')
+  const [id, rev] = cardOfDay('2026-9-30', '1990-06-01')
+  for (const s of ['âm lịch 20/8', 'Kim Đường', 'Trực Khai', drawnName([id, rev], 'vi'), 'số chủ đạo 8', 'tuổi Canh Ngọ']) assert.ok(f.includes(s), s)
+  assert.ok(dailyFacts({ date: '', day: '2026-09-30' }, 'en').includes('No birth date'))
+  const q = dailyRequest(cleanDaily({ date: '' }, at)!, 'vi', 'm')
+  assert.equal(q.messages.length, 2); assert.ok(q.messages[0].content.includes('Hôm nay của bạn'))
+}
+console.log('✓ AI đọc cho hôm nay: ngày VN, kiểm ngày sinh, dữ kiện')

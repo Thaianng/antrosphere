@@ -601,3 +601,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .td-push { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .td-push .pill { min-height: 44px; }
 .td-push .note { flex: 1 1 200px; margin: 0; }
+.td-ai { margin-top: 12px; }
+.td-ai-out p { margin: 0 0 10px; color: #e6ebf5; font-size: 14.5px; line-height: 1.65; }
+.td-ai-out p.note { color: var(--dim); font-size: 13.5px; }
+.td-ai-out small { display: block; margin-top: 2px; font-size: 12px; }
+.td-ai-btn { gap: 8px; min-height: 44px; background: var(--warm); color: #231300; }
