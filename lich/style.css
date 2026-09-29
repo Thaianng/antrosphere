@@ -573,3 +573,5 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .pill.share .ic { width: 17px; height: 17px; }
 .pill.share:disabled { opacity: 0.6; cursor: progress; }
 .td-share { margin-top: 10px; min-height: 40px; }
+.cp-plain li::before { background: #e8c27a; }
+#cp-table .note { margin: 4px 0 12px; }

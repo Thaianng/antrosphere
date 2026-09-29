@@ -5,7 +5,7 @@ import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './ta
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
-import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest } from './couple.ts'
+import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
@@ -348,5 +348,15 @@ console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi 
   assert.ok(q.includes('Trả lời câu hỏi của bạn; Điểm hợp nhau') && q.includes('tứ hành xung') && q.includes('cúng giải') && q.includes('111'))
   const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
   assert.ok(a.messages[1].content.startsWith('Hai người:') && a.messages[0].content.includes('cặp đôi') && a.temperature === 0.8)
+  // with times and genders: each one's Phu Thê and Mệnh (1990-06-01 08:00, a man: Mệnh in Dần with Tử Vi and Thiên Phủ,
+  // so Phu Thê in Tý holds Phá Quân); with a place too, the Ascendant and the 7th house; without, neither
+  const deep = couple({ ...P('1990-06-01', 'male', '08:00'), lat: 21.03, lon: 105.85, place: 'Hà Nội' }, { ...P('1992-03-20', 'female', '14:30'), name: 'Lan' })
+  assert.ok(deep.tuvi!.people[0].phuThe.startsWith('Phu Thê (Tý): chính tinh: Phá Quân (miếu)') && deep.tuvi!.people[0].menh.startsWith('Mệnh (Dần): chính tinh: Tử Vi (miếu), Thiên Phủ (miếu)'))
+  assert.equal(deep.houses.length, 1); assert.equal(signName(deep.houses[0].asc, 'vi'), 'Cự Giải')
+  assert.equal(couple(P('1990-06-01', 'male', '08:00'), P('1992-03-20', '', '14:30')).tuvi, null)
+  const fx = coupleFacts({ date: '2026-09-29', question: '', a: P('1990-06-01'), b: P('1991-06-01') }, 'vi')
+  assert.ok(fx.includes('Tử Vi: chưa xét') && !fx.includes('Các nhà'))
+  assert.equal(cleanCouple({ a: { ...P('1990-06-01'), place: 'Hà Nội', lat: 91, lon: 0 }, b: P('1990-06-01') }), null)
+  assert.equal(cleanCouple({ a: { ...P('1990-06-01'), place: 'Hà Nội', lat: 21, lon: 105 }, b: P('1990-06-01') })!.a.lat, 21)
 }
 console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chiếu, kiểm tra yêu cầu, dữ kiện cho AI')

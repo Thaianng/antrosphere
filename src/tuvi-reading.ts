@@ -27,22 +27,27 @@ const SAT = ['Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Khô
 /** Palaces left out of the reading: Tật Ách is about illness, which the reading doesn't touch. */
 const SKIP = ['Tật Ách']
 
+/** One palace as a line of facts: its major stars (or none), minor stars when `full`, Tuần/Triệt and the Tràng Sinh stage. */
+export function palaceLine(c: TuVi, b: number, full = true) {
+  const P = c.palaces
+  const star = (s: { name: string; bright?: string }) => s.bright ? `${s.name} (${BRIGHT_WORD[s.bright]})` : s.name
+  const majors = P[b].stars.filter((s) => MAJOR.includes(s.name)), minors = P[b].stars.filter((s) => !MAJOR.includes(s.name))
+  const voids = [c.tuan.includes(b) && 'Tuần', c.triet.includes(b) && 'Triệt'].filter(Boolean) as string[]
+  const bits = [`chính tinh: ${majors.length ? majors.map(star).join(', ') : 'vô chính diệu'}`]
+  if (full && minors.length) bits.push(`phụ tinh: ${minors.map(star).join(', ')}`)
+  if (voids.length) bits.push(`bị ${voids.join(' và ')}`)
+  bits.push(`vòng Tràng Sinh: ${P[b].stage}`)
+  return `${P[b].name} (${CHI[b]}): ${bits.join('; ')}`
+}
+
 /** The chart as numbered facts, in Vietnamese (the names are Vietnamese in either language). */
 export function tuviFacts(c: TuVi) {
   const P = c.palaces, at = (b: number) => `${P[b].name} (${CHI[b]})`
+  const where = (name: string) => P.findIndex((p) => p.stars.some((s) => s.name === name))
+  const palace = (b: number, full = true) => palaceLine(c, b, full)
   const star = (s: { name: string; bright?: string }) => s.bright ? `${s.name} (${BRIGHT_WORD[s.bright]})` : s.name
   const majors = (b: number) => P[b].stars.filter((s) => MAJOR.includes(s.name))
-  const minors = (b: number) => P[b].stars.filter((s) => !MAJOR.includes(s.name))
-  const voids = (b: number) => [c.tuan.includes(b) && 'Tuần', c.triet.includes(b) && 'Triệt'].filter(Boolean) as string[]
   const main = (b: number) => majors(b).length ? majors(b).map(star).join(', ') : 'vô chính diệu'
-  const where = (name: string) => P.findIndex((p) => p.stars.some((s) => s.name === name))
-  const palace = (b: number, full = true) => {
-    const bits = [`chính tinh: ${main(b)}`]
-    if (full && minors(b).length) bits.push(`phụ tinh: ${minors(b).map(star).join(', ')}`)
-    if (voids(b).length) bits.push(`bị ${voids(b).join(' và ')}`)
-    bits.push(`vòng Tràng Sinh: ${P[b].stage}`)
-    return `${at(b)}: ${bits.join('; ')}`
-  }
   const m = c.menh, opp = (m + 6) % 12, yin = c.yearStem % 2 ? 'Âm' : 'Dương'
   const age = c.view - c.lunar.year + 1, dec = P.find((p) => age >= p.decade && age < p.decade + 10)
   const tieu = P.find((p) => p.year === (c.view + 8) % 12)!
