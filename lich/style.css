@@ -217,8 +217,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); }
-  .col { display: contents; } /* phone order: month, the side card, birthday sky, the charts */
-  .cal { order: 1; } .side { order: 2; } .birth { order: 3; } .tabs.tools, .smap { order: 5; }
+  .col { display: contents; } /* phone order: month, the side card, the charts, birthday sky */
+  .cal { order: 1; } .side { order: 2; } .tabs.tools, .smap { order: 3; } .birth { order: 4; }
   .cal-hd { flex-wrap: wrap; }
   .cal-title { flex-basis: 100%; order: -1; margin-bottom: 4px; }
   .cal-title h1 { font-size: 20px; }
@@ -361,13 +361,17 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
   .tr-table { gap: 16px 10px; }
   .tcard .num { width: 20px; height: 20px; top: -7px; left: -7px; font-size: 10px; }
 }
+/* phones: the charts as a grid of tiles, icon over name, the chosen one lit */
 @media (max-width: 860px) {
-  .tabs.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; border-radius: 22px; width: min(100%, 560px); }
-  .tabs.tools button { justify-content: center; min-height: 44px; padding: 0 10px; }
-  .tabs.tools button:nth-child(7) { grid-column: 1 / -1; }
-  .tabs.tools .ic { display: var(--tab-ic, inline-block); }
+  .tabs.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 4px 0 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+  .tabs.tools button { flex-direction: column; justify-content: center; gap: 7px; min-height: 78px; padding: 10px 4px; border-radius: 16px; border: 1px solid var(--edge); background: var(--glass); color: #c9d3e3; font-size: 12.5px; line-height: 1.25; white-space: normal; text-align: center; }
+  .tabs.tools button span { text-wrap: balance; }
+  .tabs.tools .ic { width: 24px; height: 24px; color: var(--accent); opacity: 0.85; }
+  .tabs.tools button[aria-selected='true'] { border-color: rgba(127, 227, 255, 0.75); background: rgba(127, 227, 255, 0.16); color: #fff; box-shadow: 0 0 22px rgba(127, 227, 255, 0.28); }
+  .tabs.tools button[aria-selected='true'] .ic { opacity: 1; }
+  .tabs.tools button:active { transform: scale(0.97); }
+  .tabs.tools::before { content: attr(aria-label); grid-column: 1 / -1; margin: 6px 0 2px; color: #b7c3d6; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
 }
-@media (max-width: 420px) { .tabs.tools { --tab-ic: none; } }
 @media (prefers-reduced-motion: reduce) { .coin.spin, .hex .ln { animation: none !important; } .tr-fan.deal .fcard { animation: none; } .fcard { transition: none; } .tcard .in { transition: none; } .tcard.up .art *, .tcard.up .shine, .tcard .tw, .tcard .back .spin { animation: none; } .spark { display: none; } }
 @media (max-width: 560px) {
   .ic-table { gap: 10px 8px; }

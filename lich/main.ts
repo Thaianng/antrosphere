@@ -316,8 +316,8 @@ function sideTab(id: string, keep = true) {
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num), else the last one used
 {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
-  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'] }
-  $('tools').setAttribute('aria-label', L('Charts', 'Các loại lá số'))
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'] }
+  $('tools').setAttribute('aria-label', L('Explore', 'Khám phá'))
   for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {
     for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
