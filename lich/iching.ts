@@ -5,6 +5,7 @@ import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, lineName, focus, t
 import { HEX_TEXT, ALL_MOVING } from '../src/iching-text.ts'
 import { CHI } from '../src/lunar.ts'
 import { aiReadings } from './ai.ts'
+import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Method = 'coins' | 'time'
@@ -97,6 +98,17 @@ export function initIChing(ctx: Ctx) {
     examples: [['What is the crux of this situation?', 'Mấu chốt của chuyện này là gì?'], ['Should I move now or wait?', 'Tôi nên hành động ngay hay chờ thêm?'], ['What does the changing line ask of me?', 'Hào động muốn tôi làm gì?']],
     note: ['Written by a language model from the hexagram cast and your question, so it can be wrong. The I Ching is for reflection, not for telling the future. Kept in your account.', 'Do mô hình ngôn ngữ viết từ quẻ đã lập và câu hỏi của bạn, nên có thể sai. Kinh Dịch để suy ngẫm, không phải để đoán trước tương lai. Đã lưu trong tài khoản của bạn.'],
   })
+  $('ic-share').append(shareButton(L, () => {
+    if (!cast) return null
+    const { primary, changed, nuclear } = hexagrams(cast.lines), c = cast
+    const fig = (lines: Line[], h: Hexagram, cap: string, mark: boolean) => ({ svg: hexSvg(lines, mark, cap), ratio: 114 / 118, cap: `${cap}: ${hexName(h, lang)}` })
+    return {
+      kicker: L('I Ching', 'Kinh Dịch'), title: c.question || hexTitle(primary), sub: c.question ? hexTitle(primary) : trig(primary),
+      art: [fig(c.lines, primary, L('Primary', 'Quẻ chủ'), true), ...(changed ? [fig(c.lines.map((l) => (l === 9 ? 8 : l === 6 ? 7 : l)) as Line[], changed, L('Changed', 'Quẻ biến'), false)] : []),
+        fig(Array.from({ length: 6 }, (_, i) => ((nuclear.bits >> i) & 1 ? 7 : 8) as Line), nuclear, L('Nuclear', 'Quẻ hỗ'), false)],
+      lines: [{ head: hexTitle(primary), text: HEX_TEXT[primary.num - 1][k ? 3 : 2] }, ...(changed ? [{ head: `→ ${hexTitle(changed)}`, text: HEX_TEXT[changed.num - 1][k ? 3 : 2] }] : []), { head: L('The key', 'Trọng tâm'), text: focus(c.lines, lang) }],
+    }
+  }, () => 'kinh-dich'))
   const done = (c: Cast) => { cast = c; save(); ai.sync(request()); toss.hidden = true; render(c, c.lines, true) }
 
   // three coins, six throws; each throw adds a line from the bottom

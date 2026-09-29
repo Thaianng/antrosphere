@@ -4,6 +4,7 @@
 import { DECK, SPREADS, draw, shuffle, drawnName, MAX_TAROT_QUESTION, type Drawn, type Spread } from '../src/tarot.ts'
 import { aiReadings } from './ai.ts'
 import { face, BACK } from './tarot-art.ts'
+import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type State = { spread: Spread; question: string; cards: Drawn }
@@ -93,6 +94,15 @@ export function initTarot(ctx: Ctx) {
     examples: [['How do these cards fit together?', 'Các lá này liên kết với nhau thế nào?'], ['What should I focus on first?', 'Tôi nên tập trung vào điều gì trước?'], ['What small step can I take this week?', 'Tuần này tôi có thể làm một bước nhỏ nào?']],
     note: ['Written by a language model from the cards drawn and your question, so it can be wrong. Tarot is for reflection, not for telling the future. Kept in your account.', 'Do mô hình ngôn ngữ viết từ các lá đã rút và câu hỏi của bạn, nên có thể sai. Tarot để suy ngẫm, không phải để đoán trước tương lai. Đã lưu trong tài khoản của bạn.'],
   })
+  $('tr-share').append(shareButton(L, () => {
+    if (!state) return null
+    const pos = SPREADS[state.spread].pos, few = state.cards.length <= 3
+    return {
+      kicker: `Tarot · ${SPREADS[state.spread].name[k]}`, title: state.question || L('My spread', 'Trải bài của tôi'),
+      art: state.cards.map(([id, rev], i) => ({ svg: face(id, VI), ratio: 0.6, turn: rev, cap: state!.cards.length <= 5 ? pos[i][k] : undefined })),
+      lines: state.cards.map(([id, rev], i) => ({ head: `${few ? '' : `${i + 1}. `}${pos[i][k]}: ${drawnName([id, rev], VI ? 'vi' : 'en')}`, text: few ? (rev ? DECK[id].rev : DECK[id].up)[k] : undefined })),
+    }
+  }, () => `tarot-${state?.spread ?? ''}`))
   /** A complete draw, however it was made: kept, read and turned over. */
   const done = (cards: Drawn) => {
     state = { spread, question: q.value.trim().slice(0, MAX_TAROT_QUESTION), cards }

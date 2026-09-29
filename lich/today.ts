@@ -4,6 +4,7 @@ import { almanac, SPIRITS, TRUC, hourSpan, hourBranchNow, birthBranch, meet, bra
 import { DECK, drawnName } from '../src/tarot.ts'
 import { yearName, toLunar } from '../src/lunar.ts'
 import { face } from './tarot-art.ts'
+import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
 const K = 'me-birth'
@@ -104,7 +105,13 @@ export function initToday(ctx: Ctx) {
     txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[k]
     go.href = '#tarot'; go.className = 'td-go'; go.textContent = L('Draw a full spread →', 'Rút trải bài đầy đủ →')
     go.onclick = () => setTimeout(() => document.getElementById('tarot')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
-    txt.append(go); card.append(pic, txt); body.append(card)
+    const sh = shareButton(L, () => ({
+      kicker: `${L('Card of the day', 'Lá bài hôm nay')} · ${d}/${m}/${y}`, title: drawnName([id, rev], VI ? 'vi' : 'en'), sub: birth ? `${L('For', 'Cho tuổi')} ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)}` : undefined,
+      art: [{ svg: face(id, VI), ratio: 0.6, turn: rev }],
+      lines: [{ text: (rev ? DECK[id].rev : DECK[id].up)[k] }, { head: `${a.good ? L('Auspicious day', 'Ngày Hoàng đạo') : L('Inauspicious day', 'Ngày Hắc đạo')} · ${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}`, tone: a.good ? 'good' : 'hard', text: `${L('Good hours', 'Giờ tốt')}: ${a.goodHours.map((h) => `${branchName(h)} ${hourSpan(h)}`).join(', ')}` }],
+    }), () => `la-bai-${ymd}`)
+    sh.classList.add('td-share')
+    txt.append(go, sh); card.append(pic, txt); body.append(card)
   }
   render()
   // signed in with a profile: that birth date is "you"

@@ -3,6 +3,7 @@
 // reading of the pair with follow-up questions (lich/ai.ts). The form is kept on this device only.
 import { couple, planetName, MAX_COUPLE_QUESTION, type Person } from '../src/couple.ts'
 import { aiReadings } from './ai.ts'
+import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 /** Icons for the reading's four parts: the answer or overview, where they meet, what needs care, advice. */
@@ -61,6 +62,17 @@ export function initCouple(ctx: Ctx) {
     note: ['Written by a language model from the two birth dates and your question, so it can be wrong. Age matching and astrology are traditions for reflection, not a verdict on anyone. Kept in your account.', 'Do mô hình ngôn ngữ viết từ ngày sinh của hai người và câu hỏi của bạn, nên có thể sai. Xem tuổi và chiêm tinh là để suy ngẫm, không phải phán quyết về ai. Đã lưu trong tài khoản của bạn.'],
   })
 
+  $('cp-share').append(shareButton(L, () => {
+    if (!shown) return null
+    const r = couple(shown.a, shown.b), n = { good: 0, fair: 0, hard: 0 }
+    for (const c of r.criteria) n[c.verdict]++
+    return {
+      kicker: L('Couple', 'Hợp đôi'),
+      art: [{ svg: '<svg viewBox="0 0 160 100"><g fill="none" stroke="#e8c27a" stroke-width="2.4"><circle cx="58" cy="50" r="40"/><circle cx="102" cy="50" r="40"/></g><path d="M80 17.4a40 40 0 0 1 0 65.2a40 40 0 0 1 0-65.2z" fill="rgba(232,194,122,0.25)"/></svg>', ratio: 1.6, max: 360 }],
+      title: `${shown.a.name} & ${shown.b.name}`, sub: (['good', 'fair', 'hard'] as const).map((v) => `${n[v]} ${BADGE[v]}`).join(' · '),
+      lines: [...(shown.question ? [{ text: `«${shown.question}»` }] : []), ...r.criteria.map((c) => ({ head: `${c.name[k]}: ${BADGE[c.verdict]}`, tone: c.verdict === 'fair' ? '' as const : c.verdict, text: c.detail[k] }))],
+    }
+  }, () => 'hop-doi'))
   go.onclick = () => {
     const a = person('a'), b = person('b'), bad = [a, b].find((p) => !p.name || !p.date || +p.date.slice(0, 4) < 1900 || +p.date.slice(0, 4) > 2099)
     if (bad) { err.textContent = L('Enter a name and a birth date (1900–2099) for both.', 'Nhập tên và ngày sinh (1900–2099) cho cả hai người.'); err.hidden = false; (field(bad === a ? 'a' : 'b', bad.name ? 'date' : 'name')).focus(); return }

@@ -566,3 +566,10 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .pf-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pf-btns { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .b-list .me { color: var(--accent); font-size: 12px; margin-left: 4px; }
+
+/* Share as a picture */
+.share-row { display: flex; justify-content: flex-end; margin: 4px 0 18px; }
+.pill.share { gap: 8px; min-height: 44px; }
+.pill.share .ic { width: 17px; height: 17px; }
+.pill.share:disabled { opacity: 0.6; cursor: progress; }
+.td-share { margin-top: 10px; min-height: 40px; }
