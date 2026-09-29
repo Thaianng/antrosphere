@@ -8,7 +8,7 @@ import { initNatal } from './natal.ts'
 import { initTuVi } from './tuvi.ts'
 import { initTarot } from './tarot.ts'
 import { initIChing } from './iching.ts'
-import { almanacBlock, initToday } from './today.ts'
+import { almanacBlock, initToday, initPickDays } from './today.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -276,6 +276,7 @@ const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI,
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initToday({ VI, L })
+initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); $('day').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching), else the last one used
 {

@@ -74,7 +74,7 @@ export function initToday(ctx: Ctx) {
       head.className = `td-age ${say[1]}`
       who.textContent = L(`Born in a year of ${yearName(lb)}`, `Tuổi ${yearName(lb)}`)
       edit.type = 'button'; edit.className = 'td-edit'; edit.textContent = L('change', 'đổi')
-      edit.onclick = () => { try { localStorage.removeItem(K) } catch { /* nothing kept */ } render(); (el.querySelector('#td-date') as HTMLInputElement)?.focus() }
+      edit.onclick = () => { try { localStorage.removeItem(K) } catch { /* nothing kept */ } render(); dispatchEvent(new Event('me-birth')); (el.querySelector('#td-date') as HTMLInputElement)?.focus() }
       who.append(' · ', edit)
       head.append(who, `${L('Today', 'Hôm nay')} (${L('day of', 'ngày')} ${branchName(a.dayBranch)}) ${say[0]}`)
       body.append(head)
@@ -82,7 +82,7 @@ export function initToday(ctx: Ctx) {
       const f = document.createElement('label'), s = document.createElement('span'), inp = document.createElement('input')
       f.className = 'field td-ask'; s.textContent = L('Your date of birth, to read today for your age (kept on this device only)', 'Ngày sinh của bạn, để xem hôm nay theo tuổi (chỉ lưu trên máy này)')
       inp.type = 'date'; inp.id = 'td-date'; inp.min = '1900-01-01'; inp.max = new Date().toISOString().slice(0, 10)
-      inp.onchange = () => { if (!inp.value) return; try { localStorage.setItem(K, inp.value) } catch { /* not kept */ } render() }
+      inp.onchange = () => { if (!inp.value) return; try { localStorage.setItem(K, inp.value) } catch { /* not kept */ } render(); dispatchEvent(new Event('me-birth')) }
       f.append(s, inp); body.append(f)
     }
     body.append(p(`td-kind ${a.good ? 'good' : 'bad'}`, `${a.good ? L('Auspicious day', 'Ngày Hoàng đạo') : L('Inauspicious day', 'Ngày Hắc đạo')} · ${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}: ${TRUC[a.truc].note[VI ? 0 : 1]}.`))
@@ -112,4 +112,80 @@ export function initToday(ctx: Ctx) {
   const again = () => { const key = `${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 13)}`; if (key !== shown) { shown = key; render() } }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again() })
   setInterval(again, 5 * 60e3)
+}
+
+/** What a day is chosen for: the Trực that suit it (best first), those to avoid, and whether Tam Nương, Nguyệt Kỵ and the
+ *  seventh lunar month (tháng cô hồn) rule a day out, as Vietnamese almanacs have it. */
+const PURPOSES: { id: string; name: [string, string]; truc: number[]; avoid: number[]; strict: boolean; ghost: boolean }[] = [
+  { id: 'wedding', name: ['Wedding, engagement', 'Cưới hỏi, ăn hỏi'], truc: [8, 4, 10, 2], avoid: [6, 7, 11, 1], strict: true, ghost: true },
+  { id: 'open', name: ['Opening a shop or business', 'Khai trương, mở hàng'], truc: [8, 10, 2, 3], avoid: [6, 7, 11, 9], strict: true, ghost: true },
+  { id: 'move', name: ['Moving house', 'Nhập trạch, chuyển nhà'], truc: [8, 10, 4, 2], avoid: [6, 7, 11, 5], strict: true, ghost: true },
+  { id: 'build', name: ['Breaking ground, building', 'Động thổ, xây sửa nhà'], truc: [5, 8, 4, 3], avoid: [6, 7, 11, 0, 10], strict: true, ghost: true },
+  { id: 'sign', name: ['Signing, agreements', 'Ký kết, giao dịch'], truc: [4, 8, 3, 2], avoid: [6, 7, 11], strict: false, ghost: false },
+  { id: 'travel', name: ['Setting out on a journey', 'Xuất hành, đi xa'], truc: [0, 10, 8, 3], avoid: [6, 7, 11, 1, 4, 9], strict: true, ghost: false },
+  { id: 'study', name: ['Starting school, a course', 'Nhập học, khai bút'], truc: [10, 8, 4, 3], avoid: [6, 7, 11], strict: false, ghost: false },
+]
+
+/** "Pick a good day": the days ahead that suit a purpose (hoàng đạo, a fitting Trực, none of the days the almanac rules out,
+ *  not clashing with your year), best first; choosing one shows it in the calendar. */
+export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: number, d: number): void }) {
+  const { VI, L, LOCALE } = ctx, k = VI ? 0 : 1
+  const el = document.getElementById('pick-days')!
+  el.innerHTML = `<h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span></span></h2>
+    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><ol class="pd-list" id="pd-list"></ol>`
+  const [h, note] = [el.querySelector('h2 span')!, el.querySelector('p.note')!], labels = el.querySelectorAll('.pd-form .field > span')
+  h.textContent = L('Pick a good day', 'Chọn ngày tốt')
+  note.textContent = L('From the folk almanac: hoàng đạo days whose Trực suits what you plan, leaving out Tam Nương, Nguyệt Kỵ and days that clash with your year. A tradition, not science; weigh it with your own plans.',
+    'Theo lịch vạn niên dân gian: ngày hoàng đạo có Trực hợp việc bạn định làm, bỏ ngày Tam Nương, Nguyệt Kỵ và ngày xung tuổi. Đây là phong tục, không phải khoa học; hãy cân nhắc cùng kế hoạch thực tế.')
+  labels[0].textContent = L('For', 'Việc'); labels[1].textContent = L('Within', 'Trong vòng')
+  const sel = el.querySelector<HTMLSelectElement>('#pd-for')!, span = el.querySelector<HTMLSelectElement>('#pd-span')!, list = el.querySelector('#pd-list')!, who = el.querySelector('.pd-who')!
+  for (const p of PURPOSES) sel.add(new Option(p.name[VI ? 1 : 0], p.id))
+  for (const n of [30, 60, 90, 180]) span.add(new Option(L(`the next ${n} days`, `${n} ngày tới`), String(n)))
+  span.value = '60'
+  try { sel.value = localStorage.getItem('pd-for') ?? 'wedding'; span.value = localStorage.getItem('pd-span') ?? '60' } catch { /* defaults */ }
+
+  const run = () => {
+    try { localStorage.setItem('pd-for', sel.value); localStorage.setItem('pd-span', span.value) } catch { /* not kept */ }
+    const p = PURPOSES.find((x) => x.id === sel.value)!, n = +span.value
+    let birth = ''
+    try { birth = localStorage.getItem(K) ?? '' } catch { /* none */ }
+    const b = birth ? birthBranch(birth) : -1
+    who.textContent = birth ? L(`For someone born in a year of ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (from "Your day").`, `Theo tuổi ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (lấy từ "Hôm nay của bạn").`)
+      : L('Enter your date of birth in "Your day" to leave out days that clash with your year.', 'Nhập ngày sinh ở "Hôm nay của bạn" để bỏ những ngày xung tuổi.')
+    const v = new Date(Date.now() + 7 * 3600e3), days: { t: Date; a: ReturnType<typeof almanac>; l: ReturnType<typeof toLunar>; score: number; why: string[] }[] = []
+    for (let i = 1; i <= n; i++) {
+      const t = new Date(Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate() + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate()
+      const a = almanac(y, m, d), l = toLunar(d, m, y)
+      if (!a.good || p.avoid.includes(a.truc) || !p.truc.includes(a.truc)) continue
+      if (p.strict && (a.tamNuong || a.nguyetKy)) continue
+      if (p.ghost && l.month === 7 && !l.leap) continue
+      const rel = b >= 0 ? meet(b, a.dayBranch) : 'none'
+      if (rel === 'clash') continue
+      const why = [SPIRITS[a.spirit].name[k], `${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}`]
+      if (rel === 'trine') why.push(L('tam hợp with your year', 'tam hợp với tuổi'))
+      if (rel === 'pair') why.push(L('lục hợp with your year', 'lục hợp với tuổi'))
+      // the better the Trực for this purpose and the kinder to your year, the higher; Thanh Long and Kim Quỹ a little more
+      days.push({ t, a, l, why, score: 4 - p.truc.indexOf(a.truc) + (rel === 'trine' || rel === 'pair' ? 2 : 0) + ([0, 4].includes(a.spirit) ? 1 : 0) })
+    }
+    days.sort((x, y) => y.score - x.score || +x.t - +y.t)
+    const top = days.slice(0, 8).sort((x, y) => +x.t - +y.t)
+    if (!top.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = L('No day in this span fits; try a longer one.', 'Không có ngày phù hợp trong khoảng này; thử khoảng dài hơn.'); list.replaceChildren(li); return }
+    list.replaceChildren(...top.map(({ t, a, l, why, score }) => {
+      const li = document.createElement('li'), btn = document.createElement('button'), when = document.createElement('b'), lun = document.createElement('small'), w = document.createElement('span'), hrs = document.createElement('small')
+      btn.type = 'button'
+      when.textContent = t.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+      lun.textContent = `${L('lunar', 'âm')} ${l.day}/${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`
+      w.textContent = why.join(' · ')
+      hrs.textContent = `${L('Good hours', 'Giờ tốt')}: ${a.goodHours.map((x) => `${branchName(x)} ${hourSpan(x)}`).join(', ')}`
+      if (score >= 6) li.className = 'best'
+      btn.append(when, lun, w, hrs)
+      btn.onclick = () => ctx.show(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())
+      li.append(btn)
+      return li
+    }))
+  }
+  sel.onchange = run; span.onchange = run
+  addEventListener('me-birth', run)
+  run()
+  return { run }
 }
