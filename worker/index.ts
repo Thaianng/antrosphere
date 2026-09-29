@@ -11,6 +11,7 @@ import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
 import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 import { cleanNumerology, numerologyRequest, type NumerologyBirth } from '../src/numerology.ts'
 import { dailyNote, cleanDaily, dailyRequest } from '../src/daily.ts'
+import { cleanDay, cleanMonth, cleanText, journalRequest, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -116,11 +117,11 @@ export default {
   async queue(batch: { messages: QueueMessage[] }, env: Env) {
     for (const m of batch.messages) {
       if ('q' in m.body) { await answer(env, m, m.body.q); continue }
-      const r = await env.DB.prepare('SELECT birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ birth: string; lang: 'vi' | 'en'; status: string }>()
+      const r = await env.DB.prepare('SELECT user_id, birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ user_id: number; birth: string; lang: 'vi' | 'en'; status: string }>()
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
       const b = JSON.parse(r.birth), model = env.LLM_MODEL || 'glm53-flash'
-      const body = b.kind === 'tarot' ? tarotRequest(b, r.lang, model) : b.kind === 'iching' ? ichingRequest(b, r.lang, model) : b.kind === 'couple' ? coupleRequest(b, r.lang, model) : b.kind === 'numerology' ? numerologyRequest(b, r.lang, model) : b.kind === 'daily' ? dailyRequest(b, r.lang, model) : b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
+      const body = b.kind === 'journal' ? journalRequest(b.month, await entries(env, r.user_id, b.month), r.lang, model) : b.kind === 'tarot' ? tarotRequest(b, r.lang, model) : b.kind === 'iching' ? ichingRequest(b, r.lang, model) : b.kind === 'couple' ? coupleRequest(b, r.lang, model) : b.kind === 'numerology' ? numerologyRequest(b, r.lang, model) : b.kind === 'daily' ? dailyRequest(b, r.lang, model) : b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
       const text = await ask(env, body).catch(llmFailed(m))
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
       else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_readings SET status = 'queued' WHERE id = ?").bind(m.body.id).run(); m.retry({ delaySeconds: 15 }) }
@@ -144,6 +145,8 @@ async function answer(env: Env, m: QueueMessage, id: number) {
   else { await env.DB.prepare("UPDATE ai_questions SET status = 'failed', done = ? WHERE id = ?").bind(Date.now(), id).run(); m.ack() }
 }
 
+/** A month's journal entries, oldest first. */
+const entries = async (env: Env, uid: number, month: string) => (await env.DB.prepare('SELECT day, text FROM journal WHERE user_id = ? AND day LIKE ? ORDER BY day').bind(uid, `${month}-%`).all<Entry>()).results
 type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
 type QRow = { id: number; question: string; status: string; answer: string | null; created: number }
 /** How many readings and questions, everyone's, wait ahead of something sent at `created` (the queue is oldest first). */
@@ -283,7 +286,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
     const r = cleanReading(await req.json().catch(() => null))
     if (!r) return json({ error: 'bad reading' }, 400)
-    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(created > ? AND status != 'failed'), 0) AS today, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ? AND COALESCE(json_extract(birth, '$.kind'), '') != 'daily'")
+    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(created > ? AND status != 'failed'), 0) AS today, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ? AND COALESCE(json_extract(birth, '$.kind'), '') NOT IN ('daily', 'journal')")
       .bind(Date.now() - DAY * 1000, user.id).first<{ total: number; today: number; open: number }>()
     if (n!.today >= READINGS_PER_DAY) return json({ error: 'limit', limit: READINGS_PER_DAY }, 429)
     if (n!.open) return json({ error: 'busy' }, 409) // one in the queue at a time
@@ -305,6 +308,36 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     await env.READINGS.send({ id: row!.id })
     return json({ reading: await reading(env, user.id, row!.id) })
   }
+  // the journal: a month's entries; one entry a day, written or cleared; and a look back at a month by the model (at
+  // least MIN_ENTRIES entries; outside the daily limit; asked again at most once a day, replacing the last)
+  if (path === '/api/journal' && method === 'GET') {
+    const month = cleanMonth(url.searchParams.get('month'))
+    return month ? json({ entries: await entries(env, user.id, month) }) : json({ error: 'bad month' }, 400)
+  }
+  const jm = path.match(/^\/api\/journal\/(\d{4}-\d\d-\d\d)$/)
+  if (jm && method === 'PUT') {
+    const day = cleanDay(jm[1]), text = cleanText(((await req.json().catch(() => null)) as { text?: unknown } | null)?.text)
+    if (!day || text === null) return json({ error: 'bad entry' }, 400)
+    if (!text) await env.DB.prepare('DELETE FROM journal WHERE user_id = ? AND day = ?').bind(user.id, day).run()
+    else await env.DB.prepare('INSERT INTO journal (user_id, day, text, updated) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET text = excluded.text, updated = excluded.updated').bind(user.id, day, text, Date.now()).run()
+    return json({ entry: text ? { day, text } : null })
+  }
+  if (path === '/api/journal/summary' && (method === 'GET' || method === 'POST')) {
+    const raw = (method === 'GET' ? { month: url.searchParams.get('month') } : (await req.json().catch(() => null)) ?? {}) as Record<string, unknown>, month = cleanMonth(raw.month)
+    if (!month) return json({ error: 'bad month' }, 400)
+    const had = await env.DB.prepare("SELECT id, created FROM ai_readings WHERE user_id = ? AND json_extract(birth, '$.kind') = 'journal' AND json_extract(birth, '$.month') = ? AND status != 'failed' ORDER BY id DESC LIMIT 1")
+      .bind(user.id, month).first<{ id: number; created: number }>()
+    if (method === 'GET' || (had && had.created > Date.now() - DAY * 1000)) return json({ reading: had ? await reading(env, user.id, had.id) : null })
+    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM journal WHERE user_id = ? AND day LIKE ?').bind(user.id, `${month}-%`).first<{ n: number }>())!.n
+    if (n < MIN_ENTRIES) return json({ error: 'few', need: MIN_ENTRIES }, 409)
+    const [y, mo] = month.split('-').map(Number), lang = raw.lang === 'en' ? 'en' : 'vi'
+    const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id')
+      .bind(user.id, JSON.stringify({ kind: 'journal', name: lang === 'vi' ? `Nhật ký tháng ${mo}/${y}` : `Journal, ${mo}/${y}`, month, date: '', time: '' }), lang, Date.now()).first<{ id: number }>()
+    if (had) await env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(had.id, user.id).run()
+    await env.READINGS.send({ id: row!.id })
+    return json({ reading: await reading(env, user.id, row!.id) })
+  }
   const rm = path.match(/^\/api\/readings\/(\d+)$/)
   if (rm && method === 'GET') {
     const r = await reading(env, user.id, +rm[1])
@@ -323,7 +356,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const text = cleanQuestion(((await req.json().catch(() => null)) as { question?: unknown } | null)?.question)
     if (!text) return json({ error: 'bad question' }, 400)
     const r = await env.DB.prepare("SELECT status, COALESCE(json_extract(birth, '$.kind'), 'natal') AS kind FROM ai_readings WHERE id = ? AND user_id = ?").bind(+qm[1], user.id).first<{ status: string; kind: string }>()
-    if (!r || r.kind === 'daily') return json({ error: 'not found' }, 404) // today's short reading takes no questions
+    if (!r || r.kind === 'daily' || r.kind === 'journal') return json({ error: 'not found' }, 404) // today's short reading and a month's look back take no questions
     if (r.status !== 'done') return json({ error: 'not ready' }, 409)
     if (await askedToday(env, user.id, r.kind) >= QUESTIONS_PER_DAY) return json({ error: 'limit', limit: QUESTIONS_PER_DAY }, 429)
     const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_questions WHERE user_id = ? AND status IN ('queued', 'running')").bind(user.id).first<{ n: number }>()
@@ -335,6 +368,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
     const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m),
+      journal: (await env.DB.prepare('SELECT day, text, updated FROM journal WHERE user_id = ? ORDER BY day').bind(user.id).all<Entry & { updated: number }>()).results.map((e) => ({ ...e, updated: new Date(e.updated).toISOString() })),
       aiReadings: await Promise.all((await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map(async ({ id, ...r }) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString(),
         questions: (await env.DB.prepare('SELECT question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()).results.map((q) => ({ ...q, created: new Date(q.created).toISOString() })) }))) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })
@@ -343,6 +377,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM push_subs WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM journal WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM birthdays WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_questions WHERE user_id = ?').bind(user.id),

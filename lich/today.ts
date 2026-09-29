@@ -6,6 +6,7 @@ import { yearName, toLunar } from '../src/lunar.ts'
 import { face } from './tarot-art.ts'
 import { pushToggle } from './push.ts'
 import { dailyAi } from './daily.ts'
+import type { initJournal } from './journal.ts'
 import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
@@ -45,11 +46,12 @@ export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, to
 }
 
 
-export function initToday(ctx: Ctx) {
+export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }) {
   const { VI, L } = ctx, k = VI ? 1 : 0
   const el = document.getElementById('me-today')!
   const get = () => { try { return localStorage.getItem(K) ?? '' } catch { return '' } }
-  const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L })
+  const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L }), jr = ctx.journal.box(true), back = ctx.journal.lookBack()
+  back.load()
   const render = () => {
     const v = new Date(Date.now() + 7 * 3600e3), y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate(), ymd = `${y}-${m}-${d}`
     const a = almanac(y, m, d), birth = get(), now = hourBranchNow()
@@ -109,8 +111,9 @@ export function initToday(ctx: Ctx) {
     }), () => `la-bai-${ymd}`)
     sh.classList.add('td-share')
     txt.append(go, sh); card.append(pic, txt); body.append(card)
-    el.append(ai.box, push)
+    el.append(ai.box, jr.root, back.root, push)
     ai.sync(ymd, birth)
+    jr.show(v.toISOString().slice(0, 10), false, L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`))
   }
   render()
   // signed in with a profile: that birth date is "you"

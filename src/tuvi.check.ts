@@ -436,3 +436,16 @@ console.log('✓ AI đọc cho hôm nay: ngày VN, kiểm ngày sinh, dữ kiệ
   }
 }
 console.log('✓ bản đồ sao: AC trên chân trời phía Đông, MC trên kinh tuyến')
+{ // nhật ký: ngày không quá hôm nay (giờ VN), tháng, nội dung, dữ kiện cho AI
+  const { cleanDay, cleanMonth, cleanText, journalFacts, journalRequest, MAX_ENTRY } = await import('./journal.ts')
+  const at = new Date('2026-09-29T18:00:00Z') // 1:00 sáng 30/9 giờ VN
+  assert.equal(cleanDay('2026-09-30', at), '2026-09-30'); assert.equal(cleanDay('2026-10-01', at), null)
+  assert.equal(cleanDay('2026-02-30', at), null); assert.equal(cleanDay('2026-9-3', at), null); assert.equal(cleanDay(5, at), null)
+  assert.equal(cleanMonth('2026-09', at), '2026-09'); assert.equal(cleanMonth('2026-10', at), null); assert.equal(cleanMonth('2026-13', at), null)
+  assert.equal(cleanText('  a\r\nb  '), 'a\nb'); assert.equal(cleanText('x'.repeat(3000))!.length, MAX_ENTRY); assert.equal(cleanText(''), ''); assert.equal(cleanText(null), null)
+  const f = journalFacts('2026-09', [{ day: '2026-09-01', text: 'Mệt nhưng vui' }, { day: '2026-09-14', text: 'Đi dạo' }], 'vi')
+  assert.ok(f.startsWith('Nhật ký tháng 9/2026 · 2 trang') && f.includes('Thứ Ba, 1/9') && f.includes('Đi dạo'), f)
+  const q = journalRequest('2026-09', [], 'en', 'm')
+  assert.ok(q.messages[0].content.includes('## Your month') && q.messages[0].content.includes('support line'))
+}
+console.log('✓ nhật ký: ngày, tháng, nội dung, dữ kiện cho AI')

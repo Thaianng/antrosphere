@@ -11,6 +11,7 @@ import { initIChing } from './iching.ts'
 import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
 import { almanacBlock, initToday, initPickDays } from './today.ts'
+import { initJournal } from './journal.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -72,13 +73,14 @@ function renderMonth() {
   $('m-title').textContent = VI ? `Tháng ${view.m} năm ${view.y}` : new Date(Date.UTC(view.y, view.m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const l0 = lunarOf(first), l1 = lunarOf({ y: view.y, m: view.m, d: new Date(Date.UTC(view.y, view.m, 0)).getUTCDate() })
   $('m-lunar').textContent = `${L('Lunar', 'Âm lịch')} ${l0.month === l1.month ? `${L('month', 'tháng')} ${l0.month}` : `${L('months', 'tháng')} ${l0.month}–${l1.month}`} · ${L('year', 'năm')} ${yearName(l1.year)}`
-  const grid = $('grid')
+  const grid = $('grid'), jd = journal.days(view.y, view.m)
   grid.replaceChildren()
   for (let i = 0; i < 42; i++) {
     const a = addDays(start, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), b = document.createElement('button')
     const bd = bdaysOn(a, l)
     b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '') + (bd ? ' bday' : '')
     if (same(a, today)) b.classList.add('today')
+    if (a.m === view.m && jd.has(a.d)) b.classList.add('jr-on')
     if (same(a, sel)) b.setAttribute('aria-current', 'date')
     const tag = f ? f[4] : bd || (tm ? TERMS[tm[0]][VI ? 1 : 0] : '')
     b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${f ? '' : bd ? ' bd' : ' term'}"></span>` : ''}`
@@ -110,7 +112,8 @@ function renderDay() {
   const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
   const t = vnNow()
-  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d))
+  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d), dayJournal.root)
+  dayJournal.show(`${sel.y}-${String(sel.m).padStart(2, '0')}-${String(sel.d).padStart(2, '0')}`)
 }
 
 // ───────────── Account (signed in on the atlas's root domain; the cookie is shared) and saved birthdays ─────────────
@@ -284,13 +287,14 @@ for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBir
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
+const journal = initJournal({ VI, L, api, login }, () => renderMonth()), dayJournal = journal.box(false)
 renderMonth(); renderDay()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
-initToday({ VI, L })
+initToday({ VI, L, journal })
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
 // The side card's tabs: the chosen day, "Your day" (also #me-today, where the morning reminder opens) and "Pick a good day"
