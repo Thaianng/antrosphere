@@ -47,7 +47,7 @@ const NAP_AM = ['Hải Trung Kim', 'Lô Trung Hỏa', 'Đại Lâm Mộc', 'Lộ
   'Sơn Hạ Hỏa', 'Bình Địa Mộc', 'Bích Thượng Thổ', 'Kim Bạch Kim', 'Phúc Đăng Hỏa', 'Thiên Hà Thủy', 'Đại Trạch Thổ', 'Thoa Xuyến Kim',
   'Tang Đố Mộc', 'Đại Khê Thủy', 'Sa Trung Thổ', 'Thiên Thượng Hỏa', 'Thạch Lựu Mộc', 'Đại Hải Thủy']
 /** Nạp âm of a stem-branch pair (the pair's place in the sixty-cycle, two to a name). */
-const napAm = (s: number, b: number) => NAP_AM[Math.floor(((6 * s - 5 * b) % 60 + 60) % 60 / 2)]
+export const napAm = (s: number, b: number) => NAP_AM[Math.floor(((6 * s - 5 * b) % 60 + 60) % 60 / 2)]
 const CUC: Record<string, [number, string]> = { Thủy: [2, 'Thủy Nhị Cục'], Mộc: [3, 'Mộc Tam Cục'], Kim: [4, 'Kim Tứ Cục'], Thổ: [5, 'Thổ Ngũ Cục'], Hỏa: [6, 'Hỏa Lục Cục'] }
 
 /** Lộc, Quyền, Khoa, Kỵ by the year's stem (Tân Biên §8.23). */

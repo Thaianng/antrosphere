@@ -18,7 +18,7 @@ export interface AiOptions {
   /** the element ids: the output, the call to action (intro + button), the button, the saved list */
   out: string; cta: string; btn: string; saved: string
   /** this panel's readings ('natal' readings were saved before kinds existed, so have none) */
-  kind: 'natal' | 'tuvi' | 'tarot' | 'iching'
+  kind: 'natal' | 'tuvi' | 'tarot' | 'iching' | 'couple'
   /** the request body for the chart on screen (without lang), or null when it's incomplete */
   request(): Birth | null
   /** what makes two births the same chart */
@@ -86,15 +86,17 @@ export function aiReadings(o: AiOptions) {
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
     const box = el('section', 'ai-chat'), head = el('header', 'ai-chat-head'), h = el('h3')
     h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
-    const tarot = o.kind === 'tarot', iching = o.kind === 'iching'
-    h.append(tarot ? L('Ask about this spread', 'Hỏi thêm về trải bài này') : iching ? L('Ask about this hexagram', 'Hỏi thêm về quẻ này') : L('Ask about this chart', 'Hỏi thêm về lá số này'))
+    const tarot = o.kind === 'tarot', iching = o.kind === 'iching', pair = o.kind === 'couple'
+    h.append(pair ? L('Ask about the two of you', 'Hỏi thêm về hai bạn') : tarot ? L('Ask about this spread', 'Hỏi thêm về trải bài này') : iching ? L('Ask about this hexagram', 'Hỏi thêm về quẻ này') : L('Ask about this chart', 'Hỏi thêm về lá số này'))
     // today's questions left, as dots and in words
     const quota = el('p', 'ai-quota'), dots = el('span', 'dots')
     dots.setAttribute('aria-hidden', 'true')
     dots.append(...Array.from({ length: per }, (_, i) => el('i', i < left ? 'on' : '')))
     quota.append(dots, L(`${left}/${per} left today`, `Hôm nay còn ${left}/${per} câu`))
     head.append(h, quota)
-    const intro = el('p', 'note', iching
+    const intro = el('p', 'note', pair
+      ? L('The AI answers from the two birth dates and the reading above, and remembers what you asked before. Each kind of reading has its own questions a day.', 'AI trả lời dựa trên ngày sinh hai người và bài luận ở trên, nhớ cả những câu bạn đã hỏi. Mỗi loại có lượt hỏi riêng mỗi ngày.')
+      : iching
       ? L('The AI answers from the hexagram cast and the reading above, and remembers what you asked before. Each kind of reading has its own questions a day.', 'AI trả lời dựa trên quẻ đã lập và bài luận ở trên, nhớ cả những câu bạn đã hỏi. Mỗi loại (lá số, tarot, Kinh Dịch) có lượt hỏi riêng mỗi ngày.')
       : tarot
       ? L('The AI answers from the cards drawn and the reading above, and remembers what you asked before. Tarot, birth charts and Tử Vi each have their own questions a day.', 'AI trả lời dựa trên các lá đã rút và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi. Tarot, chiêm tinh và Tử Vi có lượt hỏi riêng mỗi ngày.')
@@ -141,7 +143,7 @@ export function aiReadings(o: AiOptions) {
     }
     const form = el('form', 'ai-ask'), field = el('div', 'ai-field'), ta = el('textarea'), send = el('button', 'ai-send'), foot = el('div', 'ai-foot'), count = el('span', 'ai-count')
     ta.maxLength = MAX_QUESTION; ta.rows = 1; ta.required = true; ta.enterKeyHint = 'send'
-    ta.placeholder = waiting ? L('Waiting for the answer…', 'Đang đợi câu trả lời…') : tarot ? L('Ask anything about these cards…', 'Hỏi bất cứ điều gì về các lá bài này…') : iching ? L('Ask anything about this hexagram…', 'Hỏi bất cứ điều gì về quẻ này…') : L('Ask anything about this chart…', 'Hỏi bất cứ điều gì về lá số này…')
+    ta.placeholder = waiting ? L('Waiting for the answer…', 'Đang đợi câu trả lời…') : pair ? L('Ask anything about the two of you…', 'Hỏi bất cứ điều gì về hai bạn…') : tarot ? L('Ask anything about these cards…', 'Hỏi bất cứ điều gì về các lá bài này…') : iching ? L('Ask anything about this hexagram…', 'Hỏi bất cứ điều gì về quẻ này…') : L('Ask anything about this chart…', 'Hỏi bất cứ điều gì về lá số này…')
     ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
     send.type = 'submit'; send.setAttribute('aria-label', L('Send', 'Gửi'))
     send.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'

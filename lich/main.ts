@@ -8,6 +8,7 @@ import { initNatal } from './natal.ts'
 import { initTuVi } from './tuvi.ts'
 import { initTarot } from './tarot.ts'
 import { initIChing } from './iching.ts'
+import { initCouple } from './couple.ts'
 import { almanacBlock, initToday, initPickDays } from './today.ts'
 import './style.css'
 
@@ -275,13 +276,14 @@ renderMonth(); renderDay(); renderUpcoming()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
+initCouple({ VI, L, LOCALE })
 initToday({ VI, L })
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); $('day').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
-// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching), else the last one used
+// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple), else the last one used
 {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
-  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'] }
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Lá số chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Lá số Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'] }
   $('tools').setAttribute('aria-label', L('Charts', 'Các loại lá số'))
   for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {

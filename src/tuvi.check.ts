@@ -5,6 +5,7 @@ import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './ta
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
+import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest } from './couple.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
@@ -311,3 +312,34 @@ console.log('✓ Kinh Dịch: 64 quẻ, gieo xu, Mai Hoa theo giờ, quẻ biế
   assert.equal(meet(6, 0), 'clash'); assert.equal(meet(6, 10), 'trine'); assert.equal(meet(6, 7), 'pair'); assert.equal(meet(6, 6), 'same'); assert.equal(meet(6, 1), 'none')
 }
 console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi xung hợp')
+
+// Two people: cung phi of 1990 (man Khảm, woman Cấn) and 1985 (man Càn, woman Ly); from Khảm the eight wandering years in
+// the tables' order; nạp âm, stems and branches of two ages; the checks on a request and the facts
+{
+  assert.equal(cungPhi(1990, 'male').vi, 'Khảm'); assert.equal(cungPhi(1990, 'female').vi, 'Cấn')
+  assert.equal(cungPhi(1985, 'male').vi, 'Càn'); assert.equal(cungPhi(1985, 'female').vi, 'Ly')
+  const k = cungPhi(1990, 'male').bits, du = (t: string) => duNien(k, ['Khảm', 'Khôn', 'Chấn', 'Tốn', 'Càn', 'Đoài', 'Cấn', 'Ly'].map((n, i) => [n, [2, 0, 1, 6, 7, 3, 4, 5][i]] as const).find(([n]) => n === t)![1]).vi
+  assert.deepEqual(['Tốn', 'Cấn', 'Ly', 'Càn', 'Đoài', 'Chấn', 'Khôn', 'Khảm'].map(du), ['Sinh Khí', 'Ngũ Quỷ', 'Diên Niên', 'Lục Sát', 'Họa Hại', 'Thiên Y', 'Tuyệt Mệnh', 'Phục Vị'])
+  const P = (date: string, gender: 'male' | 'female' | '' = '', time = '') => ({ name: 'X', date, time, gender })
+  const r = couple(P('1984-06-01', 'male'), P('1990-06-01', 'female'))
+  const v = Object.fromEntries(r.criteria.map((c) => [c.key, c]))
+  assert.ok(v.menh.detail[0].startsWith('Hải Trung Kim và Lộ Bàng Thổ') && v.menh.verdict === 'good')
+  assert.equal(v.can.verdict, 'hard'); assert.equal(v.chi.verdict, 'hard'); assert.ok(v.chi.detail[0].includes('lục xung'))
+  assert.equal(v.cung.detail[0], 'chồng cung Đoài, vợ cung Cấn: Diên Niên (cát)') // 1984: man Đoài
+  assert.equal(couple(P('1984-06-01'), P('1989-06-01')).criteria[1].verdict, 'good') // Giáp–Kỷ
+  assert.equal(couple(P('1990-01-15'), P('1990-06-01')).criteria[2].detail[0], 'Tỵ và Ngọ: không xung không hợp') // before Tết: Kỷ Tỵ
+  assert.ok(!couple(P('1990-06-01'), P('1991-06-01')).criteria.some((c) => c.key === 'cung'))
+  assert.ok(r.cross.every((x) => x.a !== 'moon' && x.b !== 'moon') && couple(P('1990-06-01', '', '08:00'), P('1991-06-01', '', '20:00')).cross.length > 0)
+  const ok = cleanCouple({ a: P('1990-06-01', 'male'), b: { ...P('1992-02-03', 'female', '07:30'), name: ' Lan ' }, question: 'Có nên cưới?' })!
+  assert.ok(ok && ok.b.name === 'Lan' && ok.name === 'X & Lan')
+  assert.equal(cleanCouple({ a: P('1990-13-01'), b: P('1990-06-01') }), null); assert.equal(cleanCouple({ a: P('1990-06-01', 'x' as 'male'), b: P('1990-06-01') }), null)
+  assert.equal(cleanCouple({ a: P('1990-06-01'), b: P('1990-06-01'), question: 'x'.repeat(301) }), null)
+  assert.equal((cleanReading({ lang: 'vi', kind: 'couple', a: P('1990-06-01'), b: P('1991-06-01') })!.birth as { kind: string }).kind, 'couple')
+  const f = coupleFacts(ok, 'vi')
+  assert.ok(f.includes('Có nên cưới?') && f.includes('không rõ giờ sinh') && f.includes('Cung phi (Bát trạch)'))
+  const q = coupleRequest(ok, 'vi', 'm').messages[0].content
+  assert.ok(q.includes('## Trả lời câu hỏi của hai bạn') === false && q.includes('Trả lời câu hỏi của hai bạn; Điểm hợp nhau') && q.includes('111'))
+  const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
+  assert.ok(a.messages[1].content.startsWith('Hai người:') && a.messages[0].content.includes('cặp đôi') && a.temperature === 0.8)
+}
+console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chiếu, kiểm tra yêu cầu, dữ kiện cho AI')
