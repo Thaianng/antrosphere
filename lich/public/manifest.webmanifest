@@ -3,7 +3,7 @@
   "short_name": "Atlas Calendar",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#05070f",
-  "theme_color": "#05070f",
+  "background_color": "#0d1a3a",
+  "theme_color": "#0d1a3a",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

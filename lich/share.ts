@@ -35,7 +35,7 @@ export async function drawShare(s: Share) {
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d')!
   // the sky: deep blue with a warm glow low down and a scatter of stars (the same every time)
   const g = c.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#050914'); g.addColorStop(0.6, '#0a1430'); g.addColorStop(1, '#170f22')
+  g.addColorStop(0, '#0c1a3c'); g.addColorStop(0.6, '#142a5c'); g.addColorStop(1, '#241b48')
   c.fillStyle = g; c.fillRect(0, 0, W, H)
   const glow = c.createRadialGradient(W / 2, H * 0.36, 0, W / 2, H * 0.36, W * 0.8)
   glow.addColorStop(0, 'rgba(127,160,255,0.16)'); glow.addColorStop(1, 'rgba(127,160,255,0)')
