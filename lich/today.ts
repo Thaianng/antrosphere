@@ -78,13 +78,30 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
   const get = () => { try { return localStorage.getItem(K) ?? '' } catch { return '' } }
   const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L }), jr = ctx.journal.box(true), back = ctx.journal.lookBack(), test = ctx.journal.selfTest()
   back.load()
+  // the look back and the self-test share one place under the journal, a tab each (both need an account)
+  const more = document.createElement('div'), tabs = document.createElement('div')
+  more.className = 'jr-more'; tabs.className = 'jr-tabs'; tabs.setAttribute('role', 'tablist')
+  const tab = (key: string, text: string) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = text
+    b.onclick = () => { more.dataset.tab = key; for (const x of tabs.children) x.setAttribute('aria-selected', String(x === b)); if (key === 'test') test.root.open = true }
+    return b
+  }
+  tabs.append(tab('back', L('Month look-back', 'Nhìn lại tháng')), tab('test', L('Test it yourself', 'Tự kiểm chứng')))
+  ;(tabs.firstChild as HTMLButtonElement).click()
+  more.append(tabs, back.root, test.root)
+  new MutationObserver(() => { more.hidden = back.root.hidden }).observe(back.root, { attributes: true, attributeFilter: ['hidden'] })
+  more.hidden = true
   const render = () => {
     const v = new Date(Date.now() + 7 * 3600e3), y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate(), ymd = `${y}-${m}-${d}`
     const a = almanac(y, m, d), birth = get(), now = hourBranchNow()
     el.innerHTML = `<h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span></span></h2><div class="td-body"></div>`
     el.querySelector('h2 span')!.textContent = L('Your day', 'Hôm nay của bạn')
     const body = el.querySelector('.td-body')!
-    const p = (cls: string, text: string) => { const e = document.createElement('p'); e.className = cls; e.textContent = text; return e }
+    // one line each; the whole sentence under it when opened
+    const row = (cls: string, short: string, ...more: (string | Node)[]) => {
+      const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('p')
+      d.className = `td-row ${cls}`; s.textContent = short; t.append(...more); d.append(s, t); return d
+    }
 
     // the day against your year
     if (birth) {
@@ -96,14 +113,12 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
         same: [L('shares your year’s branch: a steady day, keep to your own pace.', 'cùng chi với tuổi bạn: ngày bình ổn, cứ giữ nhịp của mình.'), ''],
         none: [L('neither clashes nor harmonises with your year: an ordinary day.', 'không xung không hợp với tuổi bạn: ngày bình thường.'), ''],
       }[rel]
-      const head = document.createElement('p'), who = document.createElement('small'), edit = document.createElement('button')
-      head.className = `td-age ${say[1]}`
-      who.textContent = L(`Born in a year of ${yearName(lb)}`, `Tuổi ${yearName(lb)}`)
-      edit.type = 'button'; edit.className = 'td-edit'; edit.textContent = L('change', 'đổi')
+      const short = { clash: L('clashes with your year', 'xung tuổi'), trine: L('in harmony (tam hợp)', 'tam hợp'), pair: L('pairs with your year (lục hợp)', 'lục hợp'), same: L('same branch as your year', 'cùng chi'), none: L('an ordinary day for you', 'bình thường') }[rel]
+      const edit = document.createElement('button')
+      edit.type = 'button'; edit.className = 'td-edit'; edit.textContent = L('change birth date', 'đổi ngày sinh')
       edit.onclick = () => { try { localStorage.removeItem(K) } catch { /* nothing kept */ } render(); dispatchEvent(new Event('me-birth')); (el.querySelector('#td-date') as HTMLInputElement)?.focus() }
-      who.append(' · ', edit)
-      head.append(who, `${L('Today', 'Hôm nay')} (${L('day of', 'ngày')} ${branchName(a.dayBranch)}) ${say[0]}`)
-      body.append(head)
+      body.append(row(`td-age ${say[1]}`, `${L(`Born in ${yearName(lb)}`, `Tuổi ${yearName(lb)}`)} · ${L('day of', 'ngày')} ${branchName(a.dayBranch)}: ${short}`,
+        `${L('Today', 'Hôm nay')} (${L('day of', 'ngày')} ${branchName(a.dayBranch)}) ${say[0]} `, edit))
     } else {
       const f = document.createElement('label'), s = document.createElement('span'), inp = document.createElement('input')
       f.className = 'field td-ask'; s.textContent = L('Your date of birth, to read today for your age (kept on this device only)', 'Ngày sinh của bạn, để xem hôm nay theo tuổi (chỉ lưu trên máy này)')
@@ -111,13 +126,13 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
       inp.onchange = () => { if (!inp.value) return; try { localStorage.setItem(K, inp.value) } catch { /* not kept */ } render(); dispatchEvent(new Event('me-birth')) }
       f.append(s, inp); body.append(f)
     }
-    body.append(p(`td-kind ${a.good ? 'good' : 'bad'}`, `${a.good ? L('Auspicious day', 'Ngày Hoàng đạo') : L('Inauspicious day', 'Ngày Hắc đạo')} · ${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}: ${TRUC[a.truc].note[VI ? 0 : 1]}.`))
+    body.append(row(`td-kind ${a.good ? 'good' : 'bad'}`, `${a.good ? L('Auspicious day', 'Ngày Hoàng đạo') : L('Inauspicious day', 'Ngày Hắc đạo')} · ${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}`, `${TRUC[a.truc].note[VI ? 0 : 1]}.`))
 
     // good hours still ahead today (from 23:00 the hour of Tý is already tomorrow's)
     const late = v.getUTCHours() >= 23, t = new Date(Date.UTC(y, m - 1, d + 1))
     const nowGood = (late ? almanac(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()) : a).goodHours.includes(now)
     const ahead = late ? [] : a.goodHours.filter((h) => h > now)
-    body.append(p('td-hours', `${nowGood ? L(`Now is a good hour (${branchName(now)}, ${hourSpan(now)}).`, `Đang là giờ hoàng đạo (${branchName(now)}, ${hourSpan(now)}).`) : L(`Now (${branchName(now)}) is not a good hour.`, `Giờ ${branchName(now)} hiện tại không phải giờ hoàng đạo.`)} ${ahead.length ? L('Still ahead: ', 'Còn lại: ') + ahead.map((h) => `${branchName(h)} ${hourSpan(h)}`).join(', ') + '.' : L('No more good hours today.', 'Hôm nay không còn giờ hoàng đạo nào.')}`))
+    body.append(row('td-hours', `${nowGood ? L(`Good hour now (${branchName(now)})`, `Đang giờ tốt (${branchName(now)})`) : L('Not a good hour now', 'Giờ này không phải giờ tốt')}${ahead.length ? ` · ${L('still ahead', 'còn')} ${ahead.map((h) => branchName(h)).join(', ')}` : ''}`, `${nowGood ? L(`Now is a good hour (${branchName(now)}, ${hourSpan(now)}).`, `Đang là giờ hoàng đạo (${branchName(now)}, ${hourSpan(now)}).`) : L(`Now (${branchName(now)}) is not a good hour.`, `Giờ ${branchName(now)} hiện tại không phải giờ hoàng đạo.`)} ${ahead.length ? L('Still ahead: ', 'Còn lại: ') + ahead.map((h) => `${branchName(h)} ${hourSpan(h)}`).join(', ') + '.' : L('No more good hours today.', 'Hôm nay không còn giờ hoàng đạo nào.')}`))
 
     // the card of the day
     const [id, rev] = cardOfDay(ymd, birth)
@@ -137,7 +152,7 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
     }), () => `la-bai-${ymd}`)
     sh.classList.add('td-share')
     txt.append(go, sh); card.append(pic, txt); body.append(card)
-    el.append(ai.box, jr.root, back.root, test.root, push)
+    el.append(ai.box, jr.root, more, push)
     ai.sync(ymd, birth)
     jr.show(v.toISOString().slice(0, 10), false, L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`))
   }
