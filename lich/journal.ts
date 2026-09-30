@@ -29,11 +29,17 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
    *  "Your day" (today) carries a prompt and asks to sign in; the Day tab's stays hidden when signed out. */
   const box = (today: boolean) => {
     const MOODS: [string, string][] = [['Very bad', 'Rất tệ'], ['Bad', 'Tệ'], ['So-so', 'Bình thường'], ['Good', 'Tốt'], ['Very good', 'Rất tốt']]
-    const moodRow = el('div', 'jr-mood'), moodBtns = MOODS.map(([en, vi], i) => { const b = el('button', '', L(en, vi)); b.type = 'button'; b.dataset.m = String(i + 1); b.setAttribute('aria-pressed', 'false'); return b })
-    moodRow.setAttribute('role', 'group'); moodRow.setAttribute('aria-label', L('How did the day feel?', 'Ngày này bạn thấy thế nào?'))
-    moodRow.append(el('span', '', L('How did the day feel?', 'Ngày này bạn thấy thế nào?')), ...moodBtns)
+    // five stars in one row; the chosen word beside them, so the stars are never the only label
+    const moodRow = el('div', 'jr-mood'), stars = el('div', 'jr-stars'), moodWord = el('b', 'jr-mood-w')
+    const moodBtns = MOODS.map(([en, vi], i) => { const b = el('button', '', '★'); b.type = 'button'; b.dataset.m = String(i + 1); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', `${i + 1}/5 · ${L(en, vi)}`); return b })
+    stars.setAttribute('role', 'group'); stars.setAttribute('aria-label', L('How did the day feel?', 'Ngày này bạn thấy thế nào?'))
+    stars.append(...moodBtns)
+    moodRow.append(el('span', '', L('How did the day feel?', 'Ngày này bạn thấy thế nào?')), stars, moodWord)
     let mood: number | null = null, keptMood: number | null = null
-    const paint = () => moodBtns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.m! === mood)))
+    const paint = () => {
+      moodBtns.forEach((b) => { b.setAttribute('aria-pressed', String(+b.dataset.m! === mood)); b.classList.toggle('on', mood !== null && +b.dataset.m! <= mood) })
+      moodWord.textContent = mood ? L(...MOODS[mood - 1]) : L('tap a star', 'chạm vào sao')
+    }
     for (const b of moodBtns) b.onclick = () => { mood = mood === +b.dataset.m! ? null : +b.dataset.m!; paint(); put() }
     const root = el('div', 'jr'), head = el('h3', 'jr-h'), ask = el('p', 'jr-ask'), ta = el('textarea'), foot = el('div', 'jr-foot'), save = el('button', 'pill jr-save'), state = el('small', 'jr-state')
     ta.maxLength = MAX; ta.rows = 4; ta.placeholder = L('A few lines on your day: what happened, how you felt, what you are grateful for…', 'Vài dòng về ngày của bạn: chuyện gì đã xảy ra, bạn thấy thế nào, điều bạn biết ơn…')
@@ -132,6 +138,15 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       few: ['Not enough days yet', 'Chưa đủ ngày để so'], none: ['No real difference: within what chance alone gives', 'Không khác biệt thật: chênh lệch nằm trong mức ngẫu nhiên'],
       maybe: ['A hint of a difference, but it could be chance (with several comparisons, one often is)', 'Có dấu hiệu khác, nhưng có thể do ngẫu nhiên (so nhiều thứ thì hay có một cái như vậy)'], clear: ['A real difference in your days', 'Khác biệt rõ trong các ngày của bạn'],
     }
+    const track = el('div', 'jr-track'), dots = el('div', 'jr-dots'), prev = el('button', 'jr-nav', '‹'), next = el('button', 'jr-nav', '›'), count = el('span', 'jr-count')
+    prev.type = next.type = 'button'; prev.setAttribute('aria-label', L('Previous comparison', 'Phép so trước')); next.setAttribute('aria-label', L('Next comparison', 'Phép so sau'))
+    track.tabIndex = 0; track.setAttribute('aria-label', L('Comparisons, swipe sideways', 'Các phép so, vuốt ngang để xem'))
+    const nav = el('div', 'jr-navrow'); nav.append(prev, dots, count, next)
+    const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth))
+    const go = (i: number) => track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const mark = () => { const i = at(), n = track.children.length; count.textContent = `${i + 1}/${n}`; [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); prev.disabled = i === 0; next.disabled = i >= n - 1 }
+    prev.onclick = () => go(at() - 1); next.onclick = () => go(at() + 1)
+    track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true })
     const bar = (g: Test['a']) => { const w = el('div', 'jr-bar'), f = el('i'); f.style.width = `${g.n ? ((g.mean - 1) / 4) * 100 : 0}%`; w.append(el('span', '', `${g.label[VI ? 0 : 1]} · ${g.n} ${L('days', 'ngày')}`), f, el('b', '', g.n ? g.mean.toFixed(2) : '–')); return w }
     const run = async () => {
       const r = await api('journal/moods').catch(() => null)
@@ -141,13 +156,17 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       let birth = ''
       try { birth = localStorage.getItem('me-birth') ?? '' } catch { /* none */ }
       const tests = moodTests(rows, birth)
-      body.replaceChildren(el('p', 'note', L(`Rate how each day felt in your journal, and after a few weeks this sets your own days against what the almanac says, using only your data (${rows.length} days rated so far). Each comparison needs at least ${MIN_PER_GROUP} days on both sides. Weekends against weekdays is the control: if it shows a difference and the almanac doesn't, you have your answer. Knowing a day is "bad" can itself sour it, so rate the day before looking.`,
-        `Chấm tâm trạng mỗi ngày trong nhật ký; sau vài tuần, phần này đặt chính các ngày của bạn cạnh điều lịch nói, chỉ dùng dữ liệu của bạn (đã chấm ${rows.length} ngày). Mỗi phép so cần ít nhất ${MIN_PER_GROUP} ngày ở cả hai phía. Cuối tuần so với ngày thường là phép đối chứng: nếu nó thấy khác mà lịch thì không, bạn đã có câu trả lời. Biết trước một ngày "xấu" có thể tự làm mình buồn hơn, nên hãy chấm trước khi xem lịch.`)),
-        ...tests.map((t) => {
+      const how = el('details', 'jr-how')
+      how.append(el('summary', '', L('How to read this', 'Cách đọc')), el('p', 'note', L(`Each comparison needs at least ${MIN_PER_GROUP} rated days on both sides. Weekends against weekdays is the control: if it shows a difference and the almanac doesn't, you have your answer. Knowing a day is "bad" can itself sour it, so rate the day before looking.`,
+        `Mỗi phép so cần ít nhất ${MIN_PER_GROUP} ngày đã chấm ở cả hai phía. Cuối tuần so với ngày thường là phép đối chứng: nếu nó thấy khác mà lịch thì không, bạn đã có câu trả lời. Biết trước một ngày "xấu" có thể tự làm mình buồn hơn, nên hãy chấm trước khi xem lịch.`)))
+      track.replaceChildren(...tests.map((t) => {
           const c = el('div', `jr-t ${t.verdict}${t.control ? ' control' : ''}`)
           c.append(el('h4', '', t.name[VI ? 0 : 1]), bar(t.a), bar(t.b), el('p', '', `${TEXT[t.verdict][VI ? 1 : 0]}${t.p !== null ? ` (${L('difference', 'chênh')} ${t.diff >= 0 ? '+' : ''}${t.diff.toFixed(2)}, p = ${t.p < 0.001 ? '< 0.001' : t.p.toFixed(3)})` : ''}`))
           return c
         }))
+      dots.replaceChildren(...tests.map((_, i) => { const d = el('button'); d.type = 'button'; d.setAttribute('aria-label', `${i + 1}/${tests.length}`); d.onclick = () => go(i); return d }))
+      body.replaceChildren(el('p', 'note', L(`Your own rated days (${rows.length} so far) set against what the almanac says. Swipe for each comparison.`, `Các ngày bạn đã chấm (${rows.length} ngày) đặt cạnh điều lịch nói. Vuốt ngang để xem từng phép so.`)), track, nav, how)
+      mark()
     }
     root.addEventListener('toggle', () => { if (root.open) run() })
     addEventListener('journal', () => { if (root.open) run() })
