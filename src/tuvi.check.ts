@@ -486,3 +486,10 @@ console.log('✓ vận hạn năm: dân gian, Tử Vi, thần số học, Sao M�
   assert.equal(dieuSky('không có', 0, 0, ms), null)
 }
 console.log('✓ Cửu Diệu: đủ 9 sao ứng với thiên thể thật, La Hầu và Kế Đô đối nhau, vị trí tối nay')
+{ // Nhị thập bát tú: năm ngày mốc khớp nhau, và mỗi sao rơi đúng thứ trong tuần của nó (Giác thứ Năm, Hư Chủ nhật…)
+  const { mansion, MANSIONS } = await import('./almanac.ts')
+  for (const [d, s] of [['1985-11-17', 'Hư'], ['1990-07-22', 'Hư'], ['2018-06-19', 'Thất'], ['2024-01-27', 'Vị'], ['2029-05-15', 'Chủy']] as const) { const [y, m, dd] = d.split('-').map(Number); assert.equal(mansion(y, m, dd).name, s, d) }
+  const WD = [4, 5, 6, 0, 1, 2, 3] // Mộc thứ Năm, Kim thứ Sáu, Thổ thứ Bảy, Nhật Chủ nhật, Nguyệt thứ Hai, Hỏa thứ Ba, Thủy thứ Tư
+  for (let i = 0; i < 400; i++) { const t = new Date(Date.UTC(2026, 0, 1 + i)), mi = MANSIONS.indexOf(mansion(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())); assert.equal(t.getUTCDay(), WD[mi % 7]) }
+}
+console.log('✓ Nhị thập bát tú: khớp năm ngày mốc và thứ trong tuần của từng sao')

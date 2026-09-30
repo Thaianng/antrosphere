@@ -670,3 +670,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .yr-real-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .yr-real-go { min-height: 44px; }
 .yr-real-here { min-height: 44px; color: var(--accent); font-size: 13.5px; }
+.alm-mn { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127, 227, 255, 0.25); background: rgba(127, 227, 255, 0.05); font-size: 13.5px; }
+.alm-mn p { margin: 0 0 6px; line-height: 1.55; }
+.alm-mn-h b { color: var(--accent); font-weight: 500; }
+.alm-mn p:not(.alm-mn-h) { color: var(--dim); }

@@ -113,7 +113,7 @@ function renderDay() {
   const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
   const t = vnNow()
-  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d), dayCard({ VI, L }, sel.y, sel.m, sel.d), dayJournal.root)
+  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d, ATLAS), dayCard({ VI, L }, sel.y, sel.m, sel.d), dayJournal.root)
   dayJournal.show(`${sel.y}-${String(sel.m).padStart(2, '0')}-${String(sel.d).padStart(2, '0')}`)
 }
 

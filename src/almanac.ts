@@ -75,3 +75,19 @@ export function meet(birth: number, day: number): 'clash' | 'trine' | 'pair' | '
   return 'none'
 }
 export const branchName = (b: number) => CHI[b]
+
+/** Nhị thập bát tú: the 28 lunar mansions, one a day in an unbroken cycle, each bound to a day of the week (Giác, a Mộc
+ *  mansion, always on a Thursday). The cycle's place from five dates on xemlicham.com (1985-11-17 and 1990-07-22 Hư,
+ *  2018-06-19 Thất, 2024-01-27 Vị, 2029-05-15 Chủy), which agree with each other and with the weekdays. Each is also a real
+ *  asterism; `where` is the constellation (IAU) it lies in. */
+export const MANSIONS: { name: string; full: string; where: [string, string] }[] = ([
+  ['Giác', 'Giác Mộc Giao', 'Virgo', 'Xử Nữ'], ['Cang', 'Cang Kim Long', 'Virgo', 'Xử Nữ'], ['Đê', 'Đê Thổ Lạc', 'Libra', 'Thiên Bình'], ['Phòng', 'Phòng Nhật Thố', 'Scorpius', 'Bọ Cạp'],
+  ['Tâm', 'Tâm Nguyệt Hồ', 'Scorpius', 'Bọ Cạp'], ['Vĩ', 'Vĩ Hỏa Hổ', 'Scorpius', 'Bọ Cạp'], ['Cơ', 'Cơ Thủy Báo', 'Sagittarius', 'Nhân Mã'], ['Đẩu', 'Đẩu Mộc Giải', 'Sagittarius', 'Nhân Mã'],
+  ['Ngưu', 'Ngưu Kim Ngưu', 'Capricornus', 'Ma Kết'], ['Nữ', 'Nữ Thổ Bức', 'Aquarius', 'Bảo Bình'], ['Hư', 'Hư Nhật Thử', 'Aquarius', 'Bảo Bình'], ['Nguy', 'Nguy Nguyệt Yến', 'Aquarius and Pegasus', 'Bảo Bình và Phi Mã'],
+  ['Thất', 'Thất Hỏa Trư', 'Pegasus', 'Phi Mã'], ['Bích', 'Bích Thủy Du', 'Pegasus and Andromeda', 'Phi Mã và Tiên Nữ'], ['Khuê', 'Khuê Mộc Lang', 'Andromeda and Pisces', 'Tiên Nữ và Song Ngư'], ['Lâu', 'Lâu Kim Cẩu', 'Aries', 'Bạch Dương'],
+  ['Vị', 'Vị Thổ Trĩ', 'Aries', 'Bạch Dương'], ['Mão', 'Mão Nhật Kê', 'Taurus (the Pleiades)', 'Kim Ngưu (cụm Tua Rua)'], ['Tất', 'Tất Nguyệt Ô', 'Taurus (the Hyades)', 'Kim Ngưu (cụm Hyades)'], ['Chủy', 'Chủy Hỏa Hầu', 'Orion', 'Lạp Hộ'],
+  ['Sâm', 'Sâm Thủy Viên', 'Orion', 'Lạp Hộ'], ['Tỉnh', 'Tỉnh Mộc Hãn', 'Gemini', 'Song Tử'], ['Quỷ', 'Quỷ Kim Dương', 'Cancer', 'Cự Giải'], ['Liễu', 'Liễu Thổ Chướng', 'Hydra', 'Trường Xà'],
+  ['Tinh', 'Tinh Nhật Mã', 'Hydra', 'Trường Xà'], ['Trương', 'Trương Nguyệt Lộc', 'Hydra', 'Trường Xà'], ['Dực', 'Dực Hỏa Xà', 'Crater', 'Cự Tước'], ['Chẩn', 'Chẩn Thủy Dẫn', 'Corvus', 'Ô Nha'],
+] as const).map(([name, full, en, vi]) => ({ name, full, where: [en, vi] }))
+/** The mansion of a civil day. */
+export const mansion = (y: number, m: number, d: number) => MANSIONS[((Date.UTC(y, m - 1, d) / 864e5 + 7) % 28 + 28) % 28]

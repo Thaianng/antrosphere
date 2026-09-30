@@ -1,5 +1,8 @@
 // The almanac of a day (for the day panel), and "Your day": today's almanac against your year of birth, the good hours
 // still ahead, and a card of the day (the same all day for you, a different one tomorrow) with a way on to a full spread.
+import { mansion } from '../src/almanac.ts'
+import { longitude } from '../src/natal.ts'
+import { constellationAt } from '../src/birth.ts'
 import { almanac, SPIRITS, TRUC, hourSpan, hourBranchNow, birthBranch, meet, branchName } from '../src/almanac.ts'
 import { DECK, drawnName, cardOfDay } from '../src/tarot.ts'
 import { yearName, toLunar } from '../src/lunar.ts'
@@ -14,7 +17,7 @@ const K = 'me-birth'
 
 /** The almanac of a day as a block for the day panel: hoàng đạo or hắc đạo and its spirit, the Trực and what it suits,
  *  the age that clashes, Tam Nương / Nguyệt Kỵ, and the six good hours (the one now marked, on today). */
-export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, today: boolean) {
+export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, today: boolean, atlas = '') {
   const a = almanac(y, m, d), k = VI ? 0 : 1, t = TRUC[a.truc], now = today ? hourBranchNow() : -1
   const box = document.createElement('div'), head = document.createElement('p'), dl = document.createElement('dl'), hours = document.createElement('ul')
   box.className = 'alm'
@@ -41,7 +44,16 @@ export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, to
   }
   const hh = document.createElement('p')
   hh.className = 'alm-h'; hh.textContent = L('Good hours', 'Giờ hoàng đạo')
-  box.append(head, dl, hh, hours)
+  // the day's mansion, and the real stars it names (the day's is a counted cycle, so the Moon is usually elsewhere)
+  const mn = mansion(y, m, d), at = new Date(Date.UTC(y, m - 1, d, 14)), moon = constellationAt(longitude('moon', +at / 864e5 + 2440587.5)) // 21:00 in Vietnam
+  const mb = document.createElement('div'), mh = document.createElement('p'), mp = document.createElement('p'), go = document.createElement('a')
+  mb.className = 'alm-mn'; mh.className = 'alm-mn-h'
+  mh.append(L('Lunar mansion (Nhị thập bát tú): ', 'Nhị thập bát tú: '), Object.assign(document.createElement('b'), { textContent: `${L('', 'sao ')}${mn.name}` }), ` · ${mn.full}`)
+  mp.textContent = L(`A real group of stars, in ${mn.where[0]}. The almanac counts the mansions one a day, so the Moon is usually elsewhere: ${today ? 'tonight' : 'that evening'} it is in ${moon[0]}.`,
+    `Đây là một nhóm sao có thật, nằm trong chòm ${mn.where[1]}. Lịch đếm mỗi ngày một sao theo vòng 28 ngày, nên Mặt Trăng thật thường ở chỗ khác: ${today ? 'tối nay' : 'tối hôm đó'} nó ở chòm ${moon[1]}.`)
+  mb.append(mh, mp)
+  if (atlas) { go.href = `${atlas}?t=${encodeURIComponent(at.toISOString())}#sky`; go.target = '_blank'; go.rel = 'noopener'; go.className = 'td-go'; go.textContent = L('See the sky that evening ↗', 'Xem bầu trời tối hôm đó ↗'); mb.append(go) }
+  box.append(head, dl, hh, hours, mb)
   return box
 }
 
