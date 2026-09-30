@@ -22,11 +22,13 @@ export function cleanMonth(month: unknown, now = new Date()) {
 /** The text of an entry: trimmed, at most MAX_ENTRY characters, '' to delete it; null if it isn't text. */
 export const cleanText = (t: unknown) => (typeof t === 'string' ? t.replace(/\r\n?/g, '\n').trim().slice(0, MAX_ENTRY) : null)
 
-export type Entry = { day: string; text: string }
+export type Entry = { day: string; text: string; mood?: number | null }
+/** A mood, 1–5, or null for none; undefined if it isn't one. */
+export const cleanMood = (m: unknown) => (m === null || m === undefined ? null : Number.isInteger(m) && (m as number) >= 1 && (m as number) <= 5 ? m as number : undefined)
 export function journalFacts(month: string, entries: Entry[], lang: Lang) {
   const [y, m] = month.split('-').map(Number), L = (en: string, vi: string) => (lang === 'vi' ? vi : en)
   const wd = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' })
-  return [`${L('Journal for', 'Nhật ký tháng')} ${m}/${y} · ${entries.length} ${L('entries', 'trang')}`, '', ...entries.map((e) => `### ${wd(e.day)}\n${e.text}`)].join('\n')
+  return [`${L('Journal for', 'Nhật ký tháng')} ${m}/${y} · ${entries.length} ${L('entries', 'trang')}`, '', ...entries.map((e) => `### ${wd(e.day)}${e.mood ? ` (${L('mood', 'tâm trạng')} ${e.mood}/5)` : ''}\n${e.text}`)].join('\n')
 }
 const SYSTEM = {
   vi: `Bạn giúp một người nhìn lại một tháng qua nhật ký họ tự viết trên Atlas Calendar. Bạn nhận các trang nhật ký của tháng, mỗi trang có thứ ngày. Hãy viết một lời nhìn lại ấm áp, cụ thể, như một người bạn đọc kỹ và hiểu họ.

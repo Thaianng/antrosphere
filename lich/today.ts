@@ -76,7 +76,7 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
   const { VI, L } = ctx, k = VI ? 1 : 0
   const el = document.getElementById('me-today')!
   const get = () => { try { return localStorage.getItem(K) ?? '' } catch { return '' } }
-  const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L }), jr = ctx.journal.box(true), back = ctx.journal.lookBack()
+  const push = pushToggle({ VI, L }), ai = dailyAi({ VI, L }), jr = ctx.journal.box(true), back = ctx.journal.lookBack(), test = ctx.journal.selfTest()
   back.load()
   const render = () => {
     const v = new Date(Date.now() + 7 * 3600e3), y = v.getUTCFullYear(), m = v.getUTCMonth() + 1, d = v.getUTCDate(), ymd = `${y}-${m}-${d}`
@@ -137,7 +137,7 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
     }), () => `la-bai-${ymd}`)
     sh.classList.add('td-share')
     txt.append(go, sh); card.append(pic, txt); body.append(card)
-    el.append(ai.box, jr.root, back.root, push)
+    el.append(ai.box, jr.root, back.root, test.root, push)
     ai.sync(ymd, birth)
     jr.show(v.toISOString().slice(0, 10), false, L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`))
   }

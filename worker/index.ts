@@ -12,7 +12,7 @@ import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
 import { cleanNumerology, numerologyRequest, type NumerologyBirth } from '../src/numerology.ts'
 import { dailyNote, cleanDaily, dailyRequest } from '../src/daily.ts'
 import { cleanYear, yearRequest, type YearBirth } from '../src/year.ts'
-import { cleanDay, cleanMonth, cleanText, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
+import { cleanDay, cleanMonth, cleanText, cleanMood, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -152,7 +152,7 @@ const MAX_DRAWS = 200
 const draws = async (env: Env, uid: number, limit: number) => (await env.DB.prepare('SELECT id, spread, question, cards, created FROM tarot_draws WHERE user_id = ? ORDER BY id DESC LIMIT ?').bind(uid, limit)
   .all<{ id: number; spread: string; question: string; cards: string; created: number }>()).results.map((d) => ({ ...d, cards: JSON.parse(d.cards) }))
 /** A month's journal entries, oldest first. */
-const entries = async (env: Env, uid: number, month: string) => (await env.DB.prepare('SELECT day, text FROM journal WHERE user_id = ? AND day LIKE ? ORDER BY day').bind(uid, `${month}-%`).all<Entry>()).results
+const entries = async (env: Env, uid: number, month: string) => (await env.DB.prepare("SELECT day, text, mood FROM journal WHERE user_id = ? AND day LIKE ? AND text != '' ORDER BY day").bind(uid, `${month}-%`).all<Entry>()).results
 type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
 type QRow = { id: number; question: string; status: string; answer: string | null; created: number }
 /** How many readings and questions, everyone's, wait ahead of something sent at `created` (the queue is oldest first). */
@@ -330,15 +330,17 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   // least MIN_ENTRIES entries; outside the daily limit; asked again at most once a day, replacing the last)
   if (path === '/api/journal' && method === 'GET') {
     const month = cleanMonth(url.searchParams.get('month'))
-    return month ? json({ entries: await entries(env, user.id, month) }) : json({ error: 'bad month' }, 400)
+    return month ? json({ entries: (await env.DB.prepare('SELECT day, text, mood FROM journal WHERE user_id = ? AND day LIKE ? ORDER BY day').bind(user.id, `${month}-%`).all<Entry>()).results }) : json({ error: 'bad month' }, 400)
   }
+  // every mood set, for "Test it yourself" (worked out on the page)
+  if (path === '/api/journal/moods' && method === 'GET') return json({ moods: (await env.DB.prepare('SELECT day, mood FROM journal WHERE user_id = ? AND mood IS NOT NULL ORDER BY day DESC LIMIT 3000').bind(user.id).all<{ day: string; mood: number }>()).results })
   const jm = path.match(/^\/api\/journal\/(\d{4}-\d\d-\d\d)$/)
   if (jm && method === 'PUT') {
-    const day = cleanDay(jm[1]), text = cleanText(((await req.json().catch(() => null)) as { text?: unknown } | null)?.text)
-    if (!day || text === null) return json({ error: 'bad entry' }, 400)
-    if (!text) await env.DB.prepare('DELETE FROM journal WHERE user_id = ? AND day = ?').bind(user.id, day).run()
-    else await env.DB.prepare('INSERT INTO journal (user_id, day, text, updated) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET text = excluded.text, updated = excluded.updated').bind(user.id, day, text, Date.now()).run()
-    return json({ entry: text ? { day, text } : null })
+    const body = (await req.json().catch(() => null)) as { text?: unknown; mood?: unknown } | null, day = cleanDay(jm[1]), text = cleanText(body?.text), mood = cleanMood(body?.mood)
+    if (!day || text === null || mood === undefined) return json({ error: 'bad entry' }, 400)
+    if (!text && mood === null) await env.DB.prepare('DELETE FROM journal WHERE user_id = ? AND day = ?').bind(user.id, day).run()
+    else await env.DB.prepare('INSERT INTO journal (user_id, day, text, mood, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET text = excluded.text, mood = excluded.mood, updated = excluded.updated').bind(user.id, day, text, mood, Date.now()).run()
+    return json({ entry: text || mood !== null ? { day, text, mood } : null })
   }
   if (path === '/api/journal/summary' && (method === 'GET' || method === 'POST')) {
     const raw = (method === 'GET' ? { month: url.searchParams.get('month') } : (await req.json().catch(() => null)) ?? {}) as Record<string, unknown>, month = cleanMonth(raw.month)
@@ -347,7 +349,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       .bind(user.id, month).first<{ id: number; created: number }>()
     if (method === 'GET' || (had && had.created > Date.now() - DAY * 1000)) return json({ reading: had ? await reading(env, user.id, had.id) : null })
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
-    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM journal WHERE user_id = ? AND day LIKE ?').bind(user.id, `${month}-%`).first<{ n: number }>())!.n
+    const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM journal WHERE user_id = ? AND day LIKE ? AND text != ''").bind(user.id, `${month}-%`).first<{ n: number }>())!.n
     if (n < MIN_ENTRIES) return json({ error: 'few', need: MIN_ENTRIES }, 409)
     const [y, mo] = month.split('-').map(Number), lang = raw.lang === 'en' ? 'en' : 'vi'
     const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id')
@@ -387,7 +389,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()
     const out = { account: { name: user.name, email: user.email }, settings: s && { ...JSON.parse(s.data), updated: new Date(s.updated).toISOString() }, birthdays: (await birthdays(env, user.id)).map(({ id: _, ...b }) => b), starMaps: (await starMaps(env, user.id)).map(({ id: _, ...m }) => m),
       tarotDraws: (await draws(env, user.id, MAX_DRAWS)).map(({ id: _, created, ...d }) => ({ ...d, created: new Date(created).toISOString() })),
-      journal: (await env.DB.prepare('SELECT day, text, updated FROM journal WHERE user_id = ? ORDER BY day').bind(user.id).all<Entry & { updated: number }>()).results.map((e) => ({ ...e, updated: new Date(e.updated).toISOString() })),
+      journal: (await env.DB.prepare('SELECT day, text, mood, updated FROM journal WHERE user_id = ? ORDER BY day').bind(user.id).all<Entry & { updated: number }>()).results.map((e) => ({ ...e, updated: new Date(e.updated).toISOString() })),
       aiReadings: await Promise.all((await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE user_id = ? ORDER BY id').bind(user.id).all<Row>()).results.map(async ({ id, ...r }) => ({ ...r, birth: JSON.parse(r.birth), created: new Date(r.created).toISOString(),
         questions: (await env.DB.prepare('SELECT question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()).results.map((q) => ({ ...q, created: new Date(q.created).toISOString() })) }))) }
     return new Response(JSON.stringify(out, null, 2), { headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="atlas-of-space-data.json"', 'Cache-Control': 'no-store' } })

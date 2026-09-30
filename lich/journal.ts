@@ -3,13 +3,15 @@
 // month once fetched; a box keeps what's being typed until it's shown another day, and saves when it loses focus.
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 type R = { id: number; status: string; text?: string | null; position?: number }
+type E = { text: string; mood: number | null }
+import { moodTests, MIN_PER_GROUP, type Test } from '../src/mood.ts'
 
 const MAX = 2000, MIN = 3
 const vnDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
 
 export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
-  const months = new Map<string, Map<string, string>>(), pending = new Map<string, Promise<Map<string, string> | null>>()
+  const months = new Map<string, Map<string, E>>(), pending = new Map<string, Promise<Map<string, E> | null>>()
   let signedIn: boolean | null = null // unknown until the first answer
   /** A month's entries (day → text), fetched once; null when signed out or offline. */
   const month = (m: string) => {
@@ -17,7 +19,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     if (!pending.has(m)) pending.set(m, api(`journal?month=${m}`).then(async (r) => {
       signedIn = r.status !== 401
       if (!r.ok) return null
-      const e = new Map((await r.json() as { entries: { day: string; text: string }[] }).entries.map((x) => [x.day, x.text]))
+      const e = new Map((await r.json() as { entries: { day: string; text: string; mood: number | null }[] }).entries.map((x) => [x.day, { text: x.text, mood: x.mood ?? null }]))
       months.set(m, e); onChange(); return e
     }).catch(() => null).finally(() => pending.delete(m)))
     return pending.get(m)!
@@ -26,22 +28,29 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
   /** An entry box: `show(day)` points it at a day (nothing happens if it's already there, so typing is kept). The one in
    *  "Your day" (today) carries a prompt and asks to sign in; the Day tab's stays hidden when signed out. */
   const box = (today: boolean) => {
+    const MOODS: [string, string][] = [['Very bad', 'Rất tệ'], ['Bad', 'Tệ'], ['So-so', 'Bình thường'], ['Good', 'Tốt'], ['Very good', 'Rất tốt']]
+    const moodRow = el('div', 'jr-mood'), moodBtns = MOODS.map(([en, vi], i) => { const b = el('button', '', L(en, vi)); b.type = 'button'; b.dataset.m = String(i + 1); b.setAttribute('aria-pressed', 'false'); return b })
+    moodRow.setAttribute('role', 'group'); moodRow.setAttribute('aria-label', L('How did the day feel?', 'Ngày này bạn thấy thế nào?'))
+    moodRow.append(el('span', '', L('How did the day feel?', 'Ngày này bạn thấy thế nào?')), ...moodBtns)
+    let mood: number | null = null, keptMood: number | null = null
+    const paint = () => moodBtns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.m! === mood)))
+    for (const b of moodBtns) b.onclick = () => { mood = mood === +b.dataset.m! ? null : +b.dataset.m!; paint(); put() }
     const root = el('div', 'jr'), head = el('h3', 'jr-h'), ask = el('p', 'jr-ask'), ta = el('textarea'), foot = el('div', 'jr-foot'), save = el('button', 'pill jr-save'), state = el('small', 'jr-state')
     ta.maxLength = MAX; ta.rows = 4; ta.placeholder = L('A few lines on your day: what happened, how you felt, what you are grateful for…', 'Vài dòng về ngày của bạn: chuyện gì đã xảy ra, bạn thấy thế nào, điều bạn biết ơn…')
     save.type = 'button'; save.textContent = L('Save', 'Lưu')
-    foot.append(save, state); root.append(head, ask, ta, foot); root.hidden = true
+    foot.append(save, state); root.append(head, moodRow, ask, ta, foot); root.hidden = true
     let day = '', kept = ''
-    const dirty = () => ta.value.trim() !== kept
+    const dirty = () => ta.value.trim() !== kept || mood !== keptMood
     const put = async () => {
       if (!day || !dirty()) return
       const d = day, text = ta.value.trim()
       save.disabled = true; state.textContent = L('Saving…', 'Đang lưu…')
-      const r = await api(`journal/${d}`, 'PUT', { text }).catch(() => null)
+      const md = mood, r = await api(`journal/${d}`, 'PUT', { text, mood: md }).catch(() => null)
       save.disabled = false
       if (r?.status === 401) { signedIn = false; return show(d, true) }
       if (!r?.ok) { state.textContent = L("Couldn't save; try again.", 'Chưa lưu được, bạn thử lại nhé.'); return }
-      const m = months.get(d.slice(0, 7)); if (text) m?.set(d, text); else m?.delete(d)
-      if (d === day) { kept = text; state.textContent = text ? L('Saved', 'Đã lưu') : L('Cleared', 'Đã xoá') }
+      const m = months.get(d.slice(0, 7)); if (text || md !== null) m?.set(d, { text, mood: md }); else m?.delete(d)
+      if (d === day) { kept = text; keptMood = md; state.textContent = text || md !== null ? L('Saved', 'Đã lưu') : L('Cleared', 'Đã xoá') }
       onChange(); dispatchEvent(new CustomEvent('journal', { detail: d }))
     }
     save.onclick = put
@@ -59,15 +68,15 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       if (d !== day) return
       if (signedIn === false) {
         root.hidden = !today
-        ta.hidden = true; save.textContent = L('Sign in to keep a journal', 'Đăng nhập để viết nhật ký'); save.onclick = login; state.textContent = ''
+        ta.hidden = moodRow.hidden = true; save.textContent = L('Sign in to keep a journal', 'Đăng nhập để viết nhật ký'); save.onclick = login; state.textContent = ''
         return
       }
-      ta.hidden = false; save.textContent = L('Save', 'Lưu'); save.onclick = put
+      ta.hidden = moodRow.hidden = false; save.textContent = L('Save', 'Lưu'); save.onclick = put
       root.hidden = !m || d > vnDay()
-      kept = ta.value = m?.get(d) ?? ''; state.textContent = ''
+      kept = ta.value = m?.get(d)?.text ?? ''; keptMood = mood = m?.get(d)?.mood ?? null; paint(); state.textContent = ''
     }
     // the other box saved this day: show its text
-    addEventListener('journal', (e) => { const d = (e as CustomEvent<string>).detail; if (d === day && !dirty()) { kept = ta.value = months.get(d.slice(0, 7))?.get(d) ?? '' } })
+    addEventListener('journal', (e) => { const d = (e as CustomEvent<string>).detail; if (d === day && !dirty()) { const e = months.get(d.slice(0, 7))?.get(d); kept = ta.value = e?.text ?? ''; keptMood = mood = e?.mood ?? null; paint() } })
     return { root, show }
   }
 
@@ -114,8 +123,40 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     return { root, load }
   }
 
+  /** "Test it yourself": the moods set against the almanac, the Moon and the card of the day (src/mood.ts), with the
+   *  weekend as the control. Folded until opened; worked out again when a mood is saved. */
+  const selfTest = () => {
+    const root = el('details', 'jr-test'), sum = el('summary', '', L('Test it yourself: does the almanac match your days?', 'Tự kiểm chứng: lịch có đúng với ngày của bạn không?')), body = el('div')
+    root.append(sum, body); root.hidden = true
+    const TEXT: Record<Test['verdict'], [string, string]> = {
+      few: ['Not enough days yet', 'Chưa đủ ngày để so'], none: ['No real difference: within what chance alone gives', 'Không khác biệt thật: chênh lệch nằm trong mức ngẫu nhiên'],
+      maybe: ['A hint of a difference, but it could be chance (with several comparisons, one often is)', 'Có dấu hiệu khác, nhưng có thể do ngẫu nhiên (so nhiều thứ thì hay có một cái như vậy)'], clear: ['A real difference in your days', 'Khác biệt rõ trong các ngày của bạn'],
+    }
+    const bar = (g: Test['a']) => { const w = el('div', 'jr-bar'), f = el('i'); f.style.width = `${g.n ? ((g.mean - 1) / 4) * 100 : 0}%`; w.append(el('span', '', `${g.label[VI ? 0 : 1]} · ${g.n} ${L('days', 'ngày')}`), f, el('b', '', g.n ? g.mean.toFixed(2) : '–')); return w }
+    const run = async () => {
+      const r = await api('journal/moods').catch(() => null)
+      root.hidden = !r?.ok
+      if (!r?.ok) return
+      const rows = (await r.json() as { moods: { day: string; mood: number }[] }).moods
+      let birth = ''
+      try { birth = localStorage.getItem('me-birth') ?? '' } catch { /* none */ }
+      const tests = moodTests(rows, birth)
+      body.replaceChildren(el('p', 'note', L(`Rate how each day felt in your journal, and after a few weeks this sets your own days against what the almanac says, using only your data (${rows.length} days rated so far). Each comparison needs at least ${MIN_PER_GROUP} days on both sides. Weekends against weekdays is the control: if it shows a difference and the almanac doesn't, you have your answer. Knowing a day is "bad" can itself sour it, so rate the day before looking.`,
+        `Chấm tâm trạng mỗi ngày trong nhật ký; sau vài tuần, phần này đặt chính các ngày của bạn cạnh điều lịch nói, chỉ dùng dữ liệu của bạn (đã chấm ${rows.length} ngày). Mỗi phép so cần ít nhất ${MIN_PER_GROUP} ngày ở cả hai phía. Cuối tuần so với ngày thường là phép đối chứng: nếu nó thấy khác mà lịch thì không, bạn đã có câu trả lời. Biết trước một ngày "xấu" có thể tự làm mình buồn hơn, nên hãy chấm trước khi xem lịch.`)),
+        ...tests.map((t) => {
+          const c = el('div', `jr-t ${t.verdict}${t.control ? ' control' : ''}`)
+          c.append(el('h4', '', t.name[VI ? 0 : 1]), bar(t.a), bar(t.b), el('p', '', `${TEXT[t.verdict][VI ? 1 : 0]}${t.p !== null ? ` (${L('difference', 'chênh')} ${t.diff >= 0 ? '+' : ''}${t.diff.toFixed(2)}, p = ${t.p < 0.001 ? '< 0.001' : t.p.toFixed(3)})` : ''}`))
+          return c
+        }))
+    }
+    root.addEventListener('toggle', () => { if (root.open) run() })
+    addEventListener('journal', () => { if (root.open) run() })
+    api('journal/moods').then((r) => { root.hidden = !r?.ok }).catch(() => {})
+    return { root }
+  }
+
   return {
-    box, lookBack,
+    box, lookBack, selfTest,
     /** The days of a month (1–31) with an entry; fetches the month (and redraws through onChange) the first time. */
     days(y: number, m: number) {
       const k = `${y}-${String(m).padStart(2, '0')}`, e = months.get(k)

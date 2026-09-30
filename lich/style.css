@@ -634,6 +634,23 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .jr-out h4 { margin: 14px 0 6px; color: var(--warm); font-size: 14.5px; font-weight: 500; }
 .jr-out p { margin: 0 0 8px; color: #e6ebf5; font-size: 14.5px; line-height: 1.65; }
 .jr-out p.note { color: var(--dim); font-size: 13.5px; }
+.jr-mood { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 10px; }
+.jr-mood span { flex-basis: 100%; color: var(--dim); font-size: 13px; }
+.jr-mood button { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(10, 20, 46, 0.6); color: var(--fg); font: inherit; font-size: 13.5px; cursor: pointer; }
+.jr-mood button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06122b; }
+.jr-mood button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jr-test { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--faint); }
+.jr-test summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--fg); font-size: 14.5px; }
+.jr-test .note { color: var(--dim); font-size: 13px; line-height: 1.55; }
+.jr-t { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--faint); background: rgba(10, 20, 46, 0.45); }
+.jr-t.control { border-style: dashed; }
+.jr-t h4 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--warm); }
+.jr-t p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: #e6ebf5; }
+.jr-t.few p, .jr-t.none p { color: var(--dim); }
+.jr-bar { display: grid; grid-template-columns: 1fr 40px; gap: 2px 8px; margin-top: 6px; font-size: 12.5px; color: var(--dim); }
+.jr-bar span { grid-column: 1 / -1; }
+.jr-bar i { display: block; height: 8px; border-radius: 4px; background: var(--accent); align-self: center; }
+.jr-bar b { font-weight: 500; color: var(--fg); text-align: right; }
 /* tarot: the spreads drawn before (signed in) */
 .tr-hist { margin-top: 22px; border-top: 1px solid var(--faint); padding-top: 14px; }
 .tr-hist summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-size: 14px; }

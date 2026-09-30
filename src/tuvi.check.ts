@@ -493,3 +493,18 @@ console.log('✓ Cửu Diệu: đủ 9 sao ứng với thiên thể thật, La H
   for (let i = 0; i < 400; i++) { const t = new Date(Date.UTC(2026, 0, 1 + i)), mi = MANSIONS.indexOf(mansion(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())); assert.equal(t.getUTCDay(), WD[mi % 7]) }
 }
 console.log('✓ Nhị thập bát tú: khớp năm ngày mốc và thứ trong tuần của từng sao')
+{ // tự kiểm chứng: dữ liệu ngẫu nhiên thì không thấy gì, cuối tuần vui hơn thật thì phép thử đối chứng thấy ngay
+  const { moodTests } = await import('./mood.ts'), { cleanMood } = await import('./journal.ts')
+  assert.equal(cleanMood(3), 3); assert.equal(cleanMood(null), null); assert.equal(cleanMood(6), undefined); assert.equal(cleanMood(2.5), undefined); assert.equal(cleanMood('3'), undefined)
+  let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+  const days = Array.from({ length: 180 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)))
+  const flat = days.map((t) => ({ day: t.toISOString().slice(0, 10), mood: 1 + Math.floor(rnd() * 5) }))
+  const t1 = moodTests(flat, '1990-06-01')
+  assert.ok(t1.filter((t) => t.verdict === 'clear').length === 0, JSON.stringify(t1.map((t) => [t.key, t.p])))
+  const weekend = days.map((t) => ({ day: t.toISOString().slice(0, 10), mood: [0, 6].includes(t.getUTCDay()) ? 4 + Math.round(rnd()) : 2 + Math.round(rnd()) }))
+  const w = moodTests(weekend, '')[0]
+  assert.equal(w.key, 'weekend'); assert.equal(w.verdict, 'clear'); assert.ok(w.diff > 1.5)
+  assert.equal(moodTests(flat.slice(0, 10), '')[0].verdict, 'few')
+  assert.equal(moodTests(flat, '').length, 4); assert.equal(t1.length, 5)
+}
+console.log('✓ tự kiểm chứng: điểm tâm trạng, ngẫu nhiên không ra kết quả giả, đối chứng cuối tuần thấy được')
