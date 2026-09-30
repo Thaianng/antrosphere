@@ -474,3 +474,15 @@ console.log('✓ lời nhắc buổi sáng: nhắc viết nhật ký')
   assert.ok(askRequest(b, 'vi', 'bài', [], 'tháng 3 thì sao?', 'm').messages[0].content.includes('vận hạn năm'))
 }
 console.log('✓ vận hạn năm: dân gian, Tử Vi, thần số học, Sao Mộc và Sao Thổ, kiểm tra yêu cầu, dữ kiện cho AI')
+{ // Cửu Diệu là thiên thể thật: đủ 9 sao, và vị trí tối nay hợp lý
+  const { DIEU_BODY, dieuSky } = await import('./cuudieu.ts'), { saoChieuMenh } = await import('./tuvi-han.ts')
+  for (let a = 1; a <= 18; a++) for (const g of ['male', 'female'] as const) assert.ok(DIEU_BODY[saoChieuMenh(a, g)], saoChieuMenh(a, g))
+  const ms = Date.parse('2026-09-30T11:00:00Z') // 18:00 ở Hà Nội
+  const r = dieuSky('La Hầu', 21.03, 105.85, ms)!, k = dieuSky('Kế Đô', 21.03, 105.85, ms)!
+  assert.ok(Math.abs(((k.lon - r.lon + 360) % 360) - 180) < 1e-9)
+  assert.equal(dieuSky('Thổ Tú', 21.03, 105.85, ms)!.constellation[0], 'Pisces') // Sao Thổ cuối 2026 ở Song Ngư
+  const sun = dieuSky('Thái Dương', 21.03, 105.85, Date.parse('2026-09-30T17:00:00Z'))!.up!
+  assert.ok(new Date(sun.from).getUTCHours() === 22 || new Date(sun.from).getUTCHours() === 23) // mọc khoảng 5:45 sáng giờ VN
+  assert.equal(dieuSky('không có', 0, 0, ms), null)
+}
+console.log('✓ Cửu Diệu: đủ 9 sao ứng với thiên thể thật, La Hầu và Kế Đô đối nhau, vị trí tối nay')

@@ -10,8 +10,9 @@ import { YEAR } from '../src/numerology.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { shareButton } from './share.ts'
 import { cityField } from './starmap.ts'
+import { DIEU_BODY, dieuSky, compass } from '../src/cuudieu.ts'
 
-type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
+type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; atlas: string }
 /** Icons for the reading's five parts: overview, work and money, love and family, the quarters, advice. */
 const ICONS = [AI_ICONS[0], AI_ICONS[3], AI_ICONS[2], '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 10v11M3 15.5h18"/>', AI_ICONS[4]]
 const K = 'year-form'
@@ -33,6 +34,31 @@ export function initYear(ctx: Ctx) {
 
   const person = (): Person => ({ name: name.value.trim().slice(0, 60) || L('Me', 'Tôi'), date: date.value, time: time.value, gender: gender.value as Person['gender'], ...(where && { place: place.value.trim(), lat: where.lat, lon: where.lon }) })
   const TONE_CLASS = { good: 'good', bad: 'hard', mixed: '' } as const
+
+  /** The year's star as it really is: which body, tonight from Hanoi (or here), and a link to it in the 3D atlas. */
+  let from = { lat: 21.028, lon: 105.854, here: false }
+  const realStar = (dieu: string) => {
+    const d = DIEU_BODY[dieu], box = el('div', 'yr-real')
+    if (!d) return box
+    const s = dieuSky(dieu, from.lat, from.lon, Date.now())!, hm = (t: number) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone: from.here ? undefined : 'Asia/Ho_Chi_Minh' })
+    const node = d.id === 'rahu' || d.id === 'ketu', where = from.here ? L('from where you are', 'từ chỗ bạn') : L('from Hanoi', 'nhìn từ Hà Nội')
+    box.append(el('p', 'yr-real-h', L(`${dieu} is ${d.name[1]}, a real ${node ? 'point in the sky' : 'body'}`, `${dieu} chính là ${d.name[0]}`)), el('p', 'yr-real-what', d.what[k]))
+    const c = s.constellation[VI ? 1 : 0]
+    const line = d.id === 'sun' ? (s.up ? L(`Today it rises at ${hm(s.up.from)} and sets at ${hm(s.up.to)}, in front of ${c}.`, `Hôm nay mọc lúc ${hm(s.up.from)}, lặn lúc ${hm(s.up.to)}, đang ở trước chòm ${c}.`) : '')
+      : s.up ? L(`Tonight ${where}: ${node ? 'above the horizon' : 'visible'} ${hm(s.up.from)}–${hm(s.up.to)}, highest around ${hm(s.up.best)} in the ${compass(s.up.az, 'en')} at ${Math.round(s.up.alt)}°; in ${c}.`,
+        `Tối nay ${where}: ${node ? 'ở trên đường chân trời' : 'thấy được'} ${hm(s.up.from)}–${hm(s.up.to)}, cao nhất khoảng ${hm(s.up.best)} ở hướng ${compass(s.up.az, 'vi')}, cao ${Math.round(s.up.alt)}°; đang ở chòm ${c}.`)
+      : s.glare ? L(`Tonight it's too close to the Sun to see; it stands in ${c}.`, `Tối nay nó ở quá gần Mặt Trời nên không thấy được; đang ở chòm ${c}.`)
+      : L(`It stays below the horizon tonight; it stands in ${c}.`, `Tối nay nó ở dưới đường chân trời; đang ở chòm ${c}.`)
+    const go = el('a', 'pill yr-real-go') as HTMLAnchorElement, here = el('button', 'yr-real-here', L('From where I am', 'Theo vị trí của tôi'))
+    const focus = node ? 'sky' : d.id
+    go.href = `${ctx.atlas}?t=${encodeURIComponent(new Date(s.up?.best ?? Date.now()).toISOString())}#${focus}`; go.target = '_blank'; go.rel = 'noopener'
+    go.textContent = node ? L('See that sky on Atlas of Space ↗', 'Xem bầu trời lúc đó trên Atlas of Space ↗') : L(`See ${d.name[1]} in 3D ↗`, `Xem ${d.name[0]} dạng 3D ↗`)
+    here.type = 'button'; here.hidden = from.here || !navigator.geolocation
+    here.onclick = () => navigator.geolocation.getCurrentPosition((p) => { from = { lat: p.coords.latitude, lon: p.coords.longitude, here: true }; box.replaceWith(realStar(dieu)) })
+    const row = el('div', 'yr-real-row'); row.append(go, here)
+    box.append(el('p', '', line), row)
+    return box
+  }
 
   const render = (Y: Year) => {
     const head = el('p', 'yr-head')
@@ -61,7 +87,7 @@ export function initYear(ctx: Ctx) {
       return li
     }))
     $('yr-table').replaceChildren(head,
-      el('h3', '', L('The folk almanac', 'Theo dân gian')), folk, el('p', 'note', L('Customs by lunar age, to know rather than to fear.', 'Phong tục tính theo tuổi mụ, để biết mà cẩn trọng chứ không phải để lo sợ.')),
+      el('h3', '', L('The folk almanac', 'Theo dân gian')), folk, ...(Y.folk.dieu ? [realStar(Y.folk.dieu.name)] : []), el('p', 'note', L('Customs by lunar age, to know rather than to fear.', 'Phong tục tính theo tuổi mụ, để biết mà cẩn trọng chứ không phải để lo sợ.')),
       ...tv,
       el('h3', '', L('Numerology', 'Thần số học')), el('p', 'yr-py', `${L(`Personal year ${Y.view}`, `Năm cá nhân ${Y.view}`)}: ${Y.num.year}. ${YEAR[Y.num.year][k]}`), months,
       el('h3', '', L('Jupiter and Saturn', 'Sao Mộc và Sao Thổ')), sky, ...(Y.houses ? [] : [el('p', 'note', L('Add a birth time and birthplace to see which of your houses they cross.', 'Nhập giờ sinh và nơi sinh để xem chúng đi qua nhà nào của bạn.'))]))

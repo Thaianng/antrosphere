@@ -10,6 +10,7 @@ import { personalYear, personalMonth, YEAR } from './numerology.ts'
 import { longitude, signOf, chart } from './natal.ts'
 import { houseOf, MAX_TOKENS } from './reading.ts'
 import { cleanPerson, signName, type Person } from './couple.ts'
+import { DIEU_BODY } from './cuudieu.ts'
 
 type Lang = 'vi' | 'en'
 type T = [string, string] // [vi, en]
@@ -86,6 +87,7 @@ export function yearFacts(b: YearBirth, lang: Lang) {
     '', `${L('Year read', 'Năm xem')}: ${b.view} (${L('lunar year', 'năm âm lịch')} ${canChi(Y.vStem, Y.vBranch)}); ${L('born', 'sinh')} ${b.date}${b.time ? ` ${b.time}` : ''}, ${L('year of', 'tuổi')} ${canChi(Y.stem, Y.branch)}${Y.gender ? `, ${Y.gender === 'male' ? L('a man', 'nam') : L('a woman', 'nữ')}` : ''}; ${L('lunar age', 'tuổi mụ')} ${Y.age}`,
     '', L('1. The folk almanac (customs, by lunar age):', '1. Theo dân gian (phong tục, tính theo tuổi mụ):'),
     ...folkLines(Y, lang).map(([a, v]) => `- ${a}: ${v}`),
+    ...(Y.folk.dieu ? [`- ${L(`${Y.folk.dieu.name} is a real body: ${DIEU_BODY[Y.folk.dieu.name].name[1]} (${DIEU_BODY[Y.folk.dieu.name].what[1]}); the page shows where it is tonight`, `${Y.folk.dieu.name} ứng với ${DIEU_BODY[Y.folk.dieu.name].name[0]} thật trên trời (${DIEU_BODY[Y.folk.dieu.name].what[0]}); trang hiện vị trí của nó tối nay`)}`] : []),
   ]
   if (Y.tv) {
     const P = Y.tv.palaces, d = P[Y.dai], t = P[Y.tieu]

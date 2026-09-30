@@ -4,6 +4,7 @@ import { tuvi, tuviDay, toVietnamTime, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { patterns } from '../src/tuvi-patterns.ts'
 import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
+import { DIEU_BODY } from '../src/cuudieu.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
@@ -73,7 +74,7 @@ export function initTuVi(ctx: Ctx) {
     const age = c.view - c.lunar.year + 1, TONE = { good: L('good', 'tốt'), bad: L('bad', 'xấu'), mixed: L('middling', 'trung') }
     if (age >= 1) {
       const dieu = saoChieuMenh(age, c.gender), tt = tamTai(c.yearBranch, (c.view + 8) % 12), kl = kimLau(age), ho = hoangOc(age)
-      row(L(`Year star ${c.view}`, `Sao chiếu mệnh ${c.view}`), dieu, TONE[DIEU_TONE[dieu]])
+      row(L(`Year star ${c.view}`, `Sao chiếu mệnh ${c.view}`), dieu, TONE[DIEU_TONE[dieu]], L(`= ${DIEU_BODY[dieu].name[1]}`, `= ${DIEU_BODY[dieu].name[0]}`))
       const han = [tt && L(`Tam tai, year ${tt} of 3`, `Tam tai (năm thứ ${tt})`), kl, ho && `${ho[0]} (${TONE[ho[1]]})`].filter(Boolean) as string[]
       if (han.length) row(L('Age taboos', 'Hạn tuổi'), ...han)
     }

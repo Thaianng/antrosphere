@@ -662,3 +662,11 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .yr-months li b { font-family: var(--mono); font-size: 16px; font-weight: 400; }
 .yr-months li.now { border-color: rgba(232, 194, 122, 0.7); background: rgba(255, 184, 107, 0.1); color: var(--warm); }
 @media (max-width: 640px) { .yr-months { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* the year's star as the real body it is */
+.yr-real { margin: 4px 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(127, 227, 255, 0.35); background: linear-gradient(135deg, rgba(127, 227, 255, 0.1), rgba(255, 184, 107, 0.06)); }
+.yr-real p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: #dfe7f4; }
+.yr-real .yr-real-h { color: var(--accent); font-size: 15.5px; font-weight: 500; margin-bottom: 2px; }
+.yr-real .yr-real-what { color: var(--dim); font-size: 13px; }
+.yr-real-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.yr-real-go { min-height: 44px; }
+.yr-real-here { min-height: 44px; color: var(--accent); font-size: 13.5px; }

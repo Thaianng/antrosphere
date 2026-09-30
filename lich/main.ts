@@ -295,7 +295,7 @@ initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
-initYear({ VI, L, LOCALE })
+initYear({ VI, L, LOCALE, atlas: ATLAS })
 initToday({ VI, L, journal })
 addEventListener('me-birth', renderDay) // the card of the day follows the birth date
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
