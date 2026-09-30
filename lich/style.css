@@ -48,6 +48,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 24px; display: grid; g
 }
 .cal { align-self: start; }
 .side { min-width: 0; }
+/* side by side: the left column is as tall as the side card; the month grows first (its rows stretch, up to a point),
+   then the birthday card takes the rest, so both columns end together */
+@media (min-width: 861px) {
+  .col, .side { align-self: stretch; }
+  .cal { display: flex; flex-direction: column; flex: 100 1 auto; max-height: 820px; }
+  .cal .grid { flex: 1; grid-auto-rows: minmax(76px, 1fr); }
+  .birth { flex: 1 0 auto; }
+}
 /* the side card: the chosen day, "Your day" and "Pick a good day" as tabs, one shown at a time */
 .tabs.side-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-bottom: 16px; border-radius: 999px; }
 .tabs.side-tabs button { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
