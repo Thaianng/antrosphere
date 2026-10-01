@@ -76,7 +76,7 @@ export function aiReadings(o: AiOptions) {
         const foot = document.createElement('div')
         foot.className = 'ai-part-foot'
         if (o.rate) foot.append(o.rate(r, i))
-        if (canAsk) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ask'; b.textContent = L('Ask about this part', 'Hỏi về phần này'); b.onclick = () => askAbout(names[i]); foot.append(b) }
+        if (canAsk) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ask'; b.textContent = L('Ask', 'Hỏi thêm'); b.onclick = () => askAbout(names[i]); foot.append(b) }
         sec.append(foot)
       }
       return sec

@@ -207,7 +207,7 @@ export function initTuVi(ctx: Ctx) {
         return null
       }
       hr.hidden = false
-      hr.textContent = L(`Set up from a range of hours: the chart needs only the hour's branch (${CHI[f.chi]}), so the range is enough.`, `Lập theo khoảng giờ: lá số chỉ cần giờ chi (${CHI[f.chi]}), nên khoảng này đủ.`)
+      hr.textContent = L(`Range is enough: the chart needs only the hour's branch (${CHI[f.chi]}).`, `Khoảng này đủ: lá số chỉ cần giờ chi (${CHI[f.chi]}).`)
         + (off === 420 ? '' : L(` In Vietnam time that is ${f.date.split('-').reverse().join('/')}.`, ` Theo giờ Việt Nam là ngày ${f.date.split('-').reverse().join('/')}.`))
       return { name, date: f.date, time: f.time, shown: `${hh(r[0])}–${hh(r[1])}`, at: { date, from: r[0], tz: off } }
     }
@@ -233,7 +233,7 @@ export function initTuVi(ctx: Ctx) {
       list.append(it)
     }
     if (!b.points.length) list.append(el('p', 'note', 'Chưa có tổng quan cơ bản cho tổ hợp này. Lá số đầy đủ ở dưới, và phần đọc sâu bằng AI vẫn dùng được sau khi đăng nhập.'))
-    basicBox.replaceChildren(h, el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn theo sách, không do AI viết; Tử Vi không có cơ sở khoa học.'))
+    basicBox.replaceChildren(h, el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn, không phải AI. Tử Vi không có cơ sở khoa học.'))
   }
   function redraw() {
     const p = params()
@@ -316,8 +316,7 @@ export function initTuVi(ctx: Ctx) {
   addEventListener('profile', (e) => { if (!restored) use((e as CustomEvent<Person>).detail) })
 
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
-  $('tv-lead').textContent = L('Your chart of twelve palaces, a basic overview of you, and a reading in depth: character, love, work and the year ahead. The in-depth AI reading needs signing in.',
-    'Lá số 12 cung, tổng quan về bạn, và đọc sâu từng mặt: tính cách, tình cảm, công việc, vận năm. Phần đọc sâu bằng AI cần đăng nhập.')
+  $('tv-lead').textContent = L('Twelve palaces, a quick overview, and an AI reading in depth (sign in).', 'Lá số 12 cung, tổng quan nhanh, và luận giải sâu bằng AI (cần đăng nhập).')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch theo giờ Việt Nam (UTC+7; sinh ở nước ngoài thì đổi từ múi giờ nơi sinh); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
   for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-mode', 'Time of birth', 'Giờ sinh'], ['l-tv-time', 'Time (where born)', 'Giờ (tại nơi sinh)'], ['l-tv-range', 'Range (where born)', 'Khoảng giờ (tại nơi sinh)'], ['t-tv-how', 'How the chart is set up', 'Cách lập lá số'], ['l-tv-tz', 'Time zone there', 'Múi giờ nơi sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
@@ -326,8 +325,7 @@ export function initTuVi(ctx: Ctx) {
   $('tv-opts-note').textContent = L('The books agree on almost every star; these are the places they don’t. The defaults are Thái Thứ Lang’s, which Lyso and most Vietnamese charts use. A star an option moves is dashed; the AI reading uses the chart as set here.',
     'Các sách thống nhất gần hết cách an sao; đây là những chỗ còn khác nhau. Mặc định theo Thái Thứ Lang, như Lyso và phần lớn lá số Việt Nam. Sao bị đổi chỗ so với mặc định có viền nét đứt; luận giải AI dùng đúng lá số đang chọn ở đây.')
   $('tv-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
-  $('tv-ai-intro').textContent = L('A reading written by a language model from this chart: an overview, character, love and family, career and wealth, and the decade and year viewed. It takes a few seconds to a minute and is kept in your account (signed in; 5 AI readings a day in all).',
-    'Bài luận giải do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, tình cảm và gia đạo, công danh tài lộc, đại vận và năm xem. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày).')
+  $('tv-ai-intro').textContent = L('An AI reading of this chart in five parts, kept in your account (sign in; 5 a day).', 'AI viết 5 phần từ lá số này, lưu trong tài khoản (cần đăng nhập; 5 lượt mỗi ngày).')
   $('tv-need').textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
   $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
     'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')
@@ -377,8 +375,8 @@ export function initTuVi(ctx: Ctx) {
     /** Signed in or not: signed out, the AI button signs in first (what was entered is kept). */
     account(on: boolean) {
       if (on) return
-      $('tv-ai-intro').textContent = L('Sign in to get the AI reading and keep it in your account. What you entered is kept so you can carry on.',
-        'Đăng nhập để đọc luận giải AI và lưu bài vào tài khoản. Thông tin vừa nhập sẽ được giữ để bạn tiếp tục.')
+      $('tv-ai-intro').textContent = L('Sign in to read the AI reading and keep it. What you entered is kept.',
+        'Đăng nhập để đọc luận giải AI và lưu bài. Thông tin vừa nhập được giữ lại.')
       const b = $<HTMLButtonElement>('tv-ai')
       b.textContent = L('Sign in to read in depth', 'Đăng nhập để đọc sâu'); b.onclick = () => ctx.login()
       $('tv-ai-saved').hidden = true

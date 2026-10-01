@@ -2,7 +2,7 @@
 // optional. Only a count goes to the server (/api/feedback); a change takes back the earlier choice, once the server said
 // it counted it. A failure to send never stands in the way of reading.
 type L = (en: string, vi: string) => string
-const KINDS: [string, string, string][] = [['useful', 'Useful', 'Hữu ích'], ['unclear', 'Hard to follow', 'Khó hiểu'], ['wrong', 'Not me', 'Chưa đúng với tôi']]
+const KINDS: [string, string, string][] = [['useful', 'Useful', 'Hữu ích'], ['unclear', 'Hard to follow', 'Khó hiểu'], ['wrong', 'Not me', 'Chưa đúng']]
 /** What this page view has counted, by what was rated: the kind and the day the server counted it on. */
 const counted = new Map<string, { kind: string; day: string }>()
 
@@ -11,7 +11,7 @@ const counted = new Map<string, { kind: string; day: string }>()
 export function feedback(L: L, version: string, source: 't3' | 'ai', part: string, scope = '') {
   const key = `${scope} ${version} ${source} ${part}`, box = document.createElement('div'), lab = document.createElement('span')
   box.className = 'fb'; box.setAttribute('role', 'group')
-  lab.textContent = L('How was this part?', 'Phần này thế nào?'); lab.id = `fb-${Math.random().toString(36).slice(2)}`
+  lab.className = 'sr'; lab.textContent = L('How was this part?', 'Phần này thế nào?'); lab.id = `fb-${Math.random().toString(36).slice(2)}`
   box.setAttribute('aria-labelledby', lab.id); box.append(lab)
   const btns = KINDS.map(([kind, en, vi]) => {
     const b = document.createElement('button')
