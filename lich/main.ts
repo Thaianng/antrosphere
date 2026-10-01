@@ -253,12 +253,15 @@ function renderSaved() {
 
 // The sky on your birthday: each body's astrological sign beside the constellation it really stood in. No horoscope.
 function renderBirth() {
-  const dv = ($('b-date') as HTMLInputElement).value, tv = ($('b-time') as HTMLInputElement).value || '12:00', out = $('b-out')
-  const when = new Date(`${dv}T${tv}`)
+  const dv = ($('b-date') as HTMLInputElement).value, time = ($('b-time') as HTMLInputElement).value, out = $('b-out')
+  const when = new Date(`${dv}T${time || '12:00'}`)
   if (!dv || isNaN(+when)) return out.replaceChildren()
   const l = toLunar(when.getDate(), when.getMonth() + 1, when.getFullYear()), [en, vi] = yearAnimal(l.year)
-  const rows = birthSky(+when).map((b) => `<tr><td>${NAMES[b.id][VI ? 1 : 0]}</td><td>${b.sign[VI ? 1 : 0]}</td><td class="${b.sign[1] !== b.constellation[1] ? 'off' : ''}">${b.constellation[VI ? 1 : 0]}</td></tr>`)
-  out.innerHTML = `<p class="lunar"></p>
+  // no time: the whole day, from 00:00 to 23:59; a body that changed sign or constellation that day shows both
+  const sky = birthSky(+when), first = time ? sky : birthSky(+new Date(`${dv}T00:00`)), last = time ? sky : birthSky(+new Date(`${dv}T23:59`))
+  const both = (a: [string, string], b: [string, string]) => (a[1] === b[1] ? a[VI ? 1 : 0] : `${a[VI ? 1 : 0]} ${L('or', 'hoặc')} ${b[VI ? 1 : 0]}`)
+  const rows = sky.map((b, i) => `<tr><td>${NAMES[b.id][VI ? 1 : 0]}</td><td>${both(first[i].sign, last[i].sign)}</td><td class="${b.sign[1] !== b.constellation[1] ? 'off' : ''}">${both(first[i].constellation, last[i].constellation)}</td></tr>`)
+  out.innerHTML = `${time ? '' : `<p class="note">${L('No birth time: this is the whole day. The Moon moves about 13° a day, so it may have changed sign or constellation that day; both are shown. Add the time to be exact.', 'Chưa có giờ sinh nên đây là cả ngày hôm đó. Mặt Trăng đi khoảng 13° mỗi ngày nên có thể đã đổi cung hoặc đổi chòm trong ngày; khi đó hiện cả hai. Nhập giờ sinh để chính xác.')}</p>`}<p class="lunar"></p>
 <table><thead><tr><th>${L('Body', 'Thiên thể')}</th><th>${L('Astrological sign', 'Cung chiêm tinh')}</th><th>${L('Actually in', 'Chòm sao thật')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
 <p class="note">${L('The signs cut the ecliptic into twelve equal 30° slices counted from the March equinox, fixed about 2,000 years ago. Earth’s axis wobbles like a top (precession, one turn in 26,000 years), so the equinox has slid almost 30° since: the signs now sit nearly one constellation off the real stars. The constellations aren’t equal either (Virgo spans 44°, Scorpius 7°), and the Sun also crosses a 13th, Ophiuchus, from about 30 Nov to 17 Dec.',
     'Cung chiêm tinh chia hoàng đạo thành 12 phần đều nhau, mỗi phần 30°, tính từ điểm Xuân phân, và được định ra từ khoảng 2.000 năm trước. Trục Trái Đất xoay chậm như con quay (tuế sai, một vòng hết 26.000 năm) nên điểm Xuân phân đã trôi gần 30°: các cung giờ lệch gần trọn một chòm so với sao thật. Các chòm sao cũng không đều nhau (Xử Nữ rộng 44°, Bọ Cạp chỉ 7°), và Mặt Trời còn đi qua chòm thứ 13 là Xà Phu, từ khoảng 30/11 đến 17/12.')}</p>

@@ -193,7 +193,16 @@ export function initStarMap(ctx: Ctx) {
   const params = (): Params => ({ title: $('sm-title').value.trim(), date: $('sm-date').value, time: $('sm-time').value || '21:00', tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value, names: $('sm-names').checked })
   const fonts = Promise.all([document.fonts.load("400 40px 'Space Grotesk'"), document.fonts.load("300 40px 'Space Grotesk'"), document.fonts.load("400 40px 'IBM Plex Mono'")]).catch(() => {})
   let queued = 0
-  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => { if (!$('sm-date').value) return; await load; await fonts; draw(cv, params(), 1000, ctx) }) }
+  // what the map can't show: a birth time that was guessed, and daylight (the map always draws the stars as if it were dark)
+  let guessed = false
+  const caveats = () => {
+    const p = params(), sun = altAz('sun', p.lat, p.lon, momentOf(p))[0], out: string[] = []
+    if (guessed) out.push(L('No birth time saved, so 12:00 is used: the sky turns a full circle in a day, so enter the time if you know it.', 'Chưa lưu giờ sinh nên đang dùng 12:00. Bầu trời quay trọn một vòng mỗi ngày, nên nếu biết giờ hãy nhập vào.'))
+    if (sun > -6) out.push(sun > 0 ? L(`At that moment the Sun was up (${Math.round(sun)}° high): it was daytime and no stars could be seen. The map shows the stars that were there behind the daylight.`, `Lúc đó Mặt Trời đang trên trời (cao ${Math.round(sun)}°): trời sáng, mắt thường không thấy sao. Bản đồ vẽ các ngôi sao vẫn ở đó, sau ánh sáng ban ngày.`)
+      : L('At that moment it was twilight: only the brightest stars could be seen. The map shows them all.', 'Lúc đó là chạng vạng: mắt thường chỉ thấy vài sao sáng nhất. Bản đồ vẽ đủ tất cả.'))
+    $('sm-sky').textContent = out.join(' '); $('sm-sky').hidden = !out.length
+  }
+  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => { if (!$('sm-date').value) return; caveats(); await load; await fonts; draw(cv, params(), 1000, ctx) }) }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('sm-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
   setCoords(lat, lon)
 
@@ -203,6 +212,7 @@ export function initStarMap(ctx: Ctx) {
     () => alert(L('Couldn’t get your location.', 'Không lấy được vị trí của bạn.')),
   )
   for (const id of ['sm-title', 'sm-date', 'sm-time', 'sm-tz', 'sm-theme', 'sm-names', 'sm-place']) $(id).addEventListener('input', redraw)
+  $('sm-time').addEventListener('input', () => { guessed = false }) // a time typed in is a real one
 
   $('sm-png').onclick = async () => {
     const p = params(), big = document.createElement('canvas')
@@ -213,7 +223,7 @@ export function initStarMap(ctx: Ctx) {
 
   // saved maps (signed in)
   const show = (m: Params) => {
-    $('sm-title').value = m.title; $('sm-date').value = m.date; $('sm-time').value = m.time; tz.value = String(m.tz); place.value = m.place; theme.value = m.theme; $('sm-names').checked = m.names
+    guessed = false; $('sm-title').value = m.title; $('sm-date').value = m.date; $('sm-time').value = m.time; tz.value = String(m.tz); place.value = m.place; theme.value = m.theme; $('sm-names').checked = m.names
     setCoords(m.lat, m.lon)
   }
   const renderList = () => {
@@ -264,7 +274,7 @@ export function initStarMap(ctx: Ctx) {
     const b = people[+from.value]
     if (!from.value || !b) return
     $('sm-title').value = b.name ? L(`The sky the day ${b.name} was born`, `Bầu trời ngày ${b.name} chào đời`) : L('The sky the day you were born', 'Bầu trời ngày bạn chào đời')
-    $('sm-date').value = b.date; $('sm-time').value = b.time || '12:00'
+    $('sm-date').value = b.date; $('sm-time').value = b.time || '12:00'; guessed = !b.time
     if (b.lat != null && b.lon != null) { place.value = b.place ?? ''; setCoords(b.lat, b.lon) }
     from.value = ''; editing = null // (place and time zone stay unless the birthday has a place)
     renderList(); redraw()
