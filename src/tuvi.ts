@@ -28,6 +28,19 @@ export function toVietnamTime(date: string, time: string, tz: number): [string, 
   const t = new Date(Date.UTC(y, mo - 1, d, h, mi) + (420 - tz) * 60e3), p = (n: number) => String(n).padStart(2, '0')
   return [`${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}`, `${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`]
 }
+/** The ranges a birth hour can be picked from when the minute isn't known, [from, to) in clock hours where the birth
+ *  happened. Tý is split at midnight (00–01 the start of the date given, 23–24 its end): one choice would hold two days. */
+export const HOUR_RANGES = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23].map((a) => [a, a === 0 ? 1 : a === 23 ? 24 : a + 2] as [number, number])
+/** A birth known to the range [from, to) of clock hours where it happened → the Vietnam time to set the chart from, when the
+ *  whole range is one hour branch on one chart day; else the branches (and whether the days) its first and last minute
+ *  fall in, Vietnam time. The branches change on odd hours and the days on whole ones, so the two ends tell. */
+export function fromRange(date: string, from: number, to: number, tz: number, o: TuViOptions = {}) {
+  const p = (n: number) => String(n).padStart(2, '0'), first = toVietnamTime(date, `${p(from)}:00`, tz), last = toVietnamTime(date, `${p(to - 1)}:59`, tz)
+  const at = ([d, t]: [string, string]) => { const [y, m, dd] = d.split('-').map(Number), hh = +t.slice(0, 2); return { day: tuviDay(y, m, dd, hh, o).join('-'), chi: Math.floor((hh + 1) / 2) % 12 } }
+  const a = at(first), b = at(last)
+  return a.chi === b.chi && a.day === b.day ? { ok: true as const, date: first[0], time: first[1], chi: a.chi }
+    : { ok: false as const, chi: [a.chi, b.chi], vn: [first[1], last[1]], days: a.day !== b.day }
+}
 /** Lộc, Quyền, Khoa, Kỵ of a stem, with the options' readings of Nhâm and Canh. */
 function tuHoa(stem: number, o: TuViOptions) {
   const r = [...TU_HOA[stem]]

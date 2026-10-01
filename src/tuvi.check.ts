@@ -13,7 +13,8 @@ import { pushEndpoint, sendPush } from '../worker/push.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
 import { tetYear, tetDay, outings, firstGuests } from './tet.ts'
-import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
+import { tuvi, MAJOR, toVietnamTime, fromRange, HOUR_RANGES, type Gender } from './tuvi.ts'
+import { basic, TEXTS } from './tuvi-basic.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
 import { cleanReading } from '../worker/index.ts'
@@ -523,3 +524,48 @@ console.log('✓ tự kiểm chứng: điểm tâm trạng, ngẫu nhiên không
   assert.equal(g[0].name, 'Giáp Tuất') // tam hợp, Sơn Đầu Hỏa feeding Thổ
 }
 console.log('✓ Tết: ngày Tết, hướng xuất hành theo can ngày, tuổi xông đất không xung gia chủ hay năm mới')
+
+// T2: a birth known to a range of hours sets up a chart only when the whole range is one hour branch on one chart day
+{
+  const ok = fromRange('2003-03-14', 9, 11, 420)
+  assert.ok(ok.ok && ok.time === '09:00' && CHI[ok.chi] === 'Tỵ', '9–11 at UTC+7 is Tỵ')
+  const no = fromRange('2003-03-14', 9, 11, 480)
+  assert.ok(!no.ok && no.chi.map((b) => CHI[b]).join() === 'Thìn,Tỵ' && !no.days, '9–11 at UTC+8 is 8–10 in Vietnam: Thìn and Tỵ')
+  const late = fromRange('2003-03-14', 23, 24, 420), early = fromRange('2003-03-14', 0, 1, 420)
+  assert.ok(late.ok && early.ok && CHI[late.chi] === 'Tý' && CHI[early.chi] === 'Tý')
+  const lc = tuvi(...late.date.split('-').map(Number) as [number, number, number], 23, 'male'), ec = tuvi(2003, 3, 14, 0, 'male')
+  assert.ok(lc.lunar.day !== ec.lunar.day, 'the two halves of Tý are two different charts (23:00 counts as the next day)')
+  const day = fromRange('2003-03-14', 23, 24, 360) // UTC+6: 00:00–00:59 the next day in Vietnam, one branch and one day
+  assert.ok(day.ok && day.date === '2003-03-15')
+  assert.equal(HOUR_RANGES.length, 13)
+  for (const [a, b] of HOUR_RANGES) assert.ok(fromRange('2000-06-01', a, b, 420).ok, `${a}–${b} at UTC+7 is one branch`)
+}
+console.log('✓ Tử Vi: khoảng giờ sinh (một giờ chi, một ngày; tách giờ Tý; quy đổi múi giờ)')
+
+// T3: the basic overview (texts t3-v1), on the sample charts of the design (A4)
+{
+  const b1 = basic(tuvi(2003, 3, 14, 9, 'male'))
+  assert.equal(b1.head, 'Mệnh ở cung Tuất · Dương Liễu Mộc · Thủy Nhị Cục')
+  assert.deepEqual(b1.points.map((p) => p.part), ['menh', 'than', 'menhcuc'])
+  assert.equal(b1.points[0].why, 'Thái Âm (Miếu) ở cung Mệnh (Tuất).')
+  assert.ok(b1.points[0].text.includes('Thái Âm sáng ở Mệnh') && b1.points[1].text.includes('Thân cư Phu Thê'))
+  assert.ok(b1.points[2].text.startsWith('Cục (Thủy) sinh mệnh (Mộc);'), 'Cục sinh Mệnh, the elements filled in')
+  const b2 = basic(tuvi(2001, 11, 20, 3, 'male'))
+  assert.ok(b2.points[0].why === 'Thiên Đồng (Hãm) ở cung Mệnh (Dậu).' && b2.points[0].text.includes('Thiên Đồng hãm') && b2.points[1].why === 'Thân cư Quan Lộc.' && b2.points[2].text.startsWith('Cục (Hỏa) khắc mệnh (Kim);'))
+  // two major stars in Mệnh, no text for the pair: the point is left out (not pieced together from the two single ones)
+  const b3 = basic(tuvi(2002, 6, 1, 9, 'female'))
+  assert.deepEqual(b3.points.map((p) => p.part), ['than', 'menhcuc'])
+  assert.equal(basic(tuvi(2002, 6, 1, 9, 'female'), { ...TEXTS, 'Liêm Trinh + Thiên Tướng': 'x' }).points[0].text, 'x', 'a pair text, when written, is used')
+  const b4 = basic(tuvi(2002, 6, 2, 9, 'female'))
+  assert.equal(b4.points[0].why, 'Mệnh vô chính diệu ở cung Tý; cung đối diện (Ngọ) có Thiên Đồng (Hãm) và Thái Âm (Hãm).')
+  assert.ok(b4.points[0].text.startsWith('Cung Mệnh của bạn không có chính tinh'))
+  assert.equal(basic(tuvi(2003, 3, 14, 9, 'male'), {}).points.length, 0)
+  // every chart: no braces left, and a text for Thân, for Mệnh–Cục and for a lone major star in Mệnh (a pair has none yet)
+  let seed = 7; const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n }
+  for (let i = 0; i < 3000; i++) {
+    const c = tuvi(1900 + rnd(200), 1 + rnd(12), 1 + rnd(28), rnd(24), rnd(2) ? 'male' : 'female'), b = basic(c), maj = c.palaces[c.menh].stars.filter((s) => MAJOR.includes(s.name)).length
+    assert.ok(b.points.every((p) => !p.text.includes('{')), 'placeholders filled')
+    assert.deepEqual(b.points.map((p) => p.part), maj === 2 ? ['than', 'menhcuc'] : ['menh', 'than', 'menhcuc'])
+  }
+}
+console.log('✓ Tử Vi: tổng quan cơ bản (văn mẫu t3-v1: bốn hồ sơ mẫu, bỏ ý khi chưa có đoạn cặp, đủ khóa cho 3000 lá số)')

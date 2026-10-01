@@ -6,8 +6,10 @@ import { CHI } from './lunar.ts'
 import { patterns } from './tuvi-patterns.ts'
 import { MAX_TOKENS } from './reading.ts'
 
-/** `opts`: where the books disagree, only those set away from the default. */
-export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number; opts?: TuViChoices }
+/** `opts`: where the books disagree, only those set away from the default; `at`: a birth known only to a range of hours,
+ *  as given (the date and the range's first hour where it happened, its time zone); `date` and `time` are then the range's
+ *  start in Vietnam time, which sets up the same chart as any time in it. */
+export type TuViBirth = { kind: 'tuvi'; name: string; date: string; time: string; gender: Gender; view: number; opts?: TuViChoices; at?: { date: string; from: number; tz: number } }
 export const tuviChart = (b: Pick<TuViBirth, 'date' | 'time' | 'gender' | 'view' | 'opts'>) => {
   const [y, m, d] = b.date.split('-').map(Number), [hh] = b.time.split(':').map(Number)
   return tuvi(y, m, d, hh, b.gender, { ...b.opts, view: b.view })

@@ -149,6 +149,7 @@ const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path
 async function initAccount() {
   try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
   star.account(!!me)
+  tv.account(!!me)
   const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
   save.hidden = $('b-name-f').hidden = false
   name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
@@ -195,7 +196,7 @@ function askProfile() {
   }
   d.showModal()
 }
-const login = () => (location.href = `/api/auth/login?return=${encodeURIComponent(location.href)}`)
+const login = () => { dispatchEvent(new Event('sign-in')); location.href = `/api/auth/login?return=${encodeURIComponent(location.href)}` } // 'sign-in': tools keep what was typed
 async function saveBirthday() {
   const self = ($('b-self') as HTMLInputElement).checked
   const body = { name: ($('b-name') as HTMLInputElement).value, date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where(), gender: ($('b-gender') as HTMLSelectElement).value || null, self }
@@ -293,6 +294,10 @@ $('pick-days').hidden = $('tet').hidden = AREA !== 'cal'
 $('day').hidden = AREA !== 'cal' // the side card: the chosen day on /, "Your day" on /cua-toi
 $('me-today').hidden = AREA !== 'me'
 $('tools').hidden = AREA === 'cal'
+{ // on the calendar, a way into the Tử Vi chart (it opens there whatever tool was used last)
+  const go = $('go-tuvi') as HTMLAnchorElement
+  go.hidden = AREA !== 'cal'; go.textContent = L('Set up your Tử Vi chart →', 'Lập lá số Tử Vi →')
+}
 $('lang').textContent = VI ? 'English' : 'Tiếng Việt'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
 const atlas = $('atlas') as HTMLAnchorElement
@@ -318,7 +323,7 @@ for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input',
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 const journal = initJournal({ VI, L, api, login }, () => renderMonth()), dayJournal = journal.box(false)
 renderMonth(); renderDay()
-const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE })
+const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE, login })
 initTarot({ VI, L, LOCALE })
 initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
@@ -366,7 +371,7 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
   let last = ''
   try { last = localStorage.getItem('tool') ?? '' } catch { /* private window */ }
   const asked = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash)
-  const start = asked ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0]
+  const start = asked ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0] // the first tool is Tử Vi (/cua-toi), for someone who hasn't used any
   if (start) pick(start.id, false)
   if (asked) requestAnimationFrame(() => $('tools').scrollIntoView({ block: 'start' })) // shown only now, after the browser looked for it
   addEventListener('hashchange', () => { const t = tabs.find((x) => `#${x.getAttribute('aria-controls')}` === location.hash); if (t) pick(t.id, false) })

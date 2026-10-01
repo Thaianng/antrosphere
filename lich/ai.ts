@@ -7,7 +7,7 @@ type Birth = Record<string, any> & { name: string; date: string; time: string }
 /** Icons for the AI reading's five parts: overview, personality, feelings, work, growth (for Tử Vi: overview, character, family, career, the years ahead). */
 export const AI_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
   '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>', '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-4 3-6 7-6 0 4-3 6-7 6z"/>']
-type Question = { id: number; question: string; status: string; answer?: string | null; position?: number }
+type Question = { id: number; question: string; section?: string | null; status: string; answer?: string | null; position?: number }
 export type Reading = { id: number; birth: Birth; lang: string; status: string; text?: string | null; position?: number; created: number; questions?: Question[]; asksLeft?: number; asksPerDay?: number }
 const MAX_QUESTION = 500 // as src/ask.ts (not imported: it would pull the chart code into the page twice)
 const ICON_CHAT = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>'
@@ -31,6 +31,11 @@ export interface AiOptions {
   note: [string, string]
   /** example questions, offered under a reading */
   examples: [string, string][]
+  /** the reading's parts by language, in order (Tử Vi): each card gets "Ask about this part" and, with `rate`, the feedback buttons */
+  parts?: { vi: string[]; en: string[] }
+  rate?(reading: Reading, i: number): HTMLElement
+  /** to sign in again, the form kept (Tử Vi) */
+  login?(): void
 }
 
 export function aiReadings(o: AiOptions) {
@@ -41,6 +46,10 @@ export function aiReadings(o: AiOptions) {
   const mine = (b: Birth) => (b.kind ?? 'natal') === o.kind
   let shown = '', watching = 0
   const say = (t: string) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; out.replaceChildren(p); out.hidden = false }
+  const action = (text: string, go: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill alt'; b.textContent = text; b.onclick = go; return b }
+  const retry = () => action(L('Try again', 'Thử lại'), () => btn.click())
+  /** "Ask about this part": the question box, marked with the part (set when the box is drawn) */
+  let askAbout = (_: string) => {}
   /** Show a reading, whatever its state; while it waits, look again every few seconds. */
   const show = (r: Reading) => {
     shown = o.key(r.birth); watching = r.id
@@ -50,18 +59,26 @@ export function aiReadings(o: AiOptions) {
       setTimeout(async () => { if (watching !== r.id) return; const d = await (await api(`readings/${r.id}`))?.json().catch(() => null); if (d?.reading && watching === r.id) { show(d.reading); if (d.reading.status === 'done') list() } }, 3000)
       return
     }
-    if (r.status === 'failed' || !r.text) return say(L("The model couldn't write this reading; try again later.", 'Mô hình chưa viết được lời giải này, bạn thử lại sau nhé.'))
+    if (r.status === 'failed' || !r.text) { say(L("The model couldn't finish this reading (a fault on our side). It doesn't count against today's readings.", 'Chưa viết xong do lỗi hệ thống. Lượt này không bị tính.')); out.append(retry()); return }
     // the five parts: the overview as a lead, the other four as cards; the sources in brackets set quieter
     const parts: { title: string; paras: string[] }[] = []
     for (const l of r.text.split('\n').map((x) => x.replace(/\*\*/g, '').trim()).filter(Boolean)) {
       if (l.startsWith('#')) parts.push({ title: l.replace(/^#+\s*/, ''), paras: [] })
       else (parts.at(-1) ?? parts[parts.push({ title: '', paras: [] }) - 1]).paras.push(l)
     }
+    const names = o.parts?.[r.lang === 'en' ? 'en' : 'vi'], canAsk = (r.asksLeft ?? 0) > 0
     const part = ({ title, paras }: { title: string; paras: string[] }, i: number) => {
       const sec = document.createElement('section'), h = document.createElement('h4')
       sec.className = i ? 'ai-sec' : 'ai-lead'
       if (title) { h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${o.icons[i] ?? ''}</svg>`; h.append(title); sec.append(h) }
       sec.append(...paras.map(para))
+      if (names?.[i] && parts.length === names.length) { // only when the reading has its parts as asked for, so i is the part
+        const foot = document.createElement('div')
+        foot.className = 'ai-part-foot'
+        if (o.rate) foot.append(o.rate(r, i))
+        if (canAsk) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ask'; b.textContent = L('Ask about this part', 'Hỏi về phần này'); b.onclick = () => askAbout(names[i]); foot.append(b) }
+        sec.append(foot)
+      }
       return sec
     }
     const head = document.createElement('header'), h = document.createElement('h3'), meta = document.createElement('p'), grid = document.createElement('div')
@@ -109,7 +126,10 @@ export function aiReadings(o: AiOptions) {
       thread.setAttribute('role', 'log'); thread.setAttribute('aria-live', 'polite')
       for (const q of qs) {
         const a = el('article', 'ai-qa'), ans = el('div', 'ai-a'), who = el('span', 'ai-who')
-        a.append(el('h4', 'ai-q', q.question))
+        const qh = el('h4', 'ai-q')
+        if (q.section) qh.append(el('span', 'ai-part', q.section))
+        qh.append(q.question)
+        a.append(qh)
         who.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_AI}</svg>`
         who.append('Atlas AI')
         ans.append(who)
@@ -144,6 +164,13 @@ export function aiReadings(o: AiOptions) {
       box.append(ex)
     }
     const form = el('form', 'ai-ask'), field = el('div', 'ai-field'), ta = el('textarea'), send = el('button', 'ai-send'), foot = el('div', 'ai-foot'), count = el('span', 'ai-count')
+    // the part asked about, if the question started from one; × to ask about the whole reading instead
+    let about: string | null = null
+    const tag = el('p', 'ai-about'), drop = el('button', 'x', '×')
+    drop.type = 'button'; drop.setAttribute('aria-label', L('Ask about the whole reading', 'Hỏi về cả bài'))
+    tag.hidden = true
+    drop.onclick = () => { about = null; tag.hidden = true; ta.focus() }
+    askAbout = (s) => { about = s; tag.replaceChildren(L(`About “${s}”:`, `Về phần “${s}”:`), drop); tag.hidden = false; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus({ preventScroll: true }) }
     ta.maxLength = MAX_QUESTION; ta.rows = 1; ta.required = true; ta.enterKeyHint = 'send'
     ta.placeholder = waiting ? L('Waiting for the answer…', 'Đang đợi câu trả lời…') : num ? L('Ask anything about your numbers…', 'Hỏi bất cứ điều gì về các chỉ số của bạn…') : pair ? L('Ask anything about the two of you…', 'Hỏi bất cứ điều gì về hai bạn…') : tarot ? L('Ask anything about these cards…', 'Hỏi bất cứ điều gì về các lá bài này…') : iching ? L('Ask anything about this hexagram…', 'Hỏi bất cứ điều gì về quẻ này…') : L('Ask anything about this chart…', 'Hỏi bất cứ điều gì về lá số này…')
     ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
@@ -159,7 +186,7 @@ export function aiReadings(o: AiOptions) {
       const question = ta.value.trim()
       if (!question) return
       ta.disabled = send.disabled = true; form.classList.add('sending')
-      const res = await api(`readings/${r.id}/questions`, 'POST', { question })
+      const res = await api(`readings/${r.id}/questions`, 'POST', { question, ...(about && { section: about }) })
       const d = await res?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
       if (res?.ok && d?.reading) { redraw(d.reading).querySelector('.ai-qa:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return }
       ta.disabled = false; form.classList.remove('sending'); fit()
@@ -171,6 +198,7 @@ export function aiReadings(o: AiOptions) {
         : L("Couldn't send the question; try again later.", 'Chưa gửi được câu hỏi, bạn thử lại sau nhé.')
     }
     field.append(ta, send)
+    form.append(tag)
     foot.append(el('span', 'ai-hint', waiting ? L('One question at a time: wait for this answer.', 'Mỗi lần một câu: đợi câu trả lời này đã nhé.') : L('Enter to send · Shift+Enter for a new line', 'Enter để gửi · Shift+Enter để xuống dòng')), count)
     form.append(field, foot)
     box.append(form, status)
@@ -180,14 +208,21 @@ export function aiReadings(o: AiOptions) {
   btn.onclick = async () => {
     const b = o.request()
     if (!b) return
+    if (btn.disabled) return
     btn.disabled = true
     const r = await api('readings', 'POST', { lang: VI ? 'vi' : 'en', ...b })
-    btn.disabled = false
     const d = await r?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
+    // no answer (the connection dropped) or one already waiting: it may be on its way, so look before asking again
+    const open = !r || d?.error === 'busy' ? (await (await api('readings'))?.json().catch(() => null) as { readings?: Reading[] } | null)?.readings
+      ?.find((x) => (x.status === 'queued' || x.status === 'running') && mine(x.birth) && o.key(x.birth) === o.key(b)) : undefined
+    btn.disabled = false
     if (r?.ok && d?.reading) { show(d.reading); list(); return }
+    if (open) { show(open); list(); return }
     $(o.cta).hidden = false
+    if (r?.status === 401) { say(L('Your session has ended: sign in again. What you entered is kept.', 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé. Thông tin vừa nhập được giữ.')); if (o.login) out.append(action(L('Sign in', 'Đăng nhập'), o.login)); return }
+    if (!r) { say(L("Couldn't reach the server; check the connection.", 'Chưa kết nối được tới máy chủ, bạn kiểm tra mạng nhé.')); out.append(retry()); return }
     say(r?.status === 401 ? L('Sign in to get an AI reading.', 'Đăng nhập để dùng luận giải AI.')
-      : r?.status === 429 ? L(`You've used today's ${d?.limit} readings; come back tomorrow.`, `Bạn đã dùng hết ${d?.limit} lượt hôm nay, mai quay lại nhé.`)
+      : r?.status === 429 ? L(`You've used today's ${d?.limit} readings; come back tomorrow. Saved readings still open.`, `Hôm nay đã dùng hết ${d?.limit} lượt. Bài đã lưu vẫn mở được.`)
       : d?.error === 'busy' ? L('One of your readings is still in the queue; wait for it to finish.', 'Một lời giải của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
       : d?.error === 'too many' ? L(`You have ${d.limit} saved readings; delete some first.`, `Bạn đã lưu ${d.limit} lời giải, hãy xoá bớt trước.`)
       : r?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')

@@ -4,7 +4,8 @@
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
-import { tuviRequest, tuviChart, cleanChoices, type TuViBirth } from '../src/tuvi-reading.ts'
+import { tuviRequest, tuviChart, cleanChoices, TUVI_HEADINGS, type TuViBirth } from '../src/tuvi-reading.ts'
+import { HOUR_RANGES, fromRange } from '../src/tuvi.ts'
 import { askRequest, cleanQuestion, QUESTIONS_PER_DAY } from '../src/ask.ts'
 import { cleanTarot, tarotRequest, type TarotBirth } from '../src/tarot.ts'
 import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
@@ -80,11 +81,30 @@ export function cleanReading(r: unknown): { lang: 'vi' | 'en'; birth: Birth | Tu
     if (!b || !b.time || (o.gender !== 'male' && o.gender !== 'female') || !Number.isInteger(o.view) || (o.view as number) < 1900 || (o.view as number) > 2199) return null
     if (+b.date.slice(0, 4) < 1900 || +b.date.slice(0, 4) > 2099) return null // the range the chart is checked for
     const opts = cleanChoices(o.opts)
-    return { lang: o.lang, birth: { kind: 'tuvi', name: b.name, date: b.date, time: b.time, gender: o.gender, view: o.view as number, ...(opts && { opts }) } }
+    let date = b.date, time = b.time, at: TuViBirth['at']
+    if (o.at != null) { // a range of hours: the chart's time is worked out here again, and only a range that is one chart is taken
+      const a = o.at as Record<string, unknown>, r = HOUR_RANGES.find(([f]) => f === a.from)
+      if (typeof a.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(a.date) || !r || !Number.isInteger(a.tz) || (a.tz as number) < -720 || (a.tz as number) > 840) return null
+      const f = fromRange(a.date, r[0], r[1], a.tz as number, opts ?? {})
+      if (!f.ok || +f.date.slice(0, 4) < 1900 || +f.date.slice(0, 4) > 2099) return null
+      date = f.date; time = f.time; at = { date: a.date, from: r[0], tz: a.tz as number }
+    }
+    return { lang: o.lang, birth: { kind: 'tuvi', name: b.name, date, time, gender: o.gender, view: o.view as number, ...(opts && { opts }), ...(at && { at }) } }
   }
   if (!Number.isInteger(o.tz) || (o.tz as number) < -720 || (o.tz as number) > 840) return null
   if (!b || !b.time || b.place == null || b.lat == null || b.lon == null) return null
   return { lang: o.lang, birth: { name: b.name, date: b.date, time: b.time, tz: o.tz as number, place: b.place, lat: b.lat, lon: b.lon } }
+}
+const FEEDBACK = ['useful', 'unclear', 'wrong'], BASIC_PARTS = ['menh', 'than', 'menhcuc']
+/** Feedback on a part: the basic overview's ('t3', its parts) or the AI reading's ('ai', its parts' Vietnamese headings), one
+ *  of three kinds, and maybe the kind it replaces with the day that one was counted (within the last week). */
+// ponytail: anyone can add to the counts; a per-IP limit if they ever get spammed
+export function cleanFeedback(b: unknown) {
+  const o = (b ?? {}) as Record<string, unknown>, p = (o.prev ?? null) as Record<string, unknown> | null
+  if (typeof o.version !== 'string' || !/^[a-z0-9.-]{1,16}$/.test(o.version) || !FEEDBACK.includes(o.kind as string)) return null
+  if (!(o.source === 't3' ? BASIC_PARTS : o.source === 'ai' ? TUVI_HEADINGS.vi : []).includes(o.part as string)) return null
+  if (p && (!FEEDBACK.includes(p.kind as string) || p.kind === o.kind || typeof p.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.day) || Date.now() - Date.parse(p.day) > 8 * DAY * 1000)) return null
+  return { version: o.version, source: o.source as string, part: o.part as string, kind: o.kind as string, prev: p && { day: p.day as string, kind: p.kind as string } }
 }
 const THEMES = ['navy', 'paper', 'ink']
 type StarMap = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
@@ -153,12 +173,12 @@ export default {
 const llmFailed = (m: QueueMessage) => (e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' }
 /** A follow-up question: the model gets the chart, its reading and the questions answered before this one. */
 async function answer(env: Env, m: QueueMessage, id: number) {
-  const q = await env.DB.prepare('SELECT q.reading_id, q.question, q.status, r.birth, r.lang, r.text FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.id = ?')
-    .bind(id).first<{ reading_id: number; question: string; status: string; birth: string; lang: 'vi' | 'en'; text: string }>()
+  const q = await env.DB.prepare('SELECT q.reading_id, q.question, q.section, q.status, r.birth, r.lang, r.text FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.id = ?')
+    .bind(id).first<{ reading_id: number; question: string; section: string | null; status: string; birth: string; lang: 'vi' | 'en'; text: string }>()
   if (!q || q.status === 'done' || q.status === 'failed') { m.ack(); return }
   await env.DB.prepare("UPDATE ai_questions SET status = 'running' WHERE id = ?").bind(id).run()
   const { results } = await env.DB.prepare("SELECT question, answer FROM ai_questions WHERE reading_id = ? AND id < ? AND status = 'done' ORDER BY id").bind(q.reading_id, id).all<{ question: string; answer: string }>()
-  const body = askRequest(JSON.parse(q.birth), q.lang, q.text, results.map((r) => [r.question, r.answer]), q.question, env.LLM_MODEL || 'glm53-flash')
+  const body = askRequest(JSON.parse(q.birth), q.lang, q.text, results.map((r) => [r.question, r.answer]), q.section ? (q.lang === 'vi' ? `(Câu hỏi về phần “${q.section}” của bài luận giải.) ${q.question}` : `(A question about the part “${q.section}” of the reading.) ${q.question}`) : q.question, env.LLM_MODEL || 'glm53-flash')
   const text = await ask(env, body).catch(llmFailed(m))
   if (text) { await env.DB.prepare("UPDATE ai_questions SET status = 'done', answer = ?, done = ? WHERE id = ?").bind(text, Date.now(), id).run(); m.ack() }
   else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_questions SET status = 'queued' WHERE id = ?").bind(id).run(); m.retry({ delaySeconds: 15 }) }
@@ -172,7 +192,7 @@ const draws = async (env: Env, uid: number, limit: number) => (await env.DB.prep
 /** A month's journal entries, oldest first. */
 const entries = async (env: Env, uid: number, month: string) => (await env.DB.prepare("SELECT day, text, mood FROM journal WHERE user_id = ? AND day LIKE ? AND text != '' ORDER BY day").bind(uid, `${month}-%`).all<Entry>()).results
 type Row = { id: number; birth: string; lang: string; status: string; text: string | null; created: number }
-type QRow = { id: number; question: string; status: string; answer: string | null; created: number }
+type QRow = { id: number; question: string; section: string | null; status: string; answer: string | null; created: number }
 /** How many readings and questions, everyone's, wait ahead of something sent at `created` (the queue is oldest first). */
 const ahead = async (env: Env, created: number) => (await env.DB.prepare(
   "SELECT (SELECT COUNT(*) FROM ai_readings WHERE status IN ('queued', 'running') AND created < ?1) + (SELECT COUNT(*) FROM ai_questions WHERE status IN ('queued', 'running') AND created < ?1) AS n")
@@ -187,7 +207,7 @@ async function reading(env: Env, uid: number, id: number) {
   const r = await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE id = ? AND user_id = ?').bind(id, uid).first<Row>()
   if (!r) return null
   const birth = JSON.parse(r.birth)
-  const { results } = await env.DB.prepare('SELECT id, question, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
+  const { results } = await env.DB.prepare('SELECT id, question, section, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
   const place = async (x: { status: string; created: number }) => x.status === 'queued' ? await ahead(env, x.created) + 1 : 0
   return { ...r, birth, position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))),
     asksLeft: Math.max(0, QUESTIONS_PER_DAY - await askedToday(env, uid, birth.kind ?? 'natal')), asksPerDay: QUESTIONS_PER_DAY }
@@ -225,6 +245,18 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ ok: true }, 200, { 'Set-Cookie': sidCookie(url.hostname, '', 0) })
   }
 
+  // what a reader says about one part of a Tử Vi reading, signed in or not: a count by day, the text's version, its source,
+  // the part and the kind, nothing about who. A change of mind takes back the earlier one (its day), one this browser saw counted.
+  if (path === '/api/feedback' && method === 'POST') {
+    const f = cleanFeedback(await req.json().catch(() => null))
+    if (!f) return json({ error: 'bad feedback' }, 400)
+    const day = vnDay(), key = [f.version, f.source, f.part]
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO feedback (day, version, source, part, kind, n) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT (day, version, source, part, kind) DO UPDATE SET n = n + 1').bind(day, ...key, f.kind),
+      ...(f.prev ? [env.DB.prepare('UPDATE feedback SET n = n - 1 WHERE day = ? AND version = ? AND source = ? AND part = ? AND kind = ? AND n > 0').bind(f.prev.day, ...key, f.prev.kind)] : []),
+    ])
+    return json({ day })
+  }
   const user = await currentUser(req, env)
   if (path === '/api/me' && method === 'GET') return json({ user: user && { name: user.name, email: user.email, picture: user.picture } })
   if (!user) return json({ error: 'signed out' }, 401)
@@ -391,15 +423,17 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const qm = path.match(/^\/api\/readings\/(\d+)\/questions$/)
   if (qm && method === 'POST') {
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
-    const text = cleanQuestion(((await req.json().catch(() => null)) as { question?: unknown } | null)?.question)
+    const body = (await req.json().catch(() => null)) as { question?: unknown; section?: unknown } | null, text = cleanQuestion(body?.question)
     if (!text) return json({ error: 'bad question' }, 400)
+    // asked from one part of a Tử Vi reading ("Hỏi về phần này"): that part's heading, as the reading has them
+    const section = typeof body?.section === 'string' && [...TUVI_HEADINGS.vi, ...TUVI_HEADINGS.en].includes(body.section) ? body.section : null
     const r = await env.DB.prepare("SELECT status, COALESCE(json_extract(birth, '$.kind'), 'natal') AS kind FROM ai_readings WHERE id = ? AND user_id = ?").bind(+qm[1], user.id).first<{ status: string; kind: string }>()
     if (!r || r.kind === 'daily' || r.kind === 'journal') return json({ error: 'not found' }, 404) // today's short reading and a month's look back take no questions
     if (r.status !== 'done') return json({ error: 'not ready' }, 409)
     if (await askedToday(env, user.id, r.kind) >= QUESTIONS_PER_DAY) return json({ error: 'limit', limit: QUESTIONS_PER_DAY }, 429)
     const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_questions WHERE user_id = ? AND status IN ('queued', 'running')").bind(user.id).first<{ n: number }>()
     if (open!.n) return json({ error: 'busy' }, 409) // one question in the queue at a time
-    const row = await env.DB.prepare('INSERT INTO ai_questions (reading_id, user_id, question, created) VALUES (?, ?, ?, ?) RETURNING id').bind(+qm[1], user.id, text, Date.now()).first<{ id: number }>()
+    const row = await env.DB.prepare('INSERT INTO ai_questions (reading_id, user_id, question, section, created) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, Date.now()).first<{ id: number }>()
     await env.READINGS.send({ q: row!.id })
     return json({ reading: await reading(env, user.id, +qm[1]) })
   }

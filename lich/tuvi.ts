@@ -1,6 +1,9 @@
 // The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
-import { tuvi, tuviDay, toVietnamTime, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
+import { tuvi, tuviDay, toVietnamTime, fromRange, HOUR_RANGES, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
+import { basic, BASIC_VERSION } from '../src/tuvi-basic.ts'
+import { TUVI_HEADINGS } from '../src/tuvi-reading.ts'
+import { feedback } from './feedback.ts'
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { patterns } from '../src/tuvi-patterns.ts'
 import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
@@ -9,7 +12,7 @@ import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
 
-type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
+type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; login(): void }
 type Person = { name: string; date: string; time: string | null; gender?: 'male' | 'female' | null }
 
 /** Where each branch sits on the 4×4 board (row, column): Tỵ top left, round the edge clockwise; the middle is the centre. */
@@ -59,7 +62,7 @@ export function initTuVi(ctx: Ctx) {
     return cell
   }
 
-  function centre(c: TuVi, name: string, date: string, time: string, o: TuViChoices) {
+  function centre(c: TuVi, name: string, date: string, time: string, shown: string, o: TuViChoices) {
     const [y0, m0, d0] = date.split('-').map(Number), [y, m, d] = tuviDay(y0, m0, d0, +time.slice(0, 2), o), l = toLunar(d, m, y)
     const dayStem = (l.jd + 9) % 10, hourStem = (dayStem % 5) * 2 + c.hour
     const mid = el('div', 'tv-mid'), dl = el('dl')
@@ -68,7 +71,7 @@ export function initTuVi(ctx: Ctx) {
     row(L('Year', 'Năm'), String(y), stemBranch(c.yearStem, c.yearBranch))
     row(L('Month', 'Tháng'), `${m} · ${L('lunar', 'âm')} ${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`, monthName(l))
     row(L('Day', 'Ngày'), `${d}${d !== d0 ? L(' (Tý of the next day)', ' (giờ Tý tính sang ngày sau)') : ''} · ${L('lunar', 'âm')} ${l.day}`, dayName(l.jd))
-    row(L('Hour', 'Giờ'), time, `${CAN[hourStem % 10]} ${CHI[c.hour]}`)
+    row(L('Hour', 'Giờ'), shown, `${CAN[hourStem % 10]} ${CHI[c.hour]}`)
     row(L('Year viewed', 'Năm xem'), String(c.view), `${stemBranch((c.view + 6) % 10, (c.view + 8) % 12)} · ${c.view - l.year + 1} ${L('years (lunar)', 'tuổi')}`)
     // the almanac's reading of the year viewed, by lunar age
     const age = c.view - c.lunar.year + 1, TONE = { good: L('good', 'tốt'), bad: L('bad', 'xấu'), mixed: L('middling', 'trung') }
@@ -173,20 +176,69 @@ export function initTuVi(ctx: Ctx) {
   const setDate = (v: string) => { $('tv-date').value = v; if (cal.value === 'lunar') fromDate() }
 
   /** The birth as the chart takes it: the date and time in Vietnam time (UTC+7), from the clock time where it happened. */
-  const tz = $<HTMLSelectElement>('tv-tz')
-  const params = () => {
-    const date = $('tv-date').value, time = $('tv-time').value, off = +tz.value
-    $('tv-vn').hidden = !date || !time || off === 420
-    if (!date || !time) return null
+  const tz = $<HTMLSelectElement>('tv-tz'), mode = $<HTMLSelectElement>('tv-mode'), range = $<HTMLSelectElement>('tv-range'), need = $('tv-need'), hr = $('tv-hr')
+  const hh = (n: number) => `${String(n).padStart(2, '0')}:00`
+  /** A range's words: its hours where the birth was, Tý's two halves said as the start and end of the date given; the
+   *  branch only when that clock is Vietnam's (elsewhere the branch is known once the range is converted). */
+  const span = ([a, b]: [number, number], off: number) => L(`${hh(a)} to before ${hh(b)}`, `${hh(a)} đến trước ${hh(b)}`)
+    + (a === 0 ? L(', start of the date given', ', đầu ngày đã chọn') : a === 23 ? L(', end of the date given', ', cuối ngày đã chọn') : '')
+    + (off === 420 ? ` (${L('hour', 'giờ')} ${CHI[Math.floor((a + 1) / 2) % 12]})` : '')
+  const ranges = () => { const v = range.value; range.replaceChildren(...HOUR_RANGES.map((r, i) => new Option(span(r, +tz.value), String(i)))); range.value = v || '5' }
+  /** The birth as the chart takes it: the date and time in Vietnam time (UTC+7), from the clock time where it happened,
+   *  or from a range of hours when the whole range is one chart; null (and why, under the form) when there is none. */
+  const params = (): { name: string; date: string; time: string; shown: string; at?: { date: string; from: number; tz: number } } | null => {
+    const date = $('tv-date').value, time = $('tv-time').value, off = +tz.value, m = mode.value, name = $('tv-name').value.trim()
+    $('tv-time-f').hidden = m !== 'exact'; $('tv-range-f').hidden = m !== 'range'
+    $('tv-vn').hidden = hr.hidden = true
+    need.textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
+    if (m === 'none') {
+      const go = el('a', '', L('See Your year →', 'Xem Vận hạn năm →')) as HTMLAnchorElement
+      go.href = '#year'
+      need.replaceChildren(L('A Tử Vi chart needs the hour of birth. ', 'Lá số Tử Vi cần giờ sinh. '), go,
+        L(' needs only the date; it is a different reading and doesn’t stand in for the chart.', ' Phần này chỉ cần ngày sinh; đây là nội dung khác và không thay cho lá số.'))
+      return null
+    }
+    if (!date) return null
+    if (m === 'range') {
+      const r = HOUR_RANGES[+range.value], f = fromRange(date, r[0], r[1], off, choices()), where = off === 420 ? '' : ` (${tzLabel(off)})`
+      if (!f.ok) {
+        need.textContent = L(`${hh(r[0])}–${hh(r[1])}${where} is ${f.vn[0]} to ${f.vn[1]} in Vietnam, which falls in ${f.days ? 'two chart days' : `two hours (${CHI[f.chi[0]]} and ${CHI[f.chi[1]]})`}. Give the exact time to set up the chart.`,
+          `${hh(r[0])}–${hh(r[1])}${where} là ${f.vn[0]} đến ${f.vn[1]} giờ Việt Nam, rơi vào ${f.days ? 'hai ngày tính lá số khác nhau' : `hai giờ (${CHI[f.chi[0]]} và ${CHI[f.chi[1]]})`}. Chọn giờ cụ thể để lập lá số.`)
+        return null
+      }
+      hr.hidden = false
+      hr.textContent = L(`Set up from a range of hours: the chart needs only the hour's branch (${CHI[f.chi]}), so the range is enough.`, `Lập theo khoảng giờ: lá số chỉ cần giờ chi (${CHI[f.chi]}), nên khoảng này đủ.`)
+        + (off === 420 ? '' : L(` In Vietnam time that is ${f.date.split('-').reverse().join('/')}.`, ` Theo giờ Việt Nam là ngày ${f.date.split('-').reverse().join('/')}.`))
+      return { name, date: f.date, time: f.time, shown: `${hh(r[0])}–${hh(r[1])}`, at: { date, from: r[0], tz: off } }
+    }
+    if (!time) return null
     const [vd, vt] = toVietnamTime(date, time, off)
+    $('tv-vn').hidden = off === 420
     if (off !== 420) $('tv-vn').textContent = L(`${time} ${tzLabel(off)} on ${date.split('-').reverse().join('/')} is ${vt} on ${vd.split('-').reverse().join('/')} in Vietnam (UTC+7), which the chart is set up in.`,
       `${time} ngày ${date.split('-').reverse().join('/')} (${tzLabel(off)}) là ${vt} ngày ${vd.split('-').reverse().join('/')} giờ Việt Nam (UTC+7); lá số lập theo giờ này.`)
-    return { name: $('tv-name').value.trim(), date: vd, time: vt }
+    return { name, date: vd, time: vt, shown: vt }
+  }
+  /** The basic overview (Vietnamese texts only): up to three points with their grounds, before any AI or signing in. */
+  const basicBox = $('tv-basic')
+  function renderBasic(c: TuVi) {
+    const b = ctx.VI ? basic(c) : null
+    basicBox.hidden = !b
+    if (!b) return
+    const h = el('h3', '', 'Tổng quan cơ bản'), list = el('div', 'tv-points')
+    h.id = 'tv-basic-h'
+    for (const p of b.points) {
+      const it = el('article', 'tv-point'), why = el('details'), sum = el('summary', '', 'Căn cứ')
+      why.append(sum, el('p', '', p.why))
+      it.append(el('h4', '', p.title), el('p', '', p.text), why, feedback(L, BASIC_VERSION, 't3', p.part))
+      list.append(it)
+    }
+    if (!b.points.length) list.append(el('p', 'note', 'Chưa có tổng quan cơ bản cho tổ hợp này. Lá số đầy đủ ở dưới, và phần đọc sâu bằng AI vẫn dùng được sau khi đăng nhập.'))
+    basicBox.replaceChildren(h, el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn theo sách, không do AI viết; Tử Vi không có cơ sở khoa học.'))
   }
   function redraw() {
     const p = params()
-    $('tv-need').hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
-    if (!p) return
+    need.hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
+    if (!p) { basicBox.hidden = true; return }
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
     const g = gender.value === 'female' ? 'female' : 'male', o = choices(), c = tuvi(y, m, d, hh, g, { ...o, view })
@@ -194,8 +246,8 @@ export function initTuVi(ctx: Ctx) {
     const where = (t: TuVi) => new Set(t.palaces.flatMap((p, b) => [...p.stars.map((s) => `${b} ${s.name}`), ...p.annual.map((s) => `${b} L.${s}`)]))
     const base = where(tuvi(y, m, d, hh, g, { view }))
     moved = new Set([...where(c)].filter((k) => !base.has(k)))
-    box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time, o))
-    chart = c; chieu(); cach(c)
+    box.replaceChildren(...c.palaces.map((_, b) => palace(c, b)), centre(c, p.name, p.date, p.time, p.shown, o))
+    chart = c; chieu(); cach(c); renderBasic(c)
     const n = new Set([...moved].map((k) => k.split(' ').slice(1).join(' '))).size
     $('tv-school').textContent = Object.keys(o).length ? L(`changed: ${n} star${n === 1 ? '' : 's'} moved for this chart (dashed)`, `đã đổi: lá số này có ${n} sao đổi chỗ (viền nét đứt)`) : L('as Thái Thứ Lang and Lyso', 'theo Thái Thứ Lang, như Lyso')
     ai.sync(request())
@@ -207,16 +259,22 @@ export function initTuVi(ctx: Ctx) {
   /** The chart on screen, as the server takes it for a reading (it sets the chart up again from these). */
   const request = () => {
     const p = params(), o = choices()
-    return p && { kind: 'tuvi', name: p.name || L('Tử Vi chart', 'Lá số Tử Vi'), date: p.date, time: p.time, gender: gender.value === 'female' ? 'female' : 'male', view: +$('tv-view').value || new Date().getFullYear(), ...(Object.keys(o).length && { opts: o }) }
+    return p && { kind: 'tuvi', name: p.name || L('Tử Vi chart', 'Lá số Tử Vi'), date: p.date, time: p.time, gender: gender.value === 'female' ? 'female' : 'male', view: +$('tv-view').value || new Date().getFullYear(), ...(Object.keys(o).length && { opts: o }), ...(p.at && { at: p.at }) }
   }
   const ai = aiReadings({
     ctx, out: 'tv-ai-out', cta: 'tv-ai-cta', btn: 'tv-ai', saved: 'tv-ai-saved', kind: 'tuvi', icons: AI_ICONS, request,
     key: (b) => `${b.date} ${b.time} ${b.gender} ${b.view} ${JSON.stringify(b.opts ?? {})}`,
-    label: (b) => `${b.name} · ${b.date.split('-').reverse().join('/')} ${b.time} · ${b.gender === 'female' ? L('female', 'nữ') : L('male', 'nam')} · ${L('year', 'năm xem')} ${b.view}`,
+    label: (b) => `${b.name} · ${b.at ? `${b.at.date.split('-').reverse().join('/')} ${hh(b.at.from)}–${hh(HOUR_RANGES.find(([a]) => a === b.at.from)?.[1] ?? b.at.from)}` : `${b.date.split('-').reverse().join('/')} ${b.time}`} · ${b.gender === 'female' ? L('female', 'nữ') : L('male', 'nam')} · ${L('year', 'năm xem')} ${b.view}`,
     open: (b) => {
-      tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time; gender.value = b.gender; $('tv-view').value = String(b.view); setChoices(b.opts)
+      // as it was entered: a range of hours with its date and time zone where the birth was, else the time (Vietnam time)
+      $('tv-name').value = b.name; gender.value = b.gender; $('tv-view').value = String(b.view); setChoices(b.opts)
+      if (b.at) { mode.value = 'range'; tz.value = String(b.at.tz); ranges(); range.value = String(HOUR_RANGES.findIndex(([a]) => a === b.at.from)); setDate(b.at.date) }
+      else { mode.value = 'exact'; tz.value = '420'; ranges(); setDate(b.date); $('tv-time').value = b.time }
       redraw(); $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
     },
+    parts: TUVI_HEADINGS,
+    rate: (r, i) => feedback(L, 'ai-v1', 'ai', TUVI_HEADINGS.vi[i], String(r.id)),
+    login: () => ctx.login(),
     examples: [['What should I watch for in the year viewed?', 'Năm xem tôi nên lưu ý điều gì?'], ['Which line of work suits me?', 'Tôi hợp với nghề nghiệp nào?'], ['What does my Phu Thê palace say?', 'Cung Phu Thê của tôi nói gì?']],
     note: ['Written by a language model from the chart above (it is sent only the stars, not the name), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các sao, không gửi tên), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
   })
@@ -225,7 +283,10 @@ export function initTuVi(ctx: Ctx) {
   $('tv-view').value = String(new Date().getFullYear())
   for (let m = -720; m <= 840; m += 15) tz.add(new Option(m === 420 ? L('UTC+7 (Vietnam)', 'UTC+7 (Việt Nam)') : m === 480 ? L('UTC+8 (also Saigon 1960–1975)', 'UTC+8 (cả Sài Gòn 1960–1975)') : tzLabel(m), String(m)))
   tz.value = '420'
-  tz.addEventListener('input', redraw)
+  tz.addEventListener('input', () => { ranges(); redraw() })
+  mode.replaceChildren(new Option(L('I know the time', 'Biết giờ cụ thể'), 'exact'), new Option(L('I know roughly (a 2-hour range)', 'Biết khoảng giờ'), 'range'), new Option(L('I don’t know', 'Không biết giờ'), 'none'))
+  ranges()
+  mode.addEventListener('input', redraw); range.addEventListener('input', redraw)
   /** Each option's choices as CHOICES lists them, the default first. */
   const OPT_LABEL: Record<keyof typeof CHOICES, [string, string][]> = {
     nhamKhoa: [['Tả Phụ (Thái Thứ Lang)', 'Tả Phụ (Thái Thứ Lang)'], ['Thiên Phủ', 'Thiên Phủ']],
@@ -245,18 +306,21 @@ export function initTuVi(ctx: Ctx) {
   cal.onchange = showCal
   for (const id of ['tv-ld', 'tv-lm', 'tv-ly', 'tv-ll']) $(id).addEventListener('input', toDate)
   const use = (b: Person) => {
-    tz.value = '420'; $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time ?? ''
+    tz.value = '420'; ranges(); $('tv-name').value = b.name; setDate(b.date); $('tv-time').value = b.time ?? ''
+    if (b.time) mode.value = 'exact'
     if (b.gender) gender.value = b.gender
     redraw()
   }
   from.onchange = () => { const b = people[+from.value]; from.value = ''; if (b) use(b) }
   // the account's profile is where the chart starts
-  addEventListener('profile', (e) => use((e as CustomEvent<Person>).detail))
+  addEventListener('profile', (e) => { if (!restored) use((e as CustomEvent<Person>).detail) })
 
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
+  $('tv-lead').textContent = L('Your chart of twelve palaces, a basic overview of you, and a reading in depth: character, love, work and the year ahead. The in-depth AI reading needs signing in.',
+    'Lá số 12 cung, tổng quan về bạn, và đọc sâu từng mặt: tính cách, tình cảm, công việc, vận năm. Phần đọc sâu bằng AI cần đăng nhập.')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch theo giờ Việt Nam (UTC+7; sinh ở nước ngoài thì đổi từ múi giờ nơi sinh); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
-  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-time', 'Time of birth', 'Giờ sinh'], ['l-tv-tz', 'Time zone there', 'Múi giờ nơi sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
+  for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-mode', 'Time of birth', 'Giờ sinh'], ['l-tv-time', 'Time (where born)', 'Giờ (tại nơi sinh)'], ['l-tv-range', 'Range (where born)', 'Khoảng giờ (tại nơi sinh)'], ['t-tv-how', 'How the chart is set up', 'Cách lập lá số'], ['l-tv-tz', 'Time zone there', 'Múi giờ nơi sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
     ['t-tv-opts', 'Where the books differ', 'Tùy chọn an sao'], ['l-tv-nham', 'Nhâm years: Hóa Khoa', 'Năm Nhâm: Hóa Khoa'], ['l-tv-canh', 'Canh years: Tứ Hóa', 'Năm Canh: Tứ Hóa'],
     ['l-tv-ty', 'Born 23:00–23:59', 'Sinh 23:00–23:59'], ['l-tv-leap', 'Leap month counts', 'Tháng nhuận tính']]) $(id).textContent = L(en, vi)
   $('tv-opts-note').textContent = L('The books agree on almost every star; these are the places they don’t. The defaults are Thái Thứ Lang’s, which Lyso and most Vietnamese charts use. A star an option moves is dashed; the AI reading uses the chart as set here.',
@@ -290,9 +354,35 @@ export function initTuVi(ctx: Ctx) {
       await doc.save(['La so Tu Vi', p.name].filter(Boolean).join(' - '))
     } finally { pdfBtn.disabled = false }
   }
+  /** Through signing in: what was entered is kept in this tab (sessionStorage) and put back once, on the way back, without
+   *  asking the AI for anything. */
+  const DRAFT = 'tv-draft', KEPT = ['tv-name', 'tv-cal', 'tv-date', 'tv-mode', 'tv-time', 'tv-tz', 'tv-range', 'tv-gender', 'tv-view']
+  addEventListener('sign-in', () => {
+    if (!$('tv-date').value) return
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ f: Object.fromEntries(KEPT.map((id) => [id, $(id).value])), opts: choices() })) } catch { /* not kept */ }
+  })
+  let restored = false
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null') as { f: Record<string, string>; opts: TuViChoices } | null
+    sessionStorage.removeItem(DRAFT)
+    if (d) {
+      for (const id of KEPT) { if (d.f[id] != null) $(id).value = d.f[id]; if (id === 'tv-tz') ranges() }
+      setChoices(d.opts); showCal(); restored = true
+      setTimeout(() => $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
+    }
+  } catch { /* nothing kept */ }
   redraw()
 
   return {
+    /** Signed in or not: signed out, the AI button signs in first (what was entered is kept). */
+    account(on: boolean) {
+      if (on) return
+      $('tv-ai-intro').textContent = L('Sign in to get the AI reading and keep it in your account. What you entered is kept so you can carry on.',
+        'Đăng nhập để đọc luận giải AI và lưu bài vào tài khoản. Thông tin vừa nhập sẽ được giữ để bạn tiếp tục.')
+      const b = $<HTMLButtonElement>('tv-ai')
+      b.textContent = L('Sign in to read in depth', 'Đăng nhập để đọc sâu'); b.onclick = () => ctx.login()
+      $('tv-ai-saved').hidden = true
+    },
     people(list: Person[]) {
       people = list
       from.replaceChildren(new Option(L('Choose someone…', 'Chọn một người…'), ''), ...list.map((b, i) => new Option(`${b.name || L('The date above', 'Ngày vừa nhập ở trên')} · ${b.date.split('-').reverse().join('/')}${b.time ? ' ' + b.time : ''}`, String(i))))
