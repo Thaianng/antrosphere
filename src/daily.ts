@@ -36,7 +36,7 @@ export function dailyNote(people: Person[], lang: Lang, now = new Date(), nudge 
   return {
     title: `${L('Today', 'Hôm nay')} ${d}/${m} · ${lunar} ${L('lunar', 'âm lịch')}, ${L('year', 'năm')} ${yearName(l.year)}${special}`,
     body: body.filter(Boolean).join('\n'),
-    url: '/#me-today',
+    url: '/cua-toi#me-today',
   }
 }
 

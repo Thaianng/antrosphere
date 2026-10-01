@@ -20,6 +20,18 @@ const host = location.hostname
 const ATLAS = host.endsWith('.workers.dev') ? `https://${host.replace(/^antrosphere-lich\./, 'antrosphere.')}/` // antrosphere-lich.<account>.workers.dev → antrosphere.…
   : /^(calendar|lich)\./.test(host) ? `https://${host.replace(/^(calendar|lich)\./, '')}/` : 'http://localhost:5173/' // calendar.<domain> → <domain>; dev: the atlas's dev server
 
+// Three areas, each its own address so each can be found on its own: the calendar (/), what's about you (/cua-toi) and
+// the things to try (/kham-pha). One page and one script; the address says which part shows.
+type Area = 'cal' | 'me' | 'explore'
+const PATHS: Record<Area, string> = { cal: '/', me: '/cua-toi', explore: '/kham-pha' }
+const TOOLS: Record<string, Area> = { year: 'me', tuvi: 'me', natal: 'me', num: 'me', tarot: 'explore', iching: 'explore', couple: 'explore', map: 'explore' }
+const AREA: Area = location.pathname.startsWith('/cua-toi') ? 'me' : location.pathname.startsWith('/kham-pha') ? 'explore' : 'cal'
+{ // old links (/#tarot, the morning note's /#me-today) go to the area that now has them
+  const h = location.hash.slice(1), to = h === 'me-today' ? 'me' : TOOLS[h]
+  if (to && to !== AREA) location.replace(PATHS[to] + location.hash)
+}
+document.documentElement.dataset.area = AREA
+
 const stored = (() => { try { return localStorage.getItem('lang') } catch { return null } })()
 const VI = (stored ?? navigator.language).toLowerCase().startsWith('vi')
 const L = (en: string, vi: string) => (VI ? vi : en)
@@ -87,7 +99,7 @@ function renderMonth() {
     b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${f ? '' : bd ? ' bd' : ' term'}"></span>` : ''}`
     if (tag) b.querySelector('.tag')!.textContent = tag
     b.setAttribute('aria-label', `${a.d}/${a.m}/${a.y} · ${L('lunar', 'âm lịch')} ${l.day}/${l.month}${tag ? ' · ' + tag : ''}`)
-    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay(); sideTab('st-day') }
+    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay() }
     grid.append(b)
   }
 }
@@ -264,7 +276,19 @@ for (const id of ['b-gender', 'pf-gender']) $(id).replaceChildren(...[['', L('No
 $('pf-note').textContent = L('Enter your birth once and every tool starts from it: your birthday sky, birth chart, Tử Vi, "Your day" and Couple. You can still look up anyone else, and change or delete this any time in "Birthday sky".',
   'Nhập ngày sinh một lần, mọi công cụ sẽ mặc định dùng nó: bầu trời ngày sinh, lá số chiêm tinh, Tử Vi, "Hôm nay của bạn" và Hợp đôi. Bạn vẫn xem cho người khác được, và sửa hay xoá bất cứ lúc nào ở mục "Bầu trời ngày sinh".')
 $('l-pf-ok').textContent = L('Keep my birth date and time in my account to personalise the site (see the privacy page).', 'Tôi đồng ý lưu ngày giờ sinh vào tài khoản để cá nhân hoá trang (xem trang quyền riêng tư).')
-document.title = L('Atlas Calendar · Vietnamese lunar calendar, solar terms and your birthday sky', 'Atlas Calendar · Âm lịch, tiết khí và bầu trời ngày sinh')
+document.title = {
+  cal: L('Atlas Calendar · Vietnamese lunar calendar, good days and solar terms', 'Atlas Calendar · Lịch âm, ngày tốt xấu và tiết khí'),
+  me: L('About you · Tử Vi, your year, birth chart and numerology · Atlas Calendar', 'Của tôi · Tử Vi, vận hạn năm, chiêm tinh và thần số học · Atlas Calendar'),
+  explore: L('Explore · Tarot, I Ching, couples and star maps · Atlas Calendar', 'Khám phá · Tarot, Kinh Dịch, hợp đôi và bản đồ sao · Atlas Calendar'),
+}[AREA]
+// what each area shows: the month and the day (/), your day and the birthday sky with your tools (/cua-toi), the rest (/kham-pha)
+document.querySelector<HTMLElement>('.cal')!.hidden = AREA !== 'cal'
+document.querySelector<HTMLElement>('.birth')!.hidden = AREA !== 'me'
+document.querySelector<HTMLElement>('.side')!.hidden = AREA === 'explore'
+$('pick-days').hidden = AREA !== 'cal'
+$('day').hidden = AREA !== 'cal' // the side card: the chosen day on /, "Your day" on /cua-toi
+$('me-today').hidden = AREA !== 'me'
+$('tools').hidden = AREA === 'cal'
 $('lang').textContent = VI ? 'English' : 'Tiếng Việt'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
 const atlas = $('atlas') as HTMLAnchorElement
@@ -282,7 +306,7 @@ $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’
   'Tính ngay trong trình duyệt từ chuyển động của Mặt Trăng và Mặt Trời (giờ Việt Nam, UTC+7; thuật toán âm lịch của Hồ Ngọc Đức). Một phần của Atlas of Space.')
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
 $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
-$('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay(); sideTab('st-day') }
+$('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
 addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
@@ -298,56 +322,28 @@ initNumerology({ VI, L, LOCALE })
 initYear({ VI, L, LOCALE, atlas: ATLAS })
 initToday({ VI, L, journal })
 addEventListener('me-birth', renderDay) // the card of the day follows the birth date
-initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); sideTab('st-day'); $('side-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
+initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); document.querySelector('.side')!.scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
-// The side card's tabs: the chosen day, "Your day" (also #me-today, where the morning reminder opens) and "Pick a good day"
-function sideTab(id: string, keep = true) {
-  for (const t of document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
-  if (keep) try { localStorage.setItem('side-tab', id) } catch { /* not kept */ }
-}
+// The three areas: links in the header, and the bar at the bottom on phones
 {
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#side-tabs [role=tab]')], names: Record<string, [string, string]> = { 'st-day': ['Day', 'Ngày'], 'st-me': ['Your day', 'Hôm nay'], 'st-pick': ['Good days', 'Ngày tốt'] }
-  $('side-tabs').setAttribute('aria-label', L('The day', 'Ngày'))
-  tabs.forEach((t, i) => {
-    t.textContent = L(...names[t.id])
-    t.onclick = () => sideTab(t.id)
-    t.onkeydown = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; sideTab(n.id); n.focus() } }
-  })
-  const fromHash = () => { if (location.hash === '#me-today') sideTab('st-me', false) }
-  let last = ''
-  try { last = localStorage.getItem('side-tab') ?? '' } catch { /* none */ }
-  if (tabs.some((t) => t.id === last)) sideTab(last, false)
-  fromHash(); addEventListener('hashchange', fromHash)
-}
-
-// Phones: the bar at the bottom. Each button scrolls to its section ("Your day" also opens its tab); the one in view is lit
-{
-  const go: Record<string, [() => HTMLElement, string, string]> = {
-    cal: [() => document.querySelector('.cal')!, 'Month', 'Lịch'], me: [() => document.querySelector('.side')!, 'Your day', 'Hôm nay'],
-    tools: [() => $('tools'), 'Explore', 'Khám phá'], birth: [() => document.querySelector('.birth')!, 'Birthdays', 'Ngày sinh'],
+  const names: Record<Area, [string, string]> = { cal: ['Calendar', 'Lịch'], me: ['About you', 'Của tôi'], explore: ['Explore', 'Khám phá'] }
+  $('dock').setAttribute('aria-label', L('Sections', 'Các mục')); $('areas').setAttribute('aria-label', L('Sections', 'Các mục'))
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('#dock a, #areas a')) {
+    const on = a.dataset.area === AREA, name = L(...names[a.dataset.area as Area])
+    if (a.querySelector('span')) a.querySelector('span')!.textContent = name; else a.textContent = name
+    a.classList.toggle('on', on)
+    if (on) a.setAttribute('aria-current', 'page')
   }
-  const btns = [...document.querySelectorAll<HTMLButtonElement>('#dock button')]
-  $('dock').setAttribute('aria-label', L('Sections', 'Các mục'))
-  for (const b of btns) {
-    const [el, en, vi] = go[b.dataset.go!]
-    b.querySelector('span')!.textContent = L(en, vi)
-    b.onclick = () => { if (b.dataset.go === 'me') sideTab('st-me'); el().scrollIntoView({ behavior: 'smooth', block: 'start' }) }
-  }
-  // the lit one: the last section whose top is above the middle of the screen (the page's order on a phone)
-  const light = () => {
-    let on = btns[0]
-    for (const b of btns) if (go[b.dataset.go!][0]().getBoundingClientRect().top < innerHeight / 2) on = b
-    for (const b of btns) { b.classList.toggle('on', b === on); if (b === on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current') }
-  }
-  addEventListener('scroll', light, { passive: true }); light()
 }
 
 // The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num, #year), else the last one used
 {
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
+  const all = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
+  for (const t of all) t.hidden = TOOLS[t.getAttribute('aria-controls')!] !== AREA
+  const tabs = all.filter((t) => !t.hidden)
   const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'], 'tt-year': ['Your year', 'Vận hạn năm'] }
-  $('tools').setAttribute('aria-label', L('Explore', 'Khám phá'))
-  for (const t of tabs) t.querySelector('span')!.textContent = L(...names[t.id])
+  $('tools').setAttribute('aria-label', AREA === 'me' ? L('For you', 'Dành cho bạn') : L('Explore', 'Khám phá'))
+  for (const t of all) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {
     for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
     if (!keep) return
@@ -364,8 +360,10 @@ function sideTab(id: string, keep = true) {
   })
   let last = ''
   try { last = localStorage.getItem('tool') ?? '' } catch { /* private window */ }
-  const start = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash) ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0]
-  pick(start.id, false)
+  const asked = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash)
+  const start = asked ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0]
+  if (start) pick(start.id, false)
+  if (asked) requestAnimationFrame(() => $('tools').scrollIntoView({ block: 'start' })) // shown only now, after the browser looked for it
   addEventListener('hashchange', () => { const t = tabs.find((x) => `#${x.getAttribute('aria-controls')}` === location.hash); if (t) pick(t.id, false) })
 }
 syncPeople()

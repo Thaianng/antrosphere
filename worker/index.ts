@@ -98,9 +98,27 @@ export function cleanStarMap(m: unknown): StarMap | null {
   return { title: title.trim(), date: date as string, time, tz: tz as number, place: place.trim(), lat: lat as number, lon: lon as number, theme: theme as string, names }
 }
 
+/** The calendar's other two areas (wrangler.lich.jsonc sends these here): the same page as /, with its own title,
+ *  description and address, so a search engine keeps each area as a page of its own. */
+const AREAS: Record<string, [string, string]> = {
+  '/cua-toi': ['Của tôi · Tử Vi, vận hạn năm, chiêm tinh và thần số học · Atlas Calendar', 'Lá số Tử Vi, vận hạn năm theo tuổi, bản đồ sao ngày sinh, thần số học và nhật ký: mọi thứ về bạn, tính từ ngày giờ sinh, kèm luận giải AI.'],
+  '/kham-pha': ['Khám phá · Tarot, Kinh Dịch, hợp đôi và bản đồ sao · Atlas Calendar', 'Rút bài Tarot, gieo quẻ Kinh Dịch, xem hợp đôi theo can chi và chiêm tinh, và làm bản đồ sao của một đêm đáng nhớ để in hoặc tặng.'],
+}
+async function areaPage(req: Request, env: Env, url: URL, [title, desc]: [string, string]) {
+  const r = await env.ASSETS.fetch(new Request(new URL('/', url), req))
+  if (!r.ok) return r
+  let html = await r.text()
+  if (!html.includes('id="areas"')) return new Response('Not found', { status: 404 }) // the atlas shares this code: not its page
+  html = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*/, `$1${desc}`).replace(/(<link rel="canonical" href=")[^"]*/, `$1${url.origin}${url.pathname.replace(/\/$/, '')}`)
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate' } })
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
+    const page = AREAS[url.pathname.replace(/\/$/, '')]
+    if (page) return areaPage(req, env, url, page)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try { return await api(req, env, url) } catch (e) { console.error(e); return json({ error: 'server' }, 500) }
   },

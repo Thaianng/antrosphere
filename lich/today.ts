@@ -143,8 +143,7 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
     txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài hôm nay')
     txt.querySelector('b')!.textContent = drawnName([id, rev], VI ? 'vi' : 'en')
     txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[k]
-    go.href = '#tarot'; go.className = 'td-go'; go.textContent = L('Draw a full spread →', 'Rút trải bài đầy đủ →')
-    go.onclick = () => setTimeout(() => document.getElementById('tarot')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    go.href = '/kham-pha#tarot'; go.className = 'td-go'; go.textContent = L('Draw a full spread →', 'Rút trải bài đầy đủ →')
     const sh = shareButton(L, () => ({
       kicker: `${L('Card of the day', 'Lá bài hôm nay')} · ${d}/${m}/${y}`, title: drawnName([id, rev], VI ? 'vi' : 'en'), sub: birth ? `${L('For', 'Cho tuổi')} ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)}` : undefined,
       art: [{ svg: face(id, VI), ratio: 0.6, turn: rev }],

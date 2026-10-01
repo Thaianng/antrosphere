@@ -32,8 +32,13 @@ button { background: none; border: 0; cursor: pointer; transition: color 0.18s v
 button:active { transform: scale(0.97); }
 a { color: var(--accent); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1180px; margin: 0 auto; padding: 22px 20px 20px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: 0.3em; text-transform: uppercase; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 15px; letter-spacing: 0.3em; text-transform: uppercase; }
 .brand b { font-weight: 500; }
+.areas { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(10, 20, 46, 0.5); }
+.areas a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px; color: var(--dim); font-size: 14px; text-decoration: none; }
+.areas a:hover { color: var(--fg); }
+.areas a.on { background: rgba(127, 227, 255, 0.14); color: var(--accent); }
+.areas a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .moon { width: 18px; height: 18px; border-radius: 50%; background: #ffd9a0; box-shadow: inset -6px -2px 0 0 #04060d, 0 0 14px rgba(255, 217, 160, 0.5); }
 nav { display: flex; align-items: center; gap: 14px; font-size: 13px; }
 nav button, nav a { min-height: 40px; display: inline-flex; align-items: center; color: var(--dim); }
@@ -54,12 +59,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 24px; display: grid; g
   .col, .side { align-self: stretch; }
   .cal { display: flex; flex-direction: column; flex: 100 1 auto; max-height: 820px; }
   .cal .grid { flex: 1; grid-auto-rows: minmax(76px, 1fr); }
-  .birth { flex: 1 0 auto; }
+  .birth, .pick { flex: 1 0 auto; }
 }
 /* the side card: the chosen day, "Your day" and "Pick a good day" as tabs, one shown at a time */
-.tabs.side-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-bottom: 16px; border-radius: 999px; }
-.tabs.side-tabs button { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; }
-.sidep > h2:not(.big) { display: none; } /* the tab names it */
 h1, h2 { margin: 0; font-weight: 500; }
 h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #b7c3d6; margin-bottom: 12px; }
 .note { color: var(--dim); font-size: 13px; line-height: 1.6; margin: 0 0 12px; }
@@ -233,7 +235,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .col { display: contents; } /* phone order: month, the side card, the charts, birthday sky */
-  .cal { order: 1; } .side { order: 2; } .tabs.tools, .smap { order: 3; } .birth { order: 4; }
+  .cal { order: 1; } .side { order: 2; } .pick { order: 3; } .tabs.tools, .smap { order: 3; } .birth { order: 4; }
   .cal-hd { flex-wrap: wrap; }
   .cal-title { flex-basis: 100%; order: -1; margin-bottom: 4px; }
   .cal-title h1 { font-size: 20px; }
@@ -625,10 +627,11 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 /* phones: a bar at the bottom to the month, your day, the charts and birthdays; the section in view lit */
 .dock { display: none; }
 @media (max-width: 860px) {
-  .dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(14, 26, 58, 0.86); border-top: 1px solid var(--edge); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
-  .dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border-radius: 14px; color: var(--dim); font-size: 11.5px; }
+  .dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(14, 26, 58, 0.86); border-top: 1px solid var(--edge); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+  .dock a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--dim); font-size: 11.5px; text-decoration: none; }
+  .areas { display: none; }
   .dock .ic { width: 22px; height: 22px; color: currentColor; }
-  .dock button.on { color: var(--accent); background: rgba(127, 227, 255, 0.1); }
+  .dock a.on { color: var(--accent); background: rgba(127, 227, 255, 0.1); }
   footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   /* keep what's focused or scrolled to clear of the dock, and put the dock away while typing */
   html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
