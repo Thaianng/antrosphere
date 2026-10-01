@@ -13,6 +13,7 @@ import { initNumerology } from './numerology.ts'
 import { initYear } from './year.ts'
 import { almanacBlock, dayCard, initToday, initPickDays } from './today.ts'
 import { initJournal } from './journal.ts'
+import { initTet } from './tet.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -218,7 +219,7 @@ function loadInto(p: Saved) {
 function syncPeople() {
   const typed = { name: ($('b-name') as HTMLInputElement).value.trim(), date: ($('b-date') as HTMLInputElement).value, time: ($('b-time') as HTMLInputElement).value || null, ...where() }
   const list = [...saved, ...(typed.date && !saved.some((p) => p.date === typed.date && p.time === typed.time && p.lat === typed.lat) ? [typed] : [])]
-  star.people(list); natal.people(list); tv.people(list)
+  star.people(list); natal.people(list); tv.people(list); tet.people(saved)
 }
 function renderSaved() {
   syncPeople()
@@ -285,7 +286,7 @@ document.title = {
 document.querySelector<HTMLElement>('.cal')!.hidden = AREA !== 'cal'
 document.querySelector<HTMLElement>('.birth')!.hidden = AREA !== 'me'
 document.querySelector<HTMLElement>('.side')!.hidden = AREA === 'explore'
-$('pick-days').hidden = AREA !== 'cal'
+$('pick-days').hidden = $('tet').hidden = AREA !== 'cal'
 $('day').hidden = AREA !== 'cal' // the side card: the chosen day on /, "Your day" on /cua-toi
 $('me-today').hidden = AREA !== 'me'
 $('tools').hidden = AREA === 'cal'
@@ -321,6 +322,7 @@ initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
 initYear({ VI, L, LOCALE, atlas: ATLAS })
 initToday({ VI, L, journal })
+const tet = initTet({ VI, L, atlas: ATLAS })
 addEventListener('me-birth', renderDay) // the card of the day follows the birth date
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); document.querySelector('.side')!.scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 

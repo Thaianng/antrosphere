@@ -12,6 +12,7 @@ import { cardOfDay, drawnName } from './tarot.ts'
 import { pushEndpoint, sendPush } from '../worker/push.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
+import { tetYear, tetDay, outings, firstGuests } from './tet.ts'
 import { tuvi, MAJOR, toVietnamTime, type Gender } from './tuvi.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
@@ -508,3 +509,17 @@ console.log('✓ Nhị thập bát tú: khớp năm ngày mốc và thứ trong 
   assert.equal(moodTests(flat, '').length, 4); assert.equal(t1.length, 5)
 }
 console.log('✓ tự kiểm chứng: điểm tâm trạng, ngẫu nhiên không ra kết quả giả, đối chứng cuối tuần thấy được')
+
+// Tết: the dates (17/2/2026, 6/2/2027, 26/1/2028), which Tết shows when, the directions by the day's stem, the first guests
+{
+  assert.deepEqual(tetDay(2026), [2026, 2, 17]); assert.deepEqual(tetDay(2027), [2027, 2, 6]); assert.deepEqual(tetDay(2028), [2028, 1, 26])
+  assert.equal(tetYear(2026, 10, 1), 2027); assert.equal(tetYear(2027, 2, 20), 2027); assert.equal(tetYear(2027, 2, 21), 2028) // until the full moon of month 1
+  const o = outings(2027)
+  assert.deepEqual(o.map((x) => x.day), ['Bính Thìn', 'Đinh Tỵ', 'Mậu Ngọ'])
+  assert.deepEqual(o.map((x) => x.hy[0]), ['Tây Nam', 'Nam', 'Đông Nam']); assert.deepEqual(o.map((x) => x.tai[0]), ['Đông', 'Đông', 'Bắc'])
+  const g = firstGuests(1990, 2027, 1957, 2011) // Canh Ngọ (Lộ Bàng Thổ) hosting in Đinh Mùi
+  assert.ok(g.length > 0 && g.every((x) => x.score >= 3))
+  assert.ok(!g.some((x) => [0, 1].includes((x.year + 8) % 12)), 'no Tý (clashes with Ngọ) or Sửu (clashes with Mùi)')
+  assert.equal(g[0].name, 'Giáp Tuất') // tam hợp, Sơn Đầu Hỏa feeding Thổ
+}
+console.log('✓ Tết: ngày Tết, hướng xuất hành theo can ngày, tuổi xông đất không xung gia chủ hay năm mới')
