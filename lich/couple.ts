@@ -55,7 +55,7 @@ export function initCouple(ctx: Ctx) {
     const h1 = document.createElement('h3'), h2 = document.createElement('h3')
     h1.textContent = L(`${a.name} & ${b.name}: the two ages`, `${a.name} & ${b.name}: xem tuổi`)
     h2.textContent = L('Between the two charts', 'Góc chiếu giữa hai lá số')
-    const noMoon = !a.time || !b.time ? [Object.assign(document.createElement('p'), { className: 'note', textContent: L('Without both birth times the Moon is left out.', 'Thiếu giờ sinh của một người nên không xét Mặt Trăng.') })] : []
+    const noMoon = !a.time || !b.time ? [Object.assign(document.createElement('p'), { className: 'note keep', textContent: L('Without both birth times the Moon is left out.', 'Thiếu giờ sinh của một người nên không xét Mặt Trăng.') })] : []
     // the folk checks for a wedding this lunar year and next
     const h3 = document.createElement('h3'), wed = document.createElement('ul'), wnote = document.createElement('p')
     h3.textContent = L('If you are planning a wedding', 'Nếu tính chuyện cưới')

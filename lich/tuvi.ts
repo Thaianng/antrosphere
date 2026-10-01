@@ -232,7 +232,7 @@ export function initTuVi(ctx: Ctx) {
       it.append(el('h4', '', p.title), el('p', '', p.text), why, feedback(L, BASIC_VERSION, 't3', p.part))
       list.append(it)
     }
-    if (!b.points.length) list.append(el('p', 'note', 'Chưa có tổng quan cơ bản cho tổ hợp này. Lá số đầy đủ ở dưới, và phần đọc sâu bằng AI vẫn dùng được sau khi đăng nhập.'))
+    if (!b.points.length) list.append(el('p', 'note keep', 'Chưa có tổng quan cơ bản cho tổ hợp này. Lá số đầy đủ ở dưới, và phần đọc sâu bằng AI vẫn dùng được sau khi đăng nhập.'))
     basicBox.replaceChildren(h, el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn, không phải AI. Tử Vi không có cơ sở khoa học.'))
   }
   function redraw() {

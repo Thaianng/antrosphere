@@ -37,7 +37,7 @@ export function initNumerology(ctx: Ctx) {
     const arrows = el('ul', 'cp-asp')
     arrows.append(...(n.arrows.length ? n.arrows.map((a) => el('li', a.full ? 'good' : 'hard', `${a.name[k]} (${a.full ? L('full', 'đủ') : L('empty', 'trống')})`)) : [el('li', '', L('No full or empty lines.', 'Không có mũi tên đủ hay trống.'))]))
     const side = el('div')
-    side.append(el('h4', '', L('Arrows', 'Mũi tên')), arrows, el('p', 'note', L(`Missing: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !n.chart[d]).join(', ') || 'none'}.`, `Số thiếu: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !n.chart[d]).join(', ') || 'không'}.`)))
+    side.append(el('h4', '', L('Arrows', 'Mũi tên')), arrows, el('p', 'note keep', L(`Missing: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !n.chart[d]).join(', ') || 'none'}.`, `Số thiếu: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !n.chart[d]).join(', ') || 'không'}.`)))
     chart.append(grid, side)
     // the year
     const yr = el('ul', 'cp-asp cp-plain')

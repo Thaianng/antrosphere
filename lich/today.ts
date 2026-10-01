@@ -6,7 +6,7 @@ import { constellationAt } from '../src/birth.ts'
 import { almanac, SPIRITS, TRUC, hourSpan, hourBranchNow, birthBranch, meet, branchName } from '../src/almanac.ts'
 import { DECK, drawnName, cardOfDay } from '../src/tarot.ts'
 import { yearName, toLunar } from '../src/lunar.ts'
-import { face } from './tarot-art.ts'
+import { face, BACK } from './tarot-art.ts'
 import { pushToggle } from './push.ts'
 import { dailyAi } from './daily.ts'
 import type { initJournal } from './journal.ts'
@@ -14,6 +14,21 @@ import { shareButton } from './share.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
 const K = 'me-birth'
+/** Signed in? The card of the day is face down until then (and while we don't know yet). main.ts says, once it knows. */
+let signedIn = false
+export function account(on: boolean, login: () => void) { signedIn = on; signIn = login; dispatchEvent(new Event('account')) }
+let signIn = () => {}
+/** A card face down, in place of today's: turning it over means signing in. */
+function facedown(card: HTMLElement, pic: HTMLElement, txt: HTMLElement, L: Ctx['L'], kicker: string) {
+  pic.className = 'td-face down'; pic.innerHTML = BACK
+  txt.innerHTML = '<small></small><b></b><p></p>'
+  txt.querySelector('small')!.textContent = kicker
+  const b = document.createElement('button')
+  b.type = 'button'; b.className = 'pill alt td-flip'; b.textContent = L('Sign in to turn it over', 'Đăng nhập để lật bài'); b.onclick = () => signIn()
+  txt.querySelector('b')!.replaceWith(b)
+  txt.querySelector('p')!.remove()
+  card.append(pic, txt)
+}
 
 /** The almanac of a day as a block for the day panel: hoàng đạo or hắc đạo and its spirit, the Trực and what it suits,
  *  the age that clashes, Tam Nương / Nguyệt Kỵ, and the six good hours (the one now marked, on today). */
@@ -63,6 +78,7 @@ export function dayCard({ VI, L }: Ctx, y: number, m: number, d: number) {
   try { birth = localStorage.getItem(K) ?? '' } catch { /* none */ }
   const [id, rev] = cardOfDay(`${y}-${m}-${d}`, birth), card = document.createElement('div'), pic = document.createElement('span'), txt = document.createElement('div')
   card.className = 'td-card day-card'
+  if (!signedIn) { facedown(card, pic, txt, L, L('Card of the day', 'Lá bài của ngày')); return card }
   pic.className = `td-face${rev ? ' rev' : ''}`; pic.innerHTML = face(id, VI)
   txt.innerHTML = '<small></small><b></b><p></p>'
   txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài của ngày')
@@ -138,11 +154,6 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
     const [id, rev] = cardOfDay(ymd, birth)
     const card = document.createElement('div'), pic = document.createElement('span'), txt = document.createElement('div'), go = document.createElement('a')
     card.className = 'td-card'
-    pic.className = `td-face${rev ? ' rev' : ''}`; pic.innerHTML = face(id, VI)
-    txt.innerHTML = '<small></small><b></b><p></p>'
-    txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài hôm nay')
-    txt.querySelector('b')!.textContent = drawnName([id, rev], VI ? 'vi' : 'en')
-    txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[k]
     go.href = '/kham-pha#tarot'; go.className = 'td-go'; go.textContent = L('Draw a full spread →', 'Rút trải bài đầy đủ →')
     const sh = shareButton(L, () => ({
       kicker: `${L('Card of the day', 'Lá bài hôm nay')} · ${d}/${m}/${y}`, title: drawnName([id, rev], VI ? 'vi' : 'en'), sub: birth ? `${L('For', 'Cho tuổi')} ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)}` : undefined,
@@ -150,12 +161,21 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
       lines: [{ text: (rev ? DECK[id].rev : DECK[id].up)[k] }, { head: `${a.good ? L('Auspicious day', 'Ngày Hoàng đạo') : L('Inauspicious day', 'Ngày Hắc đạo')} · ${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}`, tone: a.good ? 'good' : 'hard', text: `${L('Good hours', 'Giờ tốt')}: ${a.goodHours.map((h) => `${branchName(h)} ${hourSpan(h)}`).join(', ')}` }],
     }), () => `la-bai-${ymd}`)
     sh.classList.add('td-share')
-    txt.append(go, sh); card.append(pic, txt); body.append(card)
+    if (signedIn) {
+      pic.className = `td-face${rev ? ' rev' : ''}`; pic.innerHTML = face(id, VI)
+      txt.innerHTML = '<small></small><b></b><p></p>'
+      txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài hôm nay')
+      txt.querySelector('b')!.textContent = drawnName([id, rev], VI ? 'vi' : 'en')
+      txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[k]
+      txt.append(go, sh); card.append(pic, txt)
+    } else { facedown(card, pic, txt, L, L('Card of the day', 'Lá bài hôm nay')); txt.append(go) }
+    body.append(card)
     el.append(ai.box, jr.root, more, push)
     ai.sync(ymd, birth)
-    jr.show(v.toISOString().slice(0, 10), false, L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`))
+    jr.show(v.toISOString().slice(0, 10), false, signedIn ? L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`) : undefined)
   }
   render()
+  addEventListener('account', render)
   // signed in with a profile: that birth date is "you"
   addEventListener('profile', (e) => {
     const date = (e as CustomEvent<{ date: string }>).detail.date

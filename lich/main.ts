@@ -11,7 +11,8 @@ import { initIChing } from './iching.ts'
 import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
 import { initYear } from './year.ts'
-import { almanacBlock, dayCard, initToday, initPickDays } from './today.ts'
+import { almanacBlock, dayCard, initToday, initPickDays, account } from './today.ts'
+import { initTuck } from './tuck.ts'
 import { initJournal } from './journal.ts'
 import { initTet } from './tet.ts'
 import './style.css'
@@ -150,6 +151,7 @@ async function initAccount() {
   try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
   star.account(!!me)
   tv.account(!!me)
+  account(!!me, login) // the card of the day turns over
   const acct = $('acct'), save = $('b-save'), name = $('b-name') as HTMLInputElement
   save.hidden = $('b-name-f').hidden = false
   name.placeholder = L('Name (e.g. Mum)', 'Tên (vd: Mẹ)')
@@ -331,7 +333,7 @@ initNumerology({ VI, L, LOCALE })
 initYear({ VI, L, LOCALE, atlas: ATLAS })
 initToday({ VI, L, journal })
 const tet = initTet({ VI, L, atlas: ATLAS })
-addEventListener('me-birth', renderDay) // the card of the day follows the birth date
+addEventListener('me-birth', renderDay); addEventListener('account', renderDay) // the card of the day follows the birth date
 initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y, m }; renderMonth(); renderDay(); document.querySelector('.side')!.scrollIntoView({ behavior: 'smooth', block: 'start' }) } })
 
 // The three areas: links in the header, and the bar at the bottom on phones
@@ -378,3 +380,4 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
 }
 syncPeople()
 initAccount()
+initTuck(L)

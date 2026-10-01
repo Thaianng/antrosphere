@@ -74,7 +74,7 @@ export function initYear(ctx: Ctx) {
       if (Y.dai >= 0) ul.append(el('li', '', `${L('Decade', 'Đại vận')} ${P[Y.dai].decade}–${P[Y.dai].decade + 9}: ${L('palace', 'cung')} ${P[Y.dai].name} (${CHI[Y.dai]}) · ${mains(Y.dai)}`))
       ul.append(el('li', '', `${L("The year's palace (tiểu hạn)", 'Tiểu hạn')} ${Y.view}: ${L('palace', 'cung')} ${P[Y.tieu].name} (${CHI[Y.tieu]}) · ${mains(Y.tieu)}${P[Y.tieu].annual.length ? ` · ${L('annual stars', 'sao lưu niên')}: ${P[Y.tieu].annual.join(', ')}` : ''}`))
       tv.push(ul)
-    } else tv.push(el('p', 'note', L('Add a birth time and gender to see the Tử Vi decade and the palace of the year.', 'Nhập giờ sinh và giới tính để xem đại vận và tiểu hạn Tử Vi.')))
+    } else tv.push(el('p', 'note keep', L('Add a birth time and gender to see the Tử Vi decade and the palace of the year.', 'Nhập giờ sinh và giới tính để xem đại vận và tiểu hạn Tử Vi.')))
     // numerology: the personal year and its months (this month lit when it's this year)
     const months = el('ol', 'yr-months'), thisMonth = Y.view === y0 ? now.getUTCMonth() + 1 : 0
     months.append(...Y.num.months.map((n, i) => { const li = el('li', i + 1 === thisMonth ? 'now' : ''); li.title = YEAR[n][k]; li.append(el('small', '', `${L('M', 'Th')}${i + 1}`), el('b', '', String(n))); return li }))
@@ -90,7 +90,7 @@ export function initYear(ctx: Ctx) {
       el('h3', '', L('The folk almanac', 'Theo dân gian')), folk, ...(Y.folk.dieu ? [realStar(Y.folk.dieu.name)] : []), el('p', 'note', L('Customs by lunar age, to know rather than to fear.', 'Phong tục tính theo tuổi mụ, để biết mà cẩn trọng chứ không phải để lo sợ.')),
       ...tv,
       el('h3', '', L('Numerology', 'Thần số học')), el('p', 'yr-py', `${L(`Personal year ${Y.view}`, `Năm cá nhân ${Y.view}`)}: ${Y.num.year}. ${YEAR[Y.num.year][k]}`), months,
-      el('h3', '', L('Jupiter and Saturn', 'Sao Mộc và Sao Thổ')), sky, ...(Y.houses ? [] : [el('p', 'note', L('Add a birth time and birthplace to see which of your houses they cross.', 'Nhập giờ sinh và nơi sinh để xem chúng đi qua nhà nào của bạn.'))]))
+      el('h3', '', L('Jupiter and Saturn', 'Sao Mộc và Sao Thổ')), sky, ...(Y.houses ? [] : [el('p', 'note keep', L('Add a birth time and birthplace to see which of your houses they cross.', 'Nhập giờ sinh và nơi sinh để xem chúng đi qua nhà nào của bạn.'))]))
     result.hidden = false
   }
 
