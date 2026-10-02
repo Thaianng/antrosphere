@@ -792,3 +792,6 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 h1 .qm, h2 .qm, h3 .qm, h4 .qm { margin: 0 0 0 8px; }
 .td-face.down { filter: none; }
 .td-flip { display: flex; width: fit-content; margin: 6px 0 8px; }
+
+/* About you: the tools (Tử Vi first) come before the birthday sky and Your day */
+:root[data-area='me'] .tabs.tools, :root[data-area='me'] .smap { order: -1; }
