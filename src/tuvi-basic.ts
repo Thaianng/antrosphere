@@ -6,12 +6,12 @@ import { CHI } from './lunar.ts'
 import texts from './tuvi-basic.json' with { type: 'json' }
 
 /** The texts' version, kept with the readers' feedback so a change of wording can be told apart. */
-export const BASIC_VERSION = 't3-v1'
+export const BASIC_VERSION = 't3-v2'
 const GROUP: Record<Brightness, string> = { M: 'sáng', V: 'sáng', Đ: 'trung bình', B: 'trung bình', H: 'hãm' }
 const BRIGHT: Record<Brightness, string> = { M: 'Miếu', V: 'Vượng', Đ: 'Đắc', B: 'Bình', H: 'Hãm' }
 
 /** The texts (src/tuvi-basic.json, written by reviewer 2), by key: '<star> · sáng|trung bình|hãm' for one major star in Mệnh;
- *  '<star> + <star>' (in MAJOR's order) for two, none written yet; 'Vô chính diệu'; 'Thân · <palace>'; and Mệnh against Cục
+ *  '<star> + <star>' (in MAJOR's order) for two; 'Vô chính diệu'; 'Thân · <palace>'; and Mệnh against Cục
  *  as the chart names it ('Cục sinh Mệnh', …). {hanh_menh} and {hanh_cuc} are filled in. */
 export const TEXTS: Record<string, string> = texts
 export type Part = 'menh' | 'than' | 'menhcuc'

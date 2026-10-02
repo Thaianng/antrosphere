@@ -552,10 +552,13 @@ console.log('✓ Tử Vi: khoảng giờ sinh (một giờ chi, một ngày; tá
   assert.ok(b1.points[2].text.startsWith('Cục (Thủy) sinh mệnh (Mộc);'), 'Cục sinh Mệnh, the elements filled in')
   const b2 = basic(tuvi(2001, 11, 20, 3, 'male'))
   assert.ok(b2.points[0].why === 'Thiên Đồng (Hãm) ở cung Mệnh (Dậu).' && b2.points[0].text.includes('Thiên Đồng hãm') && b2.points[1].why === 'Thân cư Quan Lộc.' && b2.points[2].text.startsWith('Cục (Hỏa) khắc mệnh (Kim);'))
-  // two major stars in Mệnh, no text for the pair: the point is left out (not pieced together from the two single ones)
+  // two major stars in Mệnh: the pair's one text (not the two single ones pieced together); without it the point is left out
   const b3 = basic(tuvi(2002, 6, 1, 9, 'female'))
-  assert.deepEqual(b3.points.map((p) => p.part), ['than', 'menhcuc'])
-  assert.equal(basic(tuvi(2002, 6, 1, 9, 'female'), { ...TEXTS, 'Liêm Trinh + Thiên Tướng': 'x' }).points[0].text, 'x', 'a pair text, when written, is used')
+  assert.deepEqual(b3.points.map((p) => p.part), ['menh', 'than', 'menhcuc'])
+  assert.ok(b3.points[0].text.startsWith('Trong cách đọc Tử Vi, cặp Liêm Trinh và Thiên Tướng ở Mệnh'))
+  assert.equal(b3.points[0].why, 'Liêm Trinh (Vượng) và Thiên Tướng (Vượng) ở cung Mệnh (Tý).')
+  const { 'Liêm Trinh + Thiên Tướng': _, ...noPair } = TEXTS
+  assert.deepEqual(basic(tuvi(2002, 6, 1, 9, 'female'), noPair).points.map((p) => p.part), ['than', 'menhcuc'])
   const b4 = basic(tuvi(2002, 6, 2, 9, 'female'))
   assert.equal(b4.points[0].why, 'Mệnh vô chính diệu ở cung Tý; cung đối diện (Ngọ) có Thiên Đồng (Hãm) và Thái Âm (Hãm).')
   assert.ok(b4.points[0].text.startsWith('Cung Mệnh của bạn không có chính tinh'))
@@ -565,7 +568,18 @@ console.log('✓ Tử Vi: khoảng giờ sinh (một giờ chi, một ngày; tá
   for (let i = 0; i < 3000; i++) {
     const c = tuvi(1900 + rnd(200), 1 + rnd(12), 1 + rnd(28), rnd(24), rnd(2) ? 'male' : 'female'), b = basic(c), maj = c.palaces[c.menh].stars.filter((s) => MAJOR.includes(s.name)).length
     assert.ok(b.points.every((p) => !p.text.includes('{')), 'placeholders filled')
-    assert.deepEqual(b.points.map((p) => p.part), maj === 2 ? ['than', 'menhcuc'] : ['menh', 'than', 'menhcuc'])
+    assert.deepEqual(b.points.map((p) => p.part), ['menh', 'than', 'menhcuc'], `${maj} major stars in Mệnh`)
   }
 }
-console.log('✓ Tử Vi: tổng quan cơ bản (văn mẫu t3-v1: bốn hồ sơ mẫu, bỏ ý khi chưa có đoạn cặp, đủ khóa cho 3000 lá số)')
+// the 24 pairs of major stars that can share Mệnh: a text for each, keyed in MAJOR's order
+{
+  const seen = new Set<string>()
+  for (let y = 1900; y < 2100; y += 3) for (let mo = 1; mo <= 12; mo++) for (let h = 0; h < 24; h += 2) {
+    const c = tuvi(y, mo, 15, h, 'male'), s = c.palaces[c.menh].stars.filter((x) => MAJOR.includes(x.name)).map((x) => x.name).sort((a, b) => MAJOR.indexOf(a) - MAJOR.indexOf(b))
+    if (s.length === 2) seen.add(s.join(' + '))
+  }
+  assert.equal(seen.size, 24, 'twenty-four pairs occur')
+  assert.deepEqual([...seen].filter((k) => !TEXTS[k]), [], 'every pair has a text')
+  assert.deepEqual(Object.keys(TEXTS).filter((k) => k.includes(' + ') && !seen.has(k)), [], 'no text for a pair that never occurs')
+}
+console.log('✓ Tử Vi: tổng quan cơ bản (văn mẫu t3-v2: bốn hồ sơ mẫu, đủ 24 cặp chính tinh, ba ý cho mọi lá số trong 3000 lá số)')
