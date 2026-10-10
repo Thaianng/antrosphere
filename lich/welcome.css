@@ -10,7 +10,15 @@
   background: radial-gradient(ellipse at 50% 77%, rgba(119, 130, 183, .11), transparent 52%), linear-gradient(180deg, #080d1b 10%, rgba(8, 13, 27, .94) 60%, #080d1b);
   padding: 0 clamp(24px, 6vw, 88px); color: #edf1fa; transition: opacity .32s ease, transform .4s var(--motion-ease);
 }
-.welcome-leaving { opacity: 0; transform: scale(1.025); pointer-events: none; }
+html.calendar-entering { overflow: hidden; }
+.calendar-entering body { padding-right: var(--entry-scrollbar, 0px); }
+.welcome.welcome-assembling { display: block; position: fixed; z-index: 60; pointer-events: none; }
+.welcome-assembling .welcome-preview, .welcome-assembling .welcome-moon { visibility: hidden; }
+.calendar-flight-layer { --welcome-warm: #ffdcaf; position: fixed; z-index: 80; inset: 0; pointer-events: none; overflow: hidden; }
+.calendar-flight-layer *, .calendar-flight-layer *::before, .calendar-flight-layer *::after { animation: none !important; transition: none !important; }
+.calendar-flight { position: absolute; margin: 0; transform-origin: center; pointer-events: none; }
+.calendar-flight::before, .calendar-flight::after { opacity: 0; }
+.calendar-entering .cal, .calendar-entering .side, .calendar-entering .tet { overflow: hidden; }
 .welcome::before {
   content: ''; position: absolute; inset: 0; z-index: -1; opacity: .32; pointer-events: none;
   background: url('../public/textures/4k_stars_milky_way.webp') center / cover;

@@ -319,7 +319,7 @@ $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
 $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
 $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
-addEventListener('keydown', (e) => { if (document.documentElement.classList.contains('calendar-welcome') || e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
+addEventListener('keydown', (e) => { if (document.documentElement.matches('.calendar-welcome, .calendar-entering') || e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')

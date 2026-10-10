@@ -1,5 +1,6 @@
 import { toLunar } from '../src/lunar.ts'
 import { initLandingMotion } from '../src/landing-motion.ts'
+import { assembleCalendar } from './welcome-transition.ts'
 import './welcome.css'
 
 type WelcomeContext = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; atlas: string }
@@ -10,7 +11,7 @@ export function initWelcome({ VI, L, LOCALE, atlas }: WelcomeContext, onEnter: (
   const $ = (id: string) => document.getElementById(id)!
   const welcome = $('welcome')
   const motion = document.documentElement.classList.contains('calendar-welcome') ? initLandingMotion(welcome, {
-    active: () => document.documentElement.classList.contains('calendar-welcome') && !welcome.classList.contains('welcome-leaving'),
+    active: () => document.documentElement.classList.contains('calendar-welcome') && !welcome.classList.contains('welcome-assembling'),
     reveal: '.welcome-header, .welcome-copy > :not([data-motion-title]), .welcome-preview, .welcome-footer',
   }) : null
   const copy: [string, string, string][] = [
@@ -88,12 +89,7 @@ export function initWelcome({ VI, L, LOCALE, atlas }: WelcomeContext, onEnter: (
       title.focus({ preventScroll: true })
       void onEnter()
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish()
-    else {
-      welcome.inert = true
-      welcome.classList.add('welcome-leaving')
-      setTimeout(finish, 340)
-    }
+    assembleCalendar(welcome, finish)
   }
   document.querySelectorAll<HTMLButtonElement>('[data-welcome-enter]').forEach(button => { button.onclick = enter })
   document.querySelectorAll<HTMLAnchorElement>('.welcome-preview[href]').forEach(link => { link.addEventListener('click', remember) })
