@@ -1,24 +1,30 @@
 /* Decorative effects share one layer and never receive pointer events. */
-.landing-motion { --motion-color: 127, 227, 255; --motion-secondary: 137, 112, 221; isolation: isolate; }
+.landing-motion { --motion-color: 127, 227, 255; --motion-secondary: 137, 112, 221; --motion-ease: cubic-bezier(.19, 1, .22, 1); --motion-enter: 1.15s; isolation: isolate; }
 .landing-atmosphere { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .landing-nebula { position: absolute; width: min(85vw, 1100px); aspect-ratio: 1; left: 25%; top: -30%; border-radius: 50%; background: radial-gradient(ellipse, rgba(var(--motion-color), .09), transparent 65%); animation: landing-nebula-drift 22s ease-in-out infinite alternate; }
 .landing-nebula-second { left: -32%; top: 35%; background: radial-gradient(ellipse, rgba(var(--motion-secondary), .1), transparent 68%); animation-duration: 29s; animation-delay: -12s; }
+.landing-aurora { position: absolute; left: 25%; top: 20%; width: min(100vw, 1500px); height: 65%; background: radial-gradient(ellipse closest-side at 50% 38%, rgba(var(--motion-color), .12), transparent), radial-gradient(ellipse closest-side at 64% 64%, rgba(var(--motion-secondary), .15), transparent); transform-origin: 60% 50%; animation: landing-aurora-flow 24s ease-in-out -8s infinite alternate; }
 .landing-glow { position: absolute; width: 440px; aspect-ratio: 1; background: radial-gradient(circle, rgba(var(--motion-color), .08), transparent 66%); transform: translate3d(var(--light-x, 50vw), var(--light-y, 50vh), 0) translate(-50%, -50%); opacity: var(--glow-opacity, 0); transition: opacity .7s; }
-.landing-star { position: absolute; width: var(--star-size); height: var(--star-size); border-radius: 50%; background: #e2efff; box-shadow: 0 0 7px rgba(var(--motion-color), .5); opacity: .25; animation: landing-twinkle var(--star-duration) ease-in-out var(--star-delay) infinite; }
+.landing-star { position: absolute; width: var(--star-size); height: var(--star-size); border-radius: 50%; background: #e2efff; box-shadow: 0 0 7px rgba(var(--motion-color), .5); opacity: .25; translate: calc(var(--parallax-x, 0px) * var(--star-depth)) calc(var(--parallax-y, 0px) * var(--star-depth)); animation: landing-twinkle var(--star-duration) ease-in-out var(--star-delay) infinite; }
 .landing-meteor { position: absolute; width: 150px; height: 1px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(var(--motion-color), .9)); box-shadow: 0 0 8px rgba(var(--motion-color), .3); animation: landing-meteor-flight var(--meteor-duration) linear var(--meteor-delay) infinite; }
 .motion-pending { opacity: 0; }
-.motion-visible { animation: landing-reveal .85s cubic-bezier(.2, .7, .2, 1) var(--reveal-delay, 0s) both; }
+.motion-visible { animation: landing-reveal var(--motion-enter) var(--motion-ease) var(--reveal-delay, 0s) backwards; }
+[data-motion-title] > span { animation: landing-line-reveal var(--motion-enter) var(--motion-ease) .22s backwards; }
+[data-motion-title] > span + span { --line-delay: .36s; animation-delay: var(--line-delay); }
+[data-motion-magnet] { translate: var(--magnet-x, 0px) var(--magnet-y, 0px); }
 [data-motion-press] { overflow: hidden; isolation: isolate; }
 [data-motion-press]:not([data-motion-card]) { position: relative; }
 .landing-ripple { position: absolute; z-index: 3; pointer-events: none; border-radius: 50%; background: rgba(255, 255, 255, .45); animation: landing-ripple .65s ease-out both; }
 .landing-motion[data-motion-active='false'] *, .landing-motion[data-motion-active='false'] *::before, .landing-motion[data-motion-active='false'] *::after { animation-play-state: paused !important; }
 @keyframes landing-twinkle { 0%, 100% { opacity: .15; scale: .7; } 50% { opacity: .75; scale: 1.2; } }
 @keyframes landing-nebula-drift { from { transform: translate3d(-3%, 0, 0) scale(.9); } to { transform: translate3d(5%, 6%, 0) scale(1.12); } }
+@keyframes landing-aurora-flow { from { transform: translate3d(-8%, -4%, 0) rotate(-22deg) scale(.9); opacity: .55; } to { transform: translate3d(6%, 9%, 0) rotate(12deg) scale(1.15); opacity: 1; } }
 @keyframes landing-meteor-flight { 0%, 82% { opacity: 0; transform: translate3d(140px, -100px, 0) rotate(-32deg); } 84% { opacity: .85; } 96%, 100% { opacity: 0; transform: translate3d(-600px, 360px, 0) rotate(-32deg); } }
-@keyframes landing-reveal { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+@keyframes landing-reveal { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+@keyframes landing-line-reveal { from { opacity: 0; transform: translateY(35%); clip-path: inset(100% -2% -12%); } to { opacity: 1; transform: translateY(0); clip-path: inset(-12% -2%); } }
 @keyframes landing-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 @keyframes landing-ripple { from { opacity: .5; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
-@keyframes landing-sheen { 0%, 64% { transform: translateX(-160%) skewX(-20deg); } 88%, 100% { transform: translateX(400%) skewX(-20deg); } }
+@keyframes landing-sheen { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(400%) skewX(-20deg); } }
 @keyframes landing-title-light { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (max-width: 820px), (pointer: coarse) {
   .landing-glow { display: none; }
@@ -28,5 +34,6 @@
   .landing-motion *, .landing-motion *::before, .landing-motion *::after { animation: none !important; transition: none !important; }
   .landing-motion .motion-pending { opacity: 1; }
   .landing-motion .landing-star { opacity: .35; }
+  .landing-motion [data-motion-magnet], .landing-motion .landing-star { translate: none; }
   .landing-meteor, .landing-glow { display: none !important; }
 }

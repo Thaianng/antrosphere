@@ -8,13 +8,13 @@ export function initLandingMotion(root: HTMLElement, { active, lite = false, rev
   const fine = matchMedia('(hover: hover) and (pointer: fine)')
   const pointer = { x: 0, y: 0 }, target = { x: 0, y: 0 }
   const listeners = new AbortController()
-  let frame = 0, disposed = false, playing = false
+  let frame = 0, lastFrameTime = 0, disposed = false, playing = false
   root.classList.add('landing-motion')
 
   const atmosphere = document.createElement('div')
   atmosphere.className = 'landing-atmosphere'
   atmosphere.setAttribute('aria-hidden', 'true')
-  for (const className of ['landing-nebula', 'landing-nebula landing-nebula-second', 'landing-glow']) {
+  for (const className of ['landing-nebula', 'landing-nebula landing-nebula-second', 'landing-aurora', 'landing-glow']) {
     const layer = document.createElement('div')
     layer.className = className
     atmosphere.append(layer)
@@ -23,7 +23,7 @@ export function initLandingMotion(root: HTMLElement, { active, lite = false, rev
   for (let i = 0; i < count; i++) {
     const star = document.createElement('i')
     star.className = 'landing-star'
-    star.style.cssText = `left:${(i * 37 + 11) % 100}%;top:${(i * 61 + 7) % 98}%;--star-size:${i % 5 === 0 ? 3 : 2}px;--star-duration:${3 + i % 6}s;--star-delay:-${i % 9}s`
+    star.style.cssText = `left:${(i * 37 + 11) % 100}%;top:${(i * 61 + 7) % 98}%;--star-depth:${i % 3 === 0 ? -1.5 : .5};--star-size:${i % 5 === 0 ? 3 : 2}px;--star-duration:${5 + i % 6}s;--star-delay:-${i % 9}s`
     atmosphere.append(star)
   }
   for (let i = 0; i < (lite ? 1 : 3); i++) {
@@ -47,18 +47,34 @@ export function initLandingMotion(root: HTMLElement, { active, lite = false, rev
     observer.observe(element)
   }
 
-  const cards = [...root.querySelectorAll<HTMLElement>('[data-motion-card]')]
+  const surfaces = [...root.querySelectorAll<HTMLElement>('[data-motion-card], [data-motion-magnet]')].map(element => ({
+    element, card: element.hasAttribute('data-motion-card'), x: 0, y: 0, targetX: 0, targetY: 0,
+  }))
   const presses = [...root.querySelectorAll<HTMLElement>('[data-motion-press]')]
+  const paintSurface = (surface: typeof surfaces[number]) => {
+    const { element, x, y, card } = surface
+    if (card) {
+      element.style.setProperty('--tilt-x', `${-y * 3}deg`)
+      element.style.setProperty('--tilt-y', `${x * 4}deg`)
+      element.style.setProperty('--surface-x', `${(x + 1) * 50}%`)
+      element.style.setProperty('--surface-y', `${(y + 1) * 50}%`)
+    } else {
+      element.style.setProperty('--magnet-x', `${x * 5}px`)
+      element.style.setProperty('--magnet-y', `${y * 3}px`)
+    }
+  }
   const resetPointer = () => {
     pointer.x = pointer.y = target.x = target.y = 0
     cancelAnimationFrame(frame)
     frame = 0
+    lastFrameTime = 0
     root.style.setProperty('--parallax-x', '0px')
     root.style.setProperty('--parallax-y', '0px')
     root.style.setProperty('--glow-opacity', '0')
-    for (const card of cards) {
-      card.style.setProperty('--tilt-x', '0deg')
-      card.style.setProperty('--tilt-y', '0deg')
+    for (const surface of surfaces) {
+      surface.x = surface.y = surface.targetX = surface.targetY = 0
+      surface.element.style.setProperty('--surface-active', '0')
+      paintSurface(surface)
     }
   }
   const sync = () => {
@@ -66,16 +82,31 @@ export function initLandingMotion(root: HTMLElement, { active, lite = false, rev
     root.dataset.motionActive = String(playing)
     if (!playing || reduced.matches || !fine.matches) resetPointer()
   }
-  const settle = () => {
+  const settle = (time: number) => {
     frame = 0
     if (!playing || reduced.matches || !fine.matches) return
-    pointer.x += (target.x - pointer.x) * 0.12
-    pointer.y += (target.y - pointer.y) * 0.12
+    // Keep the same glide duration across high refresh displays and busy 3D frames.
+    const elapsed = lastFrameTime ? Math.min(time - lastFrameTime, 100) : 1000 / 60
+    lastFrameTime = time
+    const follow = 1 - Math.exp(-elapsed / 130), surfaceFollow = 1 - Math.exp(-elapsed / 95)
+    pointer.x += (target.x - pointer.x) * follow
+    pointer.y += (target.y - pointer.y) * follow
     root.style.setProperty('--parallax-x', `${pointer.x * 12}px`)
     root.style.setProperty('--parallax-y', `${pointer.y * 9}px`)
     root.style.setProperty('--light-x', `${(pointer.x + 1) * root.clientWidth / 2}px`)
     root.style.setProperty('--light-y', `${(pointer.y + 1) * root.clientHeight / 2}px`)
-    if (Math.abs(target.x - pointer.x) + Math.abs(target.y - pointer.y) > 0.002) frame = requestAnimationFrame(settle)
+    let settling = Math.abs(target.x - pointer.x) + Math.abs(target.y - pointer.y) > 0.002
+    for (const surface of surfaces) {
+      surface.x += (surface.targetX - surface.x) * surfaceFollow
+      surface.y += (surface.targetY - surface.y) * surfaceFollow
+      // Land exactly at rest so a tiny fractional translation cannot soften button text.
+      if (Math.abs(surface.targetX - surface.x) < 0.002) surface.x = surface.targetX
+      if (Math.abs(surface.targetY - surface.y) < 0.002) surface.y = surface.targetY
+      paintSurface(surface)
+      settling ||= Math.abs(surface.targetX - surface.x) + Math.abs(surface.targetY - surface.y) > 0.002
+    }
+    if (settling) frame = requestAnimationFrame(settle)
+    else lastFrameTime = 0
   }
   root.addEventListener('pointermove', event => {
     if (!playing || reduced.matches || !fine.matches || event.pointerType === 'touch') return
@@ -90,18 +121,20 @@ export function initLandingMotion(root: HTMLElement, { active, lite = false, rev
     root.style.setProperty('--glow-opacity', '0')
     if (playing && !reduced.matches && fine.matches && !frame) frame = requestAnimationFrame(settle)
   }, { signal: listeners.signal })
-  for (const card of cards) {
-    card.addEventListener('pointermove', event => {
-      if (!playing || reduced.matches || !fine.matches || event.pointerType === 'touch') return
-      const rect = card.getBoundingClientRect()
-      const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1))
-      const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1))
-      card.style.setProperty('--tilt-x', `${-y * 5}deg`)
-      card.style.setProperty('--tilt-y', `${x * 6}deg`)
+  for (const surface of surfaces) {
+    const { element } = surface
+    element.addEventListener('pointermove', event => {
+      if (!playing || reduced.matches || !fine.matches || event.pointerType === 'touch' || element.matches(':disabled')) return
+      const rect = element.getBoundingClientRect()
+      surface.targetX = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1))
+      surface.targetY = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1))
+      element.style.setProperty('--surface-active', '1')
+      if (!frame) frame = requestAnimationFrame(settle)
     }, { passive: true, signal: listeners.signal })
-    card.addEventListener('pointerleave', () => {
-      card.style.setProperty('--tilt-x', '0deg')
-      card.style.setProperty('--tilt-y', '0deg')
+    element.addEventListener('pointerleave', () => {
+      surface.targetX = surface.targetY = 0
+      element.style.setProperty('--surface-active', '0')
+      if (playing && !reduced.matches && fine.matches && !frame) frame = requestAnimationFrame(settle)
     }, { signal: listeners.signal })
   }
   const timers = new Set<ReturnType<typeof setTimeout>>()

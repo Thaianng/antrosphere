@@ -11,7 +11,7 @@ export function initWelcome({ VI, L, LOCALE, atlas }: WelcomeContext, onEnter: (
   const welcome = $('welcome')
   const motion = document.documentElement.classList.contains('calendar-welcome') ? initLandingMotion(welcome, {
     active: () => document.documentElement.classList.contains('calendar-welcome') && !welcome.classList.contains('welcome-leaving'),
-    reveal: '.welcome-header, .welcome-copy > *, .welcome-preview, .welcome-footer',
+    reveal: '.welcome-header, .welcome-copy > :not([data-motion-title]), .welcome-preview, .welcome-footer',
   }) : null
   const copy: [string, string, string][] = [
     ['welcome-eyebrow', 'A DAILY RHYTHM. A PERSONAL SKY.', 'MỘT NHỊP SỐNG. MỘT KHOẢNG TRỜI.'],
