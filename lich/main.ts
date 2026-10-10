@@ -16,6 +16,10 @@ import { initTuck } from './tuck.ts'
 import { initJournal } from './journal.ts'
 import { initTet } from './tet.ts'
 import { initWelcome } from './welcome.ts'
+import { readAccount, readHome } from '../src/home-context.ts'
+import { startVisit } from '../src/visits.ts'
+import { TARGETS } from '../src/usage-schema.ts'
+import { calendarDate } from '../src/home.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -29,6 +33,30 @@ type Area = 'cal' | 'me' | 'explore'
 const PATHS: Record<Area, string> = { cal: '/', me: '/cua-toi', explore: '/kham-pha' }
 const TOOLS: Record<string, Area> = { year: 'me', tuvi: 'me', natal: 'me', num: 'me', tarot: 'explore', iching: 'explore', couple: 'explore', map: 'explore' }
 const AREA: Area = location.pathname.startsWith('/cua-toi') ? 'me' : location.pathname.startsWith('/kham-pha') ? 'explore' : 'cal'
+const visit = startVisit('calendar')
+const usagePage = AREA === 'cal' ? 'calendar' : AREA === 'me' ? 'personal' : 'explore'
+if (!document.documentElement.classList.contains('calendar-welcome')) visit.track(usagePage, 'view')
+const trackTarget = (event: 'feature' | 'complete', target: string) => {
+  if (TARGETS.includes(target as typeof TARGETS[number])) visit.track(usagePage, event, target as typeof TARGETS[number])
+}
+document.addEventListener('usage-complete', e => trackTarget('complete', (e as CustomEvent<string>).detail))
+document.addEventListener('click', e => {
+  if (document.documentElement.matches('.calendar-welcome, .calendar-entering')) return
+  const el = (e.target as Element).closest('button, a, summary')
+  if (!el) return
+  const tab = el.getAttribute('aria-controls')
+  if (tab && tab in TOOLS) trackTarget('feature', tab)
+  else if (el.closest('.jr')) trackTarget('feature', 'journal')
+  else if (el.closest('.jr-back')) trackTarget('feature', 'lookback')
+  else if (el.closest('#me-today')) trackTarget('feature', 'today')
+})
+const focusHomeAnchor = () => {
+  if (!['#journal-today', '#journal-lookback'].includes(location.hash)) return
+  requestAnimationFrame(() => { const el = document.getElementById(location.hash.slice(1)); if (el?.getClientRects().length) el.scrollIntoView({ block: 'start' }) })
+}
+addEventListener('account', focusHomeAnchor)
+addEventListener('home-anchor-ready', focusHomeAnchor)
+addEventListener('hashchange', focusHomeAnchor)
 { // old links (/#tarot, the morning note's /#me-today) go to the area that now has them
   const h = location.hash.slice(1), to = h === 'me-today' ? 'me' : TOOLS[h]
   if (to && to !== AREA) location.replace(PATHS[to] + location.hash)
@@ -80,7 +108,7 @@ function moonAt(ms: number) {
   return { lit: (1 - cos) / 2, waxing: cos2 < cos }
 }
 
-let view = (() => { const t = vnNow(); return { y: t.y, m: t.m } })(), sel: Day = vnNow()
+let sel: Day = calendarDate(new URLSearchParams(location.search).get('date')) ?? vnNow(), view = { y: sel.y, m: sel.m }
 const WD = VI ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 function renderMonth() {
@@ -149,7 +177,9 @@ function bdaysOn(a: Day, l: LunarDate) {
 }
 const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
 async function initAccount() {
-  try { const r = await api('me'); if (!r.ok) return; me = (await r.json() as { user: typeof me }).user } catch { return } // no API (vite dev)
+  const context = await readAccount()
+  if (!context.available) return
+  me = context.user
   star.account(!!me)
   tv.account(!!me)
   account(!!me, login) // the card of the day turns over
@@ -171,14 +201,16 @@ async function initAccount() {
   acct.querySelector('button')!.onclick = async () => { await api('auth/logout', 'POST'); location.reload() }
   save.onclick = saveBirthday
   $('b-gender-f').hidden = $('b-self-f').hidden = false
-  const r = await api('birthdays')
-  if (r.ok) saved = (await r.json() as { birthdays: Saved[] }).birthdays
+  const home = await readHome()
+  let birthdaysLoaded = !!home
+  if (home) saved = home.birthdays
+  else { const r = await api('birthdays'); if (r.ok) { saved = (await r.json() as { birthdays: Saved[] }).birthdays; birthdaysLoaded = true } }
   const mine = saved.find((p) => p.self)
   if (mine && !($('b-date') as HTMLInputElement).value) loadInto(mine)
   renderSaved(); renderMonth(); announce()
   let skipped = false
   try { skipped = !!localStorage.getItem('profile-skip') } catch { /* private window: ask */ }
-  if (r.ok && !mine && !skipped) askProfile()
+  if (birthdaysLoaded && !mine && !skipped) askProfile()
 }
 /** Tell every tool who "me" is: the account's own profile, the default for the charts, "Your day" and Couple. */
 const announce = () => { const mine = saved.find((p) => p.self); if (mine) dispatchEvent(new CustomEvent('profile', { detail: mine })) }
@@ -210,6 +242,7 @@ async function saveBirthday() {
   saved = (editing ? saved.map((x) => (x.id === b.id ? b : x)) : [...saved, b]).map((x) => (self && x.id !== b.id ? { ...x, self: false } : x)).sort((x, y) => +y.self - +x.self)
   editing = b.id
   renderSaved(); renderMonth(); announce()
+  trackTarget('complete', 'birthdays')
 }
 /** Put a saved birthday into the fields above, to see its sky and edit it. */
 function loadInto(p: Saved) {
@@ -380,7 +413,7 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
   addEventListener('hashchange', () => { const t = tabs.find((x) => `#${x.getAttribute('aria-controls')}` === location.hash); if (t) pick(t.id, false) })
 }
 syncPeople()
-initWelcome({ VI, L, LOCALE, atlas: ATLAS }, initAccount)
+initWelcome({ VI, L, LOCALE, atlas: ATLAS, visit }, initAccount)
 initTuck(L)
 /** Something entered shows it was taken: a field filled in keeps a lit edge, and a field changed or a button pressed gives
  *  a short glow (style.css: .filled, .pop). */

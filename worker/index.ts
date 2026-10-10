@@ -15,6 +15,7 @@ import { dailyNote, cleanDaily, dailyRequest } from '../src/daily.ts'
 import { cleanYear, yearRequest, type YearBirth } from '../src/year.ts'
 import { cleanDay, cleanMonth, cleanText, cleanMood, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
+import { cleanUsage } from '../src/usage-schema.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -145,6 +146,12 @@ export default {
   /** Every morning at 7:00 in Vietnam (the cron in wrangler.lich.jsonc): an empty push to each subscription; the service
    *  worker then fetches the note. Gone subscriptions are dropped. */
   async scheduled(_: unknown, env: Env) {
+    // Keep only 120 days of observations; old cohorts need not be identifiable indefinitely.
+    const cutoff = vnDay(new Date(Date.now() - 119 * 864e5))
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM usage_days WHERE day < ?').bind(cutoff),
+      env.DB.prepare('DELETE FROM usage_visitors WHERE NOT EXISTS (SELECT 1 FROM usage_days WHERE visitor_id = usage_visitors.id AND site = usage_visitors.site)'),
+    ]).catch(() => {}) // existing push remains available before the additive migration has been applied
     if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return
     const subs = (await env.DB.prepare('SELECT endpoint FROM push_subs').all<{ endpoint: string }>()).results
     // ponytail: one at a time from one cron run; batch them through the queue if the list grows past a few thousand
@@ -237,6 +244,20 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   // state-changing calls must come from our own pages (the cookie is SameSite=Lax too)
   if (method !== 'GET' && !fromUs(req, url.hostname)) return json({ error: 'origin' }, 403)
 
+  if (path === '/api/usage' && method === 'POST') {
+    if (req.headers.get('DNT') === '1' || req.headers.get('Sec-GPC') === '1') return new Response(null, { status: 204 })
+    const body = await req.text()
+    if (body.length > 8192) return json({ error: 'too large' }, 413)
+    const usage = cleanUsage(await Promise.resolve().then(() => JSON.parse(body)).catch(() => null))
+    if (!usage) return json({ error: 'bad usage' }, 400)
+    const id = await sha256(usage.id), day = vnDay()
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO usage_visitors (id, site, first_day) VALUES (?, ?, ?)').bind(id, usage.site, day),
+      ...usage.events.map(e => env.DB.prepare('INSERT OR IGNORE INTO usage_days (visitor_id, site, day, page, event, target) VALUES (?, ?, ?, ?, ?, ?)').bind(id, usage.site, day, e.page, e.event, e.target)),
+    ])
+    return new Response(null, { status: 204 })
+  }
+
   if (path === '/api/auth/login' && method === 'GET') return login(req, env, url)
   if (path === '/api/auth/callback' && method === 'GET') return callback(req, env, url)
   if (path === '/api/auth/logout' && method === 'POST') {
@@ -260,6 +281,20 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const user = await currentUser(req, env)
   if (path === '/api/me' && method === 'GET') return json({ user: user && { name: user.name, email: user.email, picture: user.picture } })
   if (!user) return json({ error: 'signed out' }, 401)
+
+  // Landing metadata only; no journal text or AI generation, and no profile setup side effects.
+  if (path === '/api/home' && method === 'GET') {
+    const today = vnDay(), month = today.slice(0, 7), at = new Date(today + 'T00:00:00Z')
+    at.setUTCDate(1); at.setUTCMonth(at.getUTCMonth() - 1)
+    const previous = at.toISOString().slice(0, 7)
+    const [people, entries, wrote, reading] = await Promise.all([
+      birthdays(env, user.id),
+      env.DB.prepare("SELECT substr(day, 1, 7) AS month, count(*) AS count FROM journal WHERE user_id = ? AND day >= ? AND day <= ? AND length(trim(text)) > 0 GROUP BY month").bind(user.id, previous + '-01', today).all<{ month: string; count: number }>(),
+      env.DB.prepare('SELECT day FROM journal WHERE user_id = ? AND day = ?').bind(user.id, today).first(),
+      env.DB.prepare("SELECT id, COALESCE(json_extract(birth, '$.kind'), 'natal') AS kind, status, created FROM ai_readings WHERE user_id = ? AND status IN ('queued', 'running', 'done') AND COALESCE(json_extract(birth, '$.kind'), 'natal') IN ('natal', 'tuvi', 'year', 'numerology', 'tarot', 'iching', 'couple') ORDER BY id DESC LIMIT 1").bind(user.id).first(),
+    ])
+    return json({ birthdays: people, journal: { today: !!wrote, months: entries.results }, reading }, 200, { 'Cache-Control': 'no-store' })
+  }
 
   if (path === '/api/settings' && method === 'GET') {
     const row = await env.DB.prepare('SELECT data FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string }>()

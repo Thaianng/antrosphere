@@ -2,6 +2,7 @@
 // signed in, what's on the server wins on load (reloading once if it changed anything), and local changes are pushed a few
 // seconds later. No account needed for anything else.
 import { LANG } from './i18n.ts'
+import { readAccount } from './home-context.ts'
 
 const KEYS = ['lang', 'lite', 'skyPlace', 'issReminders', 'layers']
 const vi = LANG === 'vi'
@@ -13,11 +14,9 @@ type Me = { name: string; email: string; picture: string } | null
 export async function initAccount() {
   const box = $('account')
   let me: Me
-  try {
-    const r = await fetch('/api/me', { credentials: 'same-origin' })
-    if (!r.ok) return // no API here (vite dev): no account section
-    me = (await r.json() as { user: Me }).user
-  } catch { return }
+  const context = await readAccount()
+  if (!context.available) return // no API here (vite dev): no account section
+  me = context.user
   box.hidden = false
   $('acc-in').hidden = !me
   $('acc-out').hidden = !!me

@@ -44,7 +44,7 @@ export function aiReadings(o: AiOptions) {
   const out = $(o.out), btn = $<HTMLButtonElement>(o.btn)
   const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null)
   const mine = (b: Birth) => (b.kind ?? 'natal') === o.kind
-  let shown = '', watching = 0
+  let shown = '', watching = 0, openedFromLink = false
   const say = (t: string) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; out.replaceChildren(p); out.hidden = false }
   const action = (text: string, go: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill alt'; b.textContent = text; b.onclick = go; return b }
   const retry = () => action(L('Try again', 'Thử lại'), () => btn.click())
@@ -60,6 +60,7 @@ export function aiReadings(o: AiOptions) {
       return
     }
     if (r.status === 'failed' || !r.text) { say(L("The model couldn't finish this reading (a fault on our side). It doesn't count against today's readings.", 'Chưa viết xong do lỗi hệ thống. Lượt này không bị tính.')); out.append(retry()); return }
+    dispatchEvent(new CustomEvent('usage-complete', { detail: o.kind === 'numerology' ? 'num' : o.kind }))
     // the five parts: the overview as a lead, the other four as cards; the sources in brackets set quieter
     const parts: { title: string; paras: string[] }[] = []
     for (const l of r.text.split('\n').map((x) => x.replace(/\*\*/g, '').trim()).filter(Boolean)) {
@@ -249,6 +250,17 @@ export function aiReadings(o: AiOptions) {
       li.append(open, del)
       return li
     }))
+    const asked = new URLSearchParams(location.search).get('reading')
+    const selected = asked && rs.find(r => String(r.id) === asked)
+    if (selected && !openedFromLink) {
+      openedFromLink = true
+      const full = await (await api(`readings/${selected.id}`))?.json().catch(() => null)
+      if (full?.reading) {
+        o.open(selected.birth); show(full.reading)
+        requestAnimationFrame(() => out.scrollIntoView({ block: 'start' }))
+        dispatchEvent(new CustomEvent('usage-complete', { detail: o.kind === 'numerology' ? 'num' : o.kind }))
+      }
+    }
   }
   list()
   return {

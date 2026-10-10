@@ -2,6 +2,12 @@
 .welcome { display: none; }
 .calendar-welcome .welcome { display: block; }
 .calendar-welcome #calendar-app { display: none; }
+.welcome-actions[hidden], .welcome-preference[hidden] { display: none; }
+.welcome-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 18px auto 0; }
+.welcome-actions a { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid #ffdcaf30; border-radius: 999px; color: #e3d6c9; background: #ffdcaf06; text-decoration: none; font-size: 12px; transition: background .3s, border-color .3s; }
+.welcome-actions a:hover { border-color: #ffdcaf80; background: #ffdcaf12; }
+.welcome-preference { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; margin: 7px 0 0; color: #aab8d0; font-size: 11px; cursor: pointer; }
+.welcome-preference input { width: 16px; height: 16px; accent-color: #ffdcaf; }
 .welcome {
   --welcome-warm: #ffdcaf;
   --motion-color: 255, 220, 175;

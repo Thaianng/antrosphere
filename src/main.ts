@@ -24,6 +24,8 @@ import { initAccount } from './account'
 import { FEATURED } from './birth.ts'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import { initLandingMotion } from './landing-motion'
+import { initAtlasHome } from './atlas-home'
+import { startVisit } from './visits'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -50,6 +52,15 @@ translateDOM(document.body)
   if (href) for (const id of ['lich-link', 'cal-link', 'land-calendar']) Object.assign($<HTMLAnchorElement>(id), { href, hidden: false })
 }
 const landingMotion = initLandingMotion($('landing'), { active: () => !$('landing').classList.contains('gone'), lite: LITE })
+const visit = startVisit('atlas')
+let directAtlas = !!location.hash || new URLSearchParams(location.search).has('t')
+try { directAtlas ||= !!sessionStorage.getItem('resume') } catch { /* direct links still work without storage */ }
+if (!directAtlas) visit.track('landing', 'view')
+const atlasHome = initAtlasHome(visit, {
+  go: id => start(id),
+  event: e => { start(); showEvent(e) },
+  pass: at => { start('sky'); setTime(at); paused = true; renderRate() },
+})
 const canvas = $<HTMLCanvasElement>('view')
 let renderer: THREE.WebGLRenderer
 try {
@@ -130,6 +141,7 @@ manager.onLoad = () => {
   const b = $<HTMLButtonElement>('start')
   if (!b.disabled) return
   document.querySelectorAll<HTMLButtonElement>('#start, .quick button').forEach((x) => (x.disabled = false))
+  atlasHome.ready()
   $('load-text').textContent = t('Start exploring')
   $('load-progress').classList.add('done')
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
@@ -142,7 +154,7 @@ manager.onLoad = () => {
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
     start(hashId())
     openSettings(true)
-  }
+  } else if (hashId() || new URLSearchParams(location.search).has('t')) start(hashId())
 }
 
 // ───────────── Time ─────────────
@@ -1754,6 +1766,7 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
   if (sky) exitSky()
   // The address bar tracks the destination, so a reload or a shared link comes back here.
   if ($('landing').classList.contains('gone')) history.replaceState(null, '', n === sun ? location.pathname + location.search : '#' + encodeURIComponent(n.b.id))
+  if ($('landing').classList.contains('gone')) atlasHome.remember(n.b.id, tv(n.b.name))
   if (n.layer !== 'core' && !layers[n.layer]) setLayer(n.layer, true)
   if (future && isDeep(n)) exitFuture()
   if (n.b.norad && !n.sat) {
@@ -3235,6 +3248,8 @@ function skyHud(sunAlt: number) {
 }
 
 function enterSky() {
+  atlasHome.remember('sky', skyPlace!.name)
+  visit.track('atlas', 'feature', 'sky')
   const p = skyPlace!
   stopTour(); stopScenarios(); openEvents(false); openSettings(false)
   if (future) exitFuture()
@@ -3578,12 +3593,14 @@ function openEvents(open: boolean) {
   evBtn.setAttribute('aria-expanded', String(open))
   if (!open) return
   panelFocus(eventsEl, evBtn, true)
+  visit.track('atlas', 'feature', 'events')
   $('info').hidden = true
   openSettings(false)
   skyEvents ??= upcomingEvents(toJD(Date.now()))
   renderEvents()
 }
 function showEvent(e: SkyEvent) {
+  visit.track('atlas', 'complete', 'events')
   stopTour()
   openEvents(false) // get the list out of the way; the Events button brings it back
   stopScenarios()
@@ -3725,6 +3742,8 @@ addEventListener('resize', () => { if (!started) fitIntro() })
 function start(go?: string) {
   if (started || $<HTMLButtonElement>('start').disabled) return
   started = true
+  if (!directAtlas) visit.track('landing', 'enter', go === 'sky' ? 'sky' : go === 'tour' ? 'tour' : 'other')
+  visit.track('atlas', 'view')
   if (!METERED) full('8k_stars_milky_way.webp').then((t) => (skyMat.uniforms.map.value = t))
   $('landing').classList.add('gone')
   controls.autoRotate = false
@@ -3737,6 +3756,7 @@ function start(go?: string) {
   else { flyTo(introPlanet, viewDistance(introPlanet) * 0.9, introDirection); $('info').hidden = true }
   setTimeout(() => {
     landingMotion.destroy()
+    atlasHome.destroy()
     document.body.classList.remove('intro')
     $('ui').inert = false
     $('labels').inert = false
@@ -3744,6 +3764,13 @@ function start(go?: string) {
   }, 1200)
 }
 const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined
+addEventListener('hashchange', () => {
+  const id = hashId()
+  if (!id || $<HTMLButtonElement>('start').disabled) return
+  if (!started) start(id)
+  else if (id === 'sky') { if (skyPlace) enterSky(); else openSkyLoc(true) }
+  else goTo(id)
+})
 /** Fly to a body by id; stars and exoplanets appear once the deep-sky data has loaded. */
 function goTo(id: string, tries = 40) {
   const n = byId.get(id)

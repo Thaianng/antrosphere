@@ -8,11 +8,13 @@
   <link rel="canonical" href="https://calendar.antrosphere.space/" />
   <meta name="theme-color" content="#0d1a3a" />
   <script>
-    // Decide before the first paint; saved visits and links to tools go straight to the app.
+    // Fresh root visits show the home; task links and an explicit preference enter the app directly.
     try {
-      if (location.pathname === '/' && !location.hash && (new URLSearchParams(location.search).get('intro') === '1' || !localStorage.getItem('calendar-welcomed-v1'))) document.documentElement.classList.add('calendar-welcome');
+      const params = new URLSearchParams(location.search);
+      if (location.pathname === '/' && !location.hash && !params.has('reading') && (params.get('intro') === '1' || (params.get('view') !== 'calendar' && localStorage.getItem('calendar-direct-v1') !== '1'))) document.documentElement.classList.add('calendar-welcome');
     } catch {
-      if (location.pathname === '/' && !location.hash) document.documentElement.classList.add('calendar-welcome');
+      const params = new URLSearchParams(location.search);
+      if (location.pathname === '/' && !location.hash && !params.has('reading') && (params.get('intro') === '1' || params.get('view') !== 'calendar')) document.documentElement.classList.add('calendar-welcome');
     }
   </script>
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -36,6 +38,8 @@
       <p class="welcome-lead" id="welcome-lead">Xem lịch âm, khám phá bầu trời ngày sinh và ghi lại những ngày đáng nhớ.</p>
       <button class="welcome-cta" data-welcome-enter data-motion-press data-motion-magnet><span id="welcome-cta-label">Khám phá ngày của bạn</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
       <p class="welcome-note" id="welcome-note">Bắt đầu khám phá, chưa cần tài khoản.</p>
+      <nav class="welcome-actions" id="welcome-actions" aria-label="Lối vào nhanh" hidden></nav>
+      <label class="welcome-preference" id="welcome-preference" hidden><input type="checkbox" id="welcome-direct" /><span id="welcome-direct-label">Lần sau vào thẳng lịch</span></label>
     </div>
     <div class="welcome-scene">
       <div class="welcome-orbits" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
@@ -64,7 +68,7 @@
   <div id="calendar-app">
   <header class="top">
     <a class="brand" href="/"><span class="moon" aria-hidden="true"></span><b id="t-brand">Atlas Calendar</b></a>
-    <div class="areas" role="navigation" id="areas"><a href="/" data-area="cal"></a><a href="/cua-toi" data-area="me"></a><a href="/kham-pha" data-area="explore"></a></div>
+    <div class="areas" role="navigation" id="areas"><a href="/?view=calendar" data-area="cal"></a><a href="/cua-toi" data-area="me"></a><a href="/kham-pha" data-area="explore"></a></div>
     <nav>
       <span id="acct" class="acct"></span>
       <button id="lang" aria-label="Language"></button>
@@ -363,7 +367,7 @@
   </dialog>
   <footer><span id="foot"></span> <a href="/?intro=1" id="welcome-revisit">Giới thiệu</a></footer>
   <nav class="dock" id="dock">
-    <a href="/" data-area="cal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span></span></a>
+    <a href="/?view=calendar" data-area="cal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span></span></a>
     <a href="/cua-toi" data-area="me"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span></span></a>
     <a href="/kham-pha" data-area="explore"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span></span></a>
   </nav>

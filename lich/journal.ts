@@ -42,6 +42,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     }
     for (const b of moodBtns) b.onclick = () => { mood = mood === +b.dataset.m! ? null : +b.dataset.m!; paint(); put() }
     const root = el('div', 'jr'), head = el('h3', 'jr-h'), ask = el('p', 'jr-ask'), ta = el('textarea'), foot = el('div', 'jr-foot'), save = el('button', 'pill jr-save'), state = el('small', 'jr-state')
+    if (today) root.id = 'journal-today'
     ta.maxLength = MAX; ta.rows = 4; ta.placeholder = L('A few lines on your day: what happened, how you felt, what you are grateful for…', 'Vài dòng về ngày của bạn: chuyện gì đã xảy ra, bạn thấy thế nào, điều bạn biết ơn…')
     save.type = 'button'; save.textContent = L('Save', 'Lưu')
     foot.append(save, state); root.append(head, moodRow, ask, ta, foot); root.hidden = true
@@ -58,6 +59,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       const m = months.get(d.slice(0, 7)); if (text || md !== null) m?.set(d, { text, mood: md }); else m?.delete(d)
       if (d === day) { kept = text; keptMood = md; state.textContent = text || md !== null ? L('Saved', 'Đã lưu') : L('Cleared', 'Đã xoá') }
       onChange(); dispatchEvent(new CustomEvent('journal', { detail: d }))
+      if (text || md !== null) dispatchEvent(new CustomEvent('usage-complete', { detail: 'journal' }))
     }
     save.onclick = put
     ta.onblur = put
@@ -80,6 +82,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       ta.hidden = moodRow.hidden = false; save.textContent = L('Save', 'Lưu'); save.onclick = put
       root.hidden = !m || d > vnDay()
       kept = ta.value = m?.get(d)?.text ?? ''; keptMood = mood = m?.get(d)?.mood ?? null; paint(); state.textContent = ''
+      if (today) dispatchEvent(new Event('home-anchor-ready'))
     }
     // the other box saved this day: show its text
     addEventListener('journal', (e) => { const d = (e as CustomEvent<string>).detail; if (d === day && !dirty()) { const e = months.get(d.slice(0, 7))?.get(d); kept = ta.value = e?.text ?? ''; keptMood = mood = e?.mood ?? null; paint() } })
@@ -90,7 +93,10 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
   const lookBack = () => {
     const root = el('div', 'jr-back'), head = el('h3', 'jr-h', L('Look back on a month', 'Nhìn lại một tháng')), row = el('div', 'jr-back-row'), pick = el('select'), btn = el('button', 'pill jr-ai', L('Look back with AI', 'AI nhìn lại tháng này')), out = el('div', 'jr-out')
     const now = vnDay(), [y, m] = now.split('-').map(Number), prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+    root.id = 'journal-lookback'
     for (const [v, t] of [[now.slice(0, 7), L('This month', 'Tháng này')], [prev, L('Last month', 'Tháng trước')]]) pick.add(new Option(`${t} (${+v.slice(5)}/${v.slice(0, 4)})`, v))
+    const askedMonth = new URLSearchParams(location.search).get('month')
+    if (askedMonth === now.slice(0, 7) || askedMonth === prev) pick.value = askedMonth
     pick.setAttribute('aria-label', L('Month', 'Tháng'))
     row.append(pick, btn); root.append(head, el('p', 'note', L(`Written by a language model from that month's entries (at least ${MIN}); they are sent to it only when you ask. It can be wrong; it is not advice.`, `Mô hình ngôn ngữ đọc các trang nhật ký của tháng (cần ít nhất ${MIN} trang) và viết lời nhìn lại; nhật ký chỉ được gửi đi khi bạn bấm. Có thể sai, không phải lời khuyên chuyên môn.`)), row, out)
     let watching = 0
@@ -107,6 +113,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
         return
       }
       out.replaceChildren(...r.text.split('\n').map((x) => x.replace(/\*\*/g, '').trim()).filter(Boolean).map((x) => /^#+\s/.test(x) ? el('h4', '', x.replace(/^#+\s*/, '')) : el('p', '', x)))
+      dispatchEvent(new CustomEvent('usage-complete', { detail: 'lookback' }))
     }
     root.hidden = true // until it's known that someone is signed in
     const load = async () => {
@@ -114,6 +121,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       const r = await api(`journal/summary?month=${pick.value}`).catch(() => null)
       root.hidden = !r?.ok
       if (r?.ok) render((await r.json() as { reading: R | null }).reading)
+      dispatchEvent(new Event('home-anchor-ready'))
     }
     pick.onchange = load
     btn.onclick = async () => {
