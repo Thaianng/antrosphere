@@ -1,4 +1,5 @@
 import { toLunar } from '../src/lunar.ts'
+import { initLandingMotion } from '../src/landing-motion.ts'
 import './welcome.css'
 
 type WelcomeContext = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; atlas: string }
@@ -7,6 +8,11 @@ const VISITED = 'calendar-welcomed-v1'
 /** A first-visit introduction; saved visits and addresses for tools keep their direct routes. */
 export function initWelcome({ VI, L, LOCALE, atlas }: WelcomeContext, onEnter: () => void | Promise<void>) {
   const $ = (id: string) => document.getElementById(id)!
+  const welcome = $('welcome')
+  const motion = document.documentElement.classList.contains('calendar-welcome') ? initLandingMotion(welcome, {
+    active: () => document.documentElement.classList.contains('calendar-welcome') && !welcome.classList.contains('welcome-leaving'),
+    reveal: '.welcome-header, .welcome-copy > *, .welcome-preview, .welcome-footer',
+  }) : null
   const copy: [string, string, string][] = [
     ['welcome-eyebrow', 'A DAILY RHYTHM. A PERSONAL SKY.', 'MỘT NHỊP SỐNG. MỘT KHOẢNG TRỜI.'],
     ['welcome-title-first', 'A vast sky.', 'Bầu trời rộng lớn.'],
@@ -71,14 +77,23 @@ export function initWelcome({ VI, L, LOCALE, atlas }: WelcomeContext, onEnter: (
     if (entered) return
     entered = true
     remember()
-    document.documentElement.classList.remove('calendar-welcome')
-    const url = new URL(location.href)
-    if (url.searchParams.has('intro')) { url.searchParams.delete('intro'); history.replaceState(null, '', url) }
-    window.scrollTo(0, 0)
-    const title = $('m-title')
-    title.tabIndex = -1
-    title.focus({ preventScroll: true })
-    void onEnter()
+    const finish = () => {
+      document.documentElement.classList.remove('calendar-welcome')
+      motion?.destroy()
+      const url = new URL(location.href)
+      if (url.searchParams.has('intro')) { url.searchParams.delete('intro'); history.replaceState(null, '', url) }
+      window.scrollTo(0, 0)
+      const title = $('m-title')
+      title.tabIndex = -1
+      title.focus({ preventScroll: true })
+      void onEnter()
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish()
+    else {
+      welcome.inert = true
+      welcome.classList.add('welcome-leaving')
+      setTimeout(finish, 340)
+    }
   }
   document.querySelectorAll<HTMLButtonElement>('[data-welcome-enter]').forEach(button => { button.onclick = enter })
   document.querySelectorAll<HTMLAnchorElement>('.welcome-preview[href]').forEach(link => { link.addEventListener('click', remember) })

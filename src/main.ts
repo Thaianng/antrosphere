@@ -23,6 +23,7 @@ import { LANG, LOCALE, t, tv, viNum, translateDOM, setLang } from './i18n'
 import { initAccount } from './account'
 import { FEATURED } from './birth.ts'
 import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
+import { initLandingMotion } from './landing-motion'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -42,6 +43,7 @@ const LITE = (() => {
 // Browsers without the Network Information API (iOS Safari) count as metered when touch-first.
 const METERED = LITE || nav.connection?.type === 'cellular' || (matchMedia('(pointer: coarse)').matches && nav.connection?.type !== 'wifi')
 translateDOM(document.body)
+const landingMotion = initLandingMotion($('landing'), { active: () => !$('landing').classList.contains('gone'), lite: LITE })
 const canvas = $<HTMLCanvasElement>('view')
 let renderer: THREE.WebGLRenderer
 try {
@@ -3679,7 +3681,7 @@ addEventListener('keydown', (e) => {
 if (matchMedia('(max-width: 820px)').matches) document.querySelectorAll('details.panel').forEach((d) => d.removeAttribute('open'))
 
 // ───────────── Landing & main loop ─────────────
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 document.body.classList.add('intro')
 // Open beside Saturn: the same planet, textures and camera continue into the atlas.
 const introPlanet = byId.get('saturn')!
@@ -3697,8 +3699,8 @@ const fitIntro = () => camera.position.copy(introPlanet.vis).addScaledVector(int
 fitIntro()
 controls.target.copy(introPlanet.vis)
 upgrade(introPlanet)
-controls.autoRotate = !reduceMotion
-controls.autoRotateSpeed = 0.08
+controls.autoRotate = !reduceMotion.matches
+controls.autoRotateSpeed = 0.14
 controls.enabled = false
 // The copy sits on the left (bottom on phones), so render the scene off-centre until the user starts.
 const phone = () => innerWidth <= 820
@@ -3707,9 +3709,13 @@ function applyIntroShift(dt: number) {
   if (!document.body.classList.contains('intro') && introShift > 0) introShift = Math.max(0, introShift - dt / 1.6)
   const e = ease(introShift)
   if (e <= 0) { if (camera.view?.enabled) camera.clearViewOffset(); return }
-  camera.setViewOffset(innerWidth, innerHeight, phone() ? 0 : -innerWidth * 0.2 * e, phone() ? innerHeight * 0.3 * e : 0, innerWidth, innerHeight)
+  camera.setViewOffset(innerWidth, innerHeight,
+    (phone() ? 0 : -innerWidth * (0.2 + landingMotion.pointer.x * 0.018)) * e,
+    (phone() ? innerHeight * 0.3 : -innerHeight * landingMotion.pointer.y * 0.018) * e,
+    innerWidth, innerHeight)
 }
 let started = false
+reduceMotion.addEventListener('change', () => { if (!started) controls.autoRotate = !reduceMotion.matches })
 addEventListener('resize', () => { if (!started) fitIntro() })
 function start(go?: string) {
   if (started || $<HTMLButtonElement>('start').disabled) return
@@ -3725,6 +3731,7 @@ function start(go?: string) {
   else if (go) goTo(go)
   else { flyTo(introPlanet, viewDistance(introPlanet) * 0.9, introDirection); $('info').hidden = true }
   setTimeout(() => {
+    landingMotion.destroy()
     document.body.classList.remove('intro')
     $('ui').inert = false
     $('labels').inert = false

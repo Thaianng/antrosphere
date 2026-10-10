@@ -91,6 +91,24 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .land-live { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; margin: 0; max-width: 240px; font: 10px var(--mono); color: #a3b5c9; }
 .land-live .live-dot { width: 5px; height: 5px; }
 .land-data { display: block; width: 100%; text-align: right; font-size: 9px; color: #8696a9; }
+/* Movement stays on decorative layers, leaving the copy steady and easy to read. */
+.land-header, .land-footer, .land-subject { z-index: 2; }
+.land-header { animation: rise .8s .1s both; }
+.land-footer { animation: rise .9s .85s both; }
+.land-subject { animation: rise .9s .7s both; }
+.land-brand svg { animation: land-logo-orbit 26s linear infinite; }
+.land-title-soft { background: linear-gradient(110deg, #8e9bab 25%, #d0eefa 48%, #8e9bab 72%); background-size: 220% 100%; background-clip: text; -webkit-background-clip: text; color: transparent; animation: landing-title-light 9s ease-in-out infinite; }
+#landing .intro { transition: opacity .4s, transform .6s cubic-bezier(.2, .7, .2, 1); }
+#landing.gone .intro { opacity: 0; transform: translateY(-16px); }
+#start::before { content: ''; position: absolute; inset: -10% auto -10% 0; width: 35%; pointer-events: none; background: linear-gradient(90deg, transparent, #ffffff65, transparent); animation: landing-sheen 5.5s ease-in-out infinite; }
+#start:disabled::before { display: none; }
+#start:not(:disabled):active { transform: scale(.97); }
+.quick button { transition: transform .25s, box-shadow .25s, border-color .25s, color .25s, background .25s; }
+.quick button:not(:disabled):hover { transform: translateY(-3px); box-shadow: 0 5px 22px #7fe3ff16; }
+.quick button:not(:disabled):active { transform: scale(.96); }
+.land-calendar > span:last-child { transition: transform .25s; }
+.land-calendar:hover > span:last-child { transform: translateX(5px); }
+@keyframes land-logo-orbit { to { rotate: 360deg; } }
 body.intro #labels { opacity: 0; }
 #labels { transition: opacity 0.8s; }
 @media (max-width: 820px) {
@@ -128,6 +146,8 @@ body.intro #labels { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   #landing .intro > *, .live-dot, #cal, #info, #events, #settings { animation: none; }
   #landing, #start, .quick button, .progress i { transition: none; }
+  #landing.gone .intro { transform: none; }
+  .land-title-soft { background: none; color: #aab8cb; }
 }
 
 /* HUD */
