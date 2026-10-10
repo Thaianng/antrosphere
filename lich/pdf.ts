@@ -176,3 +176,17 @@ export function snapshot(root: HTMLElement, scale = 2) {
   }
   return c
 }
+
+/** A PDF button's job: while the PDF is made the button is off and says so (with a star running round its edge, in CSS);
+ *  once downloaded it says so for a moment. */
+export async function busy(btn: HTMLButtonElement, making: string, done: string, run: () => Promise<void>) {
+  const label = btn.querySelector('span')!, was = label.textContent
+  btn.disabled = true; label.textContent = making
+  try {
+    await run()
+    label.textContent = done; btn.classList.add('done')
+  } finally {
+    btn.disabled = false
+    setTimeout(() => { label.textContent = was; btn.classList.remove('done') }, 2200)
+  }
+}

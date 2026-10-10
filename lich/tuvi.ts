@@ -9,7 +9,7 @@ import { patterns } from '../src/tuvi-patterns.ts'
 import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
 import { DIEU_BODY } from '../src/cuudieu.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
-import { Doc, domItems, snapshot } from './pdf.ts'
+import { Doc, busy, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; login(): void }
@@ -335,8 +335,7 @@ export function initTuVi(ctx: Ctx) {
   pdfBtn.onclick = async () => {
     const p = params()
     if (!p) return
-    pdfBtn.disabled = true
-    try {
+    await busy(pdfBtn, L('Making the PDF…', 'Đang tạo PDF…'), L('Downloaded', 'Đã tải xong'), async () => {
       const shownAi = ai.shown()
       const doc = await Doc.make(L(`Atlas Calendar · calendar.antrosphere.space — placed by the Vietnamese books’ rules; Tử Vi has no scientific basis.${shownAi ? ' The AI reading can be wrong.' : ''}`,
         `Atlas Calendar · calendar.antrosphere.space — an sao theo sách Việt; Tử Vi không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI có thể sai.' : ''}`))
@@ -350,7 +349,7 @@ export function initTuVi(ctx: Ctx) {
       doc.add({ note: $('tv-legend').textContent ?? '' })
       if (shownAi) { doc.page(); domItems($('tv-ai-out')).forEach((it) => doc.add(it)) }
       await doc.save(['La so Tu Vi', p.name].filter(Boolean).join(' - '))
-    } finally { pdfBtn.disabled = false }
+    })
   }
   /** Through signing in: what was entered is kept in this tab (sessionStorage) and put back once, on the way back, without
    *  asking the AI for anything. */

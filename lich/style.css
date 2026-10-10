@@ -795,3 +795,19 @@ h1 .qm, h2 .qm, h3 .qm, h4 .qm { margin: 0 0 0 8px; }
 
 /* About you: the tools (Tử Vi first) come before the birthday sky and Your day */
 :root[data-area='me'] .tabs.tools, :root[data-area='me'] .smap { order: -1; }
+
+/* what was entered or pressed shows it (main.ts): a filled field keeps a lit edge; a change or a press glows once; a button
+   at work (a PDF being made) has a star running round its edge, then a lit edge once done */
+:is(input, select, textarea).filled:not(:focus) { border-color: rgba(127, 227, 255, 0.5); background-color: rgba(127, 227, 255, 0.07); }
+.pop { animation: pop 0.6s var(--ease); }
+@keyframes pop { from { box-shadow: 0 0 0 0 rgba(127, 227, 255, 0.65), 0 0 18px rgba(127, 227, 255, 0.45); } to { box-shadow: 0 0 0 9px rgba(127, 227, 255, 0), 0 0 0 rgba(127, 227, 255, 0); } }
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pill { position: relative; }
+.pill:disabled { cursor: progress; }
+.pill:disabled::before { content: ''; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--spin), transparent 0 62%, rgba(127, 227, 255, 0.5) 80%, #fff 92%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 1.3s linear infinite; }
+@keyframes spin { to { --spin: 360deg; } }
+.pill.done { box-shadow: 0 0 0 2px var(--accent), 0 0 24px rgba(127, 227, 255, 0.5); }
+@media (prefers-reduced-motion: reduce) { .pop, .pill:disabled::before { animation: none; } }

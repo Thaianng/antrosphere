@@ -381,3 +381,12 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
 syncPeople()
 initAccount()
 initTuck(L)
+/** Something entered shows it was taken: a field filled in keeps a lit edge, and a field changed or a button pressed gives
+ *  a short glow (style.css: .filled, .pop). */
+const pop = (el: Element) => { el.classList.remove('pop'); void (el as HTMLElement).offsetWidth; el.classList.add('pop') }
+document.addEventListener('change', (e) => {
+  const t = e.target
+  if (!(t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) || t.type === 'checkbox' || t.type === 'radio') return
+  t.classList.toggle('filled', !!t.value); pop(t)
+})
+document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('.pill, .chip'); if (b) pop(b) })

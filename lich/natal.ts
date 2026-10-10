@@ -7,7 +7,7 @@ import { cityField, tzLabel, drawStarMap } from './starmap.ts'
 import { SUN, MOON, ASC, IN_SIGN, IN_HOUSE, ASPECT } from './readings.ts'
 import { NAME, houseOf as houseIn, birthChart, type Birth } from '../src/reading.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
-import { Doc, domItems } from './pdf.ts'
+import { Doc, busy, domItems } from './pdf.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Person = { name: string; date: string; time: string | null; place?: string | null; lat?: number | null; lon?: number | null }
@@ -297,8 +297,7 @@ export function initNatal(ctx: Ctx) {
   pdfBtn.onclick = async () => {
     const p = params()
     if (!p) return
-    pdfBtn.disabled = true
-    try {
+    await busy(pdfBtn, L('Making the PDF…', 'Đang tạo PDF…'), L('Downloaded', 'Đã tải xong'), async () => {
       const shownAi = ai.shown(), name = L('Birth chart', 'Lá số chiêm tinh')
       const doc = await Doc.make(L(`Atlas Calendar · calendar.antrosphere.space — positions from the real sky; astrology has no scientific basis.${shownAi ? ' The AI reading can be wrong.' : ''}`,
         `Atlas Calendar · calendar.antrosphere.space — vị trí tính từ bầu trời thật; chiêm tinh không có cơ sở khoa học.${shownAi ? ' Phần luận giải AI có thể sai.' : ''}`))
@@ -313,7 +312,7 @@ export function initNatal(ctx: Ctx) {
       doc.add({ note: $('nt-read-note').textContent ?? '' })
       if (shownAi) { doc.page(); domItems($('nt-ai-out')).forEach((it) => doc.add(it)) }
       await doc.save([L('Birth chart', 'La so chiem tinh'), p.name].filter(Boolean).join(' - '))
-    } finally { pdfBtn.disabled = false }
+    })
   }
   $('t-nt-read').textContent = L('What traditional astrology says', 'Chiêm tinh truyền thống nói gì')
   $('nt-read-note').textContent = L('These are the meanings astrologers traditionally give these placements, written for this site. Read them for fun and for the culture: controlled tests have found no link between birth charts and personality, and descriptions like these tend to feel true for almost anyone (the Barnum effect).',
