@@ -1,6 +1,16 @@
 // Vietnamese strings. Keys are the English text as it appears in the app; missing keys fall back to English.
 export const VI: Record<string, string> = {
   // ── Landing ──
+  'Antrosphere home': 'Trang chủ Antrosphere',
+  'Try a browser with WebGL 2, or explore the calendar below.': 'Hãy dùng trình duyệt hỗ trợ WebGL 2, hoặc khám phá Calendar bên dưới.',
+  'A little closer to infinity': 'Chạm gần hơn tới vô tận',
+  'The universe.': 'Vũ trụ.', 'Within reach.': 'Ngay trước mắt.',
+  'Leave the ordinary behind. Fly past the planets, find your place among the stars, and see the night sky in a new light.': 'Bay qua những hành tinh, tìm một góc của mình giữa các vì sao và nhìn bầu trời đêm bằng một ánh mắt mới.',
+  'Your first destination': 'Điểm đến đầu tiên',
+  'For a sky that feels like yours': 'Một khoảng trời dành riêng cho bạn',
+  'Discover Atlas Calendar': 'Khám phá Atlas Calendar',
+  '06 / SATURN': '06 / SAO THỔ',
+  'A world worth slowing down for.': 'Dừng lại một chút. Ngắm một thế giới khác.',
   'Live ·': 'Trực tiếp ·', 'The Solar System': 'Hệ Mặt Trời',
   'A real-time 3D atlas. Every planet, moon and spacecraft is shown where it actually is, right now.': 'Bản đồ 3D theo thời gian thực. Mọi hành tinh, vệ tinh và tàu vũ trụ đều ở đúng vị trí của chúng ngay lúc này.',
   'Earth to Sun': 'Trái Đất – Mặt Trời', "Earth's orbital speed": 'Tốc độ quỹ đạo Trái Đất',

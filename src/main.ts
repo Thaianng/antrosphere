@@ -47,7 +47,11 @@ let renderer: THREE.WebGLRenderer
 try {
   renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true, powerPreference: LITE ? 'low-power' : 'high-performance' })
 } catch (e) {
+  document.body.classList.add('no-webgl')
   $('load-text').textContent = t('WEBGL 2 IS REQUIRED')
+  $('load-status').textContent = t('Try a browser with WebGL 2, or explore the calendar below.')
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.onclick = () => setLang(b.dataset.lang as 'en' | 'vi')
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') $<HTMLAnchorElement>('land-calendar').href = `http://${location.hostname}:5301/`
   throw e
 }
 const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
@@ -115,6 +119,7 @@ manager.onProgress = (_u, done, total) => {
   $('load-progress').setAttribute('aria-valuenow', String(pct))
 }
 manager.onLoad = () => {
+  document.body.classList.add('webgl-ready')
   const b = $<HTMLButtonElement>('start')
   if (!b.disabled) return
   document.querySelectorAll<HTMLButtonElement>('#start, .quick button').forEach((x) => (x.disabled = false))
@@ -3676,10 +3681,24 @@ if (matchMedia('(max-width: 820px)').matches) document.querySelectorAll('details
 // ───────────── Landing & main loop ─────────────
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 document.body.classList.add('intro')
-camera.position.set(900, 5200, 14000)
-controls.target.set(0, 0, 0)
+// Open beside Saturn: the same planet, textures and camera continue into the atlas.
+const introPlanet = byId.get('saturn')!
+updateBodies()
+focus = introPlanet
+lastFocusVis.copy(introPlanet.vis)
+lastFocusR = introPlanet.rVis
+const introSun = V3().subVectors(sun.vis, introPlanet.vis).normalize()
+const introPole = V3().copy(UP).applyQuaternion(introPlanet.mesh!.quaternion)
+// Look from the sunlit pole's side so the rings stay open at every season.
+if (introPole.dot(introSun) < 0) introPole.negate()
+const introSide = V3().crossVectors(introPole, introSun).normalize()
+const introDirection = introSun.projectOnPlane(introPole).normalize().multiplyScalar(0.78).addScaledVector(introSide, 0.25).addScaledVector(introPole, 0.62).normalize()
+const fitIntro = () => camera.position.copy(introPlanet.vis).addScaledVector(introDirection, introPlanet.rVis * (innerWidth <= 820 ? 12.8 : 6.1))
+fitIntro()
+controls.target.copy(introPlanet.vis)
+upgrade(introPlanet)
 controls.autoRotate = !reduceMotion
-controls.autoRotateSpeed = 0.15
+controls.autoRotateSpeed = 0.08
 controls.enabled = false
 // The copy sits on the left (bottom on phones), so render the scene off-centre until the user starts.
 const phone = () => innerWidth <= 820
@@ -3691,6 +3710,7 @@ function applyIntroShift(dt: number) {
   camera.setViewOffset(innerWidth, innerHeight, phone() ? 0 : -innerWidth * 0.2 * e, phone() ? innerHeight * 0.3 * e : 0, innerWidth, innerHeight)
 }
 let started = false
+addEventListener('resize', () => { if (!started) fitIntro() })
 function start(go?: string) {
   if (started || $<HTMLButtonElement>('start').disabled) return
   started = true
@@ -3703,13 +3723,21 @@ function start(go?: string) {
   if (go === 'tour') startTour()
   else if (go === 'sky') { if (!isNaN(at)) setLayer('constmain', true); if (skyPlace) enterSky(); else openSkyLoc(true) } // from a birthday: the main figures stand out
   else if (go) goTo(go)
-  else { flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize()); $('info').hidden = true }
-  setTimeout(() => document.body.classList.remove('intro'), 1200)
+  else { flyTo(introPlanet, viewDistance(introPlanet) * 0.9, introDirection); $('info').hidden = true }
+  setTimeout(() => {
+    document.body.classList.remove('intro')
+    $('ui').inert = false
+    $('labels').inert = false
+    if ($('landing').contains(document.activeElement)) $('btn-sky').focus({ preventScroll: true })
+  }, 1200)
 }
-// The calendar side site sits at calendar.<this domain>, or antrosphere-lich.<account>.workers.dev; no link on localhost.
+// The calendar lives on a sister domain; the welcome link also connects the local previews.
 {
   const h = location.hostname.replace(/^www\./, ''), lich = h.endsWith('.workers.dev') ? h.replace(/^antrosphere\./, 'antrosphere-lich.') : h.includes('.') && !/^[\d.]+$/.test(h) ? 'calendar.' + h : ''
-  if (lich && lich !== h) for (const id of ['lich-link', 'cal-link']) Object.assign($<HTMLAnchorElement>(id), { href: `https://${lich}/`, hidden: false })
+  for (const id of ['lich-link', 'cal-link', 'land-calendar']) {
+    if (lich && lich !== h) Object.assign($<HTMLAnchorElement>(id), { href: `https://${lich}/`, hidden: false })
+    else if (id === 'land-calendar' && (h === 'localhost' || h === '127.0.0.1')) Object.assign($<HTMLAnchorElement>(id), { href: 'http://localhost:5301/', hidden: false })
+  }
 }
 const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined
 /** Fly to a body by id; stars and exoplanets appear once the deep-sky data has loaded. */
@@ -3745,7 +3773,7 @@ for (const panel of [$('info'), $('events'), $('settings')]) {
   })
 }
 document.querySelectorAll<HTMLButtonElement>('.quick button').forEach((b) => (b.onclick = () => start(b.dataset.go)))
-addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.target instanceof HTMLButtonElement)) start() })
+addEventListener('keydown', (e) => { if (e.key === 'Enter' && !started && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLAnchorElement)) start(hashId()) })
 
 const PHASES = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent']
 function updateLandingFacts() {
@@ -3788,6 +3816,7 @@ renderer.setAnimationLoop((now) => {
   updateComets(realT)
   updatePlume()
   updateOrbits()
+  if (!started) orbitGroup.visible = false
   updateTrails()
   belt.visible = layers.asteroids
   gridGroup.visible = layers.grid

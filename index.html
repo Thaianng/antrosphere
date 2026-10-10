@@ -60,18 +60,23 @@
     </defs>
   </svg>
   <canvas id="view"></canvas>
-  <div id="labels"></div>
+  <div id="labels" inert></div>
+  <div class="land-fallback" aria-hidden="true"><div class="land-fallback-saturn"><i class="land-fallback-ring"></i><i class="land-fallback-planet"></i><i class="land-fallback-ring land-fallback-front"></i></div></div>
 
   <section id="landing" aria-labelledby="landing-title">
+    <div class="land-header">
+      <a class="land-brand" href="/" aria-label="Antrosphere home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7"/><ellipse cx="16" cy="16" rx="15" ry="5" transform="rotate(-30 16 16)"/></svg><span>ANTROSPHERE</span></a>
+      <div class="land-opts">
+        <div class="land-lang" role="group" aria-label="Language">
+          <button data-lang="en">EN</button><button data-lang="vi">VI</button>
+        </div>
+        <label class="tog land-lite" title="Lighter graphics and less mobile data: no bloom, 30 fps, no 8K maps or streamed terrain. Reloads the page."><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lite mode<input type="checkbox" role="switch" id="land-lite" /></label>
+      </div>
+    </div>
     <div class="intro">
-      <p class="eyebrow" style="--i:0"><span class="live-dot" aria-hidden="true"></span>Live · <time id="landing-clock"></time></p>
-      <h1 id="landing-title" style="--i:1">The Solar System</h1>
-      <p class="lead" style="--i:2">A real-time 3D atlas. Every planet, moon and spacecraft is shown where it actually is, right now.</p>
-      <dl class="facts" style="--i:3">
-        <div><dt>Earth to Sun</dt><dd id="f-sun">–</dd></div>
-        <div><dt>Moon</dt><dd id="f-moon">–</dd></div>
-        <div><dt>Earth's orbital speed</dt><dd id="f-speed">–</dd></div>
-      </dl>
+      <p class="eyebrow" style="--i:0"><span class="live-dot" aria-hidden="true"></span>A little closer to infinity</p>
+      <h1 id="landing-title" style="--i:1"><span>The universe.</span><span class="land-title-soft">Within reach.</span></h1>
+      <p class="lead" style="--i:2">Leave the ordinary behind. Fly past the planets, find your place among the stars, and see the night sky in a new light.</p>
       <div class="cta" style="--i:4">
         <button id="start" disabled aria-describedby="load-status">
           <span id="load-text">Loading</span>
@@ -81,26 +86,26 @@
         <p id="load-status" class="hint" aria-live="polite">Preparing planets and 9,096 real stars…</p>
       </div>
       <nav class="quick" aria-label="Jump straight to" style="--i:5">
-        <span>Or jump to</span>
+        <span>Your first destination</span>
         <button data-go="earth" disabled>Earth</button>
-        <button data-go="moon" disabled>Moon</button>
         <button data-go="saturn" disabled>Saturn</button>
-        <button data-go="iss" disabled>ISS</button>
         <button data-go="milkyway" disabled>Milky Way</button>
         <button data-go="tour" disabled>Guided tour</button>
       </nav>
+      <a class="land-calendar" id="land-calendar" href="https://calendar.antrosphere.space/"><span>For a sky that feels like yours</span><span>Discover Atlas Calendar <span aria-hidden="true">↗</span></span></a>
     </div>
-    <div class="land-opts">
-      <div class="land-lang" role="group" aria-label="Language">
-        <svg aria-hidden="true"><use href="#i-globe"/></svg>
-        <button data-lang="en">English</button><button data-lang="vi">Tiếng Việt</button>
-      </div>
-      <label class="tog land-lite" title="Lighter graphics and less mobile data: no bloom, 30 fps, no 8K maps or streamed terrain. Reloads the page."><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lite mode<input type="checkbox" role="switch" id="land-lite" /></label>
+    <div class="land-subject" aria-hidden="true"><span class="land-subject-line"></span><span>06 / SATURN</span><small>A world worth slowing down for.</small></div>
+    <div class="land-footer">
+      <dl class="facts">
+        <div><dt>Earth to Sun</dt><dd id="f-sun">–</dd></div>
+        <div><dt>Moon</dt><dd id="f-moon">–</dd></div>
+        <div><dt>Earth's orbital speed</dt><dd id="f-speed">–</dd></div>
+      </dl>
+      <p class="land-live"><span class="live-dot" aria-hidden="true"></span>Live · <time id="landing-clock"></time><span class="land-data">NASA JPL · CelesTrak</span></p>
     </div>
-    <p class="credits">Data: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive · 2MASS Redshift Survey</p>
   </section>
 
-  <div id="ui">
+  <div id="ui" inert>
     <header class="tl">
       <div class="brand">ATLAS OF SPACE</div>
       <nav id="crumbs"></nav>

@@ -7,6 +7,14 @@
   <meta name="description" content="Lịch âm Việt Nam tính từ chuyển động thật của Mặt Trăng và Mặt Trời: ngày âm, can chi, ngày hoàng đạo, giờ tốt, 24 tiết khí, các ngày lễ, và chọn ngày tốt cho việc của bạn." />
   <link rel="canonical" href="https://calendar.antrosphere.space/" />
   <meta name="theme-color" content="#0d1a3a" />
+  <script>
+    // Decide before the first paint; saved visits and links to tools go straight to the app.
+    try {
+      if (location.pathname === '/' && !location.hash && (new URLSearchParams(location.search).get('intro') === '1' || !localStorage.getItem('calendar-welcomed-v1'))) document.documentElement.classList.add('calendar-welcome');
+    } catch {
+      if (location.pathname === '/' && !location.hash) document.documentElement.classList.add('calendar-welcome');
+    }
+  </script>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23ffd9a0'/%3E%3Ccircle cx='21' cy='12' r='11' fill='%2305070f'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,6 +22,46 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+    <header class="welcome-header">
+      <a class="welcome-brand" href="/" aria-label="Atlas Calendar"><span class="welcome-logo" aria-hidden="true"></span><span>ANTROSPHERE <small>CALENDAR</small></span></a>
+      <nav class="welcome-nav" aria-label="Điều hướng">
+        <button id="welcome-lang" aria-label="Đổi ngôn ngữ">English</button>
+        <button class="welcome-skip" data-welcome-enter><span id="welcome-skip-label">Vào lịch</span><span aria-hidden="true">↗</span></button>
+      </nav>
+    </header>
+    <div class="welcome-copy">
+      <p class="welcome-eyebrow" id="welcome-eyebrow">MỘT NHỊP SỐNG. MỘT KHOẢNG TRỜI.</p>
+      <h1 id="welcome-title"><span id="welcome-title-first">Bầu trời rộng lớn.</span><span id="welcome-title-second">Một góc trời của riêng bạn.</span></h1>
+      <p class="welcome-lead" id="welcome-lead">Xem lịch âm, khám phá bầu trời ngày sinh và ghi lại những ngày đáng nhớ.</p>
+      <button class="welcome-cta" data-welcome-enter><span id="welcome-cta-label">Khám phá ngày của bạn</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      <p class="welcome-note" id="welcome-note">Bắt đầu khám phá, chưa cần tài khoản.</p>
+    </div>
+    <div class="welcome-scene">
+      <div class="welcome-orbits" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+      <div class="welcome-moon" aria-hidden="true"></div>
+      <span class="welcome-moon-label" id="welcome-moon-label" aria-hidden="true">CÙNG MỘT MẶT TRĂNG. MỘT CÂU CHUYỆN RIÊNG.</span>
+      <button class="welcome-preview welcome-calendar-card" data-welcome-enter>
+        <span class="welcome-card-label"><span id="welcome-today-label">01 / LỊCH HÔM NAY</span><span aria-hidden="true">↗</span></span>
+        <span class="welcome-card-month" id="welcome-month"></span>
+        <span class="welcome-calendar-grid" id="welcome-grid" aria-hidden="true"></span>
+        <span class="welcome-card-lunar" id="welcome-lunar"></span>
+      </button>
+      <a class="welcome-preview welcome-sky-card" href="/cua-toi#natal">
+        <span class="welcome-card-label"><span id="welcome-sky-label">02 / BẦU TRỜI NGÀY SINH</span><span aria-hidden="true">↗</span></span>
+        <svg class="welcome-star-chart" viewBox="0 0 210 100" aria-hidden="true"><circle cx="105" cy="50" r="42"/><ellipse cx="105" cy="50" rx="80" ry="32"/><path d="M25 69l42-33 38 25 36-39 43 36M67 36l12 43 62-57M25 50h160M105 5v90"/><g><circle cx="25" cy="69" r="2.5"/><circle cx="67" cy="36" r="3"/><circle cx="105" cy="61" r="2"/><circle cx="141" cy="22" r="3"/><circle cx="184" cy="58" r="2.5"/><circle cx="79" cy="79" r="2"/></g></svg>
+        <span class="welcome-card-title" id="welcome-sky-title">Khoảnh khắc bạn đến với thế giới.</span>
+      </a>
+      <a class="welcome-preview welcome-journal-card" href="/cua-toi#me-today">
+        <span class="welcome-card-label"><span id="welcome-journal-label">03 / NHẬT KÝ CỦA BẠN</span><span aria-hidden="true">↗</span></span>
+        <span class="welcome-journal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M5 19L19 5"/><circle cx="12" cy="12" r="4"/></svg></span>
+        <span class="welcome-card-title" id="welcome-journal-title">Một phút để lắng nghe mình.</span>
+        <span class="welcome-journal-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+      </a>
+    </div>
+    <footer class="welcome-footer"><span id="welcome-footer-note">Từ nhịp Mặt Trăng đến những ngày của bạn.</span><a id="welcome-atlas">Khám phá vũ trụ <span aria-hidden="true">↗</span></a></footer>
+  </section>
+  <div id="calendar-app">
   <header class="top">
     <a class="brand" href="/"><span class="moon" aria-hidden="true"></span><b id="t-brand">Atlas Calendar</b></a>
     <div class="areas" role="navigation" id="areas"><a href="/" data-area="cal"></a><a href="/cua-toi" data-area="me"></a><a href="/kham-pha" data-area="explore"></a></div>
@@ -313,12 +361,13 @@
       <div class="pf-btns"><button type="button" id="pf-skip" class="pill alt"></button><button type="submit" id="pf-save" class="pill"></button></div>
     </form>
   </dialog>
-  <footer id="foot"></footer>
+  <footer><span id="foot"></span> <a href="/?intro=1" id="welcome-revisit">Giới thiệu</a></footer>
   <nav class="dock" id="dock">
     <a href="/" data-area="cal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span></span></a>
     <a href="/cua-toi" data-area="me"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span></span></a>
     <a href="/kham-pha" data-area="explore"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span></span></a>
   </nav>
+  </div>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>
