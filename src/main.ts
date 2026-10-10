@@ -43,6 +43,12 @@ const LITE = (() => {
 // Browsers without the Network Information API (iOS Safari) count as metered when touch-first.
 const METERED = LITE || nav.connection?.type === 'cellular' || (matchMedia('(pointer: coarse)').matches && nav.connection?.type !== 'wifi')
 translateDOM(document.body)
+// Calendar entry points explicitly open its introduction, including for returning visitors and without WebGL.
+{
+  const h = location.hostname.replace(/^www\./, ''), lich = h.endsWith('.workers.dev') ? h.replace(/^antrosphere\./, 'antrosphere-lich.') : h.includes('.') && !/^[\d.]+$/.test(h) ? 'calendar.' + h : ''
+  const href = h === 'localhost' || h === '127.0.0.1' ? `http://${h}:5301/?intro=1` : lich && lich !== h ? `https://${lich}/?intro=1` : ''
+  if (href) for (const id of ['lich-link', 'cal-link', 'land-calendar']) Object.assign($<HTMLAnchorElement>(id), { href, hidden: false })
+}
 const landingMotion = initLandingMotion($('landing'), { active: () => !$('landing').classList.contains('gone'), lite: LITE })
 const canvas = $<HTMLCanvasElement>('view')
 let renderer: THREE.WebGLRenderer
@@ -53,7 +59,6 @@ try {
   $('load-text').textContent = t('WEBGL 2 IS REQUIRED')
   $('load-status').textContent = t('Try a browser with WebGL 2, or explore the calendar below.')
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.onclick = () => setLang(b.dataset.lang as 'en' | 'vi')
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') $<HTMLAnchorElement>('land-calendar').href = `http://${location.hostname}:5301/`
   throw e
 }
 const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
@@ -3737,14 +3742,6 @@ function start(go?: string) {
     $('labels').inert = false
     if ($('landing').contains(document.activeElement)) $('btn-sky').focus({ preventScroll: true })
   }, 1200)
-}
-// The calendar lives on a sister domain; the welcome link also connects the local previews.
-{
-  const h = location.hostname.replace(/^www\./, ''), lich = h.endsWith('.workers.dev') ? h.replace(/^antrosphere\./, 'antrosphere-lich.') : h.includes('.') && !/^[\d.]+$/.test(h) ? 'calendar.' + h : ''
-  for (const id of ['lich-link', 'cal-link', 'land-calendar']) {
-    if (lich && lich !== h) Object.assign($<HTMLAnchorElement>(id), { href: `https://${lich}/`, hidden: false })
-    else if (id === 'land-calendar' && (h === 'localhost' || h === '127.0.0.1')) Object.assign($<HTMLAnchorElement>(id), { href: 'http://localhost:5301/', hidden: false })
-  }
 }
 const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined
 /** Fly to a body by id; stars and exoplanets appear once the deep-sky data has loaded. */
