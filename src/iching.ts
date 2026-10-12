@@ -8,6 +8,7 @@ import { MAX_TOKENS } from './reading.ts'
 type Lang = 'vi' | 'en'
 /** A line as cast: 6 old yin (moving), 7 young yang, 8 young yin, 9 old yang (moving). Lines go from the bottom up. */
 export type Line = 6 | 7 | 8 | 9
+export type Coins = [2 | 3, 2 | 3, 2 | 3]
 export const MAX_ICHING_QUESTION = 300
 
 /** The eight trigrams in their Early Heaven numbers (1 Càn … 8 Khôn), used by Mai Hoa; bits are the lines from the bottom, yang 1. */
@@ -49,7 +50,8 @@ export function hexName(h: Hexagram, lang: Lang) {
 }
 
 /** Three coins, six times: heads count 3, tails 2; each throw's sum is the line (6–9). */
-export const tossCoins = (rand = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2) => [rand(), rand(), rand()].map((c) => (c ? 3 : 2))
+export const tossCoins = (rand = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2): Coins => [rand(), rand(), rand()].map((c) => (c ? 3 : 2)) as Coins
+export const coinLine = (coins: Coins): Line => (coins[0] + coins[1] + coins[2]) as Line
 /** The moment for Mai Hoa, in Vietnam time: lunar year's branch (Tý 1 … Hợi 12), lunar month and day, and the hour's branch.
  *  From 23:00 the day is already the next (the hour of Tý begins it). */
 export function maiHoaMoment(at: Date): [number, number, number, number] {

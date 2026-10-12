@@ -87,8 +87,6 @@
         <div class="wd" id="wd" aria-hidden="true"></div>
         <div class="grid" id="grid" role="grid"></div>
       </section>
-      <section class="card calendar-machine" id="calendar-machine"></section>
-      <section class="card tet" id="tet"></section>
       <section class="card birth" aria-labelledby="t-birth">
         <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span id="t-birth"></span></h2>
         <p class="note" id="t-birth-note"></p>
@@ -111,7 +109,9 @@
       <section class="sidep me-today" id="me-today" hidden></section>
       <a class="go-tuvi" id="go-tuvi" href="/cua-toi#tuvi" hidden></a>
     </aside>
-    <section class="card sidep pick" id="pick-days"></section>
+    <details class="card sidep pick calendar-extra" id="pick-days"></details>
+    <details class="card tet calendar-extra" id="tet"><summary id="tet-toggle"></summary><div class="calendar-extra-content" id="tet-content"></div></details>
+    <details class="card calendar-machine calendar-extra" id="calendar-machine"></details>
     <div class="tabs tools" role="tablist" id="tools">
       <button role="tab" id="tt-tuvi" aria-controls="tuvi" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span></span></button>
       <button role="tab" id="tt-year" aria-controls="year" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2"/></svg><span></span></button>
@@ -223,7 +223,7 @@
       <p class="note" id="tv-vn" hidden></p>
       <p class="note" id="tv-hr" hidden></p>
       <p class="note need" id="tv-need"></p>
-      <section class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></section>
+      <details class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></details>
       <div class="tv-scroll"><div class="tv-chart" id="tv-chart" hidden></div></div>
       <p class="tv-chieu" id="tv-chieu" aria-live="polite"></p>
       <div class="tv-cach" id="tv-cach"></div>
@@ -244,7 +244,6 @@
           <span id="l-tr-mode" class="tr-sub"></span><div class="tr-spreads tr-modes" id="tr-modes" role="group" aria-labelledby="l-tr-mode"><button id="tr-mode-quick" type="button" data-mode="quick"></button><button id="tr-mode-pick" type="button" data-mode="pick"></button></div></div>
       </div>
       <div class="tr-session"><p id="tr-status" role="status"></p><div class="tr-actions"><button id="tr-reset" type="button" class="pill alt" hidden></button><button id="tr-draw" type="button" class="pill"></button></div></div>
-      <p id="tr-question" class="tr-question" hidden></p>
       <div id="tr-workspace" class="tr-workspace">
         <div id="tr-machine"></div>
         <div id="tr-spread-area" class="tr-spread-area" aria-labelledby="tr-spread-title">
@@ -266,13 +265,15 @@
     <section class="card smap iching" id="iching" role="tabpanel" aria-labelledby="tt-iching" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 9.5h5.5M13.5 9.5H19M5 14h14M5 18.5h5.5M13.5 18.5H19"/></svg><span id="t-ic"></span></h2>
       <p class="note" id="t-ic-note"></p>
-      <div class="tr-form">
-        <label class="field tr-q"><span id="l-ic-q"></span><textarea id="ic-q" maxlength="300" rows="2"></textarea><small id="ic-q-hint" class="note"></small></label>
-        <div class="field"><span id="l-ic-method"></span><div class="tr-spreads" id="ic-methods"><button type="button" data-method="coins"></button><button type="button" data-method="time"></button></div><small id="ic-method-note" class="note ic-method-note"></small></div>
-        <button id="ic-cast" class="pill"></button>
+      <div id="ic-setup" class="tr-form">
+        <label class="field tr-q"><span id="l-ic-q"></span><textarea id="ic-q" maxlength="300" rows="2" aria-describedby="ic-q-hint"></textarea><small id="ic-q-hint" class="note"></small></label>
+        <div class="field"><span id="l-ic-method"></span><div class="tr-spreads" id="ic-methods" role="group" aria-labelledby="l-ic-method"><button id="ic-method-coins" type="button" data-method="coins"></button><button id="ic-method-time" type="button" data-method="time"></button></div><small id="ic-method-note" class="note keep ic-method-note"></small></div>
       </div>
-      <div id="ic-toss" class="ic-toss" hidden><div class="ic-coins" id="ic-coins"></div><button id="ic-throw" type="button" class="pill"></button><p id="ic-toss-status" class="note" aria-live="polite"></p></div>
-      <div id="ic-table" class="ic-table" hidden></div>
+      <div class="ic-session"><p id="ic-status" role="status"></p><div class="ic-actions"><button id="ic-reset" type="button" class="pill alt" hidden></button><button id="ic-cast" type="button" class="pill"></button></div></div>
+      <div id="ic-workspace" class="ic-workspace">
+        <div><div id="ic-machine"></div><div id="ic-views" class="ic-views" role="group" aria-label="Hexagram view"><button id="ic-view-primary" type="button" class="machine-button" aria-controls="im-svg"></button><button id="ic-view-changed" type="button" class="machine-button" aria-controls="im-svg"></button></div></div>
+        <div class="ic-result"><header class="ic-result-head"><h3 id="ic-result-title"></h3><output id="ic-progress"></output></header><div id="ic-table" class="ic-table"></div><p id="ic-table-hint" class="note keep"></p><ol id="ic-ledger" class="ic-ledger" aria-label="Cast lines"></ol></div>
+      </div>
       <div id="ic-read" hidden>
         <h3 id="t-ic-list"></h3>
         <ol id="ic-list" class="tr-list ic-list"></ol>

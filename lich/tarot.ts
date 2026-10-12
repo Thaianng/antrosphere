@@ -62,8 +62,7 @@ export function initTarot(ctx: Ctx) {
     drawBtn.disabled = !['ready', 'revealing', 'read'].includes(phase)
     drawBtn.hidden = phase === 'picking'
     $('tr-reset').hidden = phase === 'ready' || phase === 'read'
-    $('tr-setup').hidden = phase !== 'ready'
-    q.disabled = phase !== 'ready'
+    q.readOnly = phase !== 'ready'
     for (const b of [...spreadBtns, ...modeBtns]) b.disabled = phase !== 'ready'
     for (const [i, b] of [...fan.children].entries()) (b as HTMLButtonElement).disabled = phase !== 'picking' || picked.includes(i)
     for (const b of table.querySelectorAll<HTMLButtonElement>('button')) b.disabled = phase !== 'revealing' && phase !== 'read'
@@ -71,8 +70,6 @@ export function initTarot(ctx: Ctx) {
     $('tr-read').hidden = !revealed.length
     $('tr-share').hidden = phase !== 'read'
     $('tr-ai-cta').hidden = phase !== 'read' || ai.shown()
-    $('tr-question').hidden = phase === 'ready' || !question
-    $('tr-question').textContent = question
     machine?.setAction({ label: drawBtn.textContent, disabled: drawBtn.disabled })
   }
   const selectCard = (i: number): void => {

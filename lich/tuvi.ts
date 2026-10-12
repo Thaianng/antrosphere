@@ -219,13 +219,13 @@ export function initTuVi(ctx: Ctx) {
     return { name, date: vd, time: vt, shown: vt }
   }
   /** The basic overview (Vietnamese texts only): up to three points with their grounds, before any AI or signing in. */
-  const basicBox = $('tv-basic')
+  const basicBox = $<HTMLDetailsElement>('tv-basic')
   function renderBasic(c: TuVi) {
     const b = ctx.VI ? basic(c) : null
     basicBox.hidden = !b
     if (!b) return
-    const h = el('h3', '', 'Tổng quan cơ bản'), list = el('div', 'tv-points')
-    h.id = 'tv-basic-h'
+    const summary = el('summary', '', 'Tổng quan cơ bản'), content = el('div', 'tv-basic-content'), list = el('div', 'tv-points')
+    summary.id = 'tv-basic-h'
     for (const p of b.points) {
       const it = el('article', 'tv-point'), why = el('details'), sum = el('summary', '', 'Căn cứ')
       why.append(sum, el('p', '', p.why))
@@ -233,7 +233,8 @@ export function initTuVi(ctx: Ctx) {
       list.append(it)
     }
     if (!b.points.length) list.append(el('p', 'note keep', 'Chưa có tổng quan cơ bản cho tổ hợp này. Lá số đầy đủ ở dưới, và phần đọc sâu bằng AI vẫn dùng được sau khi đăng nhập.'))
-    basicBox.replaceChildren(h, el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn, không phải AI. Tử Vi không có cơ sở khoa học.'))
+    content.append(el('p', 'tv-basic-head', b.head), list, el('p', 'note', 'Viết sẵn, không phải AI. Tử Vi không có cơ sở khoa học.'))
+    basicBox.replaceChildren(summary, content)
   }
   function redraw() {
     const p = params()

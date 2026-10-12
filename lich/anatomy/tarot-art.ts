@@ -2,7 +2,7 @@ import { iso, ringSeam, towardViewer, roundedPlan, pathOf, type Projection } fro
 import { disc, faceMatrix, line, ringLine, screw, slab, type Part } from './parts.ts'
 import { BACK } from '../tarot-art.ts'
 
-export const TAROT_CAMERA: Projection = { origin: [350, 205], scale: 1.44, azimuth: 40, elevation: 34 }
+export const TAROT_CAMERA: Projection = { origin: [350, 205], scale: 1.44, azimuth: 90, elevation: 34 }
 export const CARD_START = -46
 export const CARD_END = 78
 
@@ -50,7 +50,7 @@ export function tarotArt(P: Projection): string {
   const groove = `<path class="iso-line" data-tone="lo" d="${pathOf(roundedPlan({ x: -139, y: -84, w: 278, d: 168, r: 8 }, 8).map(([x, y]) => iso([x, y, 0], P)), true)}"/>`
   const housing = parts.base.slice(19, 22).map(p => p.svg).join('')
   const pedestals = [9, 10, 11, 13, 14, 15].map(i => parts.base[i].svg).join('')
-  return `<svg id="tm-svg" class="iso-svg" viewBox="0 0 720 420" role="img" aria-label="A mechanical Tarot card shuffler"><ellipse class="machine-shadow" cx="350" cy="335" rx="225" ry="50"/>${feet}${parts.base[8].svg}${groove}${bolts}${parts.base.slice(29).filter(p => !p.name.startsWith('drive cap')).map(p => p.svg).join('')}${drive}${housing}${stack}${parts.base[22].svg}${parts.base[18].svg}${pedestals}${parts.base[12].svg}${parts.base[16].svg}${parts.base[17].svg}${railScrews}${guideBolts}${parts.base.slice(24, 29).map(p => p.svg).join('')}${ruler}<text class="iso-engraving" transform="${faceMatrix([-118, 71, 1], P)}" font-size="3.3">ARCANA / 78</text>${crown}${ringLine(124, 61, 4, 13, P, 'mid')}<g id="tm-carriage">${tray}<g id="tm-card">${parts.carriage.at(-1)!.svg}<g id="tm-face" transform="${faceMatrix([0, 0, 18.2], P)}"></g></g></g></svg>`
+  return `<svg id="tm-svg" class="iso-svg" viewBox="0 0 720 420" role="img" aria-label="A mechanical Tarot card shuffler"><ellipse class="machine-shadow" cx="350" cy="335" rx="225" ry="50"/>${feet}${parts.base[8].svg}${groove}${bolts}${parts.base.slice(29).filter(p => !p.name.startsWith('drive cap')).map(p => p.svg).join('')}${drive}${housing}${parts.base[18].svg}${stack}${parts.base[22].svg}${pedestals}${parts.base[12].svg}${parts.base[16].svg}${parts.base[17].svg}${railScrews}${guideBolts}${parts.base.slice(24, 29).map(p => p.svg).join('')}${ruler}<text class="iso-engraving" transform="${faceMatrix([-118, 71, 1], P)}" font-size="3.3">ARCANA / 78</text>${crown}${ringLine(124, 61, 4, 13, P, 'mid')}<g id="tm-carriage">${tray}<g id="tm-card">${parts.carriage.at(-1)!.svg}<g id="tm-face" transform="${faceMatrix([0, 0, 18.2], P)}"></g></g></g></svg>`
 }
 
 export function releasePosition(P: Projection): [number, number] {

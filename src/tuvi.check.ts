@@ -3,7 +3,7 @@
 // (M miếu, V vượng, Đ đắc, B bình, H hãm), the tiểu hạn year, the lưu month and the annual (lưu, "L.") stars of the year viewed.
 import { DECK, SPREADS, draw as drawTarot, tarotFacts, tarotRequest } from './tarot.ts'
 import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
-import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
+import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, coinLine, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
 import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
 import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
@@ -274,7 +274,7 @@ console.log('✓ tarot: 78 lá, rút bài, kiểm tra yêu cầu, dữ kiện ch
   const l = toLunar(30, 9, 2026), at = maiHoaMoment(new Date('2026-09-29T16:30:00Z'))
   assert.deepEqual(at, [7, l.month, l.day, 1]); assert.equal(maiHoaMoment(new Date('2026-09-29T05:00:00Z'))[3], 7)
   // the coins: 6 and 9 one time in eight, 7 and 8 three in eight
-  const n = [0, 0, 0, 0]; for (let i = 0; i < 80000; i++) n[tossCoins().reduce((a, b) => a + b, 0) - 6]++
+  const n = [0, 0, 0, 0]; for (let i = 0; i < 80000; i++) n[coinLine(tossCoins()) - 6]++
   assert.ok(Math.abs(n[0] / 80000 - 0.125) < 0.01 && Math.abs(n[1] / 80000 - 0.375) < 0.01 && Math.abs(n[3] / 80000 - 0.125) < 0.01)
   // what to read: two moving lines, the upper leads; five, the one still line of the changed hexagram
   assert.ok(focus([9, 7, 6, 8, 7, 8], 'vi').includes('hào trên (Lục Tam)'))

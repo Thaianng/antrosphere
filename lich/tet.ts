@@ -13,10 +13,11 @@ const el = (tag: string, cls = '', text = '') => { const e = document.createElem
 const lunarYear = (date: string) => { const [y, m, d] = date.split('-').map(Number); return toLunar(d, m, y).year }
 
 export function initTet({ VI, L, atlas }: Ctx) {
-  const root = document.getElementById('tet')!, k = VI ? 0 : 1
+  const root = document.getElementById('tet-content')!, k = VI ? 0 : 1
   const v = new Date(Date.now() + 7 * 3600e3), ly = tetYear(v.getUTCFullYear(), v.getUTCMonth() + 1, v.getUTCDate()), [y, m, d] = tetDay(ly)
   const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate())) / 864e5)
   const weekday = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(VI ? 'vi-VN' : 'en-US', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  document.getElementById('tet-toggle')!.textContent = `Tết ${yearName(ly)} ${y}`
 
   // New Year's Eve: midnight between the last day of the old year and the first of the new, in Vietnam
   const eve = Date.UTC(y, m - 1, d) - 7 * 3600e3, T = tonight(HANOI[0], HANOI[1], eve - 7 * 3600e3)
@@ -55,7 +56,6 @@ export function initTet({ VI, L, atlas }: Ctx) {
   field.append(lab, host)
 
   root.append(
-    el('h2', '', L(`Tết ${yearName(ly)} ${y}`, `Tết ${yearName(ly)} ${y}`)),
     el('p', 'tet-when', `${L('New Year’s Day', 'Mùng 1 Tết')}: ${weekday}${days > 0 ? ` · ${L(`${days} days to go`, `còn ${days} ngày`)}` : days === 0 ? ` · ${L('today', 'hôm nay')}` : ''}`),
     sky,
     el('h3', '', L('Setting out (xuất hành)', 'Xuất hành đầu năm')), out,

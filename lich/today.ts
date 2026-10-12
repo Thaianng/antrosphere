@@ -207,10 +207,9 @@ const PURPOSES: { id: string; name: [string, string]; truc: number[]; avoid: num
 export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: number, d: number): void }) {
   const { VI, L, LOCALE } = ctx, k = VI ? 0 : 1
   const el = document.getElementById('pick-days')!
-  el.innerHTML = `<h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span></span></h2>
-    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><ol class="pd-list" id="pd-list"></ol>`
-  const [h, note] = [el.querySelector('h2 span')!, el.querySelector('p.note')!], labels = el.querySelectorAll('.pd-form .field > span')
-  h.textContent = L('Pick a good day', 'Chọn ngày tốt')
+  el.innerHTML = `<summary id="pd-toggle">${L('Pick a good day', 'Chọn ngày tốt')}</summary><div class="calendar-extra-content" id="pd-content">
+    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><ol class="pd-list" id="pd-list"></ol></div>`
+  const note = el.querySelector('p.note')!, labels = el.querySelectorAll('.pd-form .field > span')
   note.textContent = L('From the folk almanac: hoàng đạo days whose Trực suits what you plan, leaving out Tam Nương, Nguyệt Kỵ and days that clash with your year. A tradition, not science; weigh it with your own plans.',
     'Theo lịch vạn niên dân gian: ngày hoàng đạo có Trực hợp việc bạn định làm, bỏ ngày Tam Nương, Nguyệt Kỵ và ngày xung tuổi. Đây là phong tục, không phải khoa học; hãy cân nhắc cùng kế hoạch thực tế.')
   labels[0].textContent = L('For', 'Việc'); labels[1].textContent = L('Within', 'Trong vòng')
@@ -249,6 +248,7 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
     list.replaceChildren(...top.map(({ t, l, why, score }) => {
       const li = document.createElement('li'), btn = document.createElement('button'), when = document.createElement('b'), lun = document.createElement('small'), w = document.createElement('span')
       btn.type = 'button'
+      btn.id = `pd-day-${t.getUTCFullYear()}-${t.getUTCMonth() + 1}-${t.getUTCDate()}`
       when.textContent = t.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
       lun.textContent = `${L('lunar', 'âm')} ${l.day}/${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`
       w.textContent = why.join(' · ')

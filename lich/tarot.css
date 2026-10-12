@@ -10,8 +10,7 @@
 .tarot .tr-q textarea { min-height: 112px; border-radius: 12px; caret-color: var(--warm); }
 .tarot .tr-spreads:not(.tr-modes) { flex-direction: row; }
 .tarot .tr-spreads:not(.tr-modes) button { flex: 1; padding: 10px 12px; line-height: 1.4; }
-.tarot .tr-spreads button:disabled, .tarot textarea:disabled { cursor: default; opacity: .65; }
-.tarot textarea:disabled { color: var(--dim); }
+.tarot .tr-spreads button:disabled { cursor: default; }
 .tr-session { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--edge); }
 .tr-session > p { margin: 0; max-width: 52ch; color: var(--fg); font-size: 14px; }
 .tr-actions { display: flex; flex: none; gap: 8px; }
@@ -19,9 +18,6 @@
 .tr-actions .pill { min-height: 44px; }
 .tr-actions #tr-draw:disabled { opacity: .55; cursor: default; }
 .tr-actions #tr-draw:hover { box-shadow: none; }
-.tr-question { margin: 0 0 16px; color: var(--dim); font-size: 15px; overflow-wrap: anywhere; }
-.tr-question::before { content: '“'; }
-.tr-question::after { content: '”'; }
 .tr-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; padding: 20px 0 24px; border-bottom: 1px solid var(--edge); }
 .tr-workspace > * { min-width: 0; }
 .tarot .tm-figure { margin: 0; }
@@ -29,7 +25,6 @@
 .tarot .machine-figure[data-theme='light'] .iso-plate { background: #fbf8f0; }
 .tarot .machine-header, .tarot .machine-bottom { padding: 12px 14px; }
 .tarot .machine-header h3 { font-size: 13px; }
-.tarot .machine-number { font-size: 9px; }
 .tarot .machine-bottom { gap: 8px; font-size: 10px; letter-spacing: 0; }
 .tarot .machine-bottom output { flex: none; font-variant-numeric: tabular-nums; }
 .tarot .tm-card-name { min-height: 2.8em; margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); max-width: none; }

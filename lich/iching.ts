@@ -1,15 +1,18 @@
 // I Ching (Kinh Dịch): ask a question (or not), cast a hexagram by tossing three coins six times or by the present moment
 // (Mai Hoa), and see the primary hexagram build up line by line from the bottom, then the one it changes into and the
 // nuclear one, with the texts to read. The AI reading and follow-up questions come from lich/ai.ts, as for tarot.
-import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, lineName, focus, theDung, TRIGRAMS, MAX_ICHING_QUESTION, type Line, type Hexagram } from '../src/iching.ts'
+import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, coinLine, cleanIChing, lineName, focus, theDung, TRIGRAMS, MAX_ICHING_QUESTION, type Coins, type Line, type Hexagram } from '../src/iching.ts'
 import { HEX_TEXT, ALL_MOVING } from '../src/iching-text.ts'
 import { CHI } from '../src/lunar.ts'
 import { aiReadings } from './ai.ts'
 import { shareButton } from './share.ts'
+import { initIChingMachine } from './iching-machine.ts'
+import './iching.css'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type Method = 'coins' | 'time'
-type Cast = { method: Method; question: string; lines: Line[]; moment?: [number, number, number, number] }
+type Cast = { method: Method; question: string; lines: Line[]; moment?: [number, number, number, number]; throws?: Coins[] }
+type Phase = 'ready' | 'casting' | 'tossing' | 'changing' | 'read'
 
 const GOLD = '#e8c27a', WARM = '#ffb86b'
 /** Icons for the reading's four parts: the answer or overview, the hexagram, what to watch, advice. */
@@ -29,36 +32,54 @@ function hexSvg(lines: (Line | 0)[], mark: boolean, label: string) {
   }
   return `<svg viewBox="0 0 114 118" role="img" aria-label="${label}">${[0, 1, 2, 3, 4, 5].map((i) => bar(lines[i] ?? 0, i)).join('')}</svg>`
 }
-/** A cash coin (round, square hole): the inscribed side counts 2, the plain side 3. */
-const COIN = (inscribed: boolean) => `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#3a2c12" stroke="${GOLD}" stroke-width="2.4"/><circle cx="30" cy="30" r="21" fill="none" stroke="rgba(232,194,122,0.45)" stroke-width="1"/><rect x="23" y="23" width="14" height="14" fill="#060a16" stroke="${GOLD}" stroke-width="1.6"/>`
-  + (inscribed ? [[30, 14], [30, 46], [14, 30], [46, 30]].map(([x, y]) => `<path d="M${x - 3.5} ${y - 3}h7M${x} ${y - 4}v8M${x - 3.5} ${y + 3}h7" stroke="${GOLD}" stroke-width="1.5" stroke-linecap="round"/>`).join('') : `<circle cx="30" cy="30" r="12.5" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`) + '</svg>'
-
 export function initIChing(ctx: Ctx) {
   const { VI, L, LOCALE } = ctx, lang = VI ? 'vi' : 'en', k = VI ? 0 : 1
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-  const q = $<HTMLTextAreaElement>('ic-q'), castBtn = $<HTMLButtonElement>('ic-cast'), toss = $('ic-toss'), coins = $('ic-coins'), throwBtn = $<HTMLButtonElement>('ic-throw')
-  const tossStatus = $('ic-toss-status'), table = $('ic-table'), list = $('ic-list'), read = $('ic-read')
+  const q = $<HTMLTextAreaElement>('ic-q'), castBtn = $<HTMLButtonElement>('ic-cast')
+  const table = $('ic-table'), list = $('ic-list'), read = $('ic-read'), root = $('iching')
   const methodBtns = [...document.querySelectorAll<HTMLButtonElement>('#ic-methods button')]
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-  let method: Method = 'coins', cast: Cast | null = null, casting: Line[] = []
+  let method: Method = 'coins', cast: Cast | null = null, casting: Line[] = [], throws: Coins[] = []
+  let phase: Phase = 'ready', question = '', session = 0, view: 'primary' | 'changed' = 'primary'
+  const machine = document.documentElement.dataset.area === 'explore' ? initIChingMachine(ctx, () => castBtn.click()) : null
+  $('ic-machine').hidden = $('ic-views').hidden = !machine
+  root.dataset.machine = String(!!machine)
+  const lineWord = (l: Line): string => ({ 6: L('old yin · moving', 'lão âm · hào động'), 7: L('young yang', 'thiếu dương'), 8: L('young yin', 'thiếu âm'), 9: L('old yang · moving', 'lão dương · hào động') })[l]
+  const keyboardTrigger = (): HTMLButtonElement | null => {
+    const active = document.activeElement
+    return active instanceof HTMLButtonElement && active.matches(':focus-visible') ? active : null
+  }
+  const restoreFocus = (button: HTMLButtonElement | null): void => {
+    if (button && document.activeElement === document.body) button.focus({ preventScroll: true })
+  }
 
   const hexTitle = (h: Hexagram) => `${h.num}. ${hexName(h, lang)}`
   const trig = (h: Hexagram) => L(`${TRIGRAMS[h.upper].img[1]} over ${TRIGRAMS[h.lower].img[1]}`, `${TRIGRAMS[h.upper].vi} trên ${TRIGRAMS[h.lower].vi} dưới`)
-  const figure = (lines: (Line | 0)[], h: Hexagram | null, cap: string, mark: boolean, cls = '') => {
+  const figure = (lines: (Line | 0)[], h: Hexagram | null, cap: string, mark: boolean, cls: string): HTMLElement => {
     const f = document.createElement('figure')
     f.className = `hex ${cls}`
+    if (h) f.dataset.hexagram = String(h.num)
     f.innerHTML = hexSvg(lines, mark, h ? `${cap}: ${hexTitle(h)}` : cap) + `<figcaption><small>${cap}</small>${h ? `<b>${hexTitle(h)}</b><span>${trig(h)}</span>` : ''}</figcaption>`
     return f
   }
   /** The hexagrams on the table: while casting, the primary with the lines so far; once cast, all three and the texts. */
-  const render = (c: Cast | null, lines: Line[], fresh = false) => {
-    table.hidden = false
-    if (!c) { table.replaceChildren(figure(lines, null, L('Primary hexagram', 'Quẻ chủ'), true, 'building')); read.hidden = true; return }
+  const render = (c: Cast | null, lines: Line[]): void => {
+    const ledgerLines = c ? c.lines : lines, ledgerThrows = c ? c.throws : throws
+    $('ic-ledger').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+      const li = document.createElement('li'), position = document.createElement('span'), value = document.createElement('b'), word = document.createElement('span'), l = ledgerLines[i], vals = ledgerThrows?.[i]
+      li.id = `ic-line-${i}`; li.classList.toggle('moving', l === 6 || l === 9)
+      position.textContent = L(`Line ${i + 1}`, `Hào ${i + 1}`)
+      value.textContent = vals ? `${vals.join(' + ')} = ${l}` : l ? String(l) : '—'
+      word.textContent = l ? lineWord(l) : L('Not cast', 'Chưa lập')
+      li.append(position, value, word); return li
+    }))
+    if (!c) {
+      table.replaceChildren(figure(lines, null, L('Primary hexagram', 'Quẻ chủ'), true, 'building'), figure([], null, L('Changed', 'Quẻ biến'), false, 'pending'), figure([], null, L('Nuclear', 'Quẻ hỗ'), false, 'pending'))
+      read.hidden = true; return
+    }
     const { primary, changed, nuclear } = hexagrams(c.lines)
-    const arrow = document.createElement('span')
-    arrow.className = 'hex-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '→'
-    table.replaceChildren(figure(c.lines, primary, L('Primary hexagram', 'Quẻ chủ'), true, fresh ? 'fresh' : ''),
-      ...(changed ? [arrow, figure(c.lines.map((l) => (l === 9 ? 8 : l === 6 ? 7 : l)) as Line[], changed, L('Changed', 'Quẻ biến'), false)] : []),
+    table.replaceChildren(figure(c.lines, primary, L('Primary hexagram', 'Quẻ chủ'), true, ''),
+      figure(changed ? c.lines.map((l) => (l === 9 ? 8 : l === 6 ? 7 : l)) as Line[] : [], changed, L('Changed', 'Quẻ biến'), false, changed ? '' : 'pending'),
       figure(Array.from({ length: 6 }, (_, i) => ((nuclear.bits >> i) & 1 ? 7 : 8) as Line), nuclear, L('Nuclear', 'Quẻ hỗ'), false, 'nuclear'))
     // the texts: what to read first, the judgement, each moving line, the changed and nuclear hexagrams
     const item = (small: string, title: string, text: string, key = false) => {
@@ -84,16 +105,45 @@ export function initIChing(ctx: Ctx) {
       `Năm ${CHI[y - 1]} (${y}), tháng ${m}, ngày ${d} âm lịch, giờ ${CHI[h - 1]} (${h}). Quẻ thượng: ${y}+${m}+${d} = ${s1}, chia 8 dư ${s1 % 8 || 8} là ${up.vi} (${up.img[0]}). Quẻ hạ: ${s1}+${h} = ${s2}, chia 8 dư ${s2 % 8 || 8} là ${lo.vi} (${lo.img[0]}). Hào động: ${s2} chia 6 dư ${s2 % 6 || 6}, hào thứ ${s2 % 6 || 6}.`)
   }
 
-  const save = () => { try { localStorage.setItem('iching-cast', JSON.stringify(cast)) } catch { /* not kept */ } }
+  const save = (): void => { localStorage.setItem('iching-cast', JSON.stringify(cast)) }
   const request = () => cast && { kind: 'iching', name: 'Kinh Dịch', date: '', time: '', question: cast.question, method: cast.method, lines: cast.lines, ...(cast.moment && { moment: cast.moment }) }
+  const update = (next: Phase): void => {
+    phase = next
+    const busy = phase === 'tossing' || phase === 'changing', lines = cast ? cast.lines : casting
+    root.dataset.phase = phase; $('ic-workspace').setAttribute('aria-busy', String(busy))
+    q.readOnly = phase !== 'ready'
+    for (const button of methodBtns) button.disabled = phase !== 'ready'
+    castBtn.disabled = busy
+    castBtn.textContent = phase === 'read' ? L('New hexagram', 'Quẻ mới') : busy ? L('In progress…', 'Đang thực hiện…') : method === 'coins'
+      ? L(`Toss coins (${casting.length + 1}/6)`, `Gieo xu (lần ${casting.length + 1}/6)`) : L('Cast by this moment', 'Lập quẻ theo giờ này')
+    $('ic-reset').hidden = phase === 'ready' || phase === 'read'
+    $('ic-progress').textContent = L(`${lines.length}/6 lines`, `${lines.length}/6 hào`)
+    $('ic-result-title').textContent = phase === 'read' || phase === 'changing' ? L('Your hexagrams', 'Các quẻ đã lập') : L('Assemble the hexagram', 'Lập quẻ từ dưới lên')
+    const last = throws.at(-1), sum = last ? coinLine(last) : null
+    const messages: Record<Phase, string> = {
+      ready: method === 'coins' ? L('Each throw makes one line. Cast six times, from the bottom up.', 'Mỗi lần gieo lập một hào. Gieo sáu lần, từ dưới lên.') : L('Use the lunar date and hour of this moment in Vietnam.', 'Lập quẻ từ ngày và giờ âm lịch lúc này tại Việt Nam.'),
+      casting: last && sum ? `${last.join(' + ')} = ${sum} · ${lineWord(sum)}. ${L('Cast the next line.', 'Gieo tiếp hào kế tiếp.')}` : L('Ready for the next line.', 'Sẵn sàng gieo hào tiếp theo.'),
+      tossing: method === 'coins' ? L(`Casting line ${casting.length + 1}/6…`, `Đang gieo hào ${casting.length + 1}/6…`) : L('Assembling six lines from this moment…', 'Đang lập sáu hào từ thời điểm này…'),
+      changing: L('Moving lines are switching between yin and yang…', 'Các hào động đang đổi âm và dương…'),
+      read: L('Six lines complete. Compare the hexagrams, then read the key below.', 'Đủ sáu hào. So sánh các quẻ, rồi đọc phần trọng tâm bên dưới.'),
+    }
+    $('ic-status').textContent = messages[phase]
+    const moving = lines.some(l => l === 6 || l === 9), primary = $<HTMLButtonElement>('ic-view-primary'), changed = $<HTMLButtonElement>('ic-view-changed')
+    primary.disabled = phase !== 'read'; changed.disabled = phase !== 'read' || !moving
+    primary.setAttribute('aria-pressed', String(view === 'primary')); changed.setAttribute('aria-pressed', String(view === 'changed'))
+    $('ic-table-hint').textContent = phase === 'read' || phase === 'changing'
+      ? moving ? L('Moving lines: ○ old yang, × old yin. Compare their change on the bench.', 'Hào động: ○ lão dương, × lão âm. Xem chúng đổi trên bàn gieo.') : L('No moving lines: this cast has no changed hexagram.', 'Không có hào động: quẻ này không có quẻ biến.')
+      : L('The primary builds first. Changed and nuclear hexagrams appear after six lines.', 'Quẻ chủ được lập trước. Đủ sáu hào mới có quẻ biến và quẻ hỗ.')
+    $('ic-ai-cta').hidden = phase !== 'read' || ai.shown()
+    machine?.setAction({ label: castBtn.textContent, disabled: castBtn.disabled })
+  }
   const ai = aiReadings({
     ctx, out: 'ic-ai-out', cta: 'ic-ai-cta', btn: 'ic-ai', saved: 'ic-ai-saved', kind: 'iching', icons: ICHING_ICONS, request,
     key: (b) => JSON.stringify([b.method, b.lines, b.question, b.moment ?? null]),
     label: (b) => { const { primary } = hexagrams(b.lines); return `${hexTitle(primary)} · ${b.question ? `«${b.question.length > 40 ? b.question.slice(0, 40) + '…' : b.question}»` : L('general reading', 'xem chung')}${b.date ? ` · ${new Date(`${b.date}T${b.time || '00:00'}:00Z`).toLocaleDateString(LOCALE)}` : ''}` },
     open: (b) => {
       const c: Cast = { method: b.method, question: b.question ?? '', lines: b.lines, ...(b.moment && { moment: b.moment }) }
-      cast = c; setMethod(b.method); q.value = c.question; save()
-      toss.hidden = true; render(c, c.lines); read.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      reopen(c); read.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
     },
     examples: [['What is the crux of this situation?', 'Mấu chốt của chuyện này là gì?'], ['Should I move now or wait?', 'Tôi nên hành động ngay hay chờ thêm?'], ['What does the changing line ask of me?', 'Hào động muốn tôi làm gì?']],
     note: ['Written by a language model from the hexagram cast and your question, so it can be wrong. The I Ching is for reflection, not for telling the future. Kept in your account.', 'Do mô hình ngôn ngữ viết từ quẻ đã lập và câu hỏi của bạn, nên có thể sai. Kinh Dịch để suy ngẫm, không phải để đoán trước tương lai. Đã lưu trong tài khoản của bạn.'],
@@ -109,56 +159,69 @@ export function initIChing(ctx: Ctx) {
       lines: [{ head: hexTitle(primary), text: HEX_TEXT[primary.num - 1][k ? 3 : 2] }, ...(changed ? [{ head: `→ ${hexTitle(changed)}`, text: HEX_TEXT[changed.num - 1][k ? 3 : 2] }] : []), { head: L('The key', 'Trọng tâm'), text: focus(c.lines, lang) }],
     }
   }, () => 'kinh-dich'))
-  const done = (c: Cast) => { cast = c; save(); ai.sync(request()); toss.hidden = true; render(c, c.lines, true) }
-
-  // three coins, six throws; each throw adds a line from the bottom
-  const showCoins = (vals: number[] | null) => {
-    coins.replaceChildren(...[0, 1, 2].map((i) => {
-      const c = document.createElement('span'), v = vals?.[i]
-      c.className = `coin${vals && !still() ? ' spin' : ''}`; c.style.setProperty('--i', String(i))
-      c.innerHTML = COIN(v === 2)
-      return c
-    }))
+  const done = (c: Cast): void => { cast = c; save(); render(c, c.lines); ai.sync(request()); update('read') }
+  const reset = (): void => {
+    session++; machine?.ready(); cast = null; casting = []; throws = []; question = ''; view = 'primary'
+    localStorage.removeItem('iching-cast'); ai.sync(null); render(null, []); update('ready')
   }
-  const lineWord = (l: Line) => ({ 6: L('old yin, moving', 'lão âm, hào động'), 7: L('young yang', 'thiếu dương'), 8: L('young yin', 'thiếu âm'), 9: L('old yang, moving', 'lão dương, hào động') })[l]
-  const next = () => {
-    const n = casting.length
-    throwBtn.textContent = L(`Toss the coins (${n + 1} of 6)`, `Gieo xu (lần ${n + 1}/6)`)
-    throwBtn.disabled = false
+  const reopen = (c: Cast): void => {
+    reset(); setMethod(c.method); question = c.question; q.value = question; casting = c.lines; throws = c.throws ?? []
+    machine?.restore(c.lines, throws.at(-1) ?? null); done(c)
   }
-  const startCoins = () => {
-    casting = []; toss.hidden = false; showCoins(null); tossStatus.textContent = L('Hold your question in mind and toss six times; the lines build from the bottom up.', 'Giữ câu hỏi trong đầu và gieo sáu lần; các hào được lập từ dưới lên.')
-    render(null, []); next(); throwBtn.focus({ preventScroll: true })
-    toss.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' })
+  const castCoins = async (): Promise<void> => {
+    const current = session, values = tossCoins(), lines = [...casting, coinLine(values)]
+    update('tossing')
+    if (machine && !await machine.toss(values, lines)) return
+    if (current !== session) return
+    casting = lines; throws = [...throws, values]; render(null, casting)
+    if (casting.length === 6) done({ method: 'coins', question, lines: casting, throws })
+    else update('casting')
   }
-  throwBtn.onclick = () => {
-    if (casting.length >= 6) return
-    const vals = tossCoins(), l = vals.reduce((a: number, b) => a + b, 0) as Line
-    throwBtn.disabled = true; showCoins(vals)
-    setTimeout(() => {
-      casting.push(l)
-      tossStatus.textContent = `${L('Throw', 'Lần')} ${casting.length}: ${vals.join(' + ')} = ${l}, ${lineWord(l)}.`
-      if (casting.length < 6) { render(null, casting); next() }
-      else { throwBtn.textContent = L('Done', 'Đã gieo đủ'); setTimeout(() => done({ method: 'coins', question: q.value.trim().slice(0, MAX_ICHING_QUESTION), lines: casting.slice() }), still() ? 0 : 700) }
-    }, still() ? 0 : 950)
+  const castByTime = async (): Promise<void> => {
+    const current = session, moment = maiHoaMoment(new Date()), lines = maiHoa(moment)
+    update('tossing')
+    for (let i = 1; i <= 6; i++) {
+      const assembled = lines.slice(0, i)
+      if (machine && !await machine.insert(assembled)) return
+      if (current !== session) return
+      casting = assembled; render(null, casting); update('tossing')
+    }
+    machine?.restore(lines, null); done({ method: 'time', question, lines, moment })
   }
-  const castByTime = () => {
-    const moment = maiHoaMoment(new Date())
-    done({ method: 'time', question: q.value.trim().slice(0, MAX_ICHING_QUESTION), lines: maiHoa(moment), moment })
-    table.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' })
-  }
-
-  const setMethod = (m: Method) => {
-    if (m !== method && !toss.hidden) { toss.hidden = true; if (cast) render(cast, cast.lines); else table.hidden = true }
+  const setMethod = (m: Method): void => {
     method = m
     for (const b of methodBtns) b.setAttribute('aria-pressed', String(b.dataset.method === m))
-    castBtn.textContent = m === 'coins' ? L('Start tossing', 'Bắt đầu gieo quẻ') : L('Cast by this moment', 'Lập quẻ theo giờ này')
-    $('ic-method-note').textContent = m === 'coins' ? L('Three coins, six throws: heads 3, tails 2; 6 and 9 are moving lines.', 'Ba đồng xu, gieo sáu lần: mặt ngửa 3, mặt sấp 2; tổng 6 hoặc 9 là hào động.')
+    $('ic-method-note').textContent = m === 'coins' ? L('Inscribed face: 2. Plain face: 3. A sum of 6 or 9 gives a moving line.', 'Mặt chữ: 2. Mặt trơn: 3. Tổng 6 hoặc 9 là hào động.')
       : L('From the lunar year, month, day and hour right now (Vietnam time): one moving line.', 'Từ năm, tháng, ngày, giờ âm lịch lúc này (giờ Việt Nam): luôn có một hào động.')
-    try { localStorage.setItem('iching-method', m) } catch { /* not kept */ }
+    localStorage.setItem('iching-method', m); update(phase)
   }
-  castBtn.onclick = () => (method === 'coins' ? startCoins() : castByTime())
+  castBtn.onclick = async (): Promise<void> => {
+    if (phase === 'read') { reset(); q.focus({ preventScroll: true }); return }
+    if (phase !== 'ready' && phase !== 'casting') return
+    if (phase === 'ready') { session++; question = q.value.trim().slice(0, MAX_ICHING_QUESTION) }
+    const current = session, trigger = keyboardTrigger()
+    if (method === 'coins') await castCoins(); else await castByTime()
+    if (current === session) restoreFocus(trigger)
+  }
+  $('ic-reset').onclick = (): void => {
+    const trigger = keyboardTrigger(); reset()
+    if (trigger) q.focus({ preventScroll: true })
+  }
   for (const b of methodBtns) b.onclick = () => setMethod(b.dataset.method as Method)
+  $('ic-view-primary').onclick = async (): Promise<void> => {
+    if (!cast || phase !== 'read') return
+    const current = session, trigger = keyboardTrigger(); update('changing')
+    if (machine && !await machine.showPrimary(cast.lines)) return
+    if (current !== session) return
+    view = 'primary'; update('read'); restoreFocus(trigger)
+  }
+  $('ic-view-changed').onclick = async (): Promise<void> => {
+    if (!cast || phase !== 'read') return
+    const current = session, trigger = keyboardTrigger(); update('changing')
+    if (machine && !await machine.showChanged(cast.lines)) return
+    if (current !== session) return
+    view = 'changed'; update('read'); restoreFocus(trigger)
+  }
 
   // words
   $('t-ic').textContent = L('I Ching', 'Kinh Dịch')
@@ -168,15 +231,23 @@ export function initIChing(ctx: Ctx) {
   q.placeholder = L('e.g. Is this the right time to change jobs?', 'Ví dụ: Đây có phải lúc nên đổi việc không?')
   $('ic-q-hint').textContent = L('One matter per cast; a clear, sincere question reads best.', 'Mỗi việc một quẻ; câu hỏi rõ ràng, thành tâm thì dễ luận hơn.')
   $('l-ic-method').textContent = L('How to cast', 'Cách lập quẻ')
+  $('ic-reset').textContent = L('Start over', 'Bắt đầu lại')
+  $('ic-view-primary').textContent = L('Primary hexagram', 'Quẻ chủ')
+  $('ic-view-changed').textContent = L('See changed hexagram', 'Xem quẻ biến')
+  $('ic-views').setAttribute('aria-label', L('Hexagram on the casting bench', 'Quẻ trên bàn gieo'))
+  $('ic-ledger').setAttribute('aria-label', L('Six lines, from the bottom up', 'Sáu hào, lập từ dưới lên'))
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')
   $('ic-ai-intro').textContent = L('A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
     'Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
 
-  try { setMethod(localStorage.getItem('iching-method') === 'time' ? 'time' : 'coins') } catch { setMethod('coins') }
-  try {
-    const s = JSON.parse(localStorage.getItem('iching-cast') ?? 'null') as Cast | null
-    if (s && (s.method === 'coins' || s.method === 'time') && Array.isArray(s.lines) && s.lines.length === 6 && s.lines.every((l) => l >= 6 && l <= 9)) { cast = s; q.value = s.question ?? ''; render(s, s.lines) }
-  } catch { /* nothing kept */ }
+  setMethod(localStorage.getItem('iching-method') === 'time' ? 'time' : 'coins'); render(null, [])
+  const stored = JSON.parse(localStorage.getItem('iching-cast') ?? 'null') as Cast | null
+  if (stored !== null) {
+    const cleaned = cleanIChing(stored, new Date())
+    if (!cleaned) throw new TypeError('The saved I Ching cast has invalid lines, method, question or time. Clear the iching-cast entry in browser storage to start again.')
+    if (stored.throws !== undefined && (cleaned.method !== 'coins' || !Array.isArray(stored.throws) || stored.throws.length !== 6 || stored.throws.some((values, i) => !Array.isArray(values) || values.length !== 3 || values.some(value => value !== 2 && value !== 3) || coinLine(values) !== cleaned.lines[i]))) throw new TypeError('The saved I Ching coin faces do not match the six lines. Clear the iching-cast entry in browser storage to start again.')
+    reopen({ method: cleaned.method, question: cleaned.question, lines: cleaned.lines, ...(cleaned.moment && { moment: cleaned.moment }), ...(stored.throws && { throws: stored.throws }) })
+  }
 }
