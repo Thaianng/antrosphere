@@ -2,7 +2,7 @@ import { iso, ringSeam, towardViewer, roundedPlan, pathOf, type Projection } fro
 import { disc, faceMatrix, line, ringLine, screw, slab, type Part } from './parts.ts'
 import { BACK } from '../tarot-art.ts'
 
-export const TAROT_CAMERA: Projection = { origin: [350, 205], scale: 1.44, azimuth: 90, elevation: 34 }
+export const TAROT_CAMERA: Projection = { origin: [350, 205], scale: 1.44, azimuth: 90, elevation: 60 }
 export const CARD_START = -46
 export const CARD_END = 78
 

@@ -1,7 +1,7 @@
 import { depthOf, iso, pathOf, roundedPlan, towardViewer, type Projection } from './iso.ts'
 import { disc, faceMatrix, line, ringLine, screw, slab, type Part } from './parts.ts'
 
-export const ICHING_CAMERA: Projection = { origin: [350, 220], scale: 1.42, azimuth: 90, elevation: 38 }
+export const ICHING_CAMERA: Projection = { origin: [350, 220], scale: 1.42, azimuth: 90, elevation: 60 }
 export const COIN_CENTRES: [number, number][] = [[-112, -17], [-72, -17], [-32, -17]]
 
 type IChingParts = { feet: Part[]; base: Part; tray: Part[]; frame: Part[]; coins: Part[]; rows: Part[][]; control: Part[] }
