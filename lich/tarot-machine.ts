@@ -10,7 +10,7 @@ type TarotMachine = {
   shuffle(): Promise<boolean>; deal(cards: Drawn, delivered: (index: number) => void): Promise<boolean>
   feed(count: number, total: number, delivered: () => void): Promise<boolean>
   restore(count: number, total: number): void; inspect(card: [number, boolean], index: number, total: number): void
-  ready(): void; setAction(action: { label: string; disabled: boolean }): void
+  ready(): void; skipMotion(): void; setAction(action: { label: string; disabled: boolean }): void
 }
 
 /** One sequence drives the physical transfer and its handoff to the spread. Cancelling settles every pending animation. */
@@ -21,7 +21,7 @@ export function initTarotMachine({ VI, L }: Context, action: () => void): TarotM
   const carriage = el<SVGGElement>('tm-carriage'), card = el<SVGGElement>('tm-card'), cardFace = el<SVGGElement>('tm-face'), readout = el<HTMLOutputElement>('tm-readout')
   const release = el<HTMLButtonElement>('tm-release'), caption = el<HTMLElement>('tm-card-name'), drive = el<SVGGElement>('tm-drive')
   const packets = [el<SVGGElement>('tm-packet-0'), el<SVGGElement>('tm-packet-1')], still = matchMedia('(prefers-reduced-motion: reduce)')
-  let animations: Animation[] = [], position = CARD_START, sequence = 0
+  let animations: Animation[] = [], position = CARD_START, sequence = 0, skipped = false
   const onscreen = (): boolean => { const bounds = root.getBoundingClientRect(); return bounds.bottom > 0 && bounds.top < innerHeight }
   const shift = (x: number): string => {
     const [a, b] = iso([x, 0, 0], TAROT_CAMERA), [c, d] = iso([0, 0, 0], TAROT_CAMERA)
@@ -29,7 +29,7 @@ export function initTarotMachine({ VI, L }: Context, action: () => void): TarotM
   }
   const move = (x: number): void => { position = x; carriage.setAttribute('transform', translation([x, 0, 0], TAROT_CAMERA)) }
   const animate = (element: SVGElement, frames: Keyframe[], duration: number): Promise<boolean> => {
-    if (!onscreen() || document.hidden || still.matches) return Promise.resolve(true)
+    if (skipped || !onscreen() || document.hidden || still.matches) return Promise.resolve(true)
     return new Promise(resolve => {
       const animation = element.animate(frames, { duration, easing: 'cubic-bezier(.32,.72,0,1)' })
       animations = [...animations, animation]
@@ -66,7 +66,7 @@ export function initTarotMachine({ VI, L }: Context, action: () => void): TarotM
     caption.textContent = L(`${count}/${total} cards on the table, face down.`, `${count}/${total} lá đã lên bàn, đang úp.`)
     return true
   }
-  const settle = (): void => { for (const animation of animations) animation.finish() }
+  const settle = (): void => { for (const animation of [...animations]) animation.finish() }
   release.onclick = action
   new IntersectionObserver(entries => { if (!entries[entries.length - 1].isIntersecting && !onscreen()) settle() }, { rootMargin: '60px' }).observe(root)
   document.addEventListener('visibilitychange', () => { if (document.hidden) settle() })
@@ -74,7 +74,8 @@ export function initTarotMachine({ VI, L }: Context, action: () => void): TarotM
   restore(0, 0)
   return {
     restore,
-    ready(): void { restore(0, 0) },
+    ready(): void { skipped = false; restore(0, 0) },
+    skipMotion(): void { skipped = true; settle() },
     setAction({ label, disabled }): void { release.disabled = disabled; release.setAttribute('aria-label', label); release.title = label; el<HTMLElement>('tm-hint').textContent = label },
     async shuffle(): Promise<boolean> {
       restore(0, 0)

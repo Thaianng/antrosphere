@@ -1,38 +1,15 @@
-.nu-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 28px; margin: 24px 0; padding: 24px 0; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
-.nu-workspace > * { min-width: 0; }
-.nm-stage { position: relative; }
-.nm-figure .machine-header, .nm-figure .machine-bottom { padding: 12px 14px; }
-.nm-figure .machine-header h3 { font-size: 13px; }
-.nm-figure .machine-bottom { font-size: 11px; letter-spacing: 0; }
-.nm-figure .machine-bottom output { font-variant-numeric: tabular-nums; }
-.nm-figure figcaption { margin-top: 12px; font-size: 12px; line-height: 1.6; }
-.nm-digits { fill: var(--anatomy-lit); font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.nm-release { position: absolute; width: 48px; height: 48px; border: 1px solid transparent; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); }
-.nm-release:hover:not(:disabled), .nm-release:focus-visible { background: #ffe4b114; border-color: #e7d6b3; }
-.nm-release:disabled { cursor: default; }
-.num .nm-release:focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; }
-.nu-calculation { display: grid; align-content: start; gap: 16px; }
-.nu-calculation .field { gap: 6px; }
-.nu-calculation select { width: 100%; min-height: 44px; }
-.nu-calculation h3 { margin: 0; font-size: 15px; font-weight: 500; }
-.nu-calculation p { margin: 0; color: #b7c3d6; font-size: 13px; line-height: 1.6; }
-.nu-calculation .nu-source { color: var(--fg); overflow-wrap: anywhere; }
+.nu-calculation-content { display: grid; gap: 16px; padding: 8px 0 16px; }
+.nu-calculation-content .field { gap: 6px; max-width: 480px; }
+.nu-calculation-content select { width: 100%; min-height: 44px; }
+.nu-calculation-content h3 { margin: 0; font-size: 15px; font-weight: 500; }
+.nu-calculation-content p { margin: 0; color: #b7c3d6; font-size: 13px; line-height: 1.6; }
+.nu-calculation-content .nu-source { color: var(--fg); overflow-wrap: anywhere; }
 #nu-trace { display: grid; gap: 12px; }
 .nu-mapping summary { min-height: 44px; padding: 10px 0; color: #b7c3d6; font-size: 13px; cursor: pointer; }
 .nu-mapping p { overflow-wrap: anywhere; margin-bottom: 8px; }
 .nu-equations { margin: 0; padding: 0; list-style: none; }
 .nu-equations li { padding: 10px 0; border-bottom: 1px solid var(--edge); font: 13px/1.8 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .nu-equations b { color: var(--warm); font-weight: 500; }
-.nu-calculation .machine-button { justify-self: start; }
 .num ::selection { background: #ffb86b44; color: var(--fg); }
 .num input, .num textarea { caret-color: var(--warm); }
 .num :focus-visible { outline: 2px solid #79dcff; outline-offset: 3px; }
-.nu-calculation .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-@media (max-width: 900px) {
-  .nu-workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .nm-figure, .nu-calculation { max-width: 580px; width: 100%; margin: auto; }
-}
-@media (max-width: 600px) {
-  .nu-workspace { margin: 20px 0; padding: 20px 0; }
-  .nu-calculation .machine-button { width: 100%; }
-}

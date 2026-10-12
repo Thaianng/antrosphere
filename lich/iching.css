@@ -17,7 +17,7 @@
 .im-stage { position: relative; }
 .im-figure .machine-header, .im-figure .machine-bottom { padding: 12px 14px; }
 .im-figure .machine-header h3 { font-size: 13px; }
-.im-figure .machine-number { font-size: 9px; }
+#ic-time-explanation { max-width: 70ch; font-size: 13px; line-height: 1.7; color: var(--dim); }
 .im-figure .machine-bottom { font-size: 11px; letter-spacing: 0; }
 .im-figure .machine-bottom output { flex: none; font-variant-numeric: tabular-nums; }
 .im-figure figcaption { min-height: 3.2em; margin: 12px 0 0; font-size: 12px; line-height: 1.6; }

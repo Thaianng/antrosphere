@@ -6,14 +6,14 @@ import './anatomy/style.css'
 type Context = { L: (en: string, vi: string) => string }
 type IChingMachine = {
   ready(): void; restore(lines: Line[], values: Coins | null): void; setAction(action: { label: string; disabled: boolean }): void
-  toss(values: Coins, lines: Line[]): Promise<boolean>; insert(lines: Line[]): Promise<boolean>
+  toss(values: Coins, lines: Line[]): Promise<boolean>
   showPrimary(lines: Line[]): Promise<boolean>; showChanged(lines: Line[]): Promise<boolean>
 }
 
 /** The same coin values drive the faces, the sum and the line inserted into the rack. Cancellation settles each promise. */
 export function initIChingMachine({ L }: Context, action: () => void): IChingMachine {
   const root = document.getElementById('ic-machine')!, [x, y] = castingPosition(ICHING_CAMERA)
-  root.innerHTML = `<figure class="iso machine-figure im-figure"><div class="iso-plate"><header class="machine-header"><span class="machine-number">FIG. 03 / I CHING</span><h3>${L('Three coins · six lines', 'Ba đồng xu · sáu hào')}</h3></header><div class="im-stage">${ichingArt(ICHING_CAMERA)}<button id="im-release" class="im-release" type="button" style="left:${x}%;top:${y}%"></button></div><div class="machine-bottom"><span id="im-hint"></span><output id="im-readout" data-readout></output></div></div><figcaption id="im-caption"></figcaption></figure>`
+  root.innerHTML = `<figure class="iso machine-figure im-figure"><div class="iso-plate"><header class="machine-header"><h3>${L('Three coins · six lines', 'Ba đồng xu · sáu hào')}</h3></header><div class="im-stage">${ichingArt(ICHING_CAMERA)}<button id="im-release" class="im-release" type="button" style="left:${x}%;top:${y}%"></button></div><div class="machine-bottom"><span id="im-hint"></span><output id="im-readout" data-readout></output></div></div><figcaption id="im-caption"></figcaption></figure>`
   const el = <T extends Element>(id: string): T => root.querySelector<T>(`#${id}`)!
   const coins = [0, 1, 2].map(i => el<SVGGElement>(`im-coin-${i}`)), faces = [0, 1, 2].map(i => el<SVGGElement>(`im-face-${i}`))
   const rows = Array.from({ length: 6 }, (_, i) => el<SVGGElement>(`im-line-${i}`)), bridges = Array.from({ length: 6 }, (_, i) => el<SVGGElement>(`im-bridge-${i}`))
@@ -92,7 +92,6 @@ export function initIChingMachine({ L }: Context, action: () => void): IChingMac
   ready()
   return {
     ready,
-    insert,
     setAction({ label, disabled }): void { release.disabled = disabled; release.setAttribute('aria-label', label); release.title = label; el<HTMLElement>('im-hint').textContent = label },
     restore(lines, values): void {
       ready(); renderLines(lines); root.dataset.phase = 'read'

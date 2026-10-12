@@ -4,7 +4,6 @@
 import { numerology, numerologyTraces, cleanNumerology, PATH, YEAR, NUM_WORD, MAX_NUMEROLOGY_QUESTION, type NumerologyIndex, type NumerologyTrace } from '../src/numerology.ts'
 import { aiReadings } from './ai.ts'
 import { shareButton } from './share.ts'
-import { initNumerologyMachine } from './numerology-machine.ts'
 import './numerology.css'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
@@ -22,26 +21,15 @@ export function initNumerology(ctx: Ctx) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
   const name = $<HTMLInputElement>('nu-name'), date = $<HTMLInputElement>('nu-date'), q = $<HTMLTextAreaElement>('nu-q'), err = $('nu-err'), result = $('nu-result')
   let shown: { name: string; date: string; question: string; today: string } | null = null
-  let traces: NumerologyTrace[] = [], playback = 0
-  const index = $<HTMLSelectElement>('nu-index'), replay = $<HTMLButtonElement>('nu-replay')
+  let traces: NumerologyTrace[] = []
+  const index = $<HTMLSelectElement>('nu-index')
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
 
-  const machine = initNumerologyMachine(ctx, () => { if (shown) void play(); else $<HTMLButtonElement>('nu-go').click() })
   const selected = (): NumerologyTrace => {
     const trace = traces.find(trace => trace.index === index.value)
     if (!trace) throw new RangeError(`No numerology calculation exists for index "${index.value}".`)
     return trace
-  }
-  const play = async (): Promise<void> => {
-    const current = ++playback, hadFocus = document.activeElement === replay
-    replay.disabled = true
-    $('nu-status').textContent = L('Showing the calculation.', 'Đang biểu diễn cách tính.')
-    if (await machine.play(selected()) && current === playback) {
-      replay.disabled = false
-      if (hadFocus && document.activeElement === document.body) replay.focus({ preventScroll: true })
-      $('nu-status').textContent = `${INDEX_LABEL[selected().index][k]}: ${selected().steps.at(-1)!.total}.`
-    }
   }
   const explain = (): void => {
     const trace = selected(), value = trace.steps.at(-1)!.total, nameIndex = ['soul', 'personality', 'expression'].includes(trace.index)
@@ -60,19 +48,14 @@ export function initNumerology(ctx: Ctx) {
       children.push(mapping)
     }
     children.push(equations, rule)
-    $('nu-trace').replaceChildren(...children); $('nu-trace').hidden = false
-    playback++; replay.disabled = false; machine.restore(trace)
-    $('nu-status').textContent = `${INDEX_LABEL[trace.index][k]}: ${value}.`
+    $('nu-trace').replaceChildren(...children)
   }
   index.onchange = explain
-  replay.onclick = () => { void play() }
 
   const render = (nm: string, dt: string, when: string) => {
     const n = numerology(nm, dt, when), p = PATH[n.lifePath]
     traces = numerologyTraces(nm, dt, when)
     index.replaceChildren(...traces.map(trace => new Option(`${INDEX_LABEL[trace.index][k]} · ${trace.index === 'lifePath' && trace.steps.at(-1)!.total === 22 ? '22/4' : trace.steps.at(-1)!.total}`, trace.index)))
-    $('nu-index-field').hidden = replay.hidden = false
-    $('nu-machine-intro').textContent = L('Choose a number to see its source and every reduction.', 'Chọn một chỉ số để xem dữ liệu gốc và từng bước rút gọn.')
     explain()
     // the life path, large
     const lp = el('div', 'nu-path'), big = el('b', 'nu-big', n.lifePath === 22 ? '22/4' : String(n.lifePath)), txt = el('div')
@@ -131,7 +114,6 @@ export function initNumerology(ctx: Ctx) {
     shown = { name: birth.name, date: birth.date, question: birth.question, today: birth.today }
     render(shown.name, shown.date, shown.today); ai.sync(request())
     $('nu-summary').scrollIntoView({ behavior: 'auto', block: 'start' })
-    void play()
   }
 
   // words
@@ -144,8 +126,7 @@ export function initNumerology(ctx: Ctx) {
   q.placeholder = L('e.g. Is this a good year to change jobs?', 'Ví dụ: Năm nay có hợp để đổi việc không?')
   $('nu-go').textContent = L('See my numbers', 'Xem thần số học')
   $('l-nu-index').textContent = L('Explain a number', 'Xem cách tính chỉ số')
-  replay.textContent = L('Replay calculation', 'Xem lại cách tính')
-  $('nu-machine-intro').textContent = L('Enter your name and birth date above. The calculator will show how each number is added and reduced.', 'Nhập họ tên và ngày sinh bên trên. Máy sẽ cho thấy cách cộng và rút gọn từng chỉ số.')
+  $('nu-calculation-title').textContent = L('How these numbers are calculated', 'Xem cách tính các chỉ số')
   $('nu-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
   $('nu-ai-intro').textContent = L('A reading of your numbers and your question, written by a language model: the answer or overview, who you are, your year and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
     'Bài luận các chỉ số theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, con người bạn, năm nay của bạn và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')

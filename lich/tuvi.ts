@@ -254,7 +254,7 @@ export function initTuVi(ctx: Ctx) {
     const p = params()
     const pdf = $<HTMLButtonElement>('tv-pdf')
     pdf.dataset.exportReady = String(!!p); pdf.disabled = !p || pdf.getAttribute('aria-busy') === 'true'
-    need.hidden = !!p; box.hidden = $('tv-scroll').hidden = !p; $('tv-traditional-head').hidden = !p; $('tv-jump').hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
+    need.hidden = !!p; box.hidden = $('tv-scroll').hidden = !p; $('tv-traditional-head').hidden = !p; $('tv-explore').hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
     if (!p) { chart = null; basicBox.hidden = true; machine.clear(); ai.sync(null); return }
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
@@ -335,7 +335,7 @@ export function initTuVi(ctx: Ctx) {
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
   $('tv-traditional-title').textContent = L('Traditional chart', 'Lá số truyền thống')
   $('tv-expand').dataset.chartTitle = L('Traditional Tử Vi chart', 'Lá số Tử Vi truyền thống')
-  $('tv-jump').textContent = L('Go to the traditional chart', 'Đến lá số truyền thống')
+  $('tv-explore-title').textContent = L('Explore the palaces', 'Khám phá cung')
   $('tv-scroll-hint').textContent = L('Scroll sideways to see all twelve palaces, or choose View larger.', 'Vuốt ngang để xem đủ 12 cung, hoặc chọn Xem lớn.')
   $('tv-lead').textContent = L('Twelve palaces, a quick overview, and an AI reading in depth (sign in).', 'Lá số 12 cung, tổng quan nhanh, và luận giải sâu bằng AI (cần đăng nhập).')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',

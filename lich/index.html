@@ -228,13 +228,12 @@
       <p class="note" id="tv-vn" hidden></p>
       <p class="note" id="tv-hr" hidden></p>
       <p class="note need" id="tv-need"></p>
-      <a id="tv-jump" class="chart-jump" href="#tv-traditional-title" hidden></a>
-      <div id="tv-machine" hidden></div>
       <details class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></details>
       <div class="chart-head" id="tv-traditional-head" hidden><h3 class="tv-traditional-title" id="tv-traditional-title" tabindex="-1"></h3><button id="tv-expand" type="button" class="pill alt" data-chart-view="tv-chart" aria-haspopup="dialog" aria-controls="chart-view"></button><p class="note keep chart-scroll-hint" id="tv-scroll-hint"></p></div>
       <div class="tv-scroll" id="tv-scroll" tabindex="0" role="region" aria-labelledby="tv-traditional-title" aria-describedby="tv-scroll-hint" hidden><div class="tv-chart" id="tv-chart" hidden></div></div>
       <p class="tv-chieu" id="tv-chieu" aria-live="polite"></p>
       <div class="tv-cach" id="tv-cach"></div>
+      <details id="tv-explore" class="reading-details" hidden><summary id="tv-explore-title"></summary><div id="tv-machine" hidden></div></details>
       <p class="note" id="tv-legend"></p>
       <div class="read tv-read" id="tv-read" hidden>
         <div class="ai-cta" id="tv-ai-cta"><p id="tv-ai-intro"></p><button id="tv-ai" class="pill"></button></div>
@@ -251,7 +250,8 @@
         <div class="field"><span id="l-tr-spread"></span><div class="tr-spreads" id="tr-spreads" role="group" aria-labelledby="l-tr-spread"><button id="tr-spread-one" type="button" data-spread="one"></button><button id="tr-spread-three" type="button" data-spread="three"></button><button id="tr-spread-celtic" type="button" data-spread="celtic"></button></div>
           <span id="l-tr-mode" class="tr-sub"></span><div class="tr-spreads tr-modes" id="tr-modes" role="group" aria-labelledby="l-tr-mode"><button id="tr-mode-quick" type="button" data-mode="quick"></button><button id="tr-mode-pick" type="button" data-mode="pick"></button></div></div>
       </div>
-      <div class="tr-session"><p id="tr-status" role="status"></p><div class="tr-actions"><button id="tr-reset" type="button" class="pill alt" hidden></button><button id="tr-draw" type="button" class="pill"></button></div></div>
+      <label class="chk tr-motion"><input id="tr-motion" type="checkbox" checked /><span id="tr-motion-label"></span></label>
+      <div class="tr-session"><p id="tr-status" role="status"></p><div class="tr-actions"><button id="tr-reset" type="button" class="pill alt" hidden></button><button id="tr-draw" type="button" class="pill"></button><button id="tr-skip" type="button" class="pill alt" hidden></button></div></div>
       <div id="tr-workspace" class="tr-workspace">
         <div id="tr-machine"></div>
         <div id="tr-spread-area" class="tr-spread-area" aria-labelledby="tr-spread-title">
@@ -280,7 +280,7 @@
       <div class="ic-session"><p id="ic-status" role="status"></p><div class="ic-actions"><button id="ic-reset" type="button" class="pill alt" hidden></button><button id="ic-cast" type="button" class="pill"></button></div></div>
       <div id="ic-workspace" class="ic-workspace">
         <div><div id="ic-machine"></div><div id="ic-views" class="ic-views" role="group" aria-label="Hexagram view"><button id="ic-view-primary" type="button" class="machine-button" aria-controls="im-svg"></button><button id="ic-view-changed" type="button" class="machine-button" aria-controls="im-svg"></button></div></div>
-        <div class="ic-result"><header class="ic-result-head"><h3 id="ic-result-title"></h3><output id="ic-progress"></output></header><div id="ic-table" class="ic-table"></div><p id="ic-table-hint" class="note keep"></p><details id="ic-details" class="reading-details" open><summary id="ic-details-title"></summary><ol id="ic-ledger" class="ic-ledger" aria-label="Cast lines"></ol></details></div>
+        <div class="ic-result"><header class="ic-result-head"><h3 id="ic-result-title"></h3><output id="ic-progress"></output></header><div id="ic-table" class="ic-table"></div><p id="ic-table-hint" class="note keep"></p><details id="ic-time-calculation" class="reading-details" hidden><summary id="ic-time-title"></summary><p id="ic-time-explanation"></p></details><details id="ic-details" class="reading-details" open><summary id="ic-details-title"></summary><ol id="ic-ledger" class="ic-ledger" aria-label="Cast lines"></ol></details></div>
       </div>
       <div id="ic-read" hidden>
         <h3 id="t-ic-list"></h3>
@@ -367,18 +367,9 @@
       </div>
       <p id="nu-err" class="note cp-err" role="alert" hidden></p>
       <div id="nu-summary" hidden></div>
-      <div id="nu-workspace" class="nu-workspace">
-        <div id="nu-machine"></div>
-        <div id="nu-calculation" class="nu-calculation">
-          <p id="nu-machine-intro"></p>
-          <label class="field" id="nu-index-field" hidden><span id="l-nu-index"></span><select id="nu-index"></select></label>
-          <div id="nu-trace" hidden></div>
-          <button id="nu-replay" class="machine-button" type="button" hidden></button>
-          <p id="nu-status" class="sr-only" role="status"></p>
-        </div>
-      </div>
       <div id="nu-result" hidden>
         <div id="nu-table"></div>
+        <details id="nu-calculation" class="reading-details"><summary id="nu-calculation-title"></summary><div class="nu-calculation-content"><label class="field"><span id="l-nu-index"></span><select id="nu-index"></select></label><div id="nu-trace"></div></div></details>
         <div class="share-row" id="nu-share"></div>
         <div class="ai-cta" id="nu-ai-cta"><p id="nu-ai-intro"></p><button id="nu-ai" class="pill"></button></div>
         <div id="nu-ai-out" class="ai-out" hidden></div>

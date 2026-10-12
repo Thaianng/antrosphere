@@ -11,8 +11,7 @@ import { pushToggle } from './push.ts'
 import { dailyAi } from './daily.ts'
 import type { initJournal } from './journal.ts'
 import { shareButton } from './share.ts'
-import { PURPOSES, scanDays, type DayAssessment } from '../src/pick-days.ts'
-import { initPickDayMachine } from './pick-day-machine.ts'
+import { PURPOSES, scanDays, type DayAssessment, type DayGate } from '../src/pick-days.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
 const K = 'me-birth'
@@ -201,7 +200,7 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
   const { VI, L, LOCALE } = ctx, k = VI ? 0 : 1
   const el = document.getElementById('pick-days')!
   el.innerHTML = `<summary id="pd-toggle">${L('Pick a good day', 'Chọn ngày tốt')}</summary><div class="calendar-extra-content" id="pd-content">
-    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><label class="field pd-inspect"><span>${L('Inspect any date in this span', 'Kiểm tra một ngày trong khoảng này')}</span><select id="pd-inspect"></select></label><div id="pd-machine"></div><ol class="pd-list" id="pd-list"></ol></div>`
+    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><p id="pd-count" class="note keep" role="status"></p><ol class="pd-list" id="pd-list"></ol><details id="pd-explanation" class="reading-details"><summary>${L('Why a date fits or is excluded', 'Vì sao một ngày phù hợp hoặc bị loại?')}</summary><label class="field pd-inspect"><span>${L('Inspect any date in this span', 'Kiểm tra một ngày trong khoảng này')}</span><select id="pd-inspect"></select></label><p id="pd-inspect-status" class="note keep" role="status"></p><ol id="pd-checks" class="pd-checks"></ol><button id="pd-view" type="button" class="pill alt">${L('View this date on the calendar', 'Xem ngày này trên lịch')}</button></details></div>`
   const note = el.querySelector('p.note')!, labels = el.querySelectorAll('.pd-form .field > span')
   note.textContent = L('From the folk almanac: hoàng đạo days whose Trực suits what you plan, leaving out Tam Nương, Nguyệt Kỵ and days that clash with your year. A tradition, not science; weigh it with your own plans.',
     'Theo lịch vạn niên dân gian: ngày hoàng đạo có Trực hợp việc bạn định làm, bỏ ngày Tam Nương, Nguyệt Kỵ và ngày xung tuổi. Đây là phong tục, không phải khoa học; hãy cân nhắc cùng kế hoạch thực tế.')
@@ -218,16 +217,26 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
     if (!day) throw new RangeError(`No inspected calendar date exists for "${inspect.value}".`)
     return day
   }
-  const machine = initPickDayMachine(ctx, () => { const day = selected(); ctx.show(day.y, day.m, day.d) })
-  const inspectDay = (): void => machine.update(selected(), scanned.filter(day => day.accepted).length, scanned.length)
+  const gateNames: Record<DayGate['id'], readonly [string, string]> = { spirit: ['Hoàng đạo', 'Auspicious day'], truc: ['Trực hợp việc', 'Suitable Trực'], taboo: ['Ngày kiêng kỵ', 'Day taboos'], month: ['Tháng âm lịch', 'Lunar month'], age: ['Tuổi của bạn', 'Your birth year'] }
+  const inspectDay = (): void => {
+    const day = selected()
+    el.querySelector('#pd-inspect-status')!.textContent = `${day.d}/${day.m}/${day.y} · ${day.accepted ? L('Fits the current filters', 'Phù hợp bộ lọc hiện tại') : L('Excluded by the current filters', 'Bị loại theo bộ lọc hiện tại')}`
+    el.querySelector('#pd-checks')!.replaceChildren(...day.gates.map(gate => {
+      const row = document.createElement('li'), title = document.createElement('b'), detail = document.createElement('span')
+      row.id = `pd-check-${gate.id}`; row.dataset.state = !gate.applies ? 'skip' : gate.pass ? 'pass' : 'fail'
+      title.textContent = gateNames[gate.id][k]
+      detail.textContent = !gate.applies ? L('Not applied', 'Không xét') : gate.id === 'spirit' ? `${SPIRITS[day.a.spirit].name[k]} · ${day.a.good ? L('fits', 'đạt') : L('excluded', 'loại')}` : gate.id === 'truc' ? `${TRUC[day.a.truc].name[0]} · ${gate.pass ? L('fits', 'đạt') : L('does not suit the purpose', 'không hợp việc')}` : gate.id === 'taboo' ? [day.a.tamNuong && 'Tam Nương', day.a.nguyetKy && 'Nguyệt Kỵ'].filter(Boolean).join(', ') || L('No day taboo', 'Không phạm') : gate.id === 'month' ? `${L('Month', 'Tháng')} ${day.l.month}${day.l.leap ? L(' leap', ' nhuận') : ''} · ${gate.pass ? L('fits', 'đạt') : L('excluded', 'loại')}` : gate.pass ? L('No clash with your year', 'Không xung tuổi') : L('Clashes with your year', 'Xung tuổi')
+      row.append(title, detail); return row
+    }))
+  }
   inspect.onchange = inspectDay
+  el.querySelector<HTMLButtonElement>('#pd-view')!.onclick = () => { const day = selected(); ctx.show(day.y, day.m, day.d) }
 
   const run = () => {
     try { localStorage.setItem('pd-for', sel.value); localStorage.setItem('pd-span', span.value) } catch { /* not kept */ }
     const p = PURPOSES.find((x) => x.id === sel.value)!, n = +span.value
     let birth = ''
     try { birth = localStorage.getItem(K) ?? '' } catch { /* none */ }
-    const b = birth ? birthBranch(birth) : -1
     who.textContent = birth ? L(`For someone born in a year of ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (from "Your day").`, `Theo tuổi ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (lấy từ "Hôm nay của bạn").`)
       : L('Enter your date of birth in "Your day" to leave out days that clash with your year.', 'Nhập ngày sinh ở "Hôm nay của bạn" để bỏ những ngày xung tuổi.')
     scanned = scanDays(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), n, p, birth)
@@ -239,6 +248,7 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
     })
     days.sort((x, y) => y.score - x.score || +x.t - +y.t)
     const top = days.slice(0, 8).sort((x, y) => +x.t - +y.t)
+    el.querySelector('#pd-count')!.textContent = L(`${days.length} of ${scanned.length} dates fit${top.length ? ` · showing ${top.length} suggestions` : ''}.`, `${days.length}/${scanned.length} ngày phù hợp${top.length ? ` · hiển thị ${top.length} gợi ý` : ''}.`)
     inspect.replaceChildren(...scanned.map(day => new Option(`${day.d}/${day.m}/${day.y} · ${day.accepted ? L('fits', 'phù hợp') : L('excluded', 'bị loại')}`, day.date)))
     inspect.value = top.length ? top[0].t.toISOString().slice(0, 10) : scanned[0].date
     inspectDay()

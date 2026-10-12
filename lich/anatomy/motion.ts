@@ -4,7 +4,7 @@ type MachineMotion = { animate(element: SVGElement, frames: Keyframe[], duration
 export function initMachineMotion(root: HTMLElement): MachineMotion {
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   let animations: Animation[] = []
-  const visible = (): boolean => { const r = root.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight }
+  const visible = (): boolean => { const r = root.getBoundingClientRect(); return root.checkVisibility() && r.height > 0 && r.bottom > 0 && r.top < innerHeight }
   const finish = (): void => { for (const animation of [...animations]) animation.finish() }
   new IntersectionObserver(entries => { if (!entries.at(-1)!.isIntersecting) finish() }).observe(root)
   document.addEventListener('visibilitychange', () => { if (document.hidden) finish() })

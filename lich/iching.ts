@@ -65,6 +65,8 @@ export function initIChing(ctx: Ctx) {
   /** The hexagrams on the table: while casting, the primary with the lines so far; once cast, all three and the texts. */
   const render = (c: Cast | null, lines: Line[]): void => {
     $<HTMLDetailsElement>('ic-details').open = !c
+    $('ic-time-calculation').hidden = c?.method !== 'time'
+    $('ic-time-explanation').textContent = c?.method === 'time' && c.moment ? `${maiHoaText(c.moment)} ${theDung(c.lines, lang)}` : ''
     const ledgerLines = c ? c.lines : lines, ledgerThrows = c ? c.throws : throws
     $('ic-ledger').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
       const li = document.createElement('li'), position = document.createElement('span'), value = document.createElement('b'), word = document.createElement('span'), l = ledgerLines[i], vals = ledgerThrows?.[i]
@@ -90,9 +92,8 @@ export function initIChing(ctx: Ctx) {
       return li
     }
     const judge = (n: number) => HEX_TEXT[n - 1][k ? 3 : 2], lineOf = (n: number, i: number) => HEX_TEXT[n - 1][k ? 5 : 4][i], mv = c.lines.flatMap((l, i) => (l === 6 || l === 9 ? [i] : []))
-    const how = c.method === 'time' && c.moment ? [item(L('How it was cast', 'Cách lập'), L('Mai Hoa, by the time', 'Mai Hoa Dịch Số theo thời gian'), maiHoaText(c.moment) + (theDung(c.lines, lang) ? ` ${theDung(c.lines, lang)}` : ''))] : []
     list.replaceChildren(
-      item(L('What to read', 'Cách đọc'), L('The key', 'Trọng tâm'), focus(c.lines, lang), true), ...how,
+      item(L('What to read', 'Cách đọc'), L('The key', 'Trọng tâm'), focus(c.lines, lang), true),
       item(L('Primary hexagram · the situation now', 'Quẻ chủ · tình thế hiện tại'), hexTitle(primary), judge(primary.num)),
       ...mv.map((i) => item(L('Moving line', 'Hào động'), `${lineName(i, c.lines[i] === 9, lang)} (${hexName(primary, lang)})`, lineOf(primary.num, i))),
       ...(mv.length === 6 && ALL_MOVING[primary.num] ? [item(L('All six moving', 'Cả sáu hào động'), hexName(primary, lang), ALL_MOVING[primary.num][k])] : []),
@@ -131,9 +132,10 @@ export function initIChing(ctx: Ctx) {
     $('ic-status').textContent = messages[phase]
     const moving = lines.some(l => l === 6 || l === 9), primary = $<HTMLButtonElement>('ic-view-primary'), changed = $<HTMLButtonElement>('ic-view-changed')
     primary.disabled = phase !== 'read'; changed.disabled = phase !== 'read' || !moving
+    $('ic-views').hidden = !machine || method !== 'coins' || (phase !== 'read' && phase !== 'changing')
     primary.setAttribute('aria-pressed', String(view === 'primary')); changed.setAttribute('aria-pressed', String(view === 'changed'))
     $('ic-table-hint').textContent = phase === 'read' || phase === 'changing'
-      ? moving ? L('Moving lines: ○ old yang, × old yin. Compare their change on the bench.', 'Hào động: ○ lão dương, × lão âm. Xem chúng đổi trên bàn gieo.') : L('No moving lines: this cast has no changed hexagram.', 'Không có hào động: quẻ này không có quẻ biến.')
+      ? moving ? method === 'time' ? L('Moving line: ○ old yang, × old yin. Its change appears in the changed hexagram.', 'Hào động: ○ lão dương, × lão âm. Sự thay đổi đã thể hiện ở quẻ biến.') : L('Moving lines: ○ old yang, × old yin. Compare their change on the bench.', 'Hào động: ○ lão dương, × lão âm. Xem chúng đổi trên bàn gieo.') : L('No moving lines: this cast has no changed hexagram.', 'Không có hào động: quẻ này không có quẻ biến.')
       : L('The primary builds first. Changed and nuclear hexagrams appear after six lines.', 'Quẻ chủ được lập trước. Đủ sáu hào mới có quẻ biến và quẻ hỗ.')
     $('ic-ai-cta').hidden = phase !== 'read' || ai.shown()
     machine?.setAction({ label: castBtn.textContent, disabled: castBtn.disabled })
@@ -178,19 +180,15 @@ export function initIChing(ctx: Ctx) {
     if (casting.length === 6) done({ method: 'coins', question, lines: casting, throws })
     else update('casting')
   }
-  const castByTime = async (): Promise<void> => {
-    const current = session, moment = maiHoaMoment(new Date()), lines = maiHoa(moment)
-    update('tossing')
-    for (let i = 1; i <= 6; i++) {
-      const assembled = lines.slice(0, i)
-      if (machine && !await machine.insert(assembled)) return
-      if (current !== session) return
-      casting = assembled; render(null, casting); update('tossing')
-    }
-    machine?.restore(lines, null); done({ method: 'time', question, lines, moment })
+  const castByTime = (): void => {
+    const moment = maiHoaMoment(new Date()), lines = maiHoa(moment)
+    casting = lines; done({ method: 'time', question, lines, moment })
   }
   const setMethod = (m: Method): void => {
     method = m
+    $('ic-machine').hidden = !machine || m === 'time'
+    root.dataset.machine = String(!!machine && m === 'coins')
+    $('ic-details-title').textContent = m === 'coins' ? L('Six throws, from the bottom up', 'Sáu lần gieo, từ dưới lên') : L('Six lines calculated from the moment', 'Sáu hào tính theo thời điểm')
     for (const b of methodBtns) b.setAttribute('aria-pressed', String(b.dataset.method === m))
     $('ic-method-note').textContent = m === 'coins' ? L('Inscribed face: 2. Plain face: 3. A sum of 6 or 9 gives a moving line.', 'Mặt chữ: 2. Mặt trơn: 3. Tổng 6 hoặc 9 là hào động.')
       : L('From the lunar year, month, day and hour right now (Vietnam time): one moving line.', 'Từ năm, tháng, ngày, giờ âm lịch lúc này (giờ Việt Nam): luôn có một hào động.')
@@ -201,7 +199,7 @@ export function initIChing(ctx: Ctx) {
     if (phase !== 'ready' && phase !== 'casting') return
     if (phase === 'ready') { session++; question = q.value.trim().slice(0, MAX_ICHING_QUESTION) }
     const current = session, trigger = keyboardTrigger()
-    if (method === 'coins') await castCoins(); else await castByTime()
+    if (method === 'coins') await castCoins(); else castByTime()
     if (current === session) restoreFocus(trigger)
   }
   $('ic-reset').onclick = (): void => {
@@ -237,7 +235,7 @@ export function initIChing(ctx: Ctx) {
   $('ic-view-changed').textContent = L('See changed hexagram', 'Xem quẻ biến')
   $('ic-views').setAttribute('aria-label', L('Hexagram on the casting bench', 'Quẻ trên bàn gieo'))
   $('ic-ledger').setAttribute('aria-label', L('Six lines, from the bottom up', 'Sáu hào, lập từ dưới lên'))
-  $('ic-details-title').textContent = L('Six casts, from the bottom up', 'Sáu lần lập hào, từ dưới lên')
+  $('ic-time-title').textContent = L('How the time-based hexagram is calculated', 'Xem cách tính quẻ theo giờ')
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')

@@ -11,9 +11,12 @@
 .tarot .tr-spreads:not(.tr-modes) { flex-direction: row; }
 .tarot .tr-spreads:not(.tr-modes) button { flex: 1; padding: 10px 12px; line-height: 1.4; }
 .tarot .tr-spreads button:disabled { cursor: default; }
+.tr-motion { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px; color: var(--dim); font-size: 13px; }
+.tr-motion input { width: 18px; height: 18px; accent-color: var(--warm); }
+.tarot .tr-table[data-motion='none'] * { animation: none !important; transition: none !important; }
 .tr-session { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--edge); }
 .tr-session > p { margin: 0; max-width: 52ch; color: var(--fg); font-size: 14px; }
-.tr-actions { display: flex; flex: none; gap: 8px; }
+.tr-actions { display: flex; flex-wrap: wrap; flex: none; gap: 8px; }
 .tr-actions #tr-draw { min-height: 44px; padding: 10px 20px; white-space: nowrap; box-shadow: none; }
 .tr-actions .pill { min-height: 44px; }
 .tr-actions #tr-draw:disabled { opacity: .55; cursor: default; }
@@ -84,6 +87,7 @@
   .tr-session { flex-direction: column; align-items: stretch; gap: 12px; }
   .tr-actions { justify-content: flex-end; }
   .tr-actions #tr-draw { flex: 1; }
+  .tr-actions #tr-skip { width: 100%; }
   .tr-actions .pill { padding-inline: 14px; }
   .tr-spread-head { margin-bottom: 16px; }
   .tr-spread-head h3 { font-size: 14px; }

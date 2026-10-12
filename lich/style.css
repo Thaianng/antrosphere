@@ -144,6 +144,12 @@ h2 { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spac
 .pd-list li.best button { border-color: rgba(232, 194, 122, 0.55); background: rgba(255, 184, 107, 0.06); }
 .pd-list li.best b::after { content: ' ★'; color: var(--warm); }
 .pd-list li.none { color: var(--dim); font-size: 13px; }
+.pd-inspect { margin: 12px 0; }
+.pd-checks { display: grid; margin: 12px 0 16px; padding: 0; list-style: none; }
+.pd-checks li { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--edge); color: var(--dim); font-size: 13px; line-height: 1.5; }
+.pd-checks b { font-weight: 500; color: var(--fg); }
+.pd-checks [data-state='fail'] span { color: #ffbba9; }
+.pd-checks [data-state='pass'] span { color: #d9d0ae; }
 /* your day */
 .me-today .td-body { display: grid; gap: 10px; font-size: 13.5px; line-height: 1.55; }
 .me-today .td-body p { margin: 0; }
@@ -482,7 +488,6 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tv-form .pill { gap: 8px; min-height: 44px; }
 .tv-traditional-title { margin: 24px 0 12px; font-size: 18px; font-weight: 500; text-wrap: balance; }
 .tv-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; }
-.chart-jump { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; color: var(--accent); text-underline-offset: 4px; }
 .chart-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 24px 0 12px; }
 .chart-head .tv-traditional-title { flex: 1; margin: 0; }
 .chart-scroll-hint { flex-basis: 100%; margin: 0; }
@@ -750,10 +755,20 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 .tet-when { margin: 0 0 10px; color: var(--fg); font-size: 14px; }
 .tet-sky { margin: 0; color: #d4dcea; font-size: 13.5px; line-height: 1.6; }
 .tet-sky a { color: var(--accent); }
-.tet-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.tet-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
 .tet-day { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--faint); background: rgba(10, 20, 46, 0.45); font-size: 13.5px; }
 .tet-day b { font-weight: 500; color: var(--warm); }
 .tet-day small { color: var(--dim); font-size: 12.5px; line-height: 1.5; }
+.tet-bearings { display: flex; align-items: center; gap: 12px; }
+.tet-directions { display: grid; gap: 8px; min-width: 0; }
+.outing-compass { display: block; width: 112px; height: 112px; flex: none; }
+.outing-compass text { fill: var(--fg); text-anchor: middle; font: 13px var(--mono); }
+.compass-ring, .compass-grid { fill: none; stroke: var(--dim); stroke-width: 1; }
+.compass-grid { opacity: .35; }
+.outing-compass g { fill: currentColor; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.compass-hy { color: #e8c27a; }
+.compass-tai { color: #a8d6ec; }
+.compass-centre { fill: var(--fg); }
 .tet-host { max-width: 260px; }
 .tet-guests { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .tet-guests li { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--faint); font-size: 13.5px; }
