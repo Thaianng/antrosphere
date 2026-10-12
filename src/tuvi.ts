@@ -55,6 +55,12 @@ const m12 = (n: number) => ((n % 12) + 12) % 12
 const triad = (b: number) => b % 4
 
 export const PALACES = ['Mệnh', 'Phụ Mẫu', 'Phúc Đức', 'Điền Trạch', 'Quan Lộc', 'Nô Bộc', 'Thiên Di', 'Tật Ách', 'Tài Bạch', 'Tử Tức', 'Phu Thê', 'Huynh Đệ']
+
+/** Tam phương tứ chính and nhị hợp of one palace, indexed by branch with Tý first. */
+export function palaceRelations(branch: number): { trine: [number, number]; opposite: number; pair: number } {
+  if (!Number.isInteger(branch) || branch < 0 || branch > 11) throw new RangeError(`A palace branch must be an integer from 0 to 11; received ${branch}.`)
+  return { trine: [(branch + 4) % 12, (branch + 8) % 12], opposite: (branch + 6) % 12, pair: (25 - branch) % 12 }
+}
 const NAP_AM = ['Hải Trung Kim', 'Lô Trung Hỏa', 'Đại Lâm Mộc', 'Lộ Bàng Thổ', 'Kiếm Phong Kim', 'Sơn Đầu Hỏa', 'Giản Hạ Thủy', 'Thành Đầu Thổ',
   'Bạch Lạp Kim', 'Dương Liễu Mộc', 'Tuyền Trung Thủy', 'Ốc Thượng Thổ', 'Tích Lịch Hỏa', 'Tùng Bách Mộc', 'Trường Lưu Thủy', 'Sa Trung Kim',
   'Sơn Hạ Hỏa', 'Bình Địa Mộc', 'Bích Thượng Thổ', 'Kim Bạch Kim', 'Phúc Đăng Hỏa', 'Thiên Hà Thủy', 'Đại Trạch Thổ', 'Thoa Xuyến Kim',

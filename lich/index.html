@@ -85,7 +85,7 @@
           <button id="today" class="pill"></button>
         </div>
         <div class="wd" id="wd" aria-hidden="true"></div>
-        <div class="grid" id="grid" role="grid"></div>
+        <div class="grid" id="grid" role="group"></div>
       </section>
       <section class="card birth" aria-labelledby="t-birth">
         <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span id="t-birth"></span></h2>
@@ -130,15 +130,17 @@
         <div class="smap-form">
           <label class="field" id="sm-from-f" hidden><span id="l-sm-from"></span><select id="sm-from"></select></label>
           <label class="field"><span id="l-sm-title"></span><input id="sm-title" type="text" maxlength="80" autocomplete="off" /></label>
-          <div class="row"><label class="field"><span id="l-sm-date"></span><input id="sm-date" type="date" min="1800-01-01" max="2199-12-31" /></label><label class="field"><span id="l-sm-time"></span><input id="sm-time" type="time" /></label><label class="field"><span id="sm-tz-l"></span><select id="sm-tz"></select></label></div>
+          <div class="row"><label class="field"><span id="l-sm-date"></span><input id="sm-date" type="date" min="1800-01-01" max="2199-12-31" aria-describedby="sm-machine-error" /></label><label class="field"><span id="l-sm-time"></span><input id="sm-time" type="time" aria-describedby="sm-machine-error" /></label><label class="field"><span id="sm-tz-l"></span><select id="sm-tz"></select></label></div>
           <label class="field"><span><span id="l-sm-place"></span> <small id="sm-coord" class="coord"></small></span><span class="row"><input id="sm-place" type="text" list="sm-cities" maxlength="100" autocomplete="off" /><button id="sm-here" class="ghost" type="button"></button></span></label>
           <datalist id="sm-cities"></datalist>
           <div class="row"><label class="field"><span id="l-sm-theme"></span><select id="sm-theme"></select></label><label id="sm-names-l" class="chk"><input id="sm-names" type="checkbox" checked /> </label></div>
           <p class="note sm-sky" id="sm-sky" aria-live="polite" hidden></p>
           <div class="row"><button id="sm-png" class="pill"></button><button id="sm-save" class="pill alt" hidden></button></div>
         </div>
-        <div class="poster"><canvas id="sm-canvas" width="1000" height="1414" role="img" aria-label="Star map preview"></canvas></div>
+        <div id="sm-machine"></div>
       </div>
+      <p id="sm-machine-error" class="note cp-err" role="alert" hidden></p>
+      <details class="sm-print"><summary id="sm-print-title"></summary><div class="poster"><canvas id="sm-canvas" width="1000" height="1414" role="img" aria-label="Star map preview"></canvas></div></details>
     </section>
     <section class="card smap natal" id="natal" role="tabpanel" aria-labelledby="tt-natal" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span id="t-natal"></span></h2>
@@ -147,10 +149,11 @@
         <div class="smap-form">
           <label class="field" id="nt-from-f" hidden><span id="l-nt-from"></span><select id="nt-from"></select></label>
           <label class="field"><span id="l-nt-name"></span><input id="nt-name" type="text" maxlength="60" autocomplete="off" /></label>
-          <div class="row"><label class="field"><span id="l-nt-date"></span><input id="nt-date" type="date" min="1900-01-01" max="2099-12-31" /></label><label class="field"><span id="l-nt-time"></span><input id="nt-time" type="time" /></label><label class="field"><span id="l-nt-tz"></span><select id="nt-tz"></select></label></div>
+          <div class="row"><label class="field"><span id="l-nt-date"></span><input id="nt-date" type="date" min="1900-01-01" max="2099-12-31" required aria-describedby="nt-birth-error" /></label><label class="field"><span id="l-nt-time"></span><input id="nt-time" type="time" required aria-describedby="nt-birth-error" /></label><label class="field"><span id="l-nt-tz"></span><select id="nt-tz"></select></label></div>
+          <p id="nt-birth-error" class="note cp-err" role="alert" hidden></p>
           <label class="field"><span><span id="l-nt-place"></span> <small id="nt-coord" class="coord"></small></span><input id="nt-place" type="text" list="nt-cities" maxlength="100" autocomplete="off" /></label>
           <datalist id="nt-cities"></datalist>
-          <div class="row"><label class="field"><span id="l-nt-theme"></span><select id="nt-theme"></select></label><button id="nt-png" class="pill"></button></div>
+          <div class="row"><label class="field"><span id="l-nt-theme"></span><select id="nt-theme"></select></label><button id="nt-png" class="pill" aria-describedby="nt-need" disabled></button></div>
           <details class="now">
             <summary><span id="t-nt-now"></span> <small id="nt-now-t"></small></summary>
             <table><tbody id="nt-now"></tbody></table>
@@ -158,13 +161,14 @@
         </div>
         <div>
           <p class="note need" id="nt-need"></p>
-          <div class="poster" hidden><canvas id="nt-canvas" width="1000" height="1414" role="img" aria-label="Birth chart preview"></canvas></div>
+          <button id="nt-view" type="button" class="pill alt chart-view-trigger" data-chart-view="nt-preview" aria-haspopup="dialog" aria-controls="chart-view" hidden></button>
+          <div class="poster" id="nt-preview" hidden><canvas id="nt-canvas" width="1000" height="1414" role="img" aria-label="Birth chart preview"></canvas></div>
         </div>
       </div>
       <div class="read" id="nt-read" hidden>
         <div class="read-head">
           <h3 id="t-nt-read"></h3>
-          <button id="nt-pdf" class="pill alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-nt-pdf"></span></button>
+          <button id="nt-pdf" class="pill alt" aria-describedby="nt-need" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-nt-pdf"></span></button>
         </div>
         <div class="tabs" role="tablist" id="nt-tabs">
           <button role="tab" id="tb-big" aria-controls="tp-big" aria-selected="true"></button>
@@ -193,7 +197,7 @@
         <label class="field" id="tv-from-f" hidden><span id="l-tv-from"></span><select id="tv-from"></select></label>
         <label class="field"><span id="l-tv-name"></span><input id="tv-name" type="text" maxlength="60" autocomplete="off" /></label>
         <label class="field"><span id="l-tv-cal"></span><select id="tv-cal"></select></label>
-        <label class="field" id="tv-date-f"><span id="l-tv-date"></span><input id="tv-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field" id="tv-date-f"><span id="l-tv-date"></span><input id="tv-date" type="date" min="1900-01-01" max="2099-12-31" required aria-describedby="tv-birth-error" /></label>
         <fieldset class="tv-lunar" id="tv-lunar" hidden>
           <legend id="l-tv-lunar"></legend>
           <input id="tv-ld" type="number" min="1" max="30" inputmode="numeric" aria-label="Ngày" />
@@ -203,13 +207,14 @@
           <small id="tv-solar"></small>
         </fieldset>
         <label class="field"><span id="l-tv-mode"></span><select id="tv-mode"></select></label>
-        <label class="field" id="tv-time-f"><span id="l-tv-time"></span><input id="tv-time" type="time" /></label>
+        <label class="field" id="tv-time-f"><span id="l-tv-time"></span><input id="tv-time" type="time" required aria-describedby="tv-birth-error" /></label>
         <label class="field" id="tv-range-f" hidden><span id="l-tv-range"></span><select id="tv-range"></select></label>
         <label class="field"><span id="l-tv-tz"></span><select id="tv-tz"></select></label>
         <label class="field"><span id="l-tv-gender"></span><select id="tv-gender"></select></label>
         <label class="field"><span id="l-tv-view"></span><input id="tv-view" type="number" min="1900" max="2199" /></label>
-        <button id="tv-pdf" class="pill alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-tv-pdf"></span></button>
+        <button id="tv-pdf" class="pill alt" aria-describedby="tv-need" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="t-tv-pdf"></span></button>
       </div>
+      <p id="tv-birth-error" class="note cp-err" role="alert" hidden></p>
       <details class="tv-opts" id="tv-opts">
         <summary><span id="t-tv-opts"></span> <small id="tv-school"></small></summary>
         <div class="tv-opts-in">
@@ -223,8 +228,11 @@
       <p class="note" id="tv-vn" hidden></p>
       <p class="note" id="tv-hr" hidden></p>
       <p class="note need" id="tv-need"></p>
+      <a id="tv-jump" class="chart-jump" href="#tv-traditional-title" hidden></a>
+      <div id="tv-machine" hidden></div>
       <details class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></details>
-      <div class="tv-scroll"><div class="tv-chart" id="tv-chart" hidden></div></div>
+      <div class="chart-head" id="tv-traditional-head" hidden><h3 class="tv-traditional-title" id="tv-traditional-title" tabindex="-1"></h3><button id="tv-expand" type="button" class="pill alt" data-chart-view="tv-chart" aria-haspopup="dialog" aria-controls="chart-view"></button><p class="note keep chart-scroll-hint" id="tv-scroll-hint"></p></div>
+      <div class="tv-scroll" id="tv-scroll" tabindex="0" role="region" aria-labelledby="tv-traditional-title" aria-describedby="tv-scroll-hint" hidden><div class="tv-chart" id="tv-chart" hidden></div></div>
       <p class="tv-chieu" id="tv-chieu" aria-live="polite"></p>
       <div class="tv-cach" id="tv-cach"></div>
       <p class="note" id="tv-legend"></p>
@@ -272,7 +280,7 @@
       <div class="ic-session"><p id="ic-status" role="status"></p><div class="ic-actions"><button id="ic-reset" type="button" class="pill alt" hidden></button><button id="ic-cast" type="button" class="pill"></button></div></div>
       <div id="ic-workspace" class="ic-workspace">
         <div><div id="ic-machine"></div><div id="ic-views" class="ic-views" role="group" aria-label="Hexagram view"><button id="ic-view-primary" type="button" class="machine-button" aria-controls="im-svg"></button><button id="ic-view-changed" type="button" class="machine-button" aria-controls="im-svg"></button></div></div>
-        <div class="ic-result"><header class="ic-result-head"><h3 id="ic-result-title"></h3><output id="ic-progress"></output></header><div id="ic-table" class="ic-table"></div><p id="ic-table-hint" class="note keep"></p><ol id="ic-ledger" class="ic-ledger" aria-label="Cast lines"></ol></div>
+        <div class="ic-result"><header class="ic-result-head"><h3 id="ic-result-title"></h3><output id="ic-progress"></output></header><div id="ic-table" class="ic-table"></div><p id="ic-table-hint" class="note keep"></p><details id="ic-details" class="reading-details" open><summary id="ic-details-title"></summary><ol id="ic-ledger" class="ic-ledger" aria-label="Cast lines"></ol></details></div>
       </div>
       <div id="ic-read" hidden>
         <h3 id="t-ic-list"></h3>
@@ -290,16 +298,20 @@
         <fieldset class="cp-person"><legend id="l-cp-a"></legend>
           <label class="field"><span id="l-cp-a-name"></span><input id="cp-a-name" type="text" maxlength="60" autocomplete="off" /></label>
           <label class="field"><span id="l-cp-a-date"></span><input id="cp-a-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+          <details class="reading-details birth-extra" id="cp-a-details"><summary id="l-cp-a-extra"></summary><div class="birth-extra-in">
           <label class="field"><span id="l-cp-a-time"></span><input id="cp-a-time" type="time" /></label>
           <label class="field"><span id="l-cp-a-gender"></span><select id="cp-a-gender"></select></label>
           <label class="field"><span id="l-cp-a-place"></span><input id="cp-a-place" type="text" list="cp-a-cities" maxlength="100" autocomplete="off" /><datalist id="cp-a-cities"></datalist></label>
+          </div></details>
         </fieldset>
         <fieldset class="cp-person"><legend id="l-cp-b"></legend>
           <label class="field"><span id="l-cp-b-name"></span><input id="cp-b-name" type="text" maxlength="60" autocomplete="off" /></label>
           <label class="field"><span id="l-cp-b-date"></span><input id="cp-b-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+          <details class="reading-details birth-extra" id="cp-b-details"><summary id="l-cp-b-extra"></summary><div class="birth-extra-in">
           <label class="field"><span id="l-cp-b-time"></span><input id="cp-b-time" type="time" /></label>
           <label class="field"><span id="l-cp-b-gender"></span><select id="cp-b-gender"></select></label>
           <label class="field"><span id="l-cp-b-place"></span><input id="cp-b-place" type="text" list="cp-b-cities" maxlength="100" autocomplete="off" /><datalist id="cp-b-cities"></datalist></label>
+          </div></details>
         </fieldset>
       </div>
       <small id="cp-gender-note" class="note"></small>
@@ -322,10 +334,12 @@
       <div class="nu-form yr-form">
         <label class="field"><span id="l-yr-name"></span><input id="yr-name" type="text" maxlength="60" autocomplete="off" /></label>
         <label class="field"><span id="l-yr-date"></span><input id="yr-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field"><span id="l-yr-view"></span><select id="yr-view"></select></label>
+        <details class="reading-details birth-extra" id="yr-details"><summary id="l-yr-extra"></summary><div class="birth-extra-in">
         <label class="field"><span id="l-yr-time"></span><input id="yr-time" type="time" /></label>
         <label class="field"><span id="l-yr-gender"></span><select id="yr-gender"></select></label>
         <label class="field"><span id="l-yr-place"></span><input id="yr-place" type="text" list="yr-cities" maxlength="100" autocomplete="off" /><datalist id="yr-cities"></datalist></label>
-        <label class="field"><span id="l-yr-view"></span><select id="yr-view"></select></label>
+        </div></details>
       </div>
       <div class="tr-form">
         <label class="field tr-q"><span id="l-yr-q"></span><textarea id="yr-q" maxlength="300" rows="2"></textarea></label>
@@ -344,14 +358,25 @@
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span id="t-nu"></span></h2>
       <p class="note" id="t-nu-note"></p>
       <div class="nu-form">
-        <label class="field"><span id="l-nu-name"></span><input id="nu-name" type="text" maxlength="60" autocomplete="name" /></label>
-        <label class="field"><span id="l-nu-date"></span><input id="nu-date" type="date" min="1900-01-01" max="2099-12-31" /></label>
+        <label class="field"><span id="l-nu-name"></span><input id="nu-name" type="text" maxlength="60" autocomplete="name" required aria-describedby="nu-err" /></label>
+        <label class="field"><span id="l-nu-date"></span><input id="nu-date" type="date" min="1900-01-01" max="2099-12-31" required aria-describedby="nu-err" /></label>
       </div>
       <div class="tr-form">
         <label class="field tr-q"><span id="l-nu-q"></span><textarea id="nu-q" maxlength="300" rows="2"></textarea></label>
         <button id="nu-go" class="pill"></button>
       </div>
       <p id="nu-err" class="note cp-err" role="alert" hidden></p>
+      <div id="nu-summary" hidden></div>
+      <div id="nu-workspace" class="nu-workspace">
+        <div id="nu-machine"></div>
+        <div id="nu-calculation" class="nu-calculation">
+          <p id="nu-machine-intro"></p>
+          <label class="field" id="nu-index-field" hidden><span id="l-nu-index"></span><select id="nu-index"></select></label>
+          <div id="nu-trace" hidden></div>
+          <button id="nu-replay" class="machine-button" type="button" hidden></button>
+          <p id="nu-status" class="sr-only" role="status"></p>
+        </div>
+      </div>
       <div id="nu-result" hidden>
         <div id="nu-table"></div>
         <div class="share-row" id="nu-share"></div>
@@ -361,6 +386,10 @@
       <div id="nu-ai-saved" class="ai-saved" hidden></div>
     </section>
   </main>
+  <dialog id="chart-view" class="chart-view" aria-labelledby="chart-view-title" aria-describedby="chart-view-hint">
+    <header><h2 id="chart-view-title"></h2><button id="chart-view-close" type="button" class="pill alt" autofocus></button><p class="note keep" id="chart-view-hint"></p></header>
+    <div id="chart-view-content" class="chart-view-content" tabindex="0"></div>
+  </dialog>
   <dialog id="profile" class="profile" aria-labelledby="pf-title">
     <form method="dialog" id="pf-form">
       <h2 id="pf-title"></h2>

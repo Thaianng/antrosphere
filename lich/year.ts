@@ -124,7 +124,7 @@ export function initYear(ctx: Ctx) {
   $<HTMLButtonElement>('yr-go').onclick = () => {
     const p = person(), y = +p.date.slice(0, 4)
     if (!p.date || y < 1900 || y > 2099 || y > +view.value) { err.textContent = L('Enter a birth date (1900–2099) before the year you want to read.', 'Nhập ngày sinh (1900–2099), trước năm muốn xem.'); err.hidden = false; date.focus(); return }
-    if (place.value.trim() && !where) { err.textContent = L('Pick the birthplace from the list, or leave it empty.', 'Chọn nơi sinh trong danh sách gợi ý, hoặc để trống.'); err.hidden = false; place.focus(); return }
+    if (place.value.trim() && !where) { err.textContent = L('Pick the birthplace from the list, or leave it empty.', 'Chọn nơi sinh trong danh sách gợi ý, hoặc để trống.'); err.hidden = false; $<HTMLDetailsElement>('yr-details').open = true; place.focus(); return }
     err.hidden = true; save()
     shown = { ...p, view: +view.value, question: q.value.trim().slice(0, MAX_YEAR_QUESTION) }
     render(yearOf(shown, shown.view)); ai.sync(request())
@@ -133,6 +133,7 @@ export function initYear(ctx: Ctx) {
 
   // words
   $('t-yr').textContent = L('Your year', 'Vận hạn năm')
+  $('l-yr-extra').textContent = L('Additional birth details (optional)', 'Thông tin sinh bổ sung (không bắt buộc)')
   $('t-yr-note').textContent = L('Your year in every system on this site: the folk almanac by lunar age (Thái Tuế, the star of the year, Tam Tai, Kim Lâu, Hoang Ốc), the Tử Vi decade and year palace, your personal year and months, and where Jupiter and Saturn go. A birth time, gender and birthplace add more but are optional. For preparing, not predicting; none of it is science.',
     'Năm của bạn qua mọi hệ trên trang: dân gian theo tuổi mụ (Thái Tuế, sao chiếu mệnh, Tam Tai, Kim Lâu, Hoang Ốc), đại vận và tiểu hạn Tử Vi, năm và tháng cá nhân, đường đi của Sao Mộc và Sao Thổ. Giờ sinh, giới tính và nơi sinh giúp xem kỹ hơn nhưng không bắt buộc. Để chuẩn bị, không phải để đoán trước; các hệ này không phải khoa học.')
   for (const [id, en, vi] of [['l-yr-name', 'Name (optional)', 'Tên (không bắt buộc)'], ['l-yr-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-yr-time', 'Time of birth (optional)', 'Giờ sinh (không bắt buộc)'],

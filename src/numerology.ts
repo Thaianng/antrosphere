@@ -78,6 +78,7 @@ export const YEAR: Record<number, T> = {
 }
 /** The name numbers' keywords, 1–9, 11, 22. */
 export const NUM_WORD: Record<number, T> = {
+  0: ['không có ký tự thuộc nhóm này', 'no letters in this group'],
   1: ['độc lập, dẫn dắt', 'independence, leading'], 2: ['hòa hợp, tinh tế', 'harmony, tact'], 3: ['sáng tạo, biểu đạt', 'creativity, expression'],
   4: ['ổn định, kỷ luật', 'stability, discipline'], 5: ['tự do, thay đổi', 'freedom, change'], 6: ['yêu thương, trách nhiệm', 'love, responsibility'],
   7: ['chiêm nghiệm, hiểu biết', 'reflection, understanding'], 8: ['bản lĩnh, thành tựu', 'strength, achievement'], 9: ['bao dung, lý tưởng', 'compassion, ideals'],
@@ -90,6 +91,33 @@ export function numerology(name: string, date: string, today: string) {
   const [y, m] = today.split('-').map(Number), c = chart(date)
   return { lifePath: lifePath(date), birthday: birthday(date), chart: c, arrows: arrows(c), names: nameNumbers(name),
     year: personalYear(date, y), nextYear: personalYear(date, y + 1), month: personalMonth(date, y, m), y, m }
+}
+
+export type NumerologyIndex = 'lifePath' | 'birthday' | 'soul' | 'personality' | 'expression' | 'year' | 'month' | 'nextYear'
+export type NumerologyTrace = { index: NumerologyIndex; tokens: { label: string; value: number }[]; steps: { terms: number[]; total: number }[]; keep: number[] }
+
+function traceOf(index: NumerologyIndex, tokens: NumerologyTrace['tokens'], keep: number[]): NumerologyTrace {
+  const terms = tokens.map(token => token.value), steps = [{ terms, total: sum(terms) }]
+  while (steps.at(-1)!.total > 9 && !keep.includes(steps.at(-1)!.total)) {
+    const next = digits(steps.at(-1)!.total)
+    steps.push({ terms: next, total: sum(next) })
+  }
+  return { index, tokens, steps, keep }
+}
+
+/** Explain the existing reductions, including Y as a vowel and each index's own master-number rule. */
+export function numerologyTraces(name: string, date: string, today: string): NumerologyTrace[] {
+  const [year, month] = today.split('-').map(Number), letters = plain(name).split('')
+  const numberTokens = (s: string): NumerologyTrace['tokens'] => digits(s).map(value => ({ label: String(value), value }))
+  const letterTokens = (chars: string[]): NumerologyTrace['tokens'] => chars.map(label => ({ label, value: value(label) }))
+  return [
+    traceOf('lifePath', numberTokens(date), [10, 11, 22]),
+    traceOf('birthday', numberTokens(date.slice(8)), [11, 22]),
+    ...(letters.length ? [traceOf('soul', letterTokens(letters.filter(c => VOWEL.test(c))), [11, 22]), traceOf('personality', letterTokens(letters.filter(c => !VOWEL.test(c))), [11, 22]), traceOf('expression', letterTokens(letters), [11, 22])] : []),
+    traceOf('year', [...numberTokens(date.slice(5)), ...numberTokens(String(year))], []),
+    traceOf('month', [{ label: String(personalYear(date, year)), value: personalYear(date, year) }, { label: String(month), value: month }], []),
+    traceOf('nextYear', [...numberTokens(date.slice(5)), ...numberTokens(String(year + 1))], []),
+  ]
 }
 
 /** A name, birth date and optional question from the client, with the server's date; null if not valid. */

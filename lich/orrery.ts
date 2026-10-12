@@ -18,6 +18,11 @@ export function initCalendarMachine({ VI, L, LOCALE }: Context, select: (day: Ca
   el<SVGSVGElement>('cm-svg').setAttribute('aria-label', L('Sun, Earth and Moon on a mechanical calendar', 'Mặt Trời, Trái Đất và Mặt Trăng trên bộ máy lịch thiên văn'))
   readout.setAttribute('aria-live', 'off')
   const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const motionNote = document.createElement('p')
+  motionNote.id = 'cm-motion-note'; motionNote.className = 'cm-intro note keep'; motionNote.hidden = !still.matches
+  motionNote.textContent = L('Reduced motion is enabled on your device. Explore with the date, arrow buttons or slider.', 'Thiết bị đang bật giảm chuyển động. Bạn vẫn xem từng ngày bằng ô ngày, nút mũi tên hoặc thanh trượt.')
+  root.querySelector('.cm-controls')!.after(motionNote)
+  play.setAttribute('aria-describedby', motionNote.id)
   play.disabled = still.matches
   play.title = L('A motion preview; use the date controls when reduced motion is enabled', 'Minh họa chuyển động; dùng các nút chọn ngày khi đã bật giảm chuyển động')
   let selected = Date.now(), shown = selected, anchor = selected, frame = 0, last = 0, visible = false, touring = false, clock = 0
@@ -69,7 +74,7 @@ export function initCalendarMachine({ VI, L, LOCALE }: Context, select: (day: Ca
   }
   root.addEventListener('pointerdown', e => { if ((e.target as Element).closest('#cm-svg')) pause() })
   root.addEventListener('keydown', e => { if (e.key === 'Escape') pause() })
-  still.addEventListener('change', () => { play.disabled = still.matches; if (still.matches) pause(); paint() })
+  still.addEventListener('change', () => { motionNote.hidden = !still.matches; play.disabled = still.matches || selected >= calendarMoment({ y: 2199, m: 12, d: 31 }); if (still.matches) pause(); paint() })
   new IntersectionObserver(entries => { visible = entries[entries.length - 1].isIntersecting && !document.hidden; if (visible) run(); else { cancelAnimationFrame(frame); frame = 0 } }, { rootMargin: '60px' }).observe(root)
   document.addEventListener('visibilitychange', () => { visible = !document.hidden && root.getBoundingClientRect().bottom > 0 && root.getBoundingClientRect().top < innerHeight + 60; if (visible) run(); else { cancelAnimationFrame(frame); frame = 0 } })
   return { show(day: CalendarDay): void {

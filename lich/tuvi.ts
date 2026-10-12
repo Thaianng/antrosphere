@@ -1,6 +1,6 @@
 // The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
-import { tuvi, tuviDay, toVietnamTime, fromRange, HOUR_RANGES, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, type TuVi, type TuViChoices } from '../src/tuvi.ts'
+import { tuvi, tuviDay, toVietnamTime, fromRange, HOUR_RANGES, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, palaceRelations, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { basic, BASIC_VERSION } from '../src/tuvi-basic.ts'
 import { TUVI_HEADINGS } from '../src/tuvi-reading.ts'
 import { feedback } from './feedback.ts'
@@ -11,6 +11,7 @@ import { DIEU_BODY } from '../src/cuudieu.ts'
 import { aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, busy, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
+import { initTuViMachine } from './tuvi-machine.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string; login(): void }
 type Person = { name: string; date: string; time: string | null; gender?: 'male' | 'female' | null }
@@ -95,11 +96,12 @@ export function initTuVi(ctx: Ctx) {
    *  opposite (xung chiếu) are the ones that shine on it; nhị hợp (lục hợp) is its partner. Lines across the centre, as
    *  charts draw them, and a sentence under the chart. */
   let chart: TuVi | null = null, sel = -1
-  const m12 = (n: number) => ((n % 12) + 12) % 12
+  const machine = initTuViMachine(ctx, b => { sel = b; chieu() })
   function chieu() {
     const c = chart
     if (!c) return
-    const b = sel < 0 ? c.menh : sel, hop = [m12(b + 4), m12(b + 8)], xung = m12(b + 6), nhi = m12(13 - b)
+    const b = sel < 0 ? c.menh : sel, { trine: hop, opposite: xung, pair: nhi } = palaceRelations(b)
+    machine.update(c, b)
     for (const cell of box.querySelectorAll<HTMLElement>('.tv-cell')) {
       const i = +cell.dataset.b!
       cell.classList.toggle('sel', i === b); cell.classList.toggle('hop', hop.includes(i)); cell.classList.toggle('xung', i === xung)
@@ -158,7 +160,7 @@ export function initTuVi(ctx: Ctx) {
   const cal = $<HTMLSelectElement>('tv-cal'), ll = $('tv-ll')
   const fromDate = () => { // the lunar fields, from the solar date
     const v = $('tv-date').value
-    if (!v) return
+    if (!v || !$('tv-date').validity.valid) return
     const [y, m, d] = v.split('-').map(Number), l = toLunar(d, m, y)
     $('tv-ld').value = String(l.day); $<HTMLSelectElement>('tv-lm').value = String(l.month); $('tv-ly').value = String(l.year); ll.checked = l.leap
     $('tv-solar').textContent = L(`= ${d}/${m}/${y} (solar)`, `= ${d}/${m}/${y} dương lịch`); $('tv-solar').className = ''
@@ -190,7 +192,19 @@ export function initTuVi(ctx: Ctx) {
     const date = $('tv-date').value, time = $('tv-time').value, off = +tz.value, m = mode.value, name = $('tv-name').value.trim()
     $('tv-time-f').hidden = m !== 'exact'; $('tv-range-f').hidden = m !== 'range'
     $('tv-vn').hidden = hr.hidden = true
+    const error = $('tv-birth-error')
+    error.hidden = true; error.textContent = ''
+    for (const id of ['tv-date', 'tv-time']) $(id).removeAttribute('aria-invalid')
     need.textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
+    const dateField = $('tv-date'), timeField = $('tv-time')
+    if ((date && !dateField.validity.valid) || dateField.validity.badInput) {
+      error.textContent = L('Enter a valid birth date from 1900 to 2099.', 'Nhập ngày sinh hợp lệ từ năm 1900 đến 2099.')
+      error.hidden = false; dateField.setAttribute('aria-invalid', 'true'); return null
+    }
+    if (m === 'exact' && ((time && !timeField.validity.valid) || timeField.validity.badInput)) {
+      error.textContent = L('Enter a valid birth time from 00:00 to 23:59.', 'Nhập giờ sinh hợp lệ từ 00:00 đến 23:59.')
+      error.hidden = false; timeField.setAttribute('aria-invalid', 'true'); return null
+    }
     if (m === 'none') {
       const go = el('a', '', L('See Your year →', 'Xem Vận hạn năm →')) as HTMLAnchorElement
       go.href = '#year'
@@ -238,8 +252,10 @@ export function initTuVi(ctx: Ctx) {
   }
   function redraw() {
     const p = params()
-    need.hidden = !!p; box.hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
-    if (!p) { basicBox.hidden = true; return }
+    const pdf = $<HTMLButtonElement>('tv-pdf')
+    pdf.dataset.exportReady = String(!!p); pdf.disabled = !p || pdf.getAttribute('aria-busy') === 'true'
+    need.hidden = !!p; box.hidden = $('tv-scroll').hidden = !p; $('tv-traditional-head').hidden = !p; $('tv-jump').hidden = !p; $('tv-read').hidden = !p; $('tv-chieu').hidden = !p; $('tv-cach').hidden = !p
+    if (!p) { chart = null; basicBox.hidden = true; machine.clear(); ai.sync(null); return }
     const [y, m, d] = p.date.split('-').map(Number), [hh] = p.time.split(':').map(Number)
     const view = +$('tv-view').value || new Date().getFullYear()
     const g = gender.value === 'female' ? 'female' : 'male', o = choices(), c = tuvi(y, m, d, hh, g, { ...o, view })
@@ -317,6 +333,10 @@ export function initTuVi(ctx: Ctx) {
   addEventListener('profile', (e) => { if (!restored) use((e as CustomEvent<Person>).detail) })
 
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
+  $('tv-traditional-title').textContent = L('Traditional chart', 'Lá số truyền thống')
+  $('tv-expand').dataset.chartTitle = L('Traditional Tử Vi chart', 'Lá số Tử Vi truyền thống')
+  $('tv-jump').textContent = L('Go to the traditional chart', 'Đến lá số truyền thống')
+  $('tv-scroll-hint').textContent = L('Scroll sideways to see all twelve palaces, or choose View larger.', 'Vuốt ngang để xem đủ 12 cung, hoặc chọn Xem lớn.')
   $('tv-lead').textContent = L('Twelve palaces, a quick overview, and an AI reading in depth (sign in).', 'Lá số 12 cung, tổng quan nhanh, và luận giải sâu bằng AI (cần đăng nhập).')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch theo giờ Việt Nam (UTC+7; sinh ở nước ngoài thì đổi từ múi giờ nơi sinh); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')

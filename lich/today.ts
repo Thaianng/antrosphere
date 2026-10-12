@@ -11,6 +11,8 @@ import { pushToggle } from './push.ts'
 import { dailyAi } from './daily.ts'
 import type { initJournal } from './journal.ts'
 import { shareButton } from './share.ts'
+import { PURPOSES, scanDays, type DayAssessment } from '../src/pick-days.ts'
+import { initPickDayMachine } from './pick-day-machine.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
 const K = 'me-birth'
@@ -170,7 +172,10 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
       txt.append(go, sh); card.append(pic, txt)
     } else { facedown(card, pic, txt, L, L('Card of the day', 'Lá bài hôm nay')); txt.append(go) }
     body.append(card)
-    el.append(ai.box, jr.root, more, push)
+    const accountNote = document.createElement('p')
+    accountNote.id = 'td-account-note'; accountNote.className = 'note keep'; accountNote.hidden = signedIn
+    accountNote.textContent = L('Sign in to use AI readings and save your journal. The birth date above is kept only on this device.', 'Đăng nhập để dùng luận giải AI và lưu nhật ký. Ngày sinh ở trên chỉ lưu trên thiết bị này.')
+    el.append(accountNote, ai.box, jr.root, more, push)
     ai.sync(ymd, birth)
     jr.show(v.toISOString().slice(0, 10), false, signedIn ? L(`The card of the day is ${drawnName([id, rev], 'en')}: what in your day does it bring to mind?`, `Lá bài hôm nay là ${drawnName([id, rev], 'vi')}: nó gợi cho bạn điều gì trong ngày hôm nay?`) : undefined)
   }
@@ -190,25 +195,13 @@ export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }
   setInterval(again, 5 * 60e3)
 }
 
-/** What a day is chosen for: the Trực that suit it (best first), those to avoid, and whether Tam Nương, Nguyệt Kỵ and the
- *  seventh lunar month (tháng cô hồn) rule a day out, as Vietnamese almanacs have it. */
-const PURPOSES: { id: string; name: [string, string]; truc: number[]; avoid: number[]; strict: boolean; ghost: boolean }[] = [
-  { id: 'wedding', name: ['Wedding, engagement', 'Cưới hỏi, ăn hỏi'], truc: [8, 4, 10, 2], avoid: [6, 7, 11, 1], strict: true, ghost: true },
-  { id: 'open', name: ['Opening a shop or business', 'Khai trương, mở hàng'], truc: [8, 10, 2, 3], avoid: [6, 7, 11, 9], strict: true, ghost: true },
-  { id: 'move', name: ['Moving house', 'Nhập trạch, chuyển nhà'], truc: [8, 10, 4, 2], avoid: [6, 7, 11, 5], strict: true, ghost: true },
-  { id: 'build', name: ['Breaking ground, building', 'Động thổ, xây sửa nhà'], truc: [5, 8, 4, 3], avoid: [6, 7, 11, 0, 10], strict: true, ghost: true },
-  { id: 'sign', name: ['Signing, agreements', 'Ký kết, giao dịch'], truc: [4, 8, 3, 2], avoid: [6, 7, 11], strict: false, ghost: false },
-  { id: 'travel', name: ['Setting out on a journey', 'Xuất hành, đi xa'], truc: [0, 10, 8, 3], avoid: [6, 7, 11, 1, 4, 9], strict: true, ghost: false },
-  { id: 'study', name: ['Starting school, a course', 'Nhập học, khai bút'], truc: [10, 8, 4, 3], avoid: [6, 7, 11], strict: false, ghost: false },
-]
-
 /** "Pick a good day": the days ahead that suit a purpose (hoàng đạo, a fitting Trực, none of the days the almanac rules out,
  *  not clashing with your year), best first; choosing one shows it in the calendar. */
 export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: number, d: number): void }) {
   const { VI, L, LOCALE } = ctx, k = VI ? 0 : 1
   const el = document.getElementById('pick-days')!
   el.innerHTML = `<summary id="pd-toggle">${L('Pick a good day', 'Chọn ngày tốt')}</summary><div class="calendar-extra-content" id="pd-content">
-    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><ol class="pd-list" id="pd-list"></ol></div>`
+    <p class="note"></p><div class="pd-form"><label class="field"><span></span><select id="pd-for"></select></label><label class="field"><span></span><select id="pd-span"></select></label></div><p class="pd-who note"></p><label class="field pd-inspect"><span>${L('Inspect any date in this span', 'Kiểm tra một ngày trong khoảng này')}</span><select id="pd-inspect"></select></label><div id="pd-machine"></div><ol class="pd-list" id="pd-list"></ol></div>`
   const note = el.querySelector('p.note')!, labels = el.querySelectorAll('.pd-form .field > span')
   note.textContent = L('From the folk almanac: hoàng đạo days whose Trực suits what you plan, leaving out Tam Nương, Nguyệt Kỵ and days that clash with your year. A tradition, not science; weigh it with your own plans.',
     'Theo lịch vạn niên dân gian: ngày hoàng đạo có Trực hợp việc bạn định làm, bỏ ngày Tam Nương, Nguyệt Kỵ và ngày xung tuổi. Đây là phong tục, không phải khoa học; hãy cân nhắc cùng kế hoạch thực tế.')
@@ -218,6 +211,16 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
   for (const n of [30, 60, 90, 180]) span.add(new Option(L(`the next ${n} days`, `${n} ngày tới`), String(n)))
   span.value = '60'
   try { sel.value = localStorage.getItem('pd-for') ?? 'wedding'; span.value = localStorage.getItem('pd-span') ?? '60' } catch { /* defaults */ }
+  const inspect = el.querySelector<HTMLSelectElement>('#pd-inspect')!
+  let scanned: DayAssessment[] = []
+  const selected = (): DayAssessment => {
+    const day = scanned.find(day => day.date === inspect.value)
+    if (!day) throw new RangeError(`No inspected calendar date exists for "${inspect.value}".`)
+    return day
+  }
+  const machine = initPickDayMachine(ctx, () => { const day = selected(); ctx.show(day.y, day.m, day.d) })
+  const inspectDay = (): void => machine.update(selected(), scanned.filter(day => day.accepted).length, scanned.length)
+  inspect.onchange = inspectDay
 
   const run = () => {
     try { localStorage.setItem('pd-for', sel.value); localStorage.setItem('pd-span', span.value) } catch { /* not kept */ }
@@ -227,23 +230,18 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
     const b = birth ? birthBranch(birth) : -1
     who.textContent = birth ? L(`For someone born in a year of ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (from "Your day").`, `Theo tuổi ${yearName(toLunar(+birth.slice(8, 10), +birth.slice(5, 7), +birth.slice(0, 4)).year)} (lấy từ "Hôm nay của bạn").`)
       : L('Enter your date of birth in "Your day" to leave out days that clash with your year.', 'Nhập ngày sinh ở "Hôm nay của bạn" để bỏ những ngày xung tuổi.')
-    const v = new Date(Date.now() + 7 * 3600e3), days: { t: Date; a: ReturnType<typeof almanac>; l: ReturnType<typeof toLunar>; score: number; why: string[] }[] = []
-    for (let i = 1; i <= n; i++) {
-      const t = new Date(Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate() + i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate()
-      const a = almanac(y, m, d), l = toLunar(d, m, y)
-      if (!a.good || p.avoid.includes(a.truc) || !p.truc.includes(a.truc)) continue
-      if (p.strict && (a.tamNuong || a.nguyetKy)) continue
-      if (p.ghost && l.month === 7 && !l.leap) continue
-      const rel = b >= 0 ? meet(b, a.dayBranch) : 'none'
-      if (rel === 'clash') continue
+    scanned = scanDays(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), n, p, birth)
+    const days = scanned.filter(day => day.accepted).map(({ date, a, l, relation: rel, score }) => {
       const why = [SPIRITS[a.spirit].name[k], `${L('Trực', 'Trực')} ${TRUC[a.truc].name[0]}`]
       if (rel === 'trine') why.push(L('tam hợp with your year', 'tam hợp với tuổi'))
       if (rel === 'pair') why.push(L('lục hợp with your year', 'lục hợp với tuổi'))
-      // the better the Trực for this purpose and the kinder to your year, the higher; Thanh Long and Kim Quỹ a little more
-      days.push({ t, a, l, why, score: 4 - p.truc.indexOf(a.truc) + (rel === 'trine' || rel === 'pair' ? 2 : 0) + ([0, 4].includes(a.spirit) ? 1 : 0) })
-    }
+      return { t: new Date(`${date}T00:00:00Z`), a, l, why, score }
+    })
     days.sort((x, y) => y.score - x.score || +x.t - +y.t)
     const top = days.slice(0, 8).sort((x, y) => +x.t - +y.t)
+    inspect.replaceChildren(...scanned.map(day => new Option(`${day.d}/${day.m}/${day.y} · ${day.accepted ? L('fits', 'phù hợp') : L('excluded', 'bị loại')}`, day.date)))
+    inspect.value = top.length ? top[0].t.toISOString().slice(0, 10) : scanned[0].date
+    inspectDay()
     if (!top.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = L('No day in this span fits; try a longer one.', 'Không có ngày phù hợp trong khoảng này; thử khoảng dài hơn.'); list.replaceChildren(li); return }
     list.replaceChildren(...top.map(({ t, l, why, score }) => {
       const li = document.createElement('li'), btn = document.createElement('button'), when = document.createElement('b'), lun = document.createElement('small'), w = document.createElement('span')
@@ -254,7 +252,7 @@ export function initPickDays(ctx: Ctx & { LOCALE: string; show(y: number, m: num
       w.textContent = why.join(' · ')
       if (score >= 6) li.className = 'best'
       btn.append(when, lun, w)
-      btn.onclick = () => ctx.show(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())
+      btn.onclick = () => { inspect.value = t.toISOString().slice(0, 10); inspectDay(); ctx.show(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()) }
       li.append(btn)
       return li
     }))

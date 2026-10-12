@@ -6,14 +6,17 @@ import { askRequest, cleanQuestion, MAX_QUESTION } from './ask.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, coinLine, focus, theDung, ichingFacts, ichingRequest, type Line } from './iching.ts'
 import { HEX_TEXT } from './iching-text.ts'
 import { couple, cungPhi, duNien, cleanCouple, coupleFacts, coupleRequest, signName } from './couple.ts'
-import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
+import { lifePath, plain, nameNumbers, personalYear, personalMonth, numerology, numerologyTraces, PATH, cleanNumerology, numerologyFacts, numerologyRequest } from './numerology.ts'
 import { dailyNote, cleanDaily, dailyFacts, dailyRequest } from './daily.ts'
 import { cardOfDay, drawnName } from './tarot.ts'
 import { pushEndpoint, sendPush } from '../worker/push.ts'
 import { almanac, hourBranchNow, birthBranch, meet, SPIRITS, hourSpan } from './almanac.ts'
 import assert from 'node:assert'
-import { tetYear, tetDay, outings, firstGuests } from './tet.ts'
-import { tuvi, MAJOR, toVietnamTime, fromRange, HOUR_RANGES, type Gender } from './tuvi.ts'
+import { tetYear, tetDay, outings, firstGuests, DIRECTION_BEARINGS } from './tet.ts'
+import { PURPOSES, scanDays } from './pick-days.ts'
+import { skyPosition, skyTrack } from './star-map-machine.ts'
+import { altAz } from './tonight.ts'
+import { tuvi, MAJOR, toVietnamTime, fromRange, HOUR_RANGES, palaceRelations, type Gender } from './tuvi.ts'
 import { basic, TEXTS } from './tuvi-basic.ts'
 import { CHI, toLunar, fromLunar } from './lunar.ts'
 import { tuviChart, tuviFacts, cleanChoices } from './tuvi-reading.ts'
@@ -376,6 +379,18 @@ console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chi�
   assert.equal(plain('Nguyễn Văn Đạt'), 'NGUYENVANDAT'); assert.deepEqual(nameNumbers('Nguyễn Văn An'), { soul: 8, personality: 4, expression: 3 })
   assert.equal(personalYear('1990-06-01', 2026), 8); assert.equal(personalMonth('1990-06-01', 2026, 9), 8)
   const nu = numerology('An', '1990-06-01', '2026-09-29')
+  assert.deepEqual(numerologyTraces('Nguyễn Văn An', '1990-06-01', '2026-09-29').find(t => t.index === 'soul')!.steps, [{ terms: [3, 7, 5, 1, 1], total: 17 }, { terms: [1, 7], total: 8 }])
+  assert.deepEqual(numerologyTraces('B', '1980-01-03', '2026-09-29').find(t => t.index === 'lifePath')!.steps, [{ terms: [1, 9, 8, 0, 0, 1, 0, 3], total: 22 }])
+  for (const name of ['Nguyễn Văn An', 'Đặng Thúy Vy', 'B', 'AEIOUY', '李', 'W'.repeat(60)]) {
+    for (const date of ['1990-06-01', '1978-12-01', '1980-01-03', '1991-01-07', '2000-02-29', '2099-12-31']) {
+      const model = numerology(name, date, '2026-10-12')
+      const values = { lifePath: model.lifePath, birthday: model.birthday, ...model.names, year: model.year, month: model.month, nextYear: model.nextYear }
+      for (const trace of numerologyTraces(name, date, '2026-10-12')) {
+        assert.equal(trace.steps.at(-1)!.total, values[trace.index], `${name}, ${date}: ${trace.index}`)
+        assert.ok(trace.steps.every(step => step.terms.reduce((a, b) => a + b, 0) === step.total))
+      }
+    }
+  }
   assert.deepEqual(nu.chart.slice(1), [2, 0, 0, 0, 0, 1, 0, 0, 2]); assert.deepEqual(nu.arrows.map((a) => [a.name[0], a.full]), [['Mũi tên Nhạy cảm', false], ['Mũi tên Hoài nghi', false]])
   assert.ok([...Array(400)].every((_, i) => { const d = new Date(Date.UTC(1950, 0, 1) + i * 31 * 864e5).toISOString().slice(0, 10); return PATH[lifePath(d)] }))
   const ok = cleanNumerology({ name: ' Lan ', date: '1992-02-29', question: 'Năm nay có nên đổi việc?' }, new Date('2026-09-29T20:00:00Z'))!
@@ -518,12 +533,39 @@ console.log('✓ tự kiểm chứng: điểm tâm trạng, ngẫu nhiên không
   const o = outings(2027)
   assert.deepEqual(o.map((x) => x.day), ['Bính Thìn', 'Đinh Tỵ', 'Mậu Ngọ'])
   assert.deepEqual(o.map((x) => x.hy[0]), ['Tây Nam', 'Nam', 'Đông Nam']); assert.deepEqual(o.map((x) => x.tai[0]), ['Đông', 'Đông', 'Bắc'])
+  assert.deepEqual(o.map(x => DIRECTION_BEARINGS[x.hyDirection]), [225, 180, 135]); assert.deepEqual(o.map(x => DIRECTION_BEARINGS[x.taiDirection]), [90, 90, 0])
   const g = firstGuests(1990, 2027, 1957, 2011) // Canh Ngọ (Lộ Bàng Thổ) hosting in Đinh Mùi
   assert.ok(g.length > 0 && g.every((x) => x.score >= 3))
   assert.ok(!g.some((x) => [0, 1].includes((x.year + 8) % 12)), 'no Tý (clashes with Ngọ) or Sửu (clashes with Mùi)')
   assert.equal(g[0].name, 'Giáp Tuất') // tam hợp, Sơn Đầu Hỏa feeding Thổ
 }
 console.log('✓ Tết: ngày Tết, hướng xuất hành theo can ngày, tuổi xông đất không xung gia chủ hay năm mới')
+
+// The instruments retain rejected dates and real coordinates instead of inventing probabilities or visible bodies.
+{
+  for (const purpose of PURPOSES) {
+    const days = scanDays('2026-06-01', 180, purpose, '1990-01-15'), accepted = days.filter(day => day.accepted)
+    assert.equal(days[0].date, '2026-06-02'); assert.equal(days.at(-1)!.date, '2026-11-28')
+    assert.ok(accepted.length > 0 && accepted.length < days.length)
+    assert.ok(accepted.every(day => day.a.good && purpose.truc.includes(day.a.truc) && !purpose.avoid.includes(day.a.truc) && day.relation !== 'clash'))
+    if (purpose.strict) assert.ok(accepted.every(day => !day.a.tamNuong && !day.a.nguyetKy))
+    if (purpose.ghost) assert.ok(accepted.every(day => day.l.month !== 7 || day.l.leap))
+  }
+  assert.deepEqual(palaceRelations(0), { trine: [4, 8], opposite: 6, pair: 1 })
+  for (let branch = 0; branch < 12; branch++) {
+    const relation = palaceRelations(branch)
+    assert.equal(palaceRelations(relation.opposite).opposite, branch); assert.equal(palaceRelations(relation.pair).pair, branch)
+    assert.ok(relation.trine.every(other => palaceRelations(other).trine.includes(branch)))
+  }
+  assert.throws(() => palaceRelations(12), RangeError)
+  for (const body of ['sun', 'moon', 'venus', 'jupiter']) for (const hour of [0, 6, 12, 18]) {
+    const moment = Date.UTC(2026, 9, 12, hour), p = skyPosition(body, 21.035, 105.848, moment, 121), [alt, az] = altAz(body, 21.035, 105.848, moment)
+    assert.equal(p.azimuth, az); assert.equal(p.altitude, body === 'moon' ? alt - .95 * Math.cos(alt * Math.PI / 180) : alt)
+    assert.ok(Math.abs(Math.hypot(...p.point) - 121 * Math.tan((90 - p.altitude) * Math.PI / 360)) < 1e-8)
+    assert.ok(skyTrack(body, 21.035, 105.848, moment, 121).flat().every(point => Math.hypot(...point) <= 121 + 1e-8))
+  }
+}
+console.log('✓ cơ cấu máy: bộ lọc ngày, quan hệ 12 cung, phương vị xuất hành và đường đi thiên thể')
 
 // T2: a birth known to a range of hours sets up a chart only when the whole range is one hour branch on one chart day
 {

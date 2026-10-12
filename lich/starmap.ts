@@ -8,6 +8,7 @@ import starsUrl from '../public/data/stars.bin?url'
 import constUrl from '../public/data/constellations.bin?url'
 import citiesUrl from '../public/data/cities.bin?url'
 import { loadPacked } from '../src/pack.ts'
+import { initStarMapMachine } from './star-map-machine.ts'
 
 export type Params = { title: string; date: string; time: string; tz: number; place: string; lat: number; lon: number; theme: string; names: boolean }
 type Saved = Params & { id: number }
@@ -192,7 +193,8 @@ export function initStarMap(ctx: Ctx) {
 
   const params = (): Params => ({ title: $('sm-title').value.trim(), date: $('sm-date').value, time: $('sm-time').value || '21:00', tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value, names: $('sm-names').checked })
   const fonts = Promise.all([document.fonts.load("400 40px 'Space Grotesk'"), document.fonts.load("300 40px 'Space Grotesk'"), document.fonts.load("400 40px 'IBM Plex Mono'")]).catch(() => {})
-  let queued = 0
+  let queued = 0, drawing = 0
+  const machine = initStarMapMachine(ctx, ({ date, time }) => { $('sm-date').value = date; $('sm-time').value = time; guessed = false; redraw() })
   // what the map can't show: a birth time that was guessed, and daylight (the map always draws the stars as if it were dark)
   let guessed = false
   const caveats = () => {
@@ -202,7 +204,19 @@ export function initStarMap(ctx: Ctx) {
       : L('At that moment it was twilight: only the brightest stars could be seen. The map shows them all.', 'Lúc đó là chạng vạng: mắt thường chỉ thấy vài sao sáng nhất. Bản đồ vẽ đủ tất cả.'))
     $('sm-sky').textContent = out.join(' '); $('sm-sky').hidden = !out.length
   }
-  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => { if (!$('sm-date').value) return; caveats(); await load; await fonts; draw(cv, params(), 1000, ctx) }) }
+  const redraw = () => {
+    const current = ++drawing
+    cancelAnimationFrame(queued)
+    queued = requestAnimationFrame(async () => {
+      const valid = !!$('sm-date').value && $('sm-date').validity.valid && !!$('sm-time').value && $('sm-time').validity.valid
+      $('sm-machine-error').hidden = valid
+      $<HTMLButtonElement>('sm-png').disabled = $<HTMLButtonElement>('sm-save').disabled = !valid
+      if (!valid) { machine.clear(); cv.hidden = true; return }
+      caveats(); await load; await fonts
+      if (current !== drawing) return
+      const p = params(); draw(cv, p, 1000, ctx); cv.hidden = false; machine.update(p, cv)
+    })
+  }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('sm-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
   setCoords(lat, lon)
 
@@ -265,6 +279,8 @@ export function initStarMap(ctx: Ctx) {
   $('sm-names-l').append(L('Names, ecliptic, AC and MC', 'Tên chòm sao, hoàng đạo, AC, MC'))
   $('sm-tz-l').textContent = L('Time zone', 'Múi giờ')
   $('sm-png').textContent = L('Download PNG', 'Tải PNG')
+  $('sm-print-title').textContent = L('Preview the A4 print', 'Xem bản in A4')
+  $('sm-machine-error').textContent = L('Choose a valid date (1800–2199) and a time to draw the sky.', 'Chọn ngày hợp lệ (1800–2199) và giờ để vẽ bầu trời.')
   redraw()
 
   // fill in from a birthday entered or saved above (the place and time zone stay as they are)

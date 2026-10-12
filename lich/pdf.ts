@@ -181,12 +181,12 @@ export function snapshot(root: HTMLElement, scale = 2) {
  *  once downloaded it says so for a moment. */
 export async function busy(btn: HTMLButtonElement, making: string, done: string, run: () => Promise<void>) {
   const label = btn.querySelector('span')!, was = label.textContent
-  btn.disabled = true; label.textContent = making
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true'); label.textContent = making
   try {
     await run()
     label.textContent = done; btn.classList.add('done')
   } finally {
-    btn.disabled = false
+    btn.disabled = btn.dataset.exportReady === 'false'; btn.removeAttribute('aria-busy')
     setTimeout(() => { label.textContent = was; btn.classList.remove('done') }, 2200)
   }
 }

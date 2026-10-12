@@ -4,6 +4,7 @@ import { toLunar, yearName } from '../src/lunar.ts'
 import { branchName, hourSpan } from '../src/almanac.ts'
 import { tonight } from '../src/tonight.ts'
 import { tetYear, tetDay, outings, firstGuests } from '../src/tet.ts'
+import { initOutingMachine } from './outing-machine.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; atlas: string }
 type Person = { name: string; date: string }
@@ -30,6 +31,8 @@ export function initTet({ VI, L, atlas }: Ctx) {
 
   // setting out: mùng 1 to 3
   const out = el('div', 'tet-out')
+  const outingMachine = el('div', 'tet-machine'); outingMachine.id = 'tet-machine'
+  initOutingMachine(outingMachine, outings(ly), { VI, L })
   outings(ly).forEach((o, i) => {
     const r = el('div', 'tet-day')
     r.append(el('b', '', `${L('Day', 'Mùng')} ${i + 1} · ${o.d}/${o.m} · ${o.day}`),
@@ -58,7 +61,7 @@ export function initTet({ VI, L, atlas }: Ctx) {
   root.append(
     el('p', 'tet-when', `${L('New Year’s Day', 'Mùng 1 Tết')}: ${weekday}${days > 0 ? ` · ${L(`${days} days to go`, `còn ${days} ngày`)}` : days === 0 ? ` · ${L('today', 'hôm nay')}` : ''}`),
     sky,
-    el('h3', '', L('Setting out (xuất hành)', 'Xuất hành đầu năm')), out,
+    el('h3', '', L('Setting out (xuất hành)', 'Xuất hành đầu năm')), outingMachine, out,
     el('h3', '', L('The first guest (xông đất)', 'Xông đất')), field, list, mine,
     el('p', 'note', L('Customs as Vietnamese almanacs give them, not science: the directions follow each day’s stem; the first guest weighs the ages’ branches, stems and elements, leaving out any that clash with the host or the new year. A cheerful, kind first guest is what the custom is really about.',
       'Đây là phong tục theo lịch vạn niên, không phải khoa học: hướng xuất hành theo can của ngày; tuổi xông đất xét địa chi, thiên can và mệnh, bỏ các tuổi xung với gia chủ hoặc với năm mới. Điều cốt lõi của tục xông đất vẫn là một người vui vẻ, tử tế đến chúc Tết.')),

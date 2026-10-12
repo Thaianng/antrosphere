@@ -152,17 +152,27 @@ export function initNatal(ctx: Ctx) {
   for (const [k, en, vi] of [['navy', 'Night blue', 'Xanh đêm'], ['paper', 'Paper', 'Giấy kem'], ['ink', 'Black on white (printer)', 'Đen trắng (máy in)']]) theme.add(new Option(L(en, vi), k))
   const params = (): P | null => {
     const date = $('nt-date').value, time = $('nt-time').value
-    return date && time ? { name: $('nt-name').value.trim(), date, time, tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value } : null
+    return date && time && $('nt-date').validity.valid && $('nt-time').validity.valid ? { name: $('nt-name').value.trim(), date, time, tz: +tz.value, place: place.value.trim(), lat, lon, theme: theme.value } : null
   }
   const fonts = Promise.all([document.fonts.load(`40px 'Noto Sans Symbols'`, '☉☽☿♀♂♃♄♅♆♇☊♈♉♊♋♌♍♎♏♐♑♒♓☌☍'), document.fonts.load(`40px 'Noto Sans Symbols 2'`, '⚷⚹△□'), document.fonts.load("400 40px 'Space Grotesk'"), document.fonts.load("400 40px 'IBM Plex Mono'")]).catch(() => {})
-  let queued = 0
-  const redraw = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => {
-    const p = params()
-    $('nt-need').hidden = !!p; cv.parentElement!.hidden = !p
-    if (!p) { $('nt-read').hidden = true; return }
+  let queued = 0, drawing = 0
+  const redraw = () => { const current = ++drawing; cancelAnimationFrame(queued); queued = requestAnimationFrame(async () => {
+    const p = params(), date = $('nt-date'), time = $('nt-time'), error = $('nt-birth-error')
+    const badDate = (date.value !== '' && !date.validity.valid) || date.validity.badInput, badTime = (time.value !== '' && !time.validity.valid) || time.validity.badInput
+    date.setAttribute('aria-invalid', String(badDate)); time.setAttribute('aria-invalid', String(badTime))
+    error.hidden = !badDate && !badTime
+    error.textContent = badDate ? L('Enter a valid birth date from 1900 to 2099.', 'Nhập ngày sinh hợp lệ từ năm 1900 đến 2099.') : badTime ? L('Enter a valid birth time from 00:00 to 23:59.', 'Nhập giờ sinh hợp lệ từ 00:00 đến 23:59.') : ''
+    for (const id of ['nt-png', 'nt-pdf']) {
+      const button = $<HTMLButtonElement>(id)
+      button.dataset.exportReady = String(!!p); button.disabled = !p || button.getAttribute('aria-busy') === 'true'
+    }
+    $('nt-need').hidden = !!p; cv.parentElement!.hidden = $('nt-view').hidden = !p
+    if (!p) { $('nt-read').hidden = true; ai.sync(null); return }
     const c = birthChart(p)
     read(c)
-    await fonts; draw(cv, p, c, 1000, ctx)
+    await fonts
+    if (current !== drawing) return
+    draw(cv, p, c, 1000, ctx)
   }) }
   // ── AI readings (lich/ai.ts) ──
   const key = (b: Pick<Birth, 'date' | 'time' | 'tz' | 'lat' | 'lon'>) => `${b.date} ${b.time} ${b.tz} ${b.lat.toFixed(3)} ${b.lon.toFixed(3)}`
@@ -235,6 +245,7 @@ export function initNatal(ctx: Ctx) {
     $('nt-read').hidden = false
   }
   const setCoords = (a: number, b: number) => { lat = a; lon = b; $('nt-coord').textContent = `${a.toFixed(3)}, ${b.toFixed(3)}`; redraw() }
+  $('nt-view').dataset.chartTitle = L('Birth chart', 'Lá số Chiêm tinh')
   setCoords(lat, lon)
   cityField(place, $<HTMLDataListElement>('nt-cities'), (c) => c && setCoords(c[1], c[2]))
   for (const id of ['nt-name', 'nt-date', 'nt-time', 'nt-tz', 'nt-theme']) $(id).addEventListener('input', redraw)
@@ -283,7 +294,7 @@ export function initNatal(ctx: Ctx) {
     t.onclick = () => pick(t.id)
     t.onkeydown = (e) => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, on = tabs.filter((x) => !x.hidden)
-      if (d) { const n = on[(on.indexOf(t) + d + on.length) % on.length]; pick(n.id); n.focus() }
+      if (d) { e.preventDefault(); const n = on[(on.indexOf(t) + d + on.length) % on.length]; pick(n.id); n.focus() }
     }
   })
   for (const [id, en, vi] of [['tb-big', 'Sun, Moon, Rising', 'Bộ ba chính'], ['tb-planets', 'Planets', 'Hành tinh'], ['tb-houses', 'Houses', 'Các nhà'], ['tb-aspects', 'Aspects', 'Góc chiếu'], ['tb-ai', '✦ AI reading', '✦ Luận giải AI']]) $(id).textContent = L(en, vi)

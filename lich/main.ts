@@ -13,6 +13,7 @@ import { initIChing } from './iching.ts'
 import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
 import { initYear } from './year.ts'
+import { initChartView } from './chart-view.ts'
 import { almanacBlock, dayCard, initToday, initPickDays, account } from './today.ts'
 import { initTuck } from './tuck.ts'
 import { initJournal } from './journal.ts'
@@ -109,14 +110,20 @@ function renderMonth() {
   const first = { y: view.y, m: view.m, d: 1 }, lead = (new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay() + 6) % 7, start = addDays(first, -lead)
   const terms = termDays(start, 42), today = vnNow()
   $('m-title').textContent = VI ? `Tháng ${view.m} năm ${view.y}` : new Date(Date.UTC(view.y, view.m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  ;($('prev') as HTMLButtonElement).disabled = view.y === 1800 && view.m === 1
+  ;($('next') as HTMLButtonElement).disabled = view.y === 2199 && view.m === 12
   const l0 = lunarOf(first), l1 = lunarOf({ y: view.y, m: view.m, d: new Date(Date.UTC(view.y, view.m, 0)).getUTCDate() })
   $('m-lunar').textContent = `${L('Lunar', 'Âm lịch')} ${l0.month === l1.month ? `${L('month', 'tháng')} ${l0.month}` : `${L('months', 'tháng')} ${l0.month}–${l1.month}`} · ${L('year', 'năm')} ${yearName(l1.year)}`
   const grid = $('grid'), jd = journal.days(view.y, view.m)
+  const focusDay = sel.y === view.y && sel.m === view.m ? sel : first
   grid.replaceChildren()
   for (let i = 0; i < 42; i++) {
     const a = addDays(start, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), b = document.createElement('button')
     const bd = bdaysOn(a, l)
     b.id = `cal-day-${a.y}-${a.m}-${a.d}`
+    b.dataset.date = `${a.y}-${String(a.m).padStart(2, '0')}-${String(a.d).padStart(2, '0')}`
+    b.tabIndex = same(a, focusDay) ? 0 : -1
+    b.disabled = a.y < 1800 || a.y > 2199
     b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '') + (bd ? ' bday' : '')
     if (same(a, today)) b.classList.add('today')
     if (a.m === view.m && jd.has(a.d)) b.classList.add('jr-on')
@@ -125,7 +132,7 @@ function renderMonth() {
     b.innerHTML = `<span class="sd">${a.d}</span><span class="ld">${l.day === 1 ? `${l.day}/${l.month}${l.leap ? L(' leap', ' n') : ''}` : l.day}</span>${tag ? `<span class="tag${f ? '' : bd ? ' bd' : ' term'}"></span>` : ''}`
     if (tag) b.querySelector('.tag')!.textContent = tag
     b.setAttribute('aria-label', `${a.d}/${a.m}/${a.y} · ${L('lunar', 'âm lịch')} ${l.day}/${l.month}${tag ? ' · ' + tag : ''}`)
-    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay() }
+    b.onclick = () => { sel = a; if (a.m !== view.m) view = { y: a.y, m: a.m }; renderMonth(); renderDay(); $(`cal-day-${key(a)}`).focus({ preventScroll: true }) }
     grid.append(b)
   }
 }
@@ -301,6 +308,11 @@ function renderBirth() {
 <p class="note">${L('Astrology has no scientific basis: controlled tests have never found the planets’ places at birth to bear on personality or fate. Constellations for the Moon and planets are approximate (taken along the ecliptic).',
     'Chiêm tinh không có cơ sở khoa học: các thử nghiệm có đối chứng chưa từng thấy vị trí các hành tinh lúc sinh liên quan tới tính cách hay số phận. Chòm sao của Mặt Trăng và hành tinh là gần đúng (theo dải hoàng đạo).')}</p>
 <a class="pill go" target="_blank" rel="noopener"></a>`
+  const explanation = document.createElement('details'), summary = document.createElement('summary')
+  explanation.className = 'reading-details'
+  summary.textContent = L('Why signs differ from constellations', 'Vì sao cung chiêm tinh khác chòm sao thật?')
+  explanation.append(summary, ...out.querySelectorAll('table ~ p.note'))
+  out.querySelector('table')!.after(explanation)
   out.querySelector('.lunar')!.textContent = `${L('Lunar', 'Âm lịch')} ${l.day}/${l.month}${l.leap ? L(' (leap)', ' nhuận') : ''} ${L('year', 'năm')} ${yearName(l.year)} · ${L('born in the year of the', 'tuổi')} ${VI ? vi : en} · ${L('day', 'ngày')} ${dayName(l.jd)}`
   const go = out.querySelector<HTMLAnchorElement>('.go')!
   go.href = `${ATLAS}?t=${encodeURIComponent(when.toISOString())}#sky`
@@ -349,7 +361,21 @@ $('foot').textContent = L('Computed in your browser from the Moon’s and Sun’
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
 $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
 $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
-addEventListener('keydown', (e) => { if (document.documentElement.matches('.calendar-welcome, .calendar-entering') || e.target instanceof HTMLInputElement) return; if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click() })
+$('grid').setAttribute('aria-label', L('Calendar days; arrow keys move by day or week', 'Các ngày trên lịch; phím mũi tên đổi ngày hoặc tuần'))
+$('grid').addEventListener('keydown', (e) => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('button.cell')
+  const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }, delta: number | undefined = offsets[e.key]
+  if (!button || delta === undefined) return
+  e.preventDefault()
+  const [y, m, d] = button.dataset.date!.split('-').map(Number), next = addDays({ y, m, d }, delta)
+  if (next.y < 1800 || next.y > 2199) return
+  sel = next; view = { y: next.y, m: next.m }; renderMonth(); renderDay()
+  $(`cal-day-${key(next)}`).focus({ preventScroll: true })
+})
+document.querySelector<HTMLElement>('.cal-hd')!.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault(); $(e.key === 'ArrowLeft' ? 'prev' : 'next').click()
+})
 for (const id of ['b-date', 'b-time']) $(id).addEventListener('input', renderBirth)
 for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input', syncPeople)
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
@@ -363,6 +389,7 @@ initIChing({ VI, L, LOCALE })
 initCouple({ VI, L, LOCALE })
 initNumerology({ VI, L, LOCALE })
 initYear({ VI, L, LOCALE, atlas: ATLAS })
+initChartView({ L })
 initToday({ VI, L, journal })
 const tet = initTet({ VI, L, atlas: ATLAS })
 addEventListener('me-birth', renderDay); addEventListener('account', renderDay) // the card of the day follows the birth date
@@ -399,7 +426,7 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
     t.onclick = () => pick(t.id)
     t.onkeydown = (e) => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-      if (d) { const n = tabs[(tabs.indexOf(t) + d + tabs.length) % tabs.length]; pick(n.id); n.focus() }
+      if (d) { e.preventDefault(); const n = tabs[(tabs.indexOf(t) + d + tabs.length) % tabs.length]; pick(n.id); n.focus() }
     }
   })
   let last = ''

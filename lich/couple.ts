@@ -126,6 +126,7 @@ export function initCouple(ctx: Ctx) {
     $(`l-cp-${w}-time`).textContent = L('Time (optional)', 'Giờ sinh (không bắt buộc)')
     $(`l-cp-${w}-gender`).textContent = L('Gender (optional)', 'Giới tính (không bắt buộc)')
     $(`l-cp-${w}-place`).textContent = L('Birthplace (optional)', 'Nơi sinh (không bắt buộc)')
+    $(`l-cp-${w}-extra`).textContent = L('Additional birth details (optional)', 'Thông tin sinh bổ sung (không bắt buộc)')
     field(w, 'place').placeholder = L('City', 'Thành phố')
     field(w, 'gender').replaceChildren(...[['', L('Not given', 'Không nêu')], ['male', L('Male', 'Nam')], ['female', L('Female', 'Nữ')]].map(([v, t]) => new Option(t, v)))
   }

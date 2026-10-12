@@ -7,14 +7,16 @@ import { almanac, meet } from './almanac.ts'
 import { napAm } from './tuvi.ts'
 
 type T = [string, string] // [vi, en]
-const DIR: Record<string, T> = {
+export type OutingDirection = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW'
+export const DIRECTION_BEARINGS: Record<OutingDirection, number> = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 }
+const DIR: Record<OutingDirection, T> = {
   N: ['Bắc', 'north'], NE: ['Đông Bắc', 'north-east'], E: ['Đông', 'east'], SE: ['Đông Nam', 'south-east'],
   S: ['Nam', 'south'], SW: ['Tây Nam', 'south-west'], W: ['Tây', 'west'], NW: ['Tây Bắc', 'north-west'],
 }
 /** Hỷ Thần (the god of joy) by the day's stem, Giáp to Quý: Giáp Kỷ Đông Bắc, Ất Canh Tây Bắc, Bính Tân Tây Nam, Đinh Nhâm Nam, Mậu Quý Đông Nam. */
-const HY = ['NE', 'NW', 'SW', 'S', 'SE', 'NE', 'NW', 'SW', 'S', 'SE']
+const HY: OutingDirection[] = ['NE', 'NW', 'SW', 'S', 'SE', 'NE', 'NW', 'SW', 'S', 'SE']
 /** Tài Thần (the god of wealth): Giáp Ất Đông Nam, Bính Đinh Đông, Mậu Bắc, Kỷ Nam, Canh Tân Tây Nam, Nhâm Tây, Quý Tây Bắc. */
-const TAI = ['SE', 'SE', 'E', 'E', 'N', 'S', 'SW', 'SW', 'W', 'NW']
+const TAI: OutingDirection[] = ['SE', 'SE', 'E', 'E', 'N', 'S', 'SW', 'SW', 'W', 'NW']
 
 /** The Tết to show on a day in Vietnam: this year's until the full moon of the first month, then the next one. */
 export function tetYear(y: number, m: number, d: number) {
@@ -24,14 +26,14 @@ export function tetYear(y: number, m: number, d: number) {
 /** The first day of lunar year `ly`, [y, m, d]. */
 export const tetDay = (ly: number) => fromLunar(1, 1, ly)!
 
-export type Outing = { y: number; m: number; d: number; day: string; hy: T; tai: T; hours: number[] }
+export type Outing = { y: number; m: number; d: number; day: string; hy: T; tai: T; hyDirection: OutingDirection; taiDirection: OutingDirection; hours: number[] }
 /** Mùng 1 to mùng 3: the day's stem and branch, which way Hỷ Thần and Tài Thần lie, the good hours. */
 export function outings(ly: number): Outing[] {
   const [y, m, d] = tetDay(ly)
   return [0, 1, 2].map((i) => {
     const t = new Date(Date.UTC(y, m - 1, d + i)), Y = t.getUTCFullYear(), M = t.getUTCMonth() + 1, D = t.getUTCDate(), jd = toLunar(D, M, Y).jd
     const s = (jd + 9) % 10
-    return { y: Y, m: M, d: D, day: dayName(jd), hy: DIR[HY[s]], tai: DIR[TAI[s]], hours: almanac(Y, M, D).goodHours }
+    return { y: Y, m: M, d: D, day: dayName(jd), hy: DIR[HY[s]], tai: DIR[TAI[s]], hyDirection: HY[s], taiDirection: TAI[s], hours: almanac(Y, M, D).goodHours }
   })
 }
 

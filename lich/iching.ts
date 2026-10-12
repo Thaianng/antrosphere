@@ -64,6 +64,7 @@ export function initIChing(ctx: Ctx) {
   }
   /** The hexagrams on the table: while casting, the primary with the lines so far; once cast, all three and the texts. */
   const render = (c: Cast | null, lines: Line[]): void => {
+    $<HTMLDetailsElement>('ic-details').open = !c
     const ledgerLines = c ? c.lines : lines, ledgerThrows = c ? c.throws : throws
     $('ic-ledger').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
       const li = document.createElement('li'), position = document.createElement('span'), value = document.createElement('b'), word = document.createElement('span'), l = ledgerLines[i], vals = ledgerThrows?.[i]
@@ -236,6 +237,7 @@ export function initIChing(ctx: Ctx) {
   $('ic-view-changed').textContent = L('See changed hexagram', 'Xem quẻ biến')
   $('ic-views').setAttribute('aria-label', L('Hexagram on the casting bench', 'Quẻ trên bàn gieo'))
   $('ic-ledger').setAttribute('aria-label', L('Six lines, from the bottom up', 'Sáu hào, lập từ dưới lên'))
+  $('ic-details-title').textContent = L('Six casts, from the bottom up', 'Sáu lần lập hào, từ dưới lên')
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')
