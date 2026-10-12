@@ -5,6 +5,7 @@ import { DECK, SPREADS, draw, shuffle, drawnName, MAX_TAROT_QUESTION, type Drawn
 import { aiReadings } from './ai.ts'
 import { face, BACK } from './tarot-art.ts'
 import { shareButton } from './share.ts'
+import { initTarotMachine } from './tarot-machine.ts'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type State = { spread: Spread; question: string; cards: Drawn }
@@ -23,7 +24,9 @@ export function initTarot(ctx: Ctx) {
   let state: State | null = null, spread: Spread = 'three', mode: 'quick' | 'pick' = 'quick'
   /** Picking by hand: the deck shuffled (each card's side already set) and the places in it picked so far, in order. */
   let deck: Drawn = [], picked: number[] = []
+  let finishPick = 0
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const machine = document.documentElement.dataset.area === 'explore' ? initTarotMachine(ctx, () => drawBtn.click()) : null
 
   /** A few sparks flying off a card as it comes up. */
   const sparks = (slot: HTMLElement) => {
@@ -104,11 +107,13 @@ export function initTarot(ctx: Ctx) {
   const reopen = (b: State) => {
     state = { spread: b.spread, question: b.question ?? '', cards: b.cards }; setSpread(b.spread); q.value = state.question; save(); ai.sync(request())
     render(state, false); $('tr-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    machine?.restore(state.cards)
   }
   /** A complete draw, however it was made: kept, read and turned over, and (signed in) added to the history. */
   const done = (cards: Drawn) => {
     state = { spread, question: q.value.trim().slice(0, MAX_TAROT_QUESTION), cards }
     save(); ai.sync(request()); render(state, true)
+    machine?.deal(cards)
     api('tarot', 'POST', state).then((r) => { if (r?.ok) loadHist() })
   }
 
@@ -155,10 +160,13 @@ export function initTarot(ctx: Ctx) {
     $('tr-pick-hint').textContent = arc ? '' : L('Swipe along the deck to see more cards.', 'Vuốt ngang bộ bài để xem thêm lá.')
   }
   const startPick = () => {
+    clearTimeout(finishPick)
     deck = shuffle(); picked = []
+    machine?.ready()
     fan.replaceChildren(...deck.map((_, i) => {
       const b = document.createElement('button')
       b.type = 'button'; b.className = 'fcard'; b.innerHTML = BACK; b.tabIndex = i ? -1 : 0; b.style.setProperty('--i', String(i))
+      b.id = `tr-pick-${i}`
       b.setAttribute('aria-label', L(`Face-down card ${i + 1} of ${deck.length}`, `Lá úp thứ ${i + 1}/${deck.length}`))
       b.onclick = () => take(i, b)
       return b
@@ -172,6 +180,7 @@ export function initTarot(ctx: Ctx) {
     if (picked.length >= pos.length || picked.includes(i)) return
     const from = b.getBoundingClientRect()
     picked.push(i); b.classList.add('taken'); b.tabIndex = -1
+    machine?.feed(deck[i], picked.length, pos.length)
     const next = ([...fan.children] as HTMLButtonElement[]).find((c, j) => j > i && !c.classList.contains('taken')) ?? ([...fan.children] as HTMLButtonElement[]).find((c) => !c.classList.contains('taken'))
     if (next) { next.tabIndex = 0; if (document.activeElement === b) next.focus({ preventScroll: true }) }
     pickStatus()
@@ -181,12 +190,15 @@ export function initTarot(ctx: Ctx) {
       const to = card.getBoundingClientRect()
       card.animate([{ translate: `${(from.left + from.width / 2 - to.left - to.width / 2).toFixed(0)}px ${(from.top + from.height / 2 - to.top - to.height / 2).toFixed(0)}px`, scale: String(b.offsetWidth / card.offsetWidth) }, { translate: '0 0', scale: '1' }], { duration: 520, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })
     }
-    if (picked.length === pos.length) setTimeout(() => { pickBox.hidden = true; done(picked.map((j) => deck[j])) }, still() ? 0 : 750)
+    if (picked.length === pos.length) finishPick = window.setTimeout(() => { pickBox.hidden = true; done(picked.map((j) => deck[j])) }, still() ? 0 : 750)
   }
   undo.onclick = () => {
+    clearTimeout(finishPick)
     const i = picked.pop(), b = i === undefined ? null : fan.children[i] as HTMLButtonElement
     if (!b) return
     b.classList.remove('taken'); pickStatus()
+    if (picked.length) machine?.feed(deck[picked[picked.length - 1]], picked.length, SPREADS[spread].pos.length)
+    else machine?.ready()
   }
   // one stop in the tab order; the arrows move along the deck
   fan.onkeydown = (e) => {
@@ -201,9 +213,11 @@ export function initTarot(ctx: Ctx) {
   addEventListener('resize', layoutFan)
   /** Leave picking (a new spread or way of drawing): the last complete draw comes back, if any. */
   const stopPick = () => {
+    clearTimeout(finishPick)
     if (pickBox.hidden) return
     pickBox.hidden = true; picked = []
     if (state) render(state, false); else table.hidden = true
+    machine?.restore(state?.cards ?? [])
   }
 
   const setSpread = (s: Spread) => { if (s !== spread) stopPick(); spread = s; for (const b of spreadBtns) b.setAttribute('aria-pressed', String(b.dataset.spread === s)) }
@@ -216,7 +230,7 @@ export function initTarot(ctx: Ctx) {
   drawBtn.onclick = () => {
     if (mode === 'pick') return startPick()
     done(draw(spread))
-    table.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' })
+    $('tr-machine').scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' })
   }
   for (const b of spreadBtns) b.onclick = () => setSpread(b.dataset.spread as Spread)
   for (const b of modeBtns) b.onclick = () => setMode(b.dataset.mode as 'quick' | 'pick')
@@ -242,6 +256,6 @@ export function initTarot(ctx: Ctx) {
   try { setMode(localStorage.getItem('tarot-mode') === 'pick' ? 'pick' : 'quick') } catch { setMode('quick') }
   try {
     const s = JSON.parse(localStorage.getItem('tarot-draw') ?? 'null') as State | null
-    if (s && s.spread in SPREADS && Array.isArray(s.cards) && s.cards.length === SPREADS[s.spread].pos.length && s.cards.every(([id]) => DECK[id])) { state = s; setSpread(s.spread); q.value = s.question; render(s, false) }
+    if (s && s.spread in SPREADS && Array.isArray(s.cards) && s.cards.length === SPREADS[s.spread].pos.length && s.cards.every(([id]) => DECK[id])) { state = s; setSpread(s.spread); q.value = s.question; render(s, false); machine?.restore(s.cards) }
   } catch { /* nothing kept */ }
 }

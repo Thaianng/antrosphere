@@ -2,7 +2,9 @@
 // and the sky on your birthday. A side site of Atlas of Space; the maths lives in src/ (checked by npm run check).
 import { toLunar, jdFromDate, yearName, yearAnimal, monthName, dayName, TERMS, termAt, termsBetween, type LunarDate } from '../src/lunar.ts'
 import { birthSky } from '../src/birth.ts'
-import { PLANET_EL, planetPos, moonGeo, toJD, fromJD } from '../src/astro.ts'
+import { fromJD } from '../src/astro.ts'
+import { moonAt } from '../src/calendar-machine.ts'
+import { initCalendarMachine } from './orrery.ts'
 import { initStarMap, cityField } from './starmap.ts'
 import { initNatal } from './natal.ts'
 import { initTuVi } from './tuvi.ts'
@@ -100,14 +102,6 @@ function termDays(from: Day, n: number) {
 }
 const key = (a: Day) => `${a.y}-${a.m}-${a.d}`
 const fmtTime = (ms: number) => new Date(ms).toLocaleString(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
-/** Fraction of the Moon lit, and whether it is growing, at ms. */
-function moonAt(ms: number) {
-  const jd = toJD(ms), m = moonGeo(jd), e = planetPos(PLANET_EL.earth, jd)
-  const cos = -(m[0] * e[0] + m[1] * e[1] + m[2] * e[2]) / (Math.hypot(...m) * Math.hypot(...e)) // angle Sun–Earth–Moon
-  const m2 = moonGeo(jd + 0.25), e2 = planetPos(PLANET_EL.earth, jd + 0.25), cos2 = -(m2[0] * e2[0] + m2[1] * e2[1] + m2[2] * e2[2]) / (Math.hypot(...m2) * Math.hypot(...e2))
-  return { lit: (1 - cos) / 2, waxing: cos2 < cos }
-}
-
 let sel: Day = calendarDate(new URLSearchParams(location.search).get('date')) ?? vnNow(), view = { y: sel.y, m: sel.m }
 const WD = VI ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -122,6 +116,7 @@ function renderMonth() {
   for (let i = 0; i < 42; i++) {
     const a = addDays(start, i), l = lunarOf(a), f = feast(l), tm = terms.get(key(a)), b = document.createElement('button')
     const bd = bdaysOn(a, l)
+    b.id = `cal-day-${a.y}-${a.m}-${a.d}`
     b.className = 'cell' + (a.m !== view.m ? ' out' : '') + (i % 7 === 6 ? ' sun' : '') + (l.day === 1 || l.day === 15 ? ' l1' : '') + (f ? ' feast' : '') + (bd ? ' bday' : '')
     if (same(a, today)) b.classList.add('today')
     if (a.m === view.m && jd.has(a.d)) b.classList.add('jr-on')
@@ -136,6 +131,7 @@ function renderMonth() {
 }
 
 function renderDay() {
+  machine?.show(sel)
   const l = lunarOf(sel), [en, vi] = yearAnimal(l.year), f = feast(l), term = TERMS[termAt(l.jd)]
   const noon = Date.UTC(sel.y, sel.m - 1, sel.d, 13) // 20:00 in Vietnam: the Moon as you'd see it that evening
   const mo = moonAt(noon), next = termDays(addDays(sel, 1), 20).values().next().value
@@ -327,6 +323,7 @@ document.querySelector<HTMLElement>('.cal')!.hidden = AREA !== 'cal'
 document.querySelector<HTMLElement>('.birth')!.hidden = AREA !== 'me'
 document.querySelector<HTMLElement>('.side')!.hidden = AREA === 'explore'
 $('pick-days').hidden = $('tet').hidden = AREA !== 'cal'
+$('calendar-machine').hidden = AREA !== 'cal'
 $('day').hidden = AREA !== 'cal' // the side card: the chosen day on /, "Your day" on /cua-toi
 $('me-today').hidden = AREA !== 'me'
 $('tools').hidden = AREA === 'cal'
@@ -358,6 +355,7 @@ for (const id of ['b-name', 'b-date', 'b-time']) $(id).addEventListener('input',
 ;($('b-place') as HTMLInputElement).placeholder = L('City', 'Thành phố')
 cityField($('b-place') as HTMLInputElement, $('b-cities') as HTMLDataListElement, (c) => { bWhere = c && { lat: c[1], lon: c[2] }; syncPeople() })
 const journal = initJournal({ VI, L, api, login }, () => renderMonth()), dayJournal = journal.box(false)
+const machine = AREA === 'cal' ? initCalendarMachine({ VI, L, LOCALE }, day => { sel = day; view = { y: day.y, m: day.m }; renderMonth(); renderDay() }) : null
 renderMonth(); renderDay()
 const star = initStarMap({ VI, L, LOCALE, api, login }), natal = initNatal({ VI, L, LOCALE }), tv = initTuVi({ VI, L, LOCALE, login })
 initTarot({ VI, L, LOCALE })

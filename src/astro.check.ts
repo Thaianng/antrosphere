@@ -17,6 +17,7 @@ import { APOPHIS_2029, flybyGeo, kepler, tableAt } from './flyby.ts'
 import { gw150914, binary } from './gw.ts'
 import { twoline2satrec } from 'satellite.js'
 import { findPasses } from './passes.ts'
+import { calendarMoment, calendarMotion, moonAt } from './calendar-machine.ts'
 
 const ang = (a: number[], b: number[]) => new Vector3(...a).angleTo(new Vector3(...b)) / DEG
 const jd = (iso: string) => toJD(Date.parse(iso))
@@ -37,6 +38,13 @@ assert(ang(moonGeo(t), planetPos(PLANET_EL.earth, t)) < 0.8, 'lunar eclipse')
 t = jd('2026-08-12T17:46Z')
 const sun = planetPos(PLANET_EL.earth, t).map((v) => -v)
 assert(ang(moonGeo(t), sun) < 1.0, 'solar eclipse')
+assert(moonAt(Date.parse('2026-08-12T17:46Z')).lit < 0.001, 'calendar instrument: dark Moon at solar eclipse')
+assert(moonAt(Date.parse('2026-03-03T11:34Z')).lit > 0.999, 'calendar instrument: full Moon at lunar eclipse')
+const tetMoment = calendarMotion(Date.parse('2026-02-16T17:00Z'))
+assert.deepEqual(tetMoment.day, { y: 2026, m: 2, d: 17 }, 'instrument uses Vietnamese civil dates')
+assert(tetMoment.lunar.day === 1 && tetMoment.lunar.month === 1, 'instrument crosses Tết at Vietnamese midnight')
+assert.equal(calendarMoment({ y: 2026, m: 2, d: 17 }), Date.parse('2026-02-17T13:00Z'), 'selected date is viewed at 20:00 Vietnam')
+assert.throws(() => calendarMoment({ y: 2026, m: 2, d: 29 }), RangeError, 'instrument rejects impossible dates')
 
 // Earth pole in scene frame = (0, cos ε, -sin ε).
 const pole = new Vector3(0, 1, 0).applyQuaternion(iauQuat(0, 90, 0))
