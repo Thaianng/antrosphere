@@ -1,14 +1,15 @@
-// Tarot: pick a spread, ask a question (or not), then either draw at once or pick the cards by hand from the shuffled deck
-// laid out face down; the cards turn over one by one and each one's meaning at its position is listed below. The cards themselves are drawn in lich/tarot-art.ts.
-// The AI reading and follow-up questions come from lich/ai.ts, as for the charts.
-import { DECK, SPREADS, draw, shuffle, drawnName, MAX_TAROT_QUESTION, type Drawn, type Spread } from '../src/tarot.ts'
+// Tarot: prepare, shuffle, deal face down, reveal, then read. The machine and the spread share each transfer.
+import { DECK, SPREADS, cleanTarot, shuffle, drawnName, MAX_TAROT_QUESTION, type Drawn, type Spread } from '../src/tarot.ts'
 import { aiReadings } from './ai.ts'
 import { face, BACK } from './tarot-art.ts'
 import { shareButton } from './share.ts'
 import { initTarotMachine } from './tarot-machine.ts'
+import { initTarotTable } from './tarot-table.ts'
+import './tarot.css'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 type State = { spread: Spread; question: string; cards: Drawn }
+type Phase = 'ready' | 'shuffling' | 'dealing' | 'picking' | 'revealing' | 'opening' | 'read'
 
 /** Icons for the tarot reading's four parts: overview, the cards, what to watch, advice. */
 const TAROT_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', '<rect x="4" y="4" width="10" height="15" rx="1.5"/><path d="M17 7l3 1-3.5 12.5-6-1.6"/>',
@@ -17,74 +18,83 @@ const TAROT_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 
 export function initTarot(ctx: Ctx) {
   const { VI, L, LOCALE } = ctx, k = VI ? 1 : 0
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-  const table = $('tr-table'), list = $('tr-list'), q = $<HTMLTextAreaElement>('tr-q'), drawBtn = $<HTMLButtonElement>('tr-draw')
+  const table = $('tr-table'), q = $<HTMLTextAreaElement>('tr-q'), drawBtn = $<HTMLButtonElement>('tr-draw')
   const spreadBtns = [...document.querySelectorAll<HTMLButtonElement>('#tr-spreads button')]
   const fan = $('tr-fan'), pickBox = $('tr-pick'), status = $('tr-pick-status'), undo = $<HTMLButtonElement>('tr-undo')
   const modeBtns = [...document.querySelectorAll<HTMLButtonElement>('#tr-modes button')]
   let state: State | null = null, spread: Spread = 'three', mode: 'quick' | 'pick' = 'quick'
   /** Picking by hand: the deck shuffled (each card's side already set) and the places in it picked so far, in order. */
   let deck: Drawn = [], picked: number[] = []
-  let finishPick = 0
+  let phase: Phase = 'ready', revealed: number[] = [], dealt = 0, question = '', session = 0, revealTimers: number[] = []
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   const machine = document.documentElement.dataset.area === 'explore' ? initTarotMachine(ctx, () => drawBtn.click()) : null
 
-  /** A few sparks flying off a card as it comes up. */
-  const sparks = (slot: HTMLElement) => {
-    for (let i = 0; i < 12; i++) {
-      const s = document.createElement('i'), a = (i / 12) * 2 * Math.PI + Math.random() * 0.5, d = 40 + Math.random() * 50
-      s.className = 'spark'
-      s.style.cssText = `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 20).toFixed(0)}px;--t:${(0.7 + Math.random() * 0.5).toFixed(2)}s`
-      s.onanimationend = () => s.remove()
-      slot.append(s)
+  const spreadTable = initTarotTable(ctx, i => selectCard(i))
+  const render = (st: State): void => spreadTable.layout(st.spread, st.cards, revealed)
+  const save = (): void => localStorage.setItem('tarot-draw', JSON.stringify({ ...state, revealed }))
+  const update = (next: Phase): void => {
+    phase = next
+    const n = SPREADS[spread].pos.length, busy = phase === 'shuffling' || phase === 'dealing' || phase === 'opening'
+    $('tarot').dataset.phase = phase
+    $('tr-workspace').setAttribute('aria-busy', String(busy))
+    const step = phase === 'ready' ? 0 : phase === 'shuffling' || phase === 'dealing' || phase === 'picking' ? 1 : phase === 'read' ? 3 : 2
+    for (const [i, li] of [...$('tr-steps').children].entries()) {
+      li.classList.toggle('current', i === step); li.classList.toggle('done', i < step)
+      if (i === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current')
     }
+    const messages: Record<Phase, string> = {
+      ready: L('Choose a spread, then shuffle to begin.', 'Chọn cách trải bài, rồi xáo để bắt đầu.'),
+      shuffling: L('Shuffling all 78 cards…', 'Đang xáo bộ 78 lá…'),
+      dealing: L(`Bringing your cards to the table: ${dealt}/${n}.`, `Đang đưa bài lên bàn: ${dealt}/${n} lá.`),
+      picking: L(`Choose card ${dealt + 1}/${n}: ${SPREADS[spread].pos[dealt]?.[0]}.`, `Chọn lá ${dealt + 1}/${n}: ${SPREADS[spread].pos[dealt]?.[1]}.`),
+      revealing: L('Your cards are ready. Reveal one, or reveal them all.', 'Các lá đã sẵn sàng. Lật từng lá, hoặc lật tất cả.'),
+      opening: L('Revealing your spread…', 'Đang lật trải bài…'),
+      read: L('Your spread is complete. Read each position, then explore with AI.', 'Trải bài đã mở đủ. Đọc từng vị trí, rồi tìm hiểu thêm với AI.'),
+    }
+    $('tr-status').textContent = messages[phase]
+    $('tr-spread-title').textContent = SPREADS[spread].name[k]
+    $('tr-progress').textContent = phase === 'revealing' || phase === 'opening' || phase === 'read'
+      ? L(`${revealed.length}/${n} revealed`, `${revealed.length}/${n} lá đã lật`) : L(`${dealt}/${n} dealt`, `${dealt}/${n} lá đã rút`)
+    $('tr-table-hint').textContent = phase === 'ready' ? L('Each outline is a position in your spread.', 'Mỗi ô là một vị trí trong trải bài.') : phase === 'picking' || phase === 'dealing' || phase === 'shuffling'
+      ? L('The cards stay face down until the spread is complete.', 'Các lá giữ úp cho đến khi rút đủ.') : L('Select a card to reveal it or return to its meaning.', 'Chạm vào lá bài để lật hoặc xem lại ý nghĩa.')
+    drawBtn.textContent = phase === 'ready' ? mode === 'pick' ? L('Shuffle to choose', 'Xáo để tự chọn') : L(`Shuffle & draw ${n}`, `Xáo & rút ${n} lá`)
+      : phase === 'read' ? L('New spread', 'Trải bài mới') : phase === 'revealing' ? L('Reveal all', 'Lật tất cả') : phase === 'picking' ? L('Choose from the deck', 'Chọn lá trong bộ bài') : L('In progress…', 'Đang thực hiện…')
+    drawBtn.disabled = !['ready', 'revealing', 'read'].includes(phase)
+    drawBtn.hidden = phase === 'picking'
+    $('tr-reset').hidden = phase === 'ready' || phase === 'read'
+    $('tr-setup').hidden = phase !== 'ready'
+    q.disabled = phase !== 'ready'
+    for (const b of [...spreadBtns, ...modeBtns]) b.disabled = phase !== 'ready'
+    for (const [i, b] of [...fan.children].entries()) (b as HTMLButtonElement).disabled = phase !== 'picking' || picked.includes(i)
+    for (const b of table.querySelectorAll<HTMLButtonElement>('button')) b.disabled = phase !== 'revealing' && phase !== 'read'
+    undo.disabled = busy; undo.hidden = !picked.length || phase !== 'picking'
+    $('tr-read').hidden = !revealed.length
+    $('tr-share').hidden = phase !== 'read'
+    $('tr-ai-cta').hidden = phase !== 'read' || ai.shown()
+    $('tr-question').hidden = phase === 'ready' || !question
+    $('tr-question').textContent = question
+    machine?.setAction({ label: drawBtn.textContent, disabled: drawBtn.disabled })
   }
-  /** Lay the draw out; `turn` turns the cards over one by one, else they're shown face up at once. A draw not yet
-   *  complete (picking by hand) shows its cards face down and the places still to fill as outlines, and no list. */
-  const render = (st: State, turn: boolean) => {
-    const pos = SPREADS[st.spread].pos, done = st.cards.length === pos.length
-    table.dataset.spread = st.spread
-    table.replaceChildren(...pos.map((p, i) => {
-      const slot = document.createElement('div'), card = document.createElement('button'), cap = document.createElement('span')
-      slot.className = `slot s${i + 1}`; slot.style.gridArea = `c${i + 1}`
-      cap.className = 'cap'; cap.textContent = p[k]
-      if (!st.cards[i]) {
-        const hole = document.createElement('div')
-        hole.className = 'tcard hole'; hole.setAttribute('aria-hidden', 'true'); hole.innerHTML = `<span class="num">${i + 1}</span>`
-        slot.append(hole, cap)
-        return slot
-      }
-      const [id, rev] = st.cards[i]
-      card.type = 'button'; card.className = `tcard${rev ? ' rev' : ''}`
-      card.setAttribute('aria-label', `${i + 1}. ${pos[i][k]}: ${done ? drawnName([id, rev], VI ? 'vi' : 'en') : L('face down', 'lá úp')}`)
-      card.innerHTML = `<span class="in"><span class="back">${BACK}</span><span class="face">${face(id, VI)}<span class="shine"></span></span></span><span class="num" aria-hidden="true">${i + 1}</span>`
-      card.onclick = () => { if (!done) return; const li = list.children[i] as HTMLElement; li.classList.remove('lit'); void li.offsetWidth; li.classList.add('lit'); li.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' }) }
-      // the card leans toward a mouse over it, and the sheen follows
-      card.onpointermove = (e) => {
-        if (e.pointerType !== 'mouse' || still() || !card.classList.contains('up')) return
-        const b = card.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height
-        card.classList.add('tilt')
-        card.style.setProperty('--rx', `${((0.5 - y) * 14).toFixed(1)}deg`); card.style.setProperty('--ry', `${((x - 0.5) * 14).toFixed(1)}deg`)
-        card.style.setProperty('--sx', `${(100 - x * 100).toFixed(0)}%`); card.style.setProperty('--sy', `${(y * 100).toFixed(0)}%`)
-      }
-      card.onpointerleave = () => { card.classList.remove('tilt'); for (const v of ['--rx', '--ry']) card.style.removeProperty(v) }
-      slot.append(card, cap)
-      if (!done) { /* face down until all are picked */ }
-      else if (turn && !still()) setTimeout(() => { card.classList.add('up'); setTimeout(() => sparks(slot), 330) }, 450 + i * 280)
-      else card.classList.add('up')
-      return slot
-    }))
-    table.hidden = false
-    if (!done) { $('tr-read').hidden = true; return }
-    list.replaceChildren(...st.cards.map(([id, rev], i) => {
-      const li = document.createElement('li'), h = document.createElement('h4'), p = document.createElement('p'), small = document.createElement('small')
-      small.textContent = pos[i][k]; h.append(small, drawnName([id, rev], VI ? 'vi' : 'en'))
-      p.textContent = (rev ? DECK[id].rev : DECK[id].up)[k]
-      li.append(h, p)
-      return li
-    }))
-    table.hidden = list.hidden = false; $('tr-read').hidden = false
+  const selectCard = (i: number): void => {
+    if (!state || (phase !== 'revealing' && phase !== 'read')) return
+    machine?.inspect(state.cards[i], i, state.cards.length)
+    if (revealed.includes(i)) { spreadTable.highlight(i); return }
+    revealCard(i)
   }
-  const save = () => { try { localStorage.setItem('tarot-draw', JSON.stringify(state)) } catch { /* not kept */ } }
+  const revealCard = (i: number): void => {
+    if (!state || revealed.includes(i)) return
+    revealed = [...revealed, i]; spreadTable.reveal(i); save()
+    update(revealed.length === state.cards.length ? 'read' : phase)
+  }
+  const revealAll = (): void => {
+    update('opening')
+    const remaining = state!.cards.map((_, i) => i).filter(i => !revealed.includes(i))
+    if (still()) { for (const i of remaining) revealCard(i); return }
+    revealTimers = remaining.map((i, order) => window.setTimeout(() => {
+      revealCard(i)
+      if (order === remaining.length - 1) { revealTimers = []; machine?.inspect(state!.cards[i], i, state!.cards.length) }
+    }, order * 65))
+  }
   const request = () => state && { kind: 'tarot', name: 'Tarot', date: '', time: '', question: state.question, spread: state.spread, cards: state.cards }
   const ai = aiReadings({
     ctx, out: 'tr-ai-out', cta: 'tr-ai-cta', btn: 'tr-ai', saved: 'tr-ai-saved', kind: 'tarot', icons: TAROT_ICONS, request,
@@ -103,17 +113,17 @@ export function initTarot(ctx: Ctx) {
       lines: state.cards.map(([id, rev], i) => ({ head: `${few ? '' : `${i + 1}. `}${pos[i][k]}: ${drawnName([id, rev], VI ? 'vi' : 'en')}`, text: few ? (rev ? DECK[id].rev : DECK[id].up)[k] : undefined })),
     }
   }, () => `tarot-${state?.spread ?? ''}`))
-  /** A draw from before (a saved reading or the history) laid out again. */
-  const reopen = (b: State) => {
-    state = { spread: b.spread, question: b.question ?? '', cards: b.cards }; setSpread(b.spread); q.value = state.question; save(); ai.sync(request())
-    render(state, false); $('tr-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
-    machine?.restore(state.cards)
+  /** Saved readings reopen as a completed spread; a fresh draw waits for the reader's reveal. */
+  const reopen = (b: State): void => {
+    reset(); setSpread(b.spread)
+    state = { spread: b.spread, question: b.question, cards: b.cards }
+    question = state.question; q.value = question; dealt = state.cards.length; revealed = state.cards.map((_, i) => i)
+    render(state); save(); ai.sync(request()); machine?.restore(dealt, dealt); machine?.inspect(state.cards[dealt - 1], dealt - 1, dealt)
+    update('read'); $('tr-read').scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
   }
-  /** A complete draw, however it was made: kept, read and turned over, and (signed in) added to the history. */
-  const done = (cards: Drawn) => {
-    state = { spread, question: q.value.trim().slice(0, MAX_TAROT_QUESTION), cards }
-    save(); ai.sync(request()); render(state, true)
-    machine?.deal(cards)
+  const complete = (cards: Drawn): void => {
+    state = { spread, question, cards }
+    save(); ai.sync(request()); update('revealing')
     api('tarot', 'POST', state).then((r) => { if (r?.ok) loadHist() })
   }
 
@@ -142,96 +152,107 @@ export function initTarot(ctx: Ctx) {
   const loadHist = async () => { const r = await api('tarot'); if (r?.ok) { past = (await r.json() as { draws: Past[] }).draws.filter((d) => d.spread in SPREADS); showHist() } }
   loadHist()
 
-  // picking by hand
-  const pickStatus = () => {
-    const pos = SPREADS[spread].pos, n = picked.length
-    render({ spread, question: '', cards: picked.map((i) => deck[i]) }, false)
-    status.textContent = n < pos.length ? L(`Pick card ${n + 1} of ${pos.length}: ${pos[n][0]}`, `Chọn lá ${n + 1}/${pos.length}: ${pos[n][1]}`) : L('All picked. Turning them over…', 'Đã chọn đủ. Đang lật bài…')
-    undo.hidden = !n || n === pos.length
+  const reset = (): void => {
+    session++; for (const timer of revealTimers) clearTimeout(timer); revealTimers = []
+    machine?.ready(); state = null; revealed = []; picked = []; deck = []; dealt = 0; question = ''
+    pickBox.hidden = true; fan.replaceChildren(); localStorage.removeItem('tarot-draw')
+    render({ spread, question: '', cards: [] }); update('ready')
   }
-  /** The fan: an arc when all 78 fit across, else a strip to swipe along with enough of each card showing to tap. */
-  const layoutFan = () => {
-    const cards = [...fan.children] as HTMLElement[], fw = cards[0]?.offsetWidth, n = cards.length
-    if (!fw || pickBox.hidden) return
-    const fit = (fan.clientWidth - 32 - fw) / (n - 1), arc = fit >= 12 && !matchMedia('(pointer: coarse)').matches
-    const step = arc ? Math.min(fit, fw * 0.6) : matchMedia('(pointer: coarse)').matches ? 34 : 26
-    fan.style.setProperty('--step', `${step.toFixed(1)}px`); fan.classList.toggle('arc', arc)
-    cards.forEach((c, i) => { const t = i / (n - 1) - 0.5; c.style.setProperty('--a', arc ? `${(t * 26).toFixed(2)}deg` : '0deg'); c.style.setProperty('--y', arc ? `${(t * t * 70).toFixed(1)}px` : '0px') })
-    $('tr-pick-hint').textContent = arc ? '' : L('Swipe along the deck to see more cards.', 'Vuốt ngang bộ bài để xem thêm lá.')
+  const pickStatus = (): void => {
+    const pos = SPREADS[spread].pos
+    status.textContent = L(`Choose card ${picked.length + 1}/${pos.length}: ${pos[picked.length][0]}`, `Chọn lá ${picked.length + 1}/${pos.length}: ${pos[picked.length][1]}`)
   }
-  const startPick = () => {
-    clearTimeout(finishPick)
-    deck = shuffle(); picked = []
-    machine?.ready()
+  const startPick = (): void => {
     fan.replaceChildren(...deck.map((_, i) => {
       const b = document.createElement('button')
-      b.type = 'button'; b.className = 'fcard'; b.innerHTML = BACK; b.tabIndex = i ? -1 : 0; b.style.setProperty('--i', String(i))
-      b.id = `tr-pick-${i}`
+      b.type = 'button'; b.className = 'fcard'; b.innerHTML = BACK; b.tabIndex = i ? -1 : 0; b.id = `tr-pick-${i}`
       b.setAttribute('aria-label', L(`Face-down card ${i + 1} of ${deck.length}`, `Lá úp thứ ${i + 1}/${deck.length}`))
       b.onclick = () => take(i, b)
       return b
     }))
-    pickBox.hidden = false; fan.classList.remove('deal'); void fan.offsetWidth; fan.classList.add('deal')
-    layoutFan(); fan.scrollLeft = (fan.scrollWidth - fan.clientWidth) / 2; pickStatus()
-    table.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
+    pickBox.hidden = false; pickStatus(); update('picking')
+    fan.scrollLeft = (fan.scrollWidth - fan.clientWidth) / 2
+    pickBox.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'nearest' })
   }
-  const take = (i: number, b: HTMLButtonElement) => {
-    const pos = SPREADS[spread].pos
-    if (picked.length >= pos.length || picked.includes(i)) return
-    const from = b.getBoundingClientRect()
-    picked.push(i); b.classList.add('taken'); b.tabIndex = -1
-    machine?.feed(deck[i], picked.length, pos.length)
-    const next = ([...fan.children] as HTMLButtonElement[]).find((c, j) => j > i && !c.classList.contains('taken')) ?? ([...fan.children] as HTMLButtonElement[]).find((c) => !c.classList.contains('taken'))
-    if (next) { next.tabIndex = 0; if (document.activeElement === b) next.focus({ preventScroll: true }) }
-    pickStatus()
-    // fly from the fan to its place (translate and scale are outside the card's own transform, so a crossing card works too)
-    const card = table.querySelector<HTMLElement>(`.slot.s${picked.length} .tcard`)
-    if (card && !still()) {
-      const to = card.getBoundingClientRect()
-      card.animate([{ translate: `${(from.left + from.width / 2 - to.left - to.width / 2).toFixed(0)}px ${(from.top + from.height / 2 - to.top - to.height / 2).toFixed(0)}px`, scale: String(b.offsetWidth / card.offsetWidth) }, { translate: '0 0', scale: '1' }], { duration: 520, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })
+  const take = async (i: number, b: HTMLButtonElement): Promise<void> => {
+    if (phase !== 'picking' || picked.includes(i)) return
+    const current = session, keyboard = b.matches(':focus-visible'), from = b.getBoundingClientRect()
+    let landed: Promise<void> = Promise.resolve()
+    picked = [...picked, i]; b.classList.add('taken'); b.tabIndex = -1; update('dealing')
+    const arrive = (): void => {
+      dealt = picked.length; render({ spread, question, cards: picked.map(j => deck[j]) })
+      landed = spreadTable.arrive(dealt - 1, machine ? $('tm-card').getBoundingClientRect() : from)
     }
-    if (picked.length === pos.length) finishPick = window.setTimeout(() => { pickBox.hidden = true; done(picked.map((j) => deck[j])) }, still() ? 0 : 750)
+    if (machine) { if (!await machine.feed(picked.length, SPREADS[spread].pos.length, arrive)) return } else arrive()
+    await landed
+    if (current !== session) return
+    if (picked.length === SPREADS[spread].pos.length) {
+      pickBox.hidden = true; complete(picked.map(j => deck[j]))
+      if (keyboard) drawBtn.focus({ preventScroll: true })
+    } else {
+      pickStatus(); update('picking')
+      const next = [...fan.querySelectorAll<HTMLButtonElement>('button')].find((c, j) => j > i && !c.disabled) ?? fan.querySelector<HTMLButtonElement>('button:not(:disabled)')!
+      for (const c of fan.children) (c as HTMLElement).tabIndex = -1
+      next.tabIndex = 0
+      if (keyboard) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+    }
   }
-  undo.onclick = () => {
-    clearTimeout(finishPick)
-    const i = picked.pop(), b = i === undefined ? null : fan.children[i] as HTMLButtonElement
-    if (!b) return
-    b.classList.remove('taken'); pickStatus()
-    if (picked.length) machine?.feed(deck[picked[picked.length - 1]], picked.length, SPREADS[spread].pos.length)
-    else machine?.ready()
+  undo.onclick = (): void => {
+    const i = picked.at(-1)!
+    picked = picked.slice(0, -1); dealt = picked.length
+    const b = fan.children[i] as HTMLButtonElement; b.classList.remove('taken')
+    for (const c of fan.children) (c as HTMLElement).tabIndex = -1
+    b.tabIndex = 0
+    render({ spread, question, cards: picked.map(j => deck[j]) }); machine?.restore(dealt, SPREADS[spread].pos.length); pickStatus(); update('picking')
+    b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
-  // one stop in the tab order; the arrows move along the deck
-  fan.onkeydown = (e) => {
-    const cards = ([...fan.children] as HTMLButtonElement[]).filter((c) => !c.classList.contains('taken')), at = cards.indexOf(document.activeElement as HTMLButtonElement)
+  fan.onkeydown = (e): void => {
+    const cards = [...fan.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')], at = cards.indexOf(document.activeElement as HTMLButtonElement)
     const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: cards.length - 1 }[e.key]
     if (to === undefined || at < 0) return
     e.preventDefault()
+    for (const c of fan.children) (c as HTMLElement).tabIndex = -1
     const c = cards[Math.max(0, Math.min(cards.length - 1, to))]
-    for (const x of fan.children) (x as HTMLElement).tabIndex = -1
     c.tabIndex = 0; c.focus(); c.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
-  addEventListener('resize', layoutFan)
-  /** Leave picking (a new spread or way of drawing): the last complete draw comes back, if any. */
-  const stopPick = () => {
-    clearTimeout(finishPick)
-    if (pickBox.hidden) return
-    pickBox.hidden = true; picked = []
-    if (state) render(state, false); else table.hidden = true
-    machine?.restore(state?.cards ?? [])
+  const setSpread = (s: Spread): void => {
+    spread = s
+    for (const b of spreadBtns) b.setAttribute('aria-pressed', String(b.dataset.spread === s))
+    if (phase === 'ready') { render({ spread, question: '', cards: [] }); update('ready') }
   }
-
-  const setSpread = (s: Spread) => { if (s !== spread) stopPick(); spread = s; for (const b of spreadBtns) b.setAttribute('aria-pressed', String(b.dataset.spread === s)) }
-  const setMode = (m: 'quick' | 'pick') => {
-    if (m !== mode) stopPick()
-    mode = m; for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.mode === m))
-    drawBtn.textContent = m === 'pick' ? L('Shuffle and lay out', 'Xáo và trải bài') : L('Shuffle and draw', 'Xáo và rút bài')
-    try { localStorage.setItem('tarot-mode', m) } catch { /* not kept */ }
+  const setMode = (m: 'quick' | 'pick'): void => {
+    mode = m
+    for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.mode === m))
+    localStorage.setItem('tarot-mode', m); update(phase)
   }
-  drawBtn.onclick = () => {
-    if (mode === 'pick') return startPick()
-    done(draw(spread))
-    $('tr-machine').scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' })
+  drawBtn.onclick = async (): Promise<void> => {
+    if (phase === 'read') { reset(); q.focus({ preventScroll: true }); return }
+    if (phase === 'revealing') { revealAll(); return }
+    if (phase !== 'ready') return
+    const current = ++session, keyboard = document.activeElement?.matches(':focus-visible') === true
+    deck = shuffle(); picked = []; revealed = []; dealt = 0; question = q.value.trim().slice(0, MAX_TAROT_QUESTION)
+    update('shuffling')
+    if (machine && !await machine.shuffle()) return
+    if (current !== session) return
+    if (mode === 'pick') {
+      startPick()
+      if (keyboard) { const first = fan.children[0] as HTMLButtonElement; first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+      return
+    }
+    const cards = deck.slice(0, SPREADS[spread].pos.length)
+    let landed: Promise<void> = Promise.resolve()
+    update('dealing')
+    const arrive = (i: number): void => {
+      dealt = i + 1; render({ spread, question, cards: cards.slice(0, dealt) })
+      landed = spreadTable.arrive(i, machine ? $('tm-card').getBoundingClientRect() : null); update('dealing')
+    }
+    if (machine) { if (!await machine.deal(cards, arrive)) return } else for (let i = 0; i < cards.length; i++) arrive(i)
+    await landed
+    if (current !== session) return
+    complete(cards)
+    if (keyboard) drawBtn.focus({ preventScroll: true })
   }
+  $('tr-reset').onclick = reset
   for (const b of spreadBtns) b.onclick = () => setSpread(b.dataset.spread as Spread)
   for (const b of modeBtns) b.onclick = () => setMode(b.dataset.mode as 'quick' | 'pick')
 
@@ -252,10 +273,21 @@ export function initTarot(ctx: Ctx) {
   $('tr-ai-intro').textContent = L('A reading of this spread and your question, written by a language model: an overview, what the cards say, what to watch and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
     'Bài luận giải trải bài này theo câu hỏi của bạn, do mô hình ngôn ngữ viết: tổng quan, các lá nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
 
-  setSpread(spread)
-  try { setMode(localStorage.getItem('tarot-mode') === 'pick' ? 'pick' : 'quick') } catch { setMode('quick') }
-  try {
-    const s = JSON.parse(localStorage.getItem('tarot-draw') ?? 'null') as State | null
-    if (s && s.spread in SPREADS && Array.isArray(s.cards) && s.cards.length === SPREADS[s.spread].pos.length && s.cards.every(([id]) => DECK[id])) { state = s; setSpread(s.spread); q.value = s.question; render(s, false); machine?.restore(s.cards) }
-  } catch { /* nothing kept */ }
+  const steps = [['Prepare', 'Chuẩn bị'], ['Shuffle & draw', 'Xáo & rút'], ['Reveal', 'Lật bài'], ['Read', 'Đọc trải bài']]
+  for (const [i, li] of [...$('tr-steps').children].entries()) li.textContent = L(steps[i][0], steps[i][1])
+  $('tr-steps').setAttribute('aria-label', L('Your Tarot reading, in four steps', 'Bốn bước trải bài Tarot'))
+  $('tr-reset').textContent = L('Start over', 'Bắt đầu lại')
+  $('tr-pick-hint').textContent = L('Swipe along the deck, or use the arrow keys. Every card is face down.', 'Vuốt ngang bộ bài, hoặc dùng phím mũi tên. Tất cả các lá đều úp.')
+  setSpread(spread); setMode(localStorage.getItem('tarot-mode') === 'pick' ? 'pick' : 'quick')
+  const stored = JSON.parse(localStorage.getItem('tarot-draw') ?? 'null') as (State & { revealed?: number[] }) | null
+  if (stored) {
+    const cleaned = cleanTarot(stored, new Date())
+    if (!cleaned) throw new TypeError('The saved Tarot spread has invalid cards, spread or question. Clear the tarot-draw entry in browser storage to start again.')
+    // Draws saved before the reveal step were already face up.
+    const opened = stored.revealed === undefined ? cleaned.cards.map((_, i) => i) : stored.revealed
+    if (!Array.isArray(opened) || opened.some(i => !Number.isInteger(i) || i < 0 || i >= cleaned.cards.length) || new Set(opened).size !== opened.length) throw new TypeError('The saved Tarot spread has invalid revealed positions. Clear the tarot-draw entry in browser storage to start again.')
+    setSpread(cleaned.spread); state = { spread: cleaned.spread, question: cleaned.question, cards: cleaned.cards }
+    question = state.question; q.value = question; dealt = state.cards.length; revealed = opened
+    render(state); machine?.restore(dealt, dealt); ai.sync(request()); update(revealed.length === dealt ? 'read' : 'revealing')
+  }
 }

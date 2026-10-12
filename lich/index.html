@@ -237,15 +237,23 @@
     <section class="card smap tarot" id="tarot" role="tabpanel" aria-labelledby="tt-tarot" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="16" rx="1.5"/><path d="M17 6.5l3.2.9-3.7 13.3-5.2-1.4"/></svg><span id="t-tr"></span></h2>
       <p class="note" id="t-tr-note"></p>
-      <div class="tr-form">
-        <label class="field tr-q"><span id="l-tr-q"></span><textarea id="tr-q" maxlength="300" rows="2"></textarea><small id="tr-q-hint" class="note"></small></label>
-        <div class="field"><span id="l-tr-spread"></span><div class="tr-spreads" id="tr-spreads"><button type="button" data-spread="one"></button><button type="button" data-spread="three"></button><button type="button" data-spread="celtic"></button></div>
-          <span id="l-tr-mode" class="tr-sub"></span><div class="tr-spreads tr-modes" id="tr-modes"><button type="button" data-mode="quick"></button><button type="button" data-mode="pick"></button></div></div>
-        <button id="tr-draw" class="pill"></button>
+      <ol id="tr-steps" class="tr-steps" aria-label="Tarot"><li data-step="ready"></li><li data-step="draw"></li><li data-step="reveal"></li><li data-step="read"></li></ol>
+      <div id="tr-setup" class="tr-form">
+        <label class="field tr-q"><span id="l-tr-q"></span><textarea id="tr-q" maxlength="300" rows="2" aria-describedby="tr-q-hint"></textarea><small id="tr-q-hint" class="note"></small></label>
+        <div class="field"><span id="l-tr-spread"></span><div class="tr-spreads" id="tr-spreads" role="group" aria-labelledby="l-tr-spread"><button id="tr-spread-one" type="button" data-spread="one"></button><button id="tr-spread-three" type="button" data-spread="three"></button><button id="tr-spread-celtic" type="button" data-spread="celtic"></button></div>
+          <span id="l-tr-mode" class="tr-sub"></span><div class="tr-spreads tr-modes" id="tr-modes" role="group" aria-labelledby="l-tr-mode"><button id="tr-mode-quick" type="button" data-mode="quick"></button><button id="tr-mode-pick" type="button" data-mode="pick"></button></div></div>
       </div>
-      <div id="tr-machine"></div>
-      <div id="tr-table" class="tr-table" hidden></div>
-      <div id="tr-pick" class="tr-pick" hidden><p id="tr-pick-status" class="tr-pick-status" aria-live="polite"></p><div id="tr-fan" class="tr-fan" role="group"></div><small id="tr-pick-hint" class="note"></small><button id="tr-undo" type="button" class="tr-undo" hidden></button></div>
+      <div class="tr-session"><p id="tr-status" role="status"></p><div class="tr-actions"><button id="tr-reset" type="button" class="pill alt" hidden></button><button id="tr-draw" type="button" class="pill"></button></div></div>
+      <p id="tr-question" class="tr-question" hidden></p>
+      <div id="tr-workspace" class="tr-workspace">
+        <div id="tr-machine"></div>
+        <div id="tr-spread-area" class="tr-spread-area" aria-labelledby="tr-spread-title">
+          <header class="tr-spread-head"><h3 id="tr-spread-title"></h3><output id="tr-progress"></output></header>
+          <div id="tr-pick" class="tr-pick" hidden><p id="tr-pick-status" class="tr-pick-status"></p><div id="tr-fan" class="tr-fan" role="group" aria-labelledby="tr-pick-status"></div><small id="tr-pick-hint" class="note"></small><button id="tr-undo" type="button" class="tr-undo" hidden></button></div>
+          <div id="tr-table" class="tr-table"></div>
+          <p id="tr-table-hint" class="tr-table-hint"></p>
+        </div>
+      </div>
       <div id="tr-read" hidden>
         <h3 id="t-tr-list"></h3>
         <ol id="tr-list" class="tr-list"></ol>
