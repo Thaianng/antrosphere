@@ -50,6 +50,27 @@
 .machine-readings dt { color: #a3b3cc; font-size: 11px; }
 .machine-readings dd { margin: 4px 0 0; color: #edf1f7; font-size: 14px; font-weight: 400; }
 .machine-figure figcaption { font-size: 11px; line-height: 1.65; color: #a3b3cc; }
+.calendar-machine { container-type: inline-size; }
+.calendar-machine.calendar-extra > summary { min-height: 48px; padding-block: 12px; }
+.calendar-machine.calendar-extra[open] > summary { margin-bottom: 12px; }
+.calendar-machine .cm-content { padding-bottom: 16px; }
+.calendar-machine .cm-intro { margin-bottom: 12px; }
+.calendar-machine .machine-figure { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
+.calendar-machine .iso-plate { width: 100%; max-width: 340px; justify-self: center; }
+.calendar-machine .machine-header, .calendar-machine .machine-bottom { padding: 10px 12px; }
+.calendar-machine .machine-header h2 { font-size: 12px; }
+.calendar-machine .machine-number { display: none; }
+.calendar-machine .machine-bottom { flex-wrap: wrap; gap: 4px 12px; font-size: 10px; }
+.calendar-machine .cm-controls { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; margin: 0; }
+.calendar-machine .cm-play { grid-column: 1 / -1; }
+.calendar-machine .cm-scrub, .calendar-machine .machine-readings, .calendar-machine #cm-motion-note { margin: 0; }
+.calendar-machine .machine-readings { gap: 8px; }
+.calendar-machine figcaption { grid-column: 1 / -1; }
+@container (min-width: 520px) {
+  .calendar-machine .machine-figure { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+  .calendar-machine .iso-plate { grid-column: 1; grid-row: 1 / 5; max-width: none; }
+  .calendar-machine .cm-controls, .calendar-machine .cm-scrub, .calendar-machine .machine-readings, .calendar-machine #cm-motion-note { grid-column: 2; }
+}
 .tm-figure { max-width: 850px; margin: 12px auto 30px; }
 .tm-stage { position: relative; }
 .tm-release { position: absolute; width: 48px; height: 48px; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); }
@@ -58,7 +79,7 @@
 .tm-card-name { min-height: 24px; margin: 16px 0 6px; font-size: 16px; color: #e7d6b3; font-weight: 400; text-align: center; }
 .tm-figure figcaption { text-align: center; max-width: 580px; margin: auto; }
 .deck-seam { stroke-width: .35; opacity: .55; }
-@media (max-width: 860px) { .calendar-machine { order: 5; } }
+@media (max-width: 860px) { .calendar-machine { order: 1; } }
 .machine-figure :focus-visible { outline: 2px solid #e7d6b3; outline-offset: 3px; }
 .machine-figure[data-theme="light"] { --anatomy-paper: #f5f1e8; --anatomy-top: #fffdf7; --anatomy-hi: #30343a; --anatomy-mid: #696b70; --anatomy-lo: #b1ada6; --anatomy-lit: #29251d; --anatomy-shade-0: #bdb9b1; --anatomy-shade-1: #d2cec5; --anatomy-shade-2: #e2ded5; --anatomy-shade-3: #ece8df; }
 .machine-figure[data-theme="light"] .iso-plate { background: #fbf8f0; }

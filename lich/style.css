@@ -51,7 +51,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 20px 24px; display: grid; g
   position: relative; background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 40%), var(--glass); border: 1px solid var(--edge); border-radius: 20px; padding: 22px;
   backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-.cal { align-self: start; }
+.cal { align-self: stretch; }
 .side { min-width: 0; }
 .calendar-extra.card { grid-column: 1 / -1; padding: 0 18px; }
 .calendar-extra > summary { min-height: 56px; padding: 16px 0; cursor: pointer; color: var(--fg); font-size: 14px; }
@@ -504,6 +504,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 20px 40px; color: var(-
 @media (min-width: 900px) { .chart-scroll-hint { display: none; } }
 .reading-details { margin: 12px 0; border-top: 1px solid var(--edge); }
 .reading-details > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 13.5px; color: var(--dim); }
+#tv-explore > summary { padding-block: 16px; font-size: 18px; font-weight: 500; color: var(--fg); }
 .birth-extra { grid-column: 1 / -1; margin: 0; }
 .birth-extra-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 4px 0 12px; }
 .cp-person > .field { grid-column: 1 / -1; }
