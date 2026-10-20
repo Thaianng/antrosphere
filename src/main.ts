@@ -8,6 +8,7 @@ import { AU, UNIT, DEG, J2000, OBLIQ, GAL_TO_EQ, toJD, fromJD, eclToScene, eqToE
 import { BODIES, FEATURES, OBSERVATORIES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
+import { pillars, PILLARS_RADIUS_LY } from './pillars'
 import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
 import * as S from './shaders'
 import { loadData } from './pack'
@@ -1020,7 +1021,7 @@ for (const d of BLACK_HOLES) {
 const nebs: { n: Node; d: (typeof NEBULAE)[number]; seed: number; neb: ReturnType<typeof G.nebula> | null }[] = []
 NEBULAE.forEach((d, i) => {
   const pos = raDecToScene(d.ra, d.dec, d.ly)
-  const n = deepNode({ id: d.id, name: d.name, kind: 'nebula', radius: d.size * LY_KM, desc: d.desc, facts: [['Type', d.kind], ['Distance', fmtLy(d.ly)], ['Size', `~${d.size} ly across`]] }, pos, (d.size / 2) * LYU)
+  const n = deepNode({ id: d.id, name: d.name, kind: 'nebula', radius: d.size * LY_KM, desc: d.desc, facts: [['Type', d.kind], ['Distance', fmtLy(d.ly)], ['Size', `~${d.size} ly across`]] }, pos, (d.id === 'm16' ? PILLARS_RADIUS_LY : d.size / 2) * LYU)
   n.view = pos.clone().normalize().negate() // as we see it from Earth
   nebs.push({ n, d, seed: i * 3.7 + 1, neb: null }) // the 3D cloud is generated the first time it comes into view
   ABOUT[d.id] = d.about
@@ -1290,7 +1291,17 @@ function updateDeep() {
   for (const e of nebs) {
     const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
     if (s > 0 && !e.neb) {
-      e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : e.d.kind === 'Globular cluster' ? 'globular' : e.d.kind === 'Star cloud' ? 'starcloud' : 'cloud', e.n.phys.clone().normalize().negate().toArray())
+      if (e.d.id === 'm16') {
+        if (d > 140 && focus !== e.n && flight?.node !== e.n) continue
+        const model = pillars(LITE ? 96 : 192)
+        e.neb = model
+        if (focus === e.n || flight?.node === e.n) toast(LANG === 'vi' ? 'Đang tải Các Trụ Cột Sáng Tạo…' : 'Loading the Pillars of Creation…')
+        model.object.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(e.n.view!, V3(), Y_UP))
+        model.ready.catch(error => {
+          toast(LANG === 'vi' ? 'Không tải được mô hình M16. Hãy tải lại trang để thử lại.' : 'M16 geometry failed to load. Reload the page to retry.')
+          throw error
+        })
+      } else e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : e.d.kind === 'Globular cluster' ? 'globular' : e.d.kind === 'Star cloud' ? 'starcloud' : 'cloud', e.n.phys.clone().normalize().negate().toArray())
       e.neb.object.scale.setScalar(LYU)
       if (e.d.ring) e.neb.object.quaternion.setFromUnitVectors(Z_AXIS, e.n.phys.clone().normalize().negate()) // we look down the ring's axis
       e.n.group.add(e.neb.object)
@@ -1751,6 +1762,7 @@ let flight: Flight | null = null
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 function viewDistance(n: Node) {
+  if (n.b.id === 'm16') return n.rVis * 7.8
   if (n.b.kind === 'star' || n.b.kind === 'stellar') return n.rVis * 7
   if (n.b.kind === 'galaxy') return n.rVis * (n === milkyWay ? 2.3 : 3)
   if (n.b.kind === 'cluster') return n.rVis * 3
@@ -1773,7 +1785,7 @@ function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, l
     ensureSatGroups().then(() => { if (!n.sat) return; updateSats(); updateBodies(); flyTo(n, dist, dir, done) })
     return
   }
-  fovGoal = FOV
+  fovGoal = n.b.id === 'm16' ? 18 : FOV
   const off = V3().subVectors(camera.position, controls.target)
   const d0 = off.length(), dir0 = off.normalize()
   const d1 = dist ?? viewDistance(n)
