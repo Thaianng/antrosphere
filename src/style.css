@@ -10,6 +10,7 @@
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   color-scheme: dark;
 }
+#info-environment[hidden] { display: none; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 300 14px/1.4 'Space Grotesk', system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }

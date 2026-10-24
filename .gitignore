@@ -7,3 +7,9 @@ dist-lich
 atlas-targeted-checks/
 atlas-tuvi-spec-v0.1.0/
 public/data/**/*.bin
+video-skills/
+agent-skills/
+.env
+videos/
+content-plan/
+705450__pemexib234__past-lives-instrumental.mp3

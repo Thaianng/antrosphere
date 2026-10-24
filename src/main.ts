@@ -27,6 +27,7 @@ import { ABOUT_VI, ABOUT_DIALOG_VI } from './vi'
 import { initLandingMotion } from './landing-motion'
 import { initAtlasHome } from './atlas-home'
 import { startVisit } from './visits'
+import { initPlanetExplorer } from './planet-explorer'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -77,6 +78,7 @@ const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
 renderer.setPixelRatio(DPR)
 G.setNebulaRenderer(renderer)
 renderer.setSize(innerWidth, innerHeight, false)
+const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: LITE ? 28 : 56, onOpen: stopTour, reload: () => { saveResume('planet'); location.reload() } })
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away
@@ -148,13 +150,13 @@ manager.onLoad = () => {
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
   // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
-  let resume: { ms: number; paused: boolean; rateIdx: number } | null = null
+  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' } | null = null
   try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
     start(hashId())
-    openSettings(true)
+    if (resume.panel !== 'planet') openSettings(true)
   } else if (hashId() || new URLSearchParams(location.search).has('t')) start(hashId())
 }
 
@@ -2150,6 +2152,7 @@ function liveDistance(n: Node) {
   return n === sun ? '' : vi ? `cách Mặt Trời ${tv(fmtKm(n.phys.length() * UNIT))}` : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
 }
 function select(n: Node) {
+  planetExplorer.select(n.b.id, n.b.radius)
   if (sky) skyPick = n
   $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
@@ -3655,6 +3658,7 @@ function tourStep(i: number) {
   const n = byId.get(TOUR[i % TOUR.length])!
   controls.autoRotate = false
   flyTo(n, undefined, undefined, () => {
+    if (!touring) return
     controls.autoRotate = true
     controls.autoRotateSpeed = 0.35
     tourTimer = window.setTimeout(() => tourStep(i + 1), 6500)
@@ -3794,11 +3798,11 @@ $('start').onclick = () => start(hashId())
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('layers') ?? '{}') as Record<string, boolean>)) if (k in layers) setLayer(k, v) } catch {}
 initAccount()
 /** Language and Lite apply on reload; once exploring, keep the place and the clock across it. */
-function saveResume() {
-  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx })) } catch {}
+function saveResume(panel: 'settings' | 'planet') {
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, panel })) } catch {}
 }
-const setLite = (on: boolean) => { saveResume(); try { localStorage.setItem('lite', on ? '1' : '0') } catch {} location.reload() }
-const changeLang = (l: 'en' | 'vi') => { saveResume(); setLang(l) }
+const setLite = (on: boolean) => { saveResume('settings'); try { localStorage.setItem('lite', on ? '1' : '0') } catch {} location.reload() }
+const changeLang = (l: 'en' | 'vi') => { saveResume('settings'); setLang(l) }
 for (const box of [$<HTMLInputElement>('set-lite'), $<HTMLInputElement>('land-lite')]) { box.checked = LITE; box.onchange = () => setLite(box.checked) }
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name=lang]')) { r.checked = r.value === LANG; r.onchange = () => changeLang(r.value as 'en' | 'vi') }
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); b.onclick = () => changeLang(b.dataset.lang as 'en' | 'vi') }
@@ -3838,6 +3842,7 @@ renderer.setAnimationLoop((now) => {
   lastFrame = now
   timer.update()
   const dt = Math.min(timer.getDelta(), 0.1)
+  if (planetExplorer.render(dt)) return
   realT += dt
   RT.value = realT
   if (!paused) WT.value += (dt * THREE.MathUtils.clamp(LADDER[rateIdx][0], -172800, 172800)) / 86400
@@ -3883,4 +3888,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => flyTo(byId.get(id)!), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target) }) } })
+Object.assign(window, { atlas: { go: (id: string) => flyTo(byId.get(id)!), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

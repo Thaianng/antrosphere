@@ -1,0 +1,164 @@
+import { expect, test } from '@playwright/test'
+
+declare global {
+  interface Window {
+    atlas: {
+      go(id: string): void
+      state(): { flying: boolean; environment: { id: string; level: string; frames: number } | null; gpu: { geometries: number; textures: number } }
+    }
+  }
+}
+
+test('loads only on demand, visits all planets, and disposes each experience', async ({ page }) => {
+  const fetched: string[] = [], errors: string[] = []
+  page.on('request', r => { if (/planet-(experience|scene|environments)[.-]/.test(r.url())) fetched.push(r.url()) })
+  page.on('pageerror', e => { errors.push(e.message); console.error('Browser exception', e.message) })
+  page.on('console', m => { if (m.type() === 'error' && /Shader|WebGL|environment/i.test(m.text())) { errors.push(m.text()); console.error('Browser rendering error', m.text()) } })
+  await page.goto('/#venus')
+  await expect(page.locator('#info')).toBeVisible()
+  await expect(page.locator('#start')).toBeEnabled()
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  expect(fetched).toEqual([])
+  for (const id of ['venus', 'mercury', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+    await page.evaluate(planet => window.atlas.go(planet), id)
+    await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', id)
+    await page.locator('#info-environment').click()
+    await expect(page.locator('#planet-experience')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0), { timeout: 30_000 }).toBeGreaterThan(1)
+    expect(await page.evaluate(() => window.atlas.state().environment?.id)).toBe(id)
+    await expect(page.locator('#planet-pressure')).not.toBeEmpty()
+    await expect(page.locator('#planet-sources a').first()).toHaveAttribute('href', /^https:\/\/(science|nssdc\.gsfc)\.nasa\.gov\//)
+    if (['mercury', 'mars', 'jupiter'].includes(id)) {
+      await page.locator('#planet-pause').click()
+      const still = await page.evaluate(() => window.atlas.state().environment!.frames)
+      await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(still + 26)
+    }
+    if (id === 'jupiter') await page.screenshot({ path: '/tmp/atlas-environment-jupiter-upper.png' })
+    const levels = page.locator('#planet-levels button')
+    if (await levels.count() > 1) {
+      await levels.last().click()
+      await expect(levels.last()).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.level)).toBe(id === 'venus' ? 'clouds' : 'onebar')
+    }
+    if (['mercury', 'mars', 'jupiter'].includes(id)) await page.screenshot({ path: `/tmp/atlas-environment-${id}.png` })
+    const released = await page.locator('#planet-exit').evaluate(button => {
+      if (!(button instanceof HTMLButtonElement)) throw new TypeError('The environment exit must be a button.')
+      const before = window.atlas.state().gpu
+      button.click()
+      return { before, after: window.atlas.state().gpu }
+    })
+    expect(released.before.geometries - released.after.geometries).toBe(id === 'mars' ? 2 : 1)
+    expect(released.before.textures - released.after.textures).toBe(3)
+    await expect(page.locator('#planet-experience')).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment)).toBeNull()
+    await expect(page.locator('#info-environment')).toBeFocused()
+  }
+  expect(fetched.some(url => /planet-experience.*\.js/.test(url))).toBe(true)
+  expect(errors).toEqual([])
+  await page.evaluate(() => window.atlas.go('moon'))
+  await expect(page.locator('#info-environment')).toBeHidden()
+})
+
+test('a failed download is visible and leaves the Atlas running', async ({ page, context }) => {
+  await page.goto('/#venus')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await context.setOffline(true)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#environment-status')).toHaveAttribute('role', 'alert')
+  await expect(page.locator('#environment-status')).toBeVisible()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  expect(await page.evaluate(() => window.atlas.state().environment)).toBeNull()
+  await context.setOffline(false)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#planet-experience')).toBeVisible()
+  await expect(page.locator('#planet-experience')).toHaveCSS('position', 'fixed')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+})
+
+test('an environment stays open after stopping the guided tour', async ({ page }) => {
+  await page.goto('/#venus')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await page.locator('#btn-tour').click()
+  await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', 'mercury')
+  await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
+  await expect(page.locator('body')).toHaveClass(/cine/)
+  // Cinema mode hides the HUD; exercise the native launcher directly to test its independent timer boundary.
+  await page.locator('#info-environment').evaluate(button => {
+    if (!(button instanceof HTMLButtonElement)) throw new TypeError('The environment launcher must be a button.')
+    button.click()
+  })
+  await expect(page.locator('#planet-experience')).toBeVisible()
+  await expect(page.locator('body')).not.toHaveClass(/cine/)
+  // A real 6.5-second tour deadline must elapse to catch the independently scheduled next stop.
+  const afterDeadline = await page.evaluate(async () => {
+    await new Promise<void>(resolve => window.setTimeout(resolve, 7000))
+    return window.atlas.state().environment?.id
+  })
+  expect(afterDeadline).toBe('mercury')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+})
+
+test.describe('Vietnamese phone', () => {
+test.use({ locale: 'vi-VN', storageState: { cookies: [], origins: [] } })
+test('works with reduced motion and keyboard controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#saturn')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#planet-experience')).toBeVisible()
+  await expect(page.locator('#planet-title')).toHaveText('Sao Thổ')
+  await expect(page.locator('#planet-pause')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#planet-report')).toBeHidden()
+  await page.locator('#planet-info-toggle').click()
+  await expect(page.locator('#planet-report')).toBeVisible()
+  await page.locator('#planet-info-toggle').click()
+  await page.locator('#planet-look').focus()
+  await page.keyboard.press('ArrowRight')
+  const settled = await page.evaluate(() => window.atlas.state().environment!.frames)
+  await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(settled + 26)
+  await page.screenshot({ path: '/tmp/atlas-environment-mobile.png' })
+  const width = await page.locator('#planet-experience').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+  expect(width.scroll).toBeLessThanOrEqual(width.client)
+  await page.locator('#planet-pause').click()
+  await expect(page.locator('#planet-pause')).toHaveAttribute('aria-pressed', 'false')
+  await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+})
+})
+
+test.describe('Native graphics quality', () => {
+  test.use({ viewport: { width: 1200, height: 750 }, storageState: { cookies: [], origins: [] } })
+  test('waves move, pause to a stable image, and survive a viewport resize', async ({ page }) => {
+    await page.goto('/#earth')
+    await expect(page.locator('body')).not.toHaveClass(/intro/)
+    await page.locator('#info-environment').click()
+    await expect(page.locator('#planet-experience')).toBeVisible()
+    await page.locator('#planet-info-toggle').click()
+    await page.locator('#planet-pause').click()
+    const first = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(first + 26)
+    const stillA = await page.screenshot({ path: '/tmp/atlas-water-0.png' })
+    const frame = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames)).toBeGreaterThan(frame + 3)
+    const stillB = await page.screenshot()
+    expect(stillA.equals(stillB)).toBe(true)
+    await page.locator('#planet-pause').click()
+    const moving = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 60_000 }).toBeGreaterThan(moving + 8)
+    await page.locator('#planet-pause').click()
+    const second = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(second + 26)
+    const moved = await page.screenshot({ path: '/tmp/atlas-water-1.png' })
+    expect(stillA.equals(moved)).toBe(false)
+    // Same aspect ratio and capped RT dimensions: the canvas still needs its cached image redrawn.
+    await page.setViewportSize({ width: 1120, height: 700 })
+    await page.screenshot({ path: '/tmp/atlas-water-paused-resize.png' })
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#planet-experience')).toHaveCount(0)
+  })
+})

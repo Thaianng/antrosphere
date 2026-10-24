@@ -1,0 +1,701 @@
+# 🌌 CONTENT ROADMAP — MỘT CHÚT VŨ TRỤ
+
+Kho đề tài dài hạn | Phát triển theo chương khám phá
+
+144 đề tài trong 12 nhóm bên dưới là kho ý tưởng gốc của fanpage Một Chút Vũ Trụ. Từ M01-B2, series phát triển sâu theo chương Hệ Mặt Trời; không còn cam kết hoàn thành 144 video trong 12 tháng. Sáu tập đã dựng được giữ nguyên.
+
+Mục tiêu là xây dựng một kênh mà người chưa biết gì về thiên văn vẫn có thể xem, thấy thú vị, rồi dần dần hiểu được vũ trụ từ nguồn gốc, sự hình thành các thiên thể cho đến những bí ẩn chưa có lời giải.
+
+Tài liệu này giữ khung nội dung và danh mục 144 chủ đề theo mã gốc. Thứ tự phát hành hiện hành, cụm câu chuyện và phạm vi riêng từng tập nằm tại [Mạch kể và lịch phát hành](content-plan/04-MACH-KE-VA-LICH-PHAT-HANH.txt). Các bảng chủ đề phía dưới dùng để tra cứu, không phải thứ tự đăng.
+
+Brief riêng: [Danh mục](content-plan/02-DANH-MUC.txt). Tiến độ và duyệt: [Checklist](content-plan/03-CHECKLIST-SAN-XUAT.txt). Quy chuẩn hình ảnh, giọng và dựng: [Style chung](content-plan/01-STYLE-CHUNG.txt).
+
+## I. Định hướng tổng thể
+
+Phát triển theo chương khám phá, bắt đầu từ Hệ Mặt Trời. Chỉ viết chi tiết
+3–5 tập kế tiếp; phần xa giữ câu hỏi, phạm vi và điểm kết. Không đặt hạn mức
+số video cho mỗi hành tinh hoặc buộc hoàn thành một chủ đề trong một tháng.
+Bản đồ chương và hàng đợi nằm tại file mạch kể đã liên kết phía trên.
+
+### 1. Ba cách kể có thể kết hợp
+
+Mình không muốn tất cả video đều là những bài giảng hoặc đều là những chuyến bay cinematic. A/B/C là ba cách kể để chọn theo câu hỏi, không phải ba tuyến song song bắt buộc:
+
+Tuyến A — Vũ trụ lạ lùng
+
+Những câu hỏi gây tò mò, giả định bất ngờ, hiểu lầm phổ biến. Mục tiêu là thu hút người chưa quan tâm đến thiên văn.
+
+Ví dụ: “Nếu rơi xuống Sao Mộc, bạn sẽ rơi đến đâu?”
+
+Tuyến B — Giải mã vũ trụ
+
+Cơ chế, nguồn gốc, lịch sử hình thành và các phát hiện khoa học. Đây là tuyến xây dựng chiều sâu kiến thức và uy tín cho page.
+
+Ví dụ: “Một ngôi sao được sinh ra như thế nào?”
+
+Tuyến C — Trạm khám phá
+
+Giới thiệu một thiên thể hoặc đưa người xem đi khám phá một vùng không gian, có thể kết hợp trải nghiệm mô phỏng Antrosphere khi phù hợp.
+
+Ví dụ: “Du hành tới vành đai Sao Thổ.”
+
+### 2. Nhịp phát triển
+
+Chọn một cụm có câu hỏi trung tâm, phát triển 3–5 tập rồi rà lại trước khi
+đi tiếp. Ngày đăng được lập riêng theo chất lượng và năng lực sản xuất;
+không chia đều A/B/C hoặc cố đủ 12 tập mỗi tháng.
+Mỗi tập vẫn tự trả lời một câu hỏi. Chương kết khi cơ chế chính đã rõ,
+không đợi kể hết mọi kiến thức về một đối tượng mới được chuyển tiếp.
+
+### 3. Các nhóm lưu trữ của kho gốc
+
+Các mốc tháng trong bảng và tiêu đề bên dưới chỉ nhận diện nhóm/mã cũ,
+không còn quy định thứ tự hay hạn phát hành. Số lượng là số ý tưởng có sẵn.
+
+| Tháng   | Chủ đề trọng tâm                                | Số video |
+| ------- | ----------------------------------------------- | -------- |
+| 11/2026 | Rời Trái Đất — Cánh cửa vào vũ trụ              | 12       |
+| 12/2026 | Vũ trụ được sinh ra như thế nào?                | 12       |
+| 01/2027 | Ngôi sao — Những nhà máy của vũ trụ             | 12       |
+| 02/2027 | Hệ Mặt Trời và các hành tinh đá                 | 12       |
+| 03/2027 | Những hành tinh khổng lồ                        | 12       |
+| 04/2027 | Mặt trăng, tiểu hành tinh và rìa Hệ Mặt Trời    | 12       |
+| 05/2027 | Những thế giới ngoài Hệ Mặt Trời                | 12       |
+| 06/2027 | Dải Ngân Hà và hàng tỷ thiên hà                 | 12       |
+| 07/2027 | Hố đen và những thiên thể cực đoan              | 12       |
+| 08/2027 | Vật chất tối, năng lượng tối và cấu trúc vũ trụ | 12       |
+| 09/2027 | Con người quan sát và khám phá vũ trụ           | 12       |
+| 10/2027 | Tương lai vũ trụ và hành trình tiếp theo        | 12       |
+| Tổng    |                                                 | 144      |
+
+Không dùng thứ tự nhóm dưới đây làm hành trình sản xuất. Các đề tài có thể
+được chọn vào một chương mới; brief cần rà lại theo kiến thức đã kể.
+Mỗi video vẫn tự hiểu được khi xem riêng.
+
+Khung kiến thức được xây dựng dựa trên cách NASA tổ chức các mảng Cosmic History, Stars, Solar System, Exoplanets, Galaxies, Black Holes và những bí ẩn của vũ trụ.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+NASA Science
+
++2
+
+
+
+# II. Kho 144 đề tài gốc
+
+Mỗi video có một mã cố định: `M03-B2` là nhóm tháng 3, tuyến B, nhóm mã gốc số 2. Số trong mã không còn quyết định tuần đăng. Không đổi tên file khi đổi mạch; tra chương và hàng đợi ở file 04. Mã SS-xxx dành cho đề tài mới, được đăng ký trong content-plan/02-DANH-MUC.txt.
+
+Phần tiêu đề là working title — tiêu đề định hướng, chưa phải câu hook hay caption cuối cùng.
+
+## Tháng 1 — 11/2026
+
+RỜI TRÁI ĐẤT: CÁNH CỬA VÀO VŨ TRỤ
+
+Mục tiêu: thu hút người mới, giúp họ hình dung các cấp độ không gian và bắt đầu đặt những câu hỏi về vũ trụ.
+
+NHÓM MÃ GỐC 1 — CHÚNG TA ĐANG Ở ĐÂU?
+
+| Mã     | Video                                | Nội dung chính                                                                                |
+| ------ | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| M01-A1 | Trái Đất thực sự nhỏ bé đến mức nào? | So sánh quy mô Trái Đất với các hành tinh, Mặt Trời và các cấu trúc lớn hơn.                  |
+| M01-B1 | Địa chỉ của chúng ta trong vũ trụ    | Trái Đất → Hệ Mặt Trời → Dải Ngân Hà → các cấu trúc lớn của vũ trụ.                           |
+| M01-C1 | Rời Trái Đất: Chuyến bay đầu tiên    | Quan sát Trái Đất từ xa, Mặt Trăng, không gian giữa các thiên thể và cảm giác thay đổi tỷ lệ. |
+
+NHÓM MÃ GỐC 2 — KHOẢNG CÁCH KHÔNG TƯỞNG
+
+| Mã     | Video                                         | Nội dung chính                                                                             |
+| ------ | --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| M01-A2 | Một năm ánh sáng là bao xa?                   | Vì sao năm ánh sáng đo khoảng cách chứ không phải thời gian; các ví dụ trực quan.          |
+| M01-B2 | Tại sao các hành tinh không rơi vào Mặt Trời? | Trọng lực, vận tốc quỹ đạo và sự khác biệt giữa chuyển động thẳng với chuyển động quỹ đạo. |
+| M01-C2 | Sao Mộc: Hành tinh của những cơn bão          | Quan sát những dải mây, hệ thống khí quyển và Vết Đỏ Lớn.                                  |
+
+NHÓM MÃ GỐC 3 — NHỮNG THẾ GIỚI KHÁC BIỆT
+
+| Mã     | Video                                              | Nội dung chính                                                          |
+| ------ | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| M01-A3 | Nếu đáp xuống Sao Thổ, bạn sẽ đứng ở đâu?          | Vì sao hành tinh khí khổng lồ không có bề mặt rắn rõ ràng như Trái Đất. |
+| M01-B3 | Hành tinh, ngôi sao và thiên hà khác nhau thế nào? | Phân biệt ba khái niệm cơ bản mà người mới thường nhầm lẫn.             |
+| M01-C3 | Đi dạo quanh vành đai Sao Thổ                      | Cấu trúc vành đai, các hạt băng đá, quy mô và vẻ đẹp của chúng.         |
+
+NHÓM MÃ GỐC 4 — MỞ RỘNG GÓC NHÌN
+
+| Mã     | Video                                          | Nội dung chính                                                             |
+| ------ | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| M01-A4 | Vũ trụ đầy sao, sao bầu trời vẫn tối?          | Nghịch lý Olbers và vai trò của tuổi hữu hạn, sự giãn nở của vũ trụ.       |
+| M01-B4 | Tại sao nhìn ra không gian là nhìn về quá khứ? | Thời gian ánh sáng truyền từ những vật thể xa đến người quan sát.          |
+| M01-C4 | Từ Trái Đất đến toàn cảnh Dải Ngân Hà          | Một hành trình thay đổi góc nhìn, từ vị trí con người đến quy mô thiên hà. |
+
+## Tháng 2 — 12/2026
+
+SỰ RA ĐỜI CỦA VŨ TRỤ: TỪ BIG BANG ĐẾN ÁNH SÁNG ĐẦU TIÊN
+
+Mục tiêu: giải thích nguồn gốc và lịch sử sơ khai của vũ trụ theo khoa học hiện đại, đồng thời làm rõ những điều vẫn chưa có lời giải.
+
+NHÓM MÃ GỐC 1 — VŨ TRỤ BẮT ĐẦU TỪ ĐÂU?
+
+| Mã     | Video                                       | Nội dung chính                                                                          |
+| ------ | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| M02-A1 | Big Bang có phải một vụ nổ giữa không gian? | Giải thích rằng Big Bang không phải một quả bom nổ từ một điểm trong không gian có sẵn. |
+| M02-B1 | Chúng ta biết gì về vũ trụ sơ khai?         | Những bằng chứng của mô hình Big Bang nóng và giới hạn hiểu biết về thời điểm cực sớm.  |
+| M02-C1 | Tua ngược đồng hồ 13,8 tỷ năm               | Hành trình minh họa từ vũ trụ ngày nay về các thời kỳ đầu tiên.                         |
+
+NHÓM MÃ GỐC 2 — THẾ GIỚI CHƯA CÓ NGÔI SAO
+
+| Mã     | Video                                         | Nội dung chính                                                           |
+| ------ | --------------------------------------------- | ------------------------------------------------------------------------ |
+| M02-A2 | Trước Big Bang có gì?                         | Các giả thuyết và lý do khoa học hiện chưa có câu trả lời được xác nhận. |
+| M02-B2 | Những nguyên tố đầu tiên được tạo ra thế nào? | Sự hình thành chủ yếu của hydro, heli và một lượng nhỏ nguyên tố nhẹ.    |
+| M02-C2 | Một vũ trụ chưa có hành tinh sẽ trông ra sao? | Minh họa môi trường nóng đặc sơ khai và quá trình vũ trụ nguội dần.      |
+
+NHÓM MÃ GỐC 3 — ÁNH SÁNG CỔ XƯA NHẤT
+
+| Mã     | Video                                                  | Nội dung chính                                                                     |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| M02-A3 | Làm sao chúng ta nhìn thấy ánh sáng từ vũ trụ sơ khai? | Bức xạ nền vi sóng vũ trụ và những dấu vết còn lại từ thời kỳ rất sớm.             |
+| M02-B3 | Chuyện gì xảy ra sau khoảng 380.000 năm?               | Vũ trụ nguội đủ để hình thành nguyên tử trung hòa, giúp ánh sáng truyền tự do hơn. |
+| M02-C3 | Giải mã bức ảnh “thuở bé” của vũ trụ                   | Khám phá bản đồ bức xạ nền vi sóng và ý nghĩa những chênh lệch nhiệt độ cực nhỏ.   |
+
+NHÓM MÃ GỐC 4 — KHI BÓNG TỐI KẾT THÚC
+
+| Mã     | Video                                    | Nội dung chính                                                                     |
+| ------ | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| M02-A4 | Vũ trụ từng không có một ngôi sao nào?   | Thời kỳ tối của vũ trụ trước khi những ngôi sao đầu tiên hình thành.               |
+| M02-B4 | Ngôi sao đầu tiên xuất hiện như thế nào? | Trọng lực gom khí, khởi động phản ứng nhiệt hạch và kết thúc thời kỳ tối.          |
+| M02-C4 | Đi tìm những thiên hà sơ khai            | Những quan sát của kính thiên văn Webb và câu hỏi về các thế hệ thiên hà sớm nhất. |
+
+Với tháng này, mình đặc biệt muốn tránh kể Big Bang theo hướng khẳng định đã biết chính xác vũ trụ bắt đầu từ đâu hoặc trước đó có gì. Những chủ đề như lạm phát vũ trụ và sự hình thành các ngôi sao đầu tiên vẫn có các câu hỏi chưa giải quyết.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+NASA Science
+
++1
+
+
+
+## Tháng 3 — 01/2027
+
+NGÔI SAO: NHỮNG NHÀ MÁY TẠO NÊN VŨ TRỤ
+
+Mục tiêu: kể một vòng đời ngôi sao, từ đám mây khí bụi cho đến những kết cục khác nhau, và lý do các nguyên tố quan trọng với sự sống tồn tại.
+
+NHÓM MÃ GỐC 1 — MỘT NGÔI SAO CHÀO ĐỜI
+
+| Mã     | Video                                     | Nội dung chính                                                               |
+| ------ | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| M03-A1 | Mặt Trời có phải quả cầu lửa khổng lồ?    | Phân biệt phản ứng nhiệt hạch trong sao với quá trình đốt cháy thông thường. |
+| M03-B1 | Một ngôi sao được sinh ra như thế nào?    | Khí bụi, lực hấp dẫn, sao tiền dãy chính và sự khởi đầu của nhiệt hạch.      |
+| M03-C1 | Tinh vân Orion: Nơi những ngôi sao ra đời | Khám phá một trong những vùng hình thành sao nổi tiếng.                      |
+
+NHÓM MÃ GỐC 2 — BÊN TRONG NGÔI SAO
+
+| Mã     | Video                                          | Nội dung chính                                                              |
+| ------ | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| M03-A2 | Sao xanh hay sao đỏ nóng hơn?                  | Liên hệ giữa màu sắc, nhiệt độ bề mặt và đặc điểm ngôi sao.                 |
+| M03-B2 | Điều gì giữ cho một ngôi sao không sụp đổ?     | Cân bằng giữa hấp dẫn và áp suất bên trong; nguồn năng lượng từ nhiệt hạch. |
+| M03-C2 | Pillars of Creation: Những cột bụi giữa vũ trụ | Vùng khí bụi trong tinh vân Đại Bàng và những quá trình hình thành sao.     |
+
+NHÓM MÃ GỐC 3 — KHI NGÔI SAO GIÀ ĐI
+
+| Mã     | Video                                         | Nội dung chính                                                                        |
+| ------ | --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| M03-A3 | Có ngôi sao nào nhỏ hơn Trái Đất không?       | Phân biệt sao bình thường với các tàn dư cực kỳ đặc như sao lùn trắng và sao neutron. |
+| M03-B3 | Một ngôi sao có thể sống bao lâu?             | Vai trò của khối lượng đối với tốc độ tiêu thụ nhiên liệu và vòng đời ngôi sao.       |
+| M03-C3 | Betelgeuse: Một ngôi sao khổng lồ đang già đi | Những đặc điểm của sao siêu khổng lồ đỏ và kết cục có thể xảy ra.                     |
+
+NHÓM MÃ GỐC 4 — SỰ CHẾT TẠO RA SỰ SỐNG
+
+| Mã     | Video                                       | Nội dung chính                                                                                    |
+| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| M03-A4 | Vàng trên Trái Đất được tạo ra ở đâu?       | Nguồn gốc các nguyên tố nặng, trong đó có quá trình bắt neutron nhanh trong các sự kiện cực đoan. |
+| M03-B4 | Siêu tân tinh thực sự là gì?                | Các cơ chế nổ siêu tân tinh chính và vai trò của chúng trong việc phát tán nguyên tố.             |
+| M03-C4 | Sau khi một ngôi sao chết, điều gì còn lại? | Tinh vân tàn dư, sao lùn trắng, sao neutron hoặc hố đen tùy quá trình tiến hóa.                   |
+
+## Tháng 4 — 02/2027
+
+HỆ MẶT TRỜI: NGUỒN GỐC VÀ NHỮNG HÀNH TINH ĐÁ
+
+Mục tiêu: đưa người xem quay về nơi gần gũi nhất sau hành trình tìm hiểu vũ trụ sơ khai và các ngôi sao.
+
+NHÓM MÃ GỐC 1 — HỆ MẶT TRỜI HÌNH THÀNH
+
+| Mã     | Video                                                 | Nội dung chính                                                         |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| M04-A1 | Tại sao Sao Thủy có thể nóng và lạnh cực đoan?        | Tác động của ánh sáng Mặt Trời, chu kỳ ngày đêm và khí quyển cực mỏng. |
+| M04-B1 | Hệ Mặt Trời ra đời từ một đám mây khí bụi?            | Đĩa tiền hành tinh, quá trình bồi tụ và sự hình thành các thiên thể.   |
+| M04-C1 | Bốn thế giới đá: Sao Thủy, Sao Kim, Trái Đất, Sao Hỏa | So sánh kích thước, bề mặt, khí quyển và điều kiện môi trường.         |
+
+NHÓM MÃ GỐC 2 — SAO KIM VÀ TRÁI ĐẤT
+
+| Mã     | Video                                    | Nội dung chính                                                              |
+| ------ | ---------------------------------------- | --------------------------------------------------------------------------- |
+| M04-A2 | Vì sao Sao Kim còn nóng hơn Sao Thủy?    | Hiệu ứng nhà kính cực mạnh trên Sao Kim và sự khác biệt khí quyển.          |
+| M04-B2 | Điều gì khiến Trái Đất trở nên đặc biệt? | Nước lỏng, khí quyển, hoạt động địa chất và những điều kiện hỗ trợ sự sống. |
+| M04-C2 | Một chuyến bay xuyên khí quyển Sao Kim   | Các lớp mây, áp suất, nhiệt độ và bề mặt được nghiên cứu bằng tàu thăm dò.  |
+
+NHÓM MÃ GỐC 3 — NGƯỜI BẠN ĐỒNG HÀNH CỦA TRÁI ĐẤT
+
+| Mã     | Video                                   | Nội dung chính                                                                 |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------ |
+| M04-A3 | Nếu Trái Đất không có Mặt Trăng?        | Những tác động có thể có lên thủy triều, ánh sáng đêm và sự ổn định trục quay. |
+| M04-B3 | Mặt Trăng được hình thành như thế nào?  | Giả thuyết va chạm lớn và các bằng chứng đang được nghiên cứu.                 |
+| M04-C3 | Một ngày trên Mặt Trăng sẽ như thế nào? | Bầu trời, bề mặt, nhiệt độ và điều kiện ánh sáng trên Mặt Trăng.               |
+
+NHÓM MÃ GỐC 4 — HÀNH TINH ĐỎ
+
+| Mã     | Video                                                        | Nội dung chính                                                     |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| M04-A4 | Sao Hỏa từng có sông hồ?                                     | Các dấu vết địa chất cho thấy nước lỏng từng tồn tại trên bề mặt.  |
+| M04-B4 | Tại sao Sao Hỏa trở thành thế giới lạnh và khô?              | Sự biến đổi khí quyển và khí hậu qua hàng tỷ năm.                  |
+| M04-C4 | Khám phá núi lửa Olympus Mons và thung lũng Valles Marineris | Những địa hình nổi bật cho thấy Sao Hỏa khác Trái Đất đến mức nào. |
+
+## Tháng 5 — 03/2027
+
+NHỮNG HÀNH TINH KHỔNG LỒ: SAO MỘC, SAO THỔ, SAO THIÊN VƯƠNG VÀ SAO HẢI VƯƠNG
+
+Mục tiêu: khai thác những thiên thể có sức hút thị giác lớn, đồng thời giải thích khí quyển, thời tiết cực đoan, vành đai và cấu trúc bên trong các hành tinh khổng lồ.
+
+NHÓM MÃ GỐC 1 — BÊN TRONG SAO MỘC
+
+| Mã     | Video                                              | Nội dung chính                                                                             |
+| ------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| M05-A1 | Nếu rơi vào Sao Mộc, điều gì sẽ xảy ra?            | Hành trình giả định qua các tầng khí quyển với áp suất và nhiệt độ tăng dần.               |
+| M05-B1 | Hành tinh khí và hành tinh băng khác nhau thế nào? | Phân biệt Sao Mộc, Sao Thổ với Sao Thiên Vương, Sao Hải Vương theo thành phần và cấu trúc. |
+| M05-C1 | Tiến gần Vết Đỏ Lớn của Sao Mộc                    | Quy mô, tính chất và biến đổi của hệ thống bão khổng lồ.                                   |
+
+NHÓM MÃ GỐC 2 — THỜI TIẾT NGOÀI TRÁI ĐẤT
+
+| Mã     | Video                                        | Nội dung chính                                                                         |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| M05-A2 | Một cơn bão có thể tồn tại hàng trăm năm?    | Vì sao các cơn bão trên Sao Mộc có thể rất bền vững nhưng vẫn thay đổi theo thời gian. |
+| M05-B2 | Tại sao Sao Mộc có những dải mây nhiều màu?  | Chuyển động khí quyển, thành phần mây và các dòng khí mạnh.                            |
+| M05-C2 | Cực quang trên Sao Mộc khác Trái Đất ra sao? | Từ trường, hạt tích điện và những vùng phát sáng gần cực hành tinh.                    |
+
+NHÓM MÃ GỐC 3 — BÍ ẨN VÀNH ĐAI SAO THỔ
+
+| Mã     | Video                                             | Nội dung chính                                                                |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| M05-A3 | Vành đai Sao Thổ có phải một chiếc đĩa khổng lồ?  | Giải thích vành đai gồm vô số hạt vật chất chứ không phải cấu trúc liền khối. |
+| M05-B3 | Vì sao vành đai Sao Thổ mỏng đến vậy?             | Chuyển động quỹ đạo, va chạm và cấu trúc các vành đai.                        |
+| M05-C3 | Bay qua những khoảng trống trong vành đai Sao Thổ | Các vành đai chính, khoảng chia Cassini và ảnh hưởng hấp dẫn của vệ tinh.     |
+
+NHÓM MÃ GỐC 4 — THẾ GIỚI BĂNG XA XÔI
+
+| Mã     | Video                                          | Nội dung chính                                                                 |
+| ------ | ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| M05-A4 | Vì sao Sao Thiên Vương quay gần như nằm ngang? | Độ nghiêng trục quay cực lớn và những giả thuyết về nguồn gốc.                 |
+| M05-B4 | Những cơn gió dữ dội trên Sao Hải Vương        | Đặc điểm khí quyển và hệ thống thời tiết của hành tinh xa xôi.                 |
+| M05-C4 | Chuyến bay đến hai hành tinh băng              | So sánh Sao Thiên Vương và Sao Hải Vương về màu sắc, kích thước và môi trường. |
+
+## Tháng 6 — 04/2027
+
+NHỮNG MẶT TRĂNG KỲ LẠ VÀ RÌA HỆ MẶT TRỜI
+
+Mục tiêu: mở rộng góc nhìn rằng những nơi thú vị nhất không nhất thiết phải là hành tinh. Nhiều vệ tinh tự nhiên là các thế giới có đại dương, núi lửa và khí quyển độc đáo.
+
+NHÓM MÃ GỐC 1 — ĐẠI DƯƠNG ẨN DƯỚI BĂNG
+
+| Mã     | Video                                                   | Nội dung chính                                                                    |
+| ------ | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| M06-A1 | Europa có một đại dương bên dưới lớp băng?              | Bằng chứng cho sự tồn tại của đại dương ngầm và những câu hỏi chưa được giải đáp. |
+| M06-B1 | Vì sao Io đầy núi lửa còn Europa có thể chứa đại dương? | Vai trò của lực thủy triều, nội nhiệt và sự khác biệt giữa các vệ tinh Sao Mộc.   |
+| M06-C1 | Europa: Một thế giới đại dương trong bóng tối           | Mô tả bề mặt băng và minh họa môi trường đại dương ngầm theo hiểu biết hiện có.   |
+
+NHÓM MÃ GỐC 2 — TITAN: THẾ GIỚI GIỐNG MÀ KHÁC TRÁI ĐẤT
+
+| Mã     | Video                                      | Nội dung chính                                                             |
+| ------ | ------------------------------------------ | -------------------------------------------------------------------------- |
+| M06-A2 | Có nơi nào ngoài Trái Đất tồn tại sông hồ? | Những hồ và biển hydrocarbon trên Titan, khác với nước lỏng trên Trái Đất. |
+| M06-B2 | Tại sao Titan có khí quyển dày?            | Thành phần khí quyển, nhiệt độ và chu trình methane của vệ tinh này.       |
+| M06-C2 | Một chuyến hạ cánh xuống Titan             | Khám phá một thế giới với sương mù, cồn cát và các hồ methane.             |
+
+NHÓM MÃ GỐC 3 — NƯỚC GIỮA KHÔNG GIAN
+
+| Mã     | Video                                      | Nội dung chính                                                           |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------------ |
+| M06-A3 | Một mặt trăng có thể phun nước ra vũ trụ?  | Các cột phun hơi nước và hạt băng từ Enceladus.                          |
+| M06-B3 | Liệu sự sống có thể tồn tại dưới lớp băng? | Nước lỏng, nguồn năng lượng, hóa học và các điều kiện cần kiểm chứng.    |
+| M06-C3 | Bay ngang những cột phun của Enceladus     | Quan sát hiện tượng phun vật chất và những phát hiện từ sứ mệnh Cassini. |
+
+NHÓM MÃ GỐC 4 — BIÊN GIỚI CỦA HỆ MẶT TRỜI
+
+| Mã     | Video                                                     | Nội dung chính                                                                |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| M06-A4 | Vì sao Sao Diêm Vương được xếp là hành tinh lùn? | Các tiêu chí phân loại hành tinh và khái niệm hành tinh lùn.                  |
+| M06-B4 | Ngoài Sao Hải Vương còn những gì?                         | Vành đai Kuiper, các vật thể xuyên Hải Vương Tinh và giả thuyết đám mây Oort. |
+| M06-C4 | Theo chân New Horizons đến Sao Diêm Vương                 | Những địa hình và phát hiện đáng chú ý từ chuyến bay ngang Pluto.             |
+
+## Tháng 7 — 05/2027
+
+EXOPLANETS: NHỮNG THẾ GIỚI NGOÀI HỆ MẶT TRỜI
+
+Mục tiêu: mở ra một cấp độ khám phá mới — những hành tinh không quay quanh Mặt Trời của chúng ta và câu hỏi liệu sự sống có tồn tại ở nơi khác.
+
+NHÓM MÃ GỐC 1 — NHỮNG HỆ HÀNH TINH KHÁC
+
+| Mã     | Video                                          | Nội dung chính                                                                    |
+| ------ | ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| M07-A1 | Có hành tinh nào nhìn thấy hai Mặt Trời không? | Các hành tinh quay quanh hệ sao đôi và sự khác biệt với Hệ Mặt Trời.              |
+| M07-B1 | Ngoại hành tinh là gì?                         | Khái niệm exoplanet và sự đa dạng của các hệ hành tinh ngoài Hệ Mặt Trời.         |
+| M07-C1 | TRAPPIST-1: Một hệ sao với bảy hành tinh       | Khám phá cách bảy hành tinh được phát hiện và những điểm đặc biệt của hệ sao này. |
+
+NHÓM MÃ GỐC 2 — TÌM MỘT TRÁI ĐẤT THỨ HAI
+
+| Mã     | Video                                                      | Nội dung chính                                                                             |
+| ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| M07-A2 | Chúng ta đã tìm thấy Trái Đất thứ hai chưa?                | Phân biệt hành tinh giống Trái Đất về kích thước với hành tinh có điều kiện sống tương tự. |
+| M07-B2 | Làm sao phát hiện một hành tinh cách xa hàng năm ánh sáng? | Phương pháp quá cảnh và phương pháp vận tốc xuyên tâm.                                     |
+| M07-C2 | Proxima Centauri b: Một người hàng xóm xa xôi              | Hành tinh quay quanh ngôi sao gần Mặt Trời nhất và những điều còn chưa biết.               |
+
+NHÓM MÃ GỐC 3 — NHỮNG HÀNH TINH CỰC ĐOAN
+
+| Mã     | Video                                                    | Nội dung chính                                                              |
+| ------ | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| M07-A3 | Có hành tinh nào nóng đến mức kim loại hóa hơi?          | Những ngoại hành tinh siêu nóng và các điều kiện khí quyển khác thường.     |
+| M07-B3 | Làm sao biết khí quyển của một hành tinh rất xa chứa gì? | Quang phổ học và cách ánh sáng mang thông tin về thành phần khí quyển.      |
+| M07-C3 | Sao Mộc nóng: Những hành tinh ở sát ngôi sao chủ         | Khám phá loại hành tinh khí có quỹ đạo rất gần sao và chịu bức xạ cực mạnh. |
+
+NHÓM MÃ GỐC 4 — LIỆU CHÚNG TA CÓ ĐƠN ĐỘC?
+
+| Mã     | Video                                              | Nội dung chính                                                                   |
+| ------ | -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| M07-A4 | Làm sao biết nơi nào có thể tồn tại sự sống?       | Những dấu hiệu môi trường có khả năng hỗ trợ sự sống và giới hạn quan sát.       |
+| M07-B4 | Nằm trong vùng sống được có đồng nghĩa có sự sống? | Giải thích vùng có thể tồn tại nước lỏng không đủ để xác nhận sự sống.           |
+| M07-C4 | Nếu đặt chân lên một siêu Trái Đất thì sao?        | Khám phá giả định về trọng lực, khí quyển và điều kiện trên một ngoại hành tinh. |
+
+Với nhóm ngoại hành tinh, mọi kết luận liên quan đến khả năng sống được đều cần thận trọng. NASA phân biệt rõ khái niệm habitable zone với bằng chứng trực tiếp về sự sống.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+NASA Science
+
++1
+
+
+
+## Tháng 8 — 06/2027
+
+DẢI NGÂN HÀ, CÁC THIÊN HÀ VÀ CẤU TRÚC KHỔNG LỒ
+
+Mục tiêu: giúp người xem hiểu Hệ Mặt Trời chỉ là một phần rất nhỏ của Dải Ngân Hà, và Dải Ngân Hà cũng chỉ là một trong vô số thiên hà.
+
+NHÓM MÃ GỐC 1 — NGÔI NHÀ THIÊN HÀ CỦA CHÚNG TA
+
+| Mã     | Video                                      | Nội dung chính                                                       |
+| ------ | ------------------------------------------ | -------------------------------------------------------------------- |
+| M08-A1 | Dải Ngân Hà có phải toàn bộ vũ trụ?        | Phân biệt thiên hà của chúng ta với vũ trụ có thể quan sát được.     |
+| M08-B1 | Hệ Mặt Trời nằm ở đâu trong Dải Ngân Hà?   | Vị trí tương đối của Mặt Trời, đĩa thiên hà và vùng trung tâm.       |
+| M08-C1 | Bay ra ngoài để ngắm toàn cảnh Dải Ngân Hà | Hành trình thay đổi góc nhìn, làm rõ hình dạng và cấu trúc thiên hà. |
+
+NHÓM MÃ GỐC 2 — THẾ GIỚI CỦA NHỮNG THIÊN HÀ
+
+| Mã     | Video                                                    | Nội dung chính                                                                  |
+| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| M08-A2 | Vì sao Dải Ngân Hà trông như một vệt sáng trên trời?     | Góc nhìn từ bên trong đĩa thiên hà và ánh sáng cộng gộp của rất nhiều ngôi sao. |
+| M08-B2 | Thiên hà xoắn ốc, elip và bất quy tắc khác nhau thế nào? | Các dạng hình thái chính và những yếu tố tác động tới sự tiến hóa của thiên hà. |
+| M08-C2 | Andromeda: Khám phá thiên hà láng giềng                  | Cấu trúc, khoảng cách và những đặc điểm nổi bật của thiên hà Tiên Nữ.           |
+
+NHÓM MÃ GỐC 3 — TRUNG TÂM CỦA THIÊN HÀ
+
+| Mã     | Video                                                   | Nội dung chính                                                                         |
+| ------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| M08-A3 | Hố đen ở trung tâm có hút cả thiên hà quay quanh không? | Vai trò hấp dẫn của hố đen trung tâm so với toàn bộ khối lượng phân bố trong thiên hà. |
+| M08-B3 | Điều gì giữ hàng tỷ ngôi sao trong cùng một thiên hà?   | Trọng lực của sao, khí, bụi, vật chất tối và chuyển động quỹ đạo.                      |
+| M08-C3 | Sagittarius A*: Tiến gần trung tâm Dải Ngân Hà         | Khám phá môi trường quanh hố đen siêu khối lượng ở tâm thiên hà của chúng ta.          |
+
+NHÓM MÃ GỐC 4 — KHI CÁC THIÊN HÀ GẶP NHAU
+
+| Mã     | Video                                                   | Nội dung chính                                                                              |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| M08-A4 | Khi hai thiên hà va chạm, các ngôi sao có đâm vào nhau? | Vì sao tương tác hấp dẫn lớn không đồng nghĩa các ngôi sao thường xuyên va chạm trực tiếp.  |
+| M08-B4 | Một thiên hà hình thành và tiến hóa như thế nào?        | Từ sự tập hợp khí, vật chất tối đến hình thành sao, tương tác và sáp nhập.                  |
+| M08-C4 | Tương lai Dải Ngân Hà và Andromeda                      | Các mô phỏng khả năng tương tác giữa hai thiên hà, đồng thời nêu rõ độ bất định của dự báo. |
+
+## Tháng 9 — 07/2027
+
+HỐ ĐEN VÀ NHỮNG HIỆN TƯỢNG CỰC ĐOAN
+
+Mục tiêu: khai thác một trong những chủ đề hấp dẫn nhất của thiên văn học, đồng thời phân biệt hiện tượng vật lý thực tế với các cách mô tả trong phim khoa học viễn tưởng.
+
+NHÓM MÃ GỐC 1 — HỐ ĐEN LÀ GÌ?
+
+| Mã     | Video                                          | Nội dung chính                                                                                              |
+| ------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| M09-A1 | Hố đen có phải một quả cầu siêu đen?           | Hình học không-thời gian, chân trời sự kiện và lý do hố đen không giống một hành tinh tối.                  |
+| M09-B1 | Một hố đen có thể được hình thành như thế nào? | Sự suy sụp hấp dẫn của sao khối lượng lớn; phân biệt với những câu hỏi về nguồn gốc hố đen siêu khối lượng. |
+| M09-C1 | Du hành quanh một hố đen đang bồi tụ vật chất  | Đĩa khí nóng, ánh sáng bị bẻ cong và hình dạng quan sát được từ các góc khác nhau.                          |
+
+NHÓM MÃ GỐC 2 — RANH GIỚI KHÔNG THỂ QUAY LẠI
+
+| Mã     | Video                                               | Nội dung chính                                                                                       |
+| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| M09-A2 | Hố đen có hút mọi thứ xung quanh?                   | Phản bác quan niệm hố đen là máy hút bụi vũ trụ, giải thích tác dụng của trọng lực ở khoảng cách xa. |
+| M09-B2 | Chân trời sự kiện thực sự là gì?                    | Ranh giới mà tín hiệu ánh sáng từ bên trong không thể truyền ra ngoài.                               |
+| M09-C2 | Một hố đen không có vòng sáng sẽ trông như thế nào? | Hố đen cô lập, ảnh hưởng hấp dẫn và những cách phát hiện khi không có đĩa bồi tụ sáng.               |
+
+NHÓM MÃ GỐC 3 — KHÔNG GIAN VÀ THỜI GIAN BỊ BẺ CONG
+
+| Mã     | Video                                                    | Nội dung chính                                                        |
+| ------ | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| M09-A3 | Thời gian có thực sự chậm lại gần hố đen?                | Hiện tượng giãn thời gian do hấp dẫn theo thuyết tương đối rộng.      |
+| M09-B3 | Tại sao vật thể cực nặng có thể bẻ cong ánh sáng?        | Độ cong không-thời gian và hiệu ứng thấu kính hấp dẫn.                |
+| M09-C3 | Sao neutron và hố đen: Hai số phận sau khi ngôi sao chết | So sánh kích thước, mật độ, cấu trúc và những đặc điểm quan sát được. |
+
+NHÓM MÃ GỐC 4 — NHỮNG CÂU HỎI CHƯA CÓ LỜI GIẢI
+
+| Mã     | Video                                                | Nội dung chính                                                                                                        |
+| ------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| M09-A4 | Hố đen có thể biến mất không?                        | Bức xạ Hawking như một dự đoán lý thuyết và các giới hạn kiểm chứng.                                                  |
+| M09-B4 | Con người đã chụp ảnh hố đen bằng cách nào?          | Kính thiên văn Chân trời Sự kiện và việc tái dựng ảnh vùng bóng tối cùng khí phát sáng.                               |
+| M09-C4 | Nếu tiến tới chân trời sự kiện, bạn sẽ nhìn thấy gì? | Một tình huống mô phỏng dựa trên tương đối rộng, làm rõ phần nào có thể mô hình hóa và phần nào chưa được kiểm chứng. |
+
+NASA cũng nhấn mạnh rằng hố đen không phải máy hút mọi vật chất xung quanh và không được xác nhận là lối tắt xuyên không gian. Đây là hai quan niệm rất đáng đưa vào tuyến giải thích.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+NASA Science
+
+
+
+## Tháng 10 — 08/2027
+
+VẬT CHẤT TỐI, NĂNG LƯỢNG TỐI VÀ NHỮNG BÍ ẨN LỚN NHẤT
+
+Mục tiêu: giúp người xem hiểu rằng dù đã khám phá rất nhiều, mô hình khoa học hiện đại vẫn còn những thành phần và hiện tượng chưa hiểu đầy đủ.
+
+NHÓM MÃ GỐC 1 — NHỮNG THỨ CHÚNG TA KHÔNG NHÌN THẤY
+
+| Mã     | Video                                                         | Nội dung chính                                                      |
+| ------ | ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| M10-A1 | Vì sao vật chất quen thuộc chỉ chiếm một phần rất nhỏ vũ trụ? | Thành phần khối lượng–năng lượng theo mô hình vũ trụ học chuẩn.     |
+| M10-B1 | Làm sao biết vật chất tối tồn tại nếu không nhìn thấy nó?     | Chuyển động thiên hà, thấu kính hấp dẫn và các bằng chứng quan sát. |
+| M10-C1 | Lập bản đồ thứ không thể chụp ảnh trực tiếp                   | Cách các nhà khoa học suy ra phân bố vật chất qua tác dụng hấp dẫn. |
+
+NHÓM MÃ GỐC 2 — ĐIỀU GÌ ĐANG LÀM VŨ TRỤ GIÃN NỞ?
+
+| Mã     | Video                                               | Nội dung chính                                                            |
+| ------ | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| M10-A2 | Năng lượng tối thực chất là gì?                     | Khái niệm, bằng chứng về giãn nở tăng tốc và những giả thuyết giải thích. |
+| M10-B2 | Tại sao sự giãn nở của vũ trụ đang tăng tốc?        | Vai trò của năng lượng tối trong mô hình chuẩn và những vấn đề còn mở.    |
+| M10-C2 | Mạng lưới vũ trụ: Cấu trúc giống mạng nhện khổng lồ | Các sợi thiên hà, khoảng trống lớn và cấu trúc vũ trụ trên quy mô lớn.    |
+
+NHÓM MÃ GỐC 3 — KHOẢNG CÁCH VÀ ÁNH SÁNG
+
+| Mã     | Video                                            | Nội dung chính                                                                          |
+| ------ | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| M10-A3 | Có thiên hà rời xa chúng ta nhanh hơn ánh sáng?  | Phân biệt tốc độ tách xa do giãn nở không gian với chuyển động cục bộ trong không gian. |
+| M10-B3 | Dịch chuyển đỏ là gì và vì sao nó quan trọng?    | Bước sóng ánh sáng, giãn nở vũ trụ và cách đo thông tin từ thiên hà xa.                 |
+| M10-C3 | Hành trình ngược thời gian qua những thiên hà xa | Liên hệ giữa khoảng cách, thời gian ánh sáng truyền và việc quan sát quá khứ.           |
+
+NHÓM MÃ GỐC 4 — GIỚI HẠN CỦA VŨ TRỤ
+
+| Mã     | Video                                             | Nội dung chính                                                                              |
+| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| M10-A4 | Vũ trụ có rìa không?                              | Phân biệt giới hạn quan sát với một ranh giới vật lý thực sự.                               |
+| M10-B4 | Vũ trụ quan sát được khác toàn bộ vũ trụ thế nào? | Chân trời quan sát, tuổi vũ trụ và giới hạn thông tin có thể thu nhận.                      |
+| M10-C4 | Một chuyến bay đến giới hạn quan sát của chúng ta | Hành trình minh họa quy mô vũ trụ quan sát được, không mô tả giới hạn đó như một bức tường. |
+
+Vật chất tối và năng lượng tối cần được trình bày riêng, tránh tạo cảm giác chúng là cùng một loại vật chất bí ẩn. Đặc biệt, bản chất năng lượng tối vẫn là câu hỏi mở.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+NASA Science
+
++1
+
+
+
+## Tháng 11 — 09/2027
+
+CON NGƯỜI QUAN SÁT VÀ KHÁM PHÁ VŨ TRỤ NHƯ THẾ NÀO?
+
+Mục tiêu: trả lời câu hỏi “Làm sao chúng ta biết được những điều đó?” — chuyển từ kiến thức thiên văn sang phương pháp nghiên cứu khoa học.
+
+NHÓM MÃ GỐC 1 — NHỮNG ĐÔI MẮT NHÌN XA
+
+| Mã     | Video                                                     | Nội dung chính                                                                         |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| M11-A1 | James Webb có thể nhìn thấy tận thời điểm Big Bang?       | Khả năng quan sát thiên hà sơ khai và giới hạn của kính thiên văn khi nhìn về quá khứ. |
+| M11-B1 | Hubble và James Webb khác nhau ở đâu?                     | Dải bước sóng quan sát, thiết bị và những câu hỏi khoa học được nghiên cứu.            |
+| M11-C1 | Cùng một thiên hà, nhìn qua những loại ánh sáng khác nhau | Cách quan sát quang học và hồng ngoại làm lộ ra những đặc điểm khác nhau.              |
+
+NHÓM MÃ GỐC 2 — MỘT BỨC ẢNH VŨ TRỤ ĐƯỢC TẠO RA THẾ NÀO?
+
+| Mã     | Video                                               | Nội dung chính                                                                             |
+| ------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| M11-A2 | Ảnh vũ trụ của NASA có phải màu thật?               | Màu tự nhiên, màu đại diện dữ liệu và cách màu được gán cho các bước sóng không nhìn thấy. |
+| M11-B2 | Từ vài photon đến một bức ảnh thiên văn             | Cảm biến, bộ lọc, xử lý dữ liệu và phương pháp tạo ảnh khoa học.                           |
+| M11-C2 | Pillars of Creation qua những thế hệ kính thiên văn | So sánh hình ảnh quan sát bằng các thiết bị khác nhau và thông tin mỗi thiết bị cung cấp.  |
+
+NHÓM MÃ GỐC 3 — NHỮNG SỨ GIẢ ROBOT
+
+| Mã     | Video                                                        | Nội dung chính                                                   |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| M11-A3 | Tại sao tín hiệu từ Sao Hỏa không truyền về ngay lập tức?    | Giới hạn tốc độ ánh sáng và độ trễ liên lạc trong không gian.    |
+| M11-B3 | Tại sao tàu vũ trụ phải bay theo quỹ đạo phức tạp?           | Cơ học quỹ đạo, tiết kiệm nhiên liệu và kỹ thuật hỗ trợ hấp dẫn. |
+| M11-C3 | Voyager: Hành trình từ các hành tinh đến không gian liên sao | Những chặng đường và đóng góp khoa học của hai tàu Voyager.      |
+
+NHÓM MÃ GỐC 4 — KHÁM PHÁ TỪ CHÍNH TRÁI ĐẤT
+
+| Mã     | Video                                                               | Nội dung chính                                                                          |
+| ------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| M11-A4 | Tại sao ở thành phố chúng ta ít nhìn thấy sao?                      | Ô nhiễm ánh sáng, khí quyển và điều kiện quan sát bầu trời.                             |
+| M11-B4 | Tại sao các chòm sao chỉ có hình dạng như vậy khi nhìn từ Trái Đất? | Thiên cầu, góc nhìn và khoảng cách 3D giữa những ngôi sao.                              |
+| M11-C4 | Một chuyến khám phá bầu trời đêm                                    | Cách nhận biết các nhóm sao, hành tinh sáng và Dải Ngân Hà trên bầu trời quan sát được. |
+
+## Tháng 12 — 10/2027
+
+TƯƠNG LAI VŨ TRỤ: MỌI THỨ SẼ ĐI VỀ ĐÂU?
+
+Mục tiêu: kết thúc năm đầu tiên bằng những câu hỏi lớn về tương lai Trái Đất, sự tồn tại của con người và số phận rất xa của toàn bộ vũ trụ.
+
+NHÓM MÃ GỐC 1 — TƯƠNG LAI CỦA MẶT TRỜI
+
+| Mã     | Video                                            | Nội dung chính                                                                  |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| M12-A1 | Mặt Trời có thể phát nổ thành siêu tân tinh?     | Vì sao Mặt Trời không đủ khối lượng để có kết cục siêu tân tinh thông thường.   |
+| M12-B1 | Mặt Trời sẽ trở thành sao lùn trắng như thế nào? | Các giai đoạn tiến hóa tương lai của Mặt Trời.                                  |
+| M12-C1 | Trái Đất sẽ thế nào khi Mặt Trời già đi?         | Những biến đổi dài hạn có thể xảy ra với nhiệt độ, đại dương và điều kiện sống. |
+
+NHÓM MÃ GỐC 2 — TƯƠNG LAI CỦA CON NGƯỜI
+
+| Mã     | Video                                                   | Nội dung chính                                                                   |
+| ------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| M12-A2 | Con người có thể sống trên Sao Hỏa?                     | Những rào cản về khí quyển, bức xạ, nhiệt độ, tài nguyên và duy trì sự sống.     |
+| M12-B2 | Tại sao du hành giữa các ngôi sao lại khó đến vậy?      | Khoảng cách, năng lượng, vận tốc và thời gian di chuyển.                         |
+| M12-C2 | Nếu phải chọn một thế giới ngoài Trái Đất để sinh sống? | So sánh giả định Mặt Trăng, Sao Hỏa và các thế giới khác theo khả năng sinh tồn. |
+
+NHÓM MÃ GỐC 3 — VŨ TRỤ CỦA HÀNG TỶ NĂM SAU
+
+| Mã     | Video                                                        | Nội dung chính                                                                          |
+| ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| M12-A3 | Bầu trời đêm của tương lai sẽ khác gì hôm nay?               | Chuyển động của các ngôi sao, sự tiến hóa thiên hà và thay đổi góc nhìn theo thời gian. |
+| M12-B3 | Điều gì xảy ra với các thiên hà khi vũ trụ tiếp tục giãn nở? | Tương lai các thiên hà liên kết hấp dẫn và sự tách xa của những cấu trúc rất xa.        |
+| M12-C3 | Du hành đến một vũ trụ của tương lai xa                      | Những hình dung dựa trên mô hình khoa học về các cấu trúc vũ trụ sau hàng tỷ năm.       |
+
+NHÓM MÃ GỐC 4 — HÀNH TRÌNH CHƯA KẾT THÚC
+
+| Mã     | Video                                                       | Nội dung chính                                                                                 |
+| ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| M12-A4 | Vũ trụ có thể kết thúc không?                               | Những kịch bản về số phận vũ trụ và yếu tố quyết định khả năng xảy ra.                         |
+| M12-B4 | Big Freeze, Big Rip, Big Crunch: Kịch bản nào có cơ sở hơn? | So sánh các mô hình tương lai và mức độ hỗ trợ từ dữ liệu quan sát.                            |
+| M12-C4 | Một năm khám phá vũ trụ: Chúng ta đã đi xa đến đâu?         | Tổng kết hành trình từ Big Bang đến tương lai vũ trụ, kết nối các chủ đề và mở ra năm thứ hai. |
+
+# III. Pipeline quản lý nội dung dài hạn
+
+Giữ kho ý tưởng để lựa chọn và bổ sung theo câu chuyện. Đề tài trong kho chưa phải cam kết sản xuất.
+
+## 1. Luồng phát triển nội dung
+
+CONTENT BACKLOG
+
+Kho 144 đề tài gốc cùng các câu hỏi mới
+
+CHƯƠNG VÀ CỤM ĐANG PHÁT TRIỂN
+
+Chọn 3–5 câu hỏi nối tiếp theo file 04, không chia theo tháng hoặc tỷ lệ A/B/C
+
+CONTENT RESEARCH
+
+Xác minh kiến thức, nguồn tham khảo và thông điệp trọng tâm
+
+VIDEO BRIEF
+
+Rà brief theo vai trò trong cụm; khóa câu hỏi/đáp án, lời dẫn và storyboard trước thu
+
+PUBLISH & LEARN
+
+Đăng, quan sát phản hồi và điều chỉnh chủ đề tiếp theo
+
+Câu hỏi, góp ý và chủ đề được quan tâm sẽ quay trở lại Content Backlog.
+
+Quy trình sản xuất hiện hành nằm trong content-plan/01-STYLE-CHUNG.txt; trạng thái dựng, duyệt và link bản xuất nằm trong checklist. Xuất bản là một bước riêng, không suy từ dấu đã dựng.
+
+## 2. Cấu trúc bảng quản lý
+
+Khi đưa danh sách lên Notion, Feishu Base hoặc một hệ quản lý nội dung, mình đề xuất các trường sau:
+
+| Trường               | Mục đích                                                 |
+| -------------------- | -------------------------------------------------------- |
+| Video ID             | Mã duy nhất, ví dụ `M09-C1`                              |
+| Tên video            | Working title                                            |
+| Cách kể              | A, B hoặc C (tùy nội dung)                                              |
+| STT / Cụm câu chuyện | Tra lịch hiện hành; độc lập với mã và ngày đăng           |
+| Ngày đăng thực tế    | Chỉ ghi khi đã xuất bản; không suy từ tháng kế hoạch       |
+| Chương               | Câu chuyện đang phát triển                                     |
+| Nội dung trọng tâm   | Điều người xem cần hiểu sau video                        |
+| Tính chất khoa học   | Kiến thức đã xác lập, giả thuyết, suy luận hoặc minh họa |
+| Nguồn tham khảo      | NASA, ESA, ESO, nghiên cứu khoa học...                   |
+| Liên kết Antrosphere | Có thể trải nghiệm, chỉ minh họa hoặc chưa hỗ trợ        |
+| Trạng thái           | Ý tưởng, đang nghiên cứu, sẵn sàng triển khai, đã đăng   |
+| Link video           | Dẫn đến bài đã xuất bản                                  |
+
+## 3. Những quy tắc mình muốn giữ
+
+Không để lịch đăng quyết định nội dung khoa học. Nếu một chủ đề chưa kiểm chứng được hoặc đang có những kết luận mâu thuẫn, có thể đổi lịch thay vì cố sản xuất.
+
+Không bắt buộc video nào cũng dẫn về Antrosphere. Chỉ nên mời người xem trải nghiệm khi website thực sự có nội dung phù hợp. Những chủ đề chưa được mô phỏng vẫn có thể là video kiến thức độc lập.
+
+Không biến thành kênh tổng hợp footage NASA. Sức mạnh dài hạn phải nằm ở cách giải thích, câu chuyện và phương pháp trực quan hóa của riêng Một Chút Vũ Trụ. Điều này cũng phù hợp với chính sách Facebook về ưu tiên nội dung gốc và hạn chế phân phối các bản biên tập lại ít giá trị.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://about.fb.com\&sz=32)
+
+about.fb.com
+
+
+
+Không trình bày giả thuyết như sự thật. Đặc biệt với những chủ đề Big Bang, lỗ đen, sự sống ngoài Trái Đất, vật chất tối và tương lai vũ trụ.
+
+## 4. Các nguồn kiến thức nền cho hệ thống
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+[NASA Universe](https://science.nasa.gov/universe/?utm_source=chatgpt.com)
+
+Lịch sử vũ trụ, ngôi sao, thiên hà, hố đen và vật lý thiên văn
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+[NASA Solar System Exploration](https://science.nasa.gov/solar-system/?utm_source=chatgpt.com)
+
+Hành tinh, mặt trăng, thiên thạch và sứ mệnh thám hiểm
+
+[image](https://www.google.com/s2/favicons?domain=https://science.nasa.gov\&sz=32)
+
+[NASA Exoplanets](https://science.nasa.gov/exoplanets/?utm_source=chatgpt.com)
+
+Ngoại hành tinh và tìm kiếm môi trường có khả năng hỗ trợ sự sống
+
+[image](https://www.google.com/s2/favicons?domain=https://www.esa.int\&sz=32)
+
+[ESA Space Science](https://www.esa.int/Science_Exploration/Space_Science?utm_source=chatgpt.com)
+
+Nghiên cứu, quan sát và các nhiệm vụ khoa học không gian
+
+[image](https://www.google.com/s2/favicons?domain=https://www.eso.org\&sz=32)
+
+[European Southern Observatory](https://www.eso.org/public/?utm_source=chatgpt.com)
+
+Quan sát thiên văn từ mặt đất, hình ảnh và các phát hiện
+
+Các nguồn này dùng để định hướng kiến thức. Khi làm video cụ thể, mình sẽ kiểm tra lại bằng chứng và cập nhật mới nhất tại thời điểm sản xuất.
+
+# IV. Cách triển khai
+
+Nguồn quyết định mạch kể: [Bản đồ chương và hàng đợi](content-plan/04-MACH-KE-VA-LICH-PHAT-HANH.txt).
+Nguồn quyết định đã dựng/duyệt: [Checklist](content-plan/03-CHECKLIST-SAN-XUAT.txt).
+
+Sáu tập đã dựng giữ nguyên. Từ M01-B2, phát triển cụm chuyển động trước khi
+chọn tiếp nguồn gốc, lịch sử và bản chất các thế giới trong Hệ Mặt Trời.
+Không tự chuyển sang Big Bang hoặc thiên hà theo tháng ghi trên kho cũ.
+Sau mỗi cụm, rà mức độ hiểu, câu hỏi còn mở và phản hồi thực có sẵn; không
+đánh đồng đánh giá biên tập với dữ liệu khán giả.
+
+# V. Khi bắt đầu một video
+
+Đọc vai trò trong hàng đợi, brief riêng và style chung. Tập còn ở kho phải
+được chọn vào chương và cập nhật brief trước khi dựng; không tự làm tiếp
+mục kế trong danh sách 144 đề tài. Việc sửa kế hoạch không khởi chạy TTS,
+render hoặc xuất bản. Mục tiêu là một thư viện khám phá có chiều sâu và
+bản sắc Antrosphere, không phải hoàn thành số lượng video đã định trước.

@@ -11,6 +11,7 @@
     "check": "node src/astro.check.ts && node src/tuvi.check.ts",
     "check:home": "node scripts/home.check.ts",
     "check:nebula": "node src/pillars.check.ts",
+    "check:planets": "playwright test -c playwright.planets.config.ts",
     "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
     "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts"
   },
@@ -19,6 +20,7 @@
     "three": "^0.186.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.2",
     "@types/three": "^0.186.0",
     "typescript": "^7.0.2",
