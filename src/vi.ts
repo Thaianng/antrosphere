@@ -153,6 +153,7 @@ export const VI: Record<string, string> = {
   'State': 'Trạng thái', 'Temperature': 'Nhiệt độ', 'Luminosity': 'Độ sáng', 'Radius (est.)': 'Bán kính (ước tính)', 'Absolute mag.': 'Cấp sao tuyệt đối', 'Star type': 'Loại sao', 'Star radius': 'Bán kính sao',
   'First found': 'Phát hiện đầu tiên', 'Discovered': 'Phát hiện', 'Altitude': 'Độ cao', 'Speed': 'Tốc độ', 'Light time': 'Thời gian ánh sáng', 'Sunlight': 'Ánh nắng', 'Clouds': 'Mây',
   'Sunspots': 'Vết đen Mặt Trời', 'Activity': 'Hoạt động',
+  'Catalogue T': 'Nhiệt độ danh mục',
   // ── Fact values ──
   'G2V star': 'Sao G2V', 'Terrestrial': 'Hành tinh đá', 'Natural satellite': 'Vệ tinh tự nhiên', 'Tidally locked': 'Khóa thủy triều', 'Gas giant': 'Khí khổng lồ', 'Ice giant': 'Băng khổng lồ',
   'Near-Earth asteroid': 'Tiểu hành tinh gần Trái Đất', 'Comet': 'Sao chổi', 'Artificial satellite': 'Vệ tinh nhân tạo', 'Barred spiral (SBbc)': 'Xoắn ốc có thanh chắn (SBbc)',

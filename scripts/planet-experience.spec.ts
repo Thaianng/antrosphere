@@ -4,7 +4,7 @@ declare global {
   interface Window {
     atlas: {
       go(id: string): void
-      state(): { flying: boolean; environment: { id: string; level: string; frames: number } | null; gpu: { geometries: number; textures: number } }
+      state(): { flying: boolean; environment: { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean } | null; gpu: { geometries: number; textures: number } }
     }
   }
 }
@@ -19,7 +19,7 @@ test('loads only on demand, visits all planets, and disposes each experience', a
   await expect(page.locator('#start')).toBeEnabled()
   await expect(page.locator('body')).not.toHaveClass(/intro/)
   expect(fetched).toEqual([])
-  for (const id of ['venus', 'mercury', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+  for (const id of ['venus', 'mercury', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'ceres']) {
     await page.evaluate(planet => window.atlas.go(planet), id)
     await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', id)
     await page.locator('#info-environment').click()
@@ -27,6 +27,7 @@ test('loads only on demand, visits all planets, and disposes each experience', a
     await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0), { timeout: 30_000 }).toBeGreaterThan(1)
     expect(await page.evaluate(() => window.atlas.state().environment?.id)).toBe(id)
     await expect(page.locator('#planet-pressure')).not.toBeEmpty()
+    await expect(page.locator('#planet-evidence')).toBeHidden()
     await expect(page.locator('#planet-sources a').first()).toHaveAttribute('href', /^https:\/\/(science|nssdc\.gsfc)\.nasa\.gov\//)
     if (['mercury', 'mars', 'jupiter'].includes(id)) {
       await page.locator('#planet-pause').click()
@@ -57,6 +58,57 @@ test('loads only on demand, visits all planets, and disposes each experience', a
   expect(errors).toEqual([])
   await page.evaluate(() => window.atlas.go('moon'))
   await expect(page.locator('#info-environment')).toBeHidden()
+})
+
+test('opens every exoplanet scene family, including an uncached system and missing data', async ({ page }) => {
+  const fetched: string[] = [], errors: string[] = []
+  page.on('request', request => { if (/planet-(experience|environments|scene)[.-]/.test(request.url())) fetched.push(request.url()) })
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|environment/i.test(message.text())) errors.push(message.text()) })
+  // TOI-431 is not a prebuilt notable system: a direct URL must create it from the full catalogue.
+  await page.goto(`/#${encodeURIComponent('pl:TOI-431 b')}`)
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', 'pl:TOI-431 b')
+  expect(fetched).toEqual([])
+  const cases = [
+    ['TOI-431 b', 8], ['51 Peg b', 4], ['WASP-39 b', 5], ['K2-18 b', 6],
+    ['HD 189733 b', 7], ["Teegarden's Star d", 9], ['LHS 3844 b', 10],
+    ['HD 40307 b', 11], ['GJ 667 C f', 11], ['SWEEPS-11 b', 11],
+  ] as const
+  for (const [name, world] of cases) {
+    const id = `pl:${name}`
+    await page.evaluate(planet => window.atlas.go(planet), id)
+    await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', id)
+    await page.locator('#info-environment').click()
+    await expect(page.locator('#planet-experience')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0)).toBeGreaterThan(1)
+    expect(await page.evaluate(() => window.atlas.state().environment?.world)).toBe(world)
+    expect(await page.evaluate(() => window.atlas.state().environment?.hypothesis)).toBe(true)
+    await expect(page.locator('#planet-evidence')).toBeVisible()
+    await expect(page.locator('#planet-pressure')).toHaveAttribute('data-bound', 'unknown')
+    await expect(page.locator('#planet-catalogue')).toBeVisible()
+    await expect(page.locator('#planet-sources a').first()).toHaveAttribute('href', `https://exoplanetarchive.ipac.caltech.edu/overview/${encodeURIComponent(name)}`)
+    if (name === 'K2-18 b') {
+      await page.setViewportSize({ width: 667, height: 375 })
+      const evidence = await page.locator('#planet-evidence').boundingBox(), report = await page.locator('#planet-report').boundingBox()
+      if (!evidence || !report) throw new Error('The hypothesis notice and open field notes must have visible bounds.')
+      expect(evidence.x + evidence.width).toBeLessThanOrEqual(report.x)
+      await page.screenshot({ path: '/tmp/atlas-exoplanet-landscape.png' })
+      await page.setViewportSize({ width: 960, height: 640 })
+    }
+    if (['GJ 667 C f', 'SWEEPS-11 b'].includes(name)) await expect(page.locator('#planet-temperature')).toHaveAttribute('data-bound', 'unknown')
+    if (['TOI-431 b', 'HD 40307 b', 'HD 189733 b'].includes(name)) {
+      await page.locator('#planet-info-toggle').click()
+      await page.locator('#planet-pause').click()
+      const still = await page.evaluate(() => window.atlas.state().environment!.frames)
+      await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(still + 26)
+      await page.screenshot({ path: `/tmp/atlas-exoplanet-${world}.png` })
+    }
+    await page.locator('#planet-exit').click()
+    await expect(page.locator('#planet-experience')).toHaveCount(0)
+    expect(await page.evaluate(() => window.atlas.state().environment)).toBeNull()
+  }
+  expect(errors).toEqual([])
 })
 
 test('a failed download is visible and leaves the Atlas running', async ({ page, context }) => {
@@ -127,6 +179,19 @@ test('works with reduced motion and keyboard controls', async ({ page }) => {
   await page.locator('#planet-pause').click()
   await expect(page.locator('#planet-pause')).toHaveAttribute('aria-pressed', 'false')
   await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  await page.evaluate(() => window.atlas.go('pl:HD 40307 b'))
+  await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', 'pl:HD 40307 b')
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#planet-evidence')).toBeVisible()
+  await expect(page.locator('#planet-report')).toBeHidden()
+  await page.locator('#planet-info-toggle').click()
+  await expect(page.locator('#planet-pressure')).toHaveAttribute('data-bound', 'unknown')
+  await expect(page.locator('#planet-catalogue')).toBeVisible()
+  const exoplanetWidth = await page.locator('#planet-experience').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+  expect(exoplanetWidth.scroll).toBeLessThanOrEqual(exoplanetWidth.client)
+  await page.screenshot({ path: '/tmp/atlas-exoplanet-mobile-vi.png' })
+  await page.keyboard.press('Escape')
   await expect(page.locator('#planet-experience')).toHaveCount(0)
 })
 })

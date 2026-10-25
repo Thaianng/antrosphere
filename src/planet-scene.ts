@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { dustParticles } from './planet-weather'
+import { kelvinToRgb } from './star-color'
+import type { SceneParameters } from './planet-environments'
 
 /** Illustrative local terrain and aerosol fields; WORLD specializes the shader before compilation. */
 const VERTEX = `varying vec2 vUv;
@@ -14,6 +16,9 @@ uniform float sampleIndex;
 uniform float planetRadius;
 uniform float elapsed;
 uniform float level;
+uniform float heat;
+uniform float sunRadius;
+uniform vec3 starLight;
 uniform vec2 resolution;
 uniform vec2 look;
 varying vec2 vUv;
@@ -38,6 +43,17 @@ vec3 sky(vec3 ray) {
     // Unscattered solar disc at Mercury's mean distance, ~1.4 degrees across; no atmospheric halo.
     float solarEdge = cos(0.00465 / 0.387);
     return vec3(0.00015) + vec3(8.0, 7.6, 7.0) * smoothstep(solarEdge - 0.000015, solarEdge, dot(ray, SUN));
+  #elif WORLD >= 8
+    vec3 vacuum = vec3(0.00008);
+    #if WORLD == 13
+      vacuum += linearColor(vec3(0.17, 0.25, 0.34)) * exp(-abs(ray.y) * 28.0) * 0.5;
+    #endif
+    if (sunRadius > 0.0) {
+      float cosine = dot(ray, SUN), edge = cos(sunRadius);
+      float pixel = max(fwidth(cosine), 0.00000001);
+      vacuum += starLight * 8.0 * smoothstep(edge - pixel, edge + pixel, cosine);
+    }
+    return vacuum;
   #elif WORLD == 1
     horizon = vec3(0.74, 0.57, 0.32); zenith = vec3(0.48, 0.34, 0.17);
     if (level > 0.5) { horizon = vec3(0.88, 0.83, 0.65); zenith = vec3(0.66, 0.62, 0.44); }
@@ -68,11 +84,17 @@ float crater(vec2 p, float radius, float depth) {
   return -depth * (1.0 - smoothstep(0.35, 1.0, r)) + depth * 0.3 * exp(-pow((r - 1.0) * 8.0, 2.0));
 }
 float relief(vec2 p) {
-  #if WORLD == 0
+  #if WORLD == 0 || WORLD == 10 || WORLD == 12
     return fbm(vec3(p * 0.3, 1.7)) * 0.45 + fbm(vec3(p * 1.8, 8.4)) * 0.045
       + crater(p - vec2(-3.0, -10.0), 6.0, 1.8)
       + crater(p - vec2(18.0, -32.0), 13.0, 3.0)
       + crater(p - vec2(-23.0, -60.0), 23.0, 4.0);
+  #elif WORLD == 8
+    float ridges = abs(fbm(vec3(p * 0.22, 5.0)) * 2.0 - 1.0);
+    return ridges * 1.7 + fbm(vec3(p * 1.4, 3.0)) * 0.12;
+  #elif WORLD == 9 || WORLD == 13
+    float mountains = pow(fbm(vec3(p * 0.1, 4.0)), 2.8) * 6.0;
+    return mountains + fbm(vec3(p * 0.75, 2.0)) * 0.12;
   #elif WORLD == 1
     float ridges = 1.0 - abs(fbm(vec3(p * 0.12, 5.0)) * 2.0 - 1.0);
     return ridges * ridges * 1.8 + fbm(vec3(p * 0.8, 1.0)) * 0.3
@@ -142,9 +164,23 @@ vec3 groundColor(vec3 origin, vec3 ray, float distance) {
   float grain = fbm(p * 5.0), diffuse = max(0.0, dot(normal, SUN));
   vec3 albedo;
   float ambient, haze;
-  #if WORLD == 0
+  #if WORLD == 0 || WORLD == 10 || WORLD == 12
     albedo = linearColor(mix(vec3(0.30, 0.29, 0.27), vec3(0.54, 0.52, 0.49), grain));
     ambient = 0.012; haze = 0.0;
+    #if WORLD == 12
+      float salt = smoothstep(0.56, 0.65, fbm(vec3(p.xz * 0.4, 8.0))) * (1.0 - smoothstep(3.5, 5.5, length(p.xz - vec2(-3.0, -10.0))));
+      albedo = mix(albedo * 0.7, linearColor(vec3(0.86, 0.84, 0.79)), salt);
+    #endif
+  #elif WORLD == 8
+    albedo = linearColor(mix(vec3(0.065, 0.05, 0.04), vec3(0.24, 0.2, 0.17), grain));
+    ambient = 0.15; haze = 0.0;
+  #elif WORLD == 9 || WORLD == 13
+    float bands = fbm(vec3(p.xz * 0.16, 4.0));
+    albedo = linearColor(mix(vec3(0.46, 0.38, 0.32), vec3(0.87, 0.88, 0.89), smoothstep(0.32, 0.56, bands)));
+    ambient = 0.055; haze = 0.0;
+    #if WORLD == 13
+      haze = 0.0007;
+    #endif
   #elif WORLD == 1
     albedo = linearColor(mix(vec3(0.26, 0.23, 0.18), vec3(0.53, 0.43, 0.29), grain));
     ambient = 0.48; haze = 0.019;
@@ -156,7 +192,14 @@ vec3 groundColor(vec3 origin, vec3 ray, float distance) {
   #if WORLD == 1
     shadow = mix(0.75, 1.0, shadow);
   #endif
-  vec3 color = albedo * (ambient + diffuse * shadow * 1.3);
+  vec3 color = albedo * (ambient + diffuse * shadow * 1.3) * starLight;
+  #if WORLD == 8
+    vec3 flow = vec3(p.xz * 0.3, elapsed * 0.055);
+    float fissure = 1.0 - smoothstep(0.006, 0.028, abs(fbm(flow) - 0.48));
+    float molten = 1.0 - smoothstep(0.29, 0.36, fbm(flow * 0.47 + 5.0));
+    float lava = max(fissure, molten * 0.92);
+    color += mix(vec3(2.4, 0.08, 0.003), vec3(5.5, 0.7, 0.025), fbm(flow * 2.0)) * lava;
+  #endif
   return mix(color, sky(vec3(ray.x, 0.015, ray.z)), 1.0 - exp(-distance * haze));
 }
 
@@ -291,7 +334,7 @@ float dustDensity(vec3 p) {
 }
 
 vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
-  #if WORLD == 0
+  #if WORLD == 0 || WORLD >= 8
     return vec4(0.0, 0.0, 0.0, 1.0);
   #endif
   #if WORLD == 1
@@ -348,6 +391,10 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
       #else
         tint = vec3(0.94, 0.97, 1.0);
       #endif
+      tint *= starLight;
+      #if WORLD == 4
+        tint = mix(tint, tint * vec3(1.18, 0.73, 0.48), heat * 0.5);
+      #endif
       float ambient = mix(0.24, 0.47, clamp((p.y - 2.0) / 15.0, 0.0, 1.0));
       vec3 lit = tint * (ambient + exp(-shadow * 1.4) * (0.65 + phase));
       #if WORLD == 2
@@ -371,7 +418,7 @@ void main() {
   ray.yz = turn(look.y) * ray.yz;
   ray.xz = turn(look.x) * ray.xz;
   vec3 origin = vec3(0.0, 3.2, 6.0);
-  #if WORLD >= 4
+  #if WORLD >= 4 && WORLD <= 7
     origin.y = mix(32.0, 8.0, level);
   #elif WORLD == 1
     if (level > 0.5) origin.y = 8.0;
@@ -380,7 +427,7 @@ void main() {
   #endif
   vec3 color = sky(ray);
   float limit = 180.0;
-  #if WORLD == 0 || WORLD == 1 || WORLD == 3
+  #if WORLD == 0 || WORLD == 1 || WORLD == 3 || (WORLD >= 8 && WORLD != 11)
     bool ground = true;
     #if WORLD == 1
       ground = level < 0.5;
@@ -393,6 +440,14 @@ void main() {
   #elif WORLD == 2
     limit = 14000.0;
     if (ray.y < 0.0) { limit = seaHit(origin, ray); color = water(origin, ray, limit); }
+  #elif WORLD == 11
+    // An untextured globe deliberately makes no claim about an unknown surface or atmosphere.
+    vec3 relative = vec3(0.0, 0.0, 10.0);
+    float b = dot(relative, ray), discriminant = b * b - 91.0;
+    if (discriminant > 0.0 && b < 0.0) {
+      vec3 normal = normalize(relative + ray * (-b - sqrt(discriminant)));
+      color = vec3(0.24, 0.26, 0.28) * (0.025 + max(0.0, dot(normal, SUN)) * 0.7) * starLight;
+    }
   #endif
   #if WORLD == 2
     vec4 volume = atmosphere(origin * 0.01, ray, limit * 0.01);
@@ -427,8 +482,10 @@ export type PlanetScene = {
 }
 
 /** Owns every GPU allocation. The shared Atlas renderer and its drawing-buffer settings remain unchanged. */
-export function createPlanetScene(renderer: THREE.WebGLRenderer, world: number, steps: number, radiusKm: number): PlanetScene {
-  const noise = new THREE.Data3DTexture(noiseBytes(64, world + 37), 64, 64, 64)
+export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: SceneParameters, steps: number, radiusKm: number): PlanetScene {
+  const { world, seed, kelvin, starKelvin, sunAngularRadius } = parameters
+  const illumination = starKelvin === null ? new THREE.Color(1, 1, 1) : new THREE.Color().setRGB(...kelvinToRgb(starKelvin), THREE.SRGBColorSpace)
+  const noise = new THREE.Data3DTexture(noiseBytes(64, seed), 64, 64, 64)
   noise.format = THREE.RedFormat
   noise.minFilter = noise.magFilter = THREE.LinearFilter
   noise.wrapS = noise.wrapT = noise.wrapR = THREE.RepeatWrapping
@@ -437,6 +494,7 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, world: number, 
   const targetB = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })
   const uniforms = {
     noiseMap: { value: noise }, elapsed: { value: 0 }, level: { value: 0 },
+    heat: { value: kelvin === null ? 0 : THREE.MathUtils.clamp((kelvin - 300) / 1700, 0, 1) }, starLight: { value: illumination }, sunRadius: { value: sunAngularRadius === null ? 0 : sunAngularRadius },
     previousFrame: { value: targetB.texture }, historyWeight: { value: 0 }, sampleIndex: { value: 0 }, planetRadius: { value: radiusKm * 10 },
     resolution: { value: new THREE.Vector2() }, look: { value: new THREE.Vector2(0, -0.12) },
   }

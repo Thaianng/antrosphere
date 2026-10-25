@@ -1,18 +1,20 @@
 import type * as THREE from 'three'
-import { ENVIRONMENTS, type PlanetId, type Text } from './planet-environments'
+import type { EnvironmentTarget, Text } from './planet-environments'
+import { resolveEnvironment } from './exoplanet-environments'
 import { createPlanetScene, type PlanetScene } from './planet-scene'
 import './planet-experience.css'
 
 export type PlanetExperience = {
   render(dt: number): void
-  state(): { id: PlanetId; level: string; frames: number }
+  state(): { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean }
   dispose(): void
 }
-type Context = { renderer: THREE.WebGLRenderer; id: PlanetId; language: 'en' | 'vi'; steps: number; radiusKm: number; onClose(): void }
+type Context = { renderer: THREE.WebGLRenderer; target: EnvironmentTarget; language: 'en' | 'vi'; steps: number; onClose(): void }
 
 /** Opened exclusively by the Atlas button. No network data, timers or animation loops live outside this lifetime. */
-export function openPlanetExperience({ renderer, id, language, steps, radiusKm, onClose }: Context): PlanetExperience {
-  const planet = ENVIRONMENTS[id], vi = language === 'vi'
+export function openPlanetExperience({ renderer, target, language, steps, onClose }: Context): PlanetExperience {
+  const { planet, scene: parameters, catalogue } = resolveEnvironment(target), vi = language === 'vi'
+  const { id, radiusKm } = target
   const say = ([en, vn]: Text): string => vi ? vn : en
   const dialog = document.createElement('dialog')
   dialog.id = 'planet-experience'
@@ -24,18 +26,19 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
       <a class="planet-brand" href="#" id="planet-back">← ATLAS OF SPACE</a>
       <button id="planet-exit" class="planet-button" type="button" autofocus>${say(['Back to orbit', 'Về quỹ đạo'])} <span aria-hidden="true">×</span></button>
     </header>
-    <div class="planet-heading"><h2 id="planet-title"></h2><p id="planet-subtitle"></p>
+    <div class="planet-heading"><h2 id="planet-title"></h2><p id="planet-evidence" hidden></p><p id="planet-subtitle"></p>
     </div>
     <section id="planet-report" class="planet-report" aria-labelledby="planet-report-title">
       <h3 id="planet-report-title">${say(['Field notes', 'Ghi chép môi trường'])}</h3>
       <div id="planet-levels" class="planet-levels" role="group"></div>
       <div class="planet-readings" aria-live="polite" aria-atomic="true">
         <div><span>${say(['PRESSURE', 'ÁP SUẤT'])}</span><strong id="planet-pressure"></strong></div>
-        <div><span>${say(['TEMPERATURE', 'NHIỆT ĐỘ'])}</span><strong id="planet-temperature"></strong></div>
+        <div><span>${catalogue ? say(['CATALOGUE T', 'NHIỆT ĐỘ DANH MỤC']) : say(['TEMPERATURE', 'NHIỆT ĐỘ'])}</span><strong id="planet-temperature"></strong></div>
       </div>
       <p id="planet-reference" class="planet-reference"></p>
       <p id="planet-nature" class="planet-nature"></p>
       <dl class="planet-facts"><dt>${say(['Atmosphere', 'Khí quyển'])}</dt><dd id="planet-composition"></dd><dt>${say(['Winds', 'Gió'])}</dt><dd id="planet-wind"></dd></dl>
+      <dl id="planet-catalogue" class="planet-facts" hidden></dl>
       <details class="planet-science"><summary>${say(['About this environment · NASA', 'Về môi trường này · NASA'])}</summary>
         <p id="planet-phenomenon"></p>
         <p id="planet-level-description"></p>
@@ -59,6 +62,26 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
     ['planet-title', planet.name], ['planet-subtitle', planet.title], ['planet-nature', planet.nature],
     ['planet-composition', planet.composition], ['planet-wind', planet.wind], ['planet-phenomenon', planet.phenomenon],
   ] as const) element(key).textContent = say(value)
+  element('planet-title').title = say(planet.name)
+  const evidence = element('planet-evidence')
+  evidence.hidden = catalogue === null
+  evidence.textContent = say(['Hypothetical scene · weather and surface unverified', 'Cảnh theo giả thuyết · thời tiết và bề mặt chưa xác nhận'])
+  if (catalogue) {
+    const facts = element('planet-catalogue')
+    facts.hidden = false
+    for (const [label, value, unit] of [
+      [say(['Catalogue radius', 'Bán kính danh mục']), catalogue.radiusEarth, 'R⊕'],
+      [say(['Catalogue mass / minimum mass', 'Khối lượng / giới hạn dưới trong danh mục']), catalogue.massEarth, 'M⊕'],
+      [say(['Host-star temperature', 'Nhiệt độ sao chủ']), catalogue.starKelvin, 'K'],
+    ] as const) {
+      const term = document.createElement('dt'), detail = document.createElement('dd')
+      term.textContent = label
+      detail.textContent = value === null ? say(['Not determined', 'Chưa xác định']) : `${value.toLocaleString(vi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 })} ${unit}`
+      facts.append(term, detail)
+    }
+    element('planet-reconstruction').textContent = say(['An illustrative hypothesis, not a photographed surface or verified weather. NASA catalogue parameters can include model-derived values. Unknown pressure, composition and winds are not assigned measurements; the scene does not establish oceans, ice, lava or life.', 'Cảnh theo giả thuyết minh họa, không phải ảnh bề mặt hay thời tiết được xác nhận. Tham số danh mục NASA có thể gồm giá trị suy từ mô hình. Áp suất, thành phần khí và gió chưa biết không được gán số đo; cảnh không xác nhận đại dương, băng, dung nham hay sự sống.'])
+    dialog.querySelector<HTMLElement>('.planet-caption')!.textContent = say(['NASA catalogue · hypothetical illustration', 'Danh mục NASA · cảnh theo giả thuyết'])
+  }
   const levelGroup = element('planet-levels'), sources = element('planet-sources')
   levelGroup.setAttribute('aria-label', say(['Atmospheric level', 'Tầng môi trường']))
   sources.replaceChildren(...planet.sources.map(source => {
@@ -68,8 +91,9 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
   }))
   let scene: PlanetScene
   const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const initialYaw = planet.world >= 4 ? 0.24 : 0
-  const initialPitch = planet.world >= 4 ? 0.8 : planet.world === 2 ? 0.08 : 0.12
+  const clouds = [4, 5, 6, 7].includes(planet.world)
+  const initialYaw = clouds ? 0.24 : 0
+  const initialPitch = clouds ? 0.8 : planet.world === 11 ? 0 : planet.world === 2 ? 0.08 : 0.12
   let activeLevel = 0, yaw = initialYaw, pitch = initialPitch, paused = reduced.matches, disposed = false
   const locale = vi ? 'vi-VN' : 'en-US'
   const setLevel = (index: number): void => {
@@ -77,8 +101,9 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
     if (!level) throw new RangeError(`Planet ${id} has no environment level ${index}.`)
     activeLevel = index; scene.setLevel(index)
     const pressure = element('planet-pressure'), sign = level.pressureBound === 'upper' ? '< ' : '≈ '
-    pressure.dataset.bound = level.pressureBound
-    if (level.pressureBar < 1e-9) {
+    pressure.dataset.bound = level.pressureBar === null ? 'unknown' : level.pressureBound
+    if (level.pressureBar === null) pressure.textContent = say(['Not determined', 'Chưa xác định'])
+    else if (level.pressureBar < 1e-9) {
       const [coefficient, exponent] = level.pressureBar.toExponential().split('e'), power = document.createElement('sup')
       power.textContent = exponent
       pressure.replaceChildren(`${sign}${coefficient} × 10`, power, ' bar')
@@ -86,7 +111,10 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
       const millibar = level.pressureBar < 0.01, value = level.pressureBar * (millibar ? 1000 : 1)
       pressure.textContent = `${sign}${value.toLocaleString(locale, { maximumFractionDigits: 5 })} ${millibar ? 'mbar' : 'bar'}`
     }
-    element('planet-temperature').textContent = `≈ ${Math.round(level.kelvin - 273.15).toLocaleString(locale)}°C`
+    const temperature = element('planet-temperature')
+    temperature.dataset.bound = level.kelvin === null ? 'unknown' : 'value'
+    temperature.textContent = level.kelvin === null ? say(['Not determined', 'Chưa xác định'])
+      : catalogue ? `≈ ${Math.round(level.kelvin).toLocaleString(locale)} K` : `≈ ${Math.round(level.kelvin - 273.15).toLocaleString(locale)}°C`
     element('planet-reference').textContent = say(level.reference)
     element('planet-level-description').textContent = say(level.description)
     for (const [i, button] of [...levelGroup.querySelectorAll('button')].entries()) button.setAttribute('aria-pressed', String(i === index))
@@ -139,12 +167,12 @@ export function openPlanetExperience({ renderer, id, language, steps, radiusKm, 
   backButton.addEventListener('click', e => { e.preventDefault(); dispose() }, { signal: events.signal })
   dialog.addEventListener('cancel', e => { e.preventDefault(); dispose() }, { signal: events.signal })
   dialog.addEventListener('close', dispose, { signal: events.signal })
-  try { scene = createPlanetScene(renderer, planet.world, steps, radiusKm) }
+  try { scene = createPlanetScene(renderer, parameters, steps, radiusKm) }
   catch (error) { events.abort(); dialog.remove(); throw error }
   try {
     setLevel(0); showPause(); applyLook()
     document.body.append(dialog); dialog.showModal(); document.body.classList.add('planet-exploring')
   }
   catch (error) { dispose(); throw error }
-  return { render: (dt: number): void => scene.render(dt), state: () => ({ id, level: planet.levels[activeLevel].id, frames: scene.frames() }), dispose }
+  return { render: (dt: number): void => scene.render(dt), state: () => ({ id, level: planet.levels[activeLevel].id, frames: scene.frames(), world: parameters.world, seed: parameters.seed, hypothesis: catalogue !== null }), dispose }
 }

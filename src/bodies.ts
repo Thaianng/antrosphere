@@ -1,5 +1,6 @@
 import { PLANET_EL, type PlanetEl, type SmallEl } from './astro'
 import { APOPHIS_2029, type Flyby } from './flyby'
+import type { ExoplanetReference } from './planet-environments'
 
 export interface Atmo {
   height: number // km above surface
@@ -27,6 +28,7 @@ export interface Body {
   kind: 'star' | 'planet' | 'dwarf' | 'moon' | 'asteroid' | 'comet' | 'satellite' | 'stellar' | 'system' | 'exoplanet' | 'blackhole' | 'nebula' | 'galaxy' | 'cluster'
   parent?: string
   radius: number // km (equatorial)
+  exoplanet?: ExoplanetReference
   flat?: number // polar flattening
   tex?: string
   tint?: [number, number, number]

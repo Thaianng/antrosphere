@@ -1,12 +1,23 @@
 /** NASA reference conditions, not live weather. Scientific context: trao-doi/Atlas_Planet_Environments.md. */
-export type PlanetId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune'
+export type PlanetId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'ceres'
 export type Text = readonly [string, string]
+export type ExoplanetReference = {
+  radiusEarth: number | null
+  massEarth: number | null
+  equilibriumKelvin: number | null
+  semiMajorAu: number | null
+  starKelvin: number | null
+  starRadiusSolar: number | null
+}
+export type EnvironmentTarget = { id: string; name: string; radiusKm: number; exoplanet: ExoplanetReference | null }
+export type SceneParameters = { world: number; seed: number; kelvin: number | null; starKelvin: number | null; sunAngularRadius: number | null }
+export type ResolvedEnvironment = { planet: PlanetEnvironment; scene: SceneParameters; catalogue: ExoplanetReference | null }
 export type EnvironmentLevel = {
   id: string
   name: Text
-  pressureBar: number
+  pressureBar: number | null
   pressureBound: 'value' | 'upper'
-  kelvin: number
+  kelvin: number | null
   reference: Text
   description: Text
 }
@@ -23,6 +34,28 @@ export type PlanetEnvironment = {
 }
 
 export const ENVIRONMENTS: Readonly<Record<PlanetId, PlanetEnvironment>> = {
+  pluto: {
+    world: 13, name: ['Pluto', 'Diêm Vương tinh'], title: ['Nitrogen ice beneath a tenuous sky', 'Băng nitơ dưới bầu trời rất loãng'],
+    composition: ['Mostly N₂, with CH₄ and CO; a tenuous, changing atmosphere', 'Chủ yếu N₂, thêm CH₄ và CO; khí quyển rất loãng và biến đổi'],
+    wind: ['Circulation is inferred; no wind-speed measurement is assigned to this scene', 'Có suy luận về hoàn lưu; cảnh không gán một vận tốc gió đã đo'],
+    nature: ['Dwarf planet · volatile ices over water-ice bedrock', 'Hành tinh lùn · băng dễ thăng hoa trên nền băng nước'],
+    phenomenon: ['Nitrogen-ice plains, water-ice mountains and a thin blue haze observed by New Horizons. No liquid-water sea or Earth-like snowstorm is shown.', 'New Horizons quan sát đồng bằng băng nitơ, núi băng nước và haze xanh mỏng. Cảnh không có biển nước lỏng hay bão tuyết kiểu Trái Đất.'],
+    levels: [{ id: 'surface', name: ['Icy surface', 'Bề mặt băng'], pressureBar: 0.000013, pressureBound: 'value', kelvin: 38,
+      reference: ['NASA fact-sheet reference: ~13 microbar; 38 K is within its 24–38 K surface range', 'Mốc fact sheet NASA: ~13 microbar; 38 K nằm trong dải mặt đất 24–38 K của nguồn'],
+      description: ['Pressure varies with volatile ice and season. The icy terrain is procedural, not a mapped New Horizons landing site.', 'Áp suất đổi theo băng dễ thăng hoa và mùa. Địa hình băng là minh họa thủ tục, không phải một địa điểm hạ cánh được New Horizons lập bản đồ.'] }],
+    sources: [{ title: 'NASA · Pluto', url: 'https://science.nasa.gov/dwarf-planets/pluto/facts/' }, { title: 'NASA · Fact Sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html' }],
+  },
+  ceres: {
+    world: 12, name: ['Ceres', 'Ceres'], title: ['Dark craters and bright salts', 'Hố va chạm tối và những vệt muối sáng'],
+    composition: ['Very tenuous atmosphere; evidence of water vapour', 'Khí quyển rất loãng; có bằng chứng về hơi nước'],
+    wind: ['No atmospheric storm or measured surface wind is assigned', 'Không gán bão khí quyển hay vận tốc gió mặt đất đã đo'],
+    nature: ['Dwarf planet · rock, ice and salt deposits', 'Hành tinh lùn · đá, băng và trầm tích muối'],
+    phenomenon: ['Dawn found cratered terrain and bright salt deposits. Subsurface brines are not a liquid ocean exposed on the surface.', 'Dawn phát hiện địa hình nhiều hố va chạm và trầm tích muối sáng. Nước muối dưới mặt đất không phải đại dương lỏng lộ thiên.'],
+    levels: [{ id: 'surface', name: ['Cratered surface', 'Bề mặt hố va chạm'], pressureBar: null, pressureBound: 'value', kelvin: null,
+      reference: ['No single pressure or local temperature is specified by the cited overview', 'Nguồn tổng quan trích dẫn không xác định một áp suất hay nhiệt độ địa phương cho cảnh này'],
+      description: ['An illustrative crater field with reflective salt patches; no fabricated pressure or temperature reading.', 'Trường hố va chạm và các mảng muối phản xạ được minh họa; không tự tạo số đo áp suất hoặc nhiệt độ.'] }],
+    sources: [{ title: 'NASA · Ceres', url: 'https://science.nasa.gov/dwarf-planets/ceres/facts/' }, { title: 'NASA · Dawn', url: 'https://science.nasa.gov/mission/dawn/' }],
+  },
   mercury: {
     world: 0, name: ['Mercury', 'Sao Thủy'], title: ['A world without air', 'Một thế giới gần như chân không'],
     composition: ['A tenuous exosphere: O, Na, H, He, K', 'Ngoại quyển rất loãng: O, Na, H, He, K'],

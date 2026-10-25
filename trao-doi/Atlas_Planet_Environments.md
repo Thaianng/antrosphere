@@ -1,6 +1,6 @@
-# Môi trường 8 hành tinh — khảo sát NASA và quy tắc tái dựng
+# Môi trường hành tinh Atlas — khảo sát NASA và quy tắc tái dựng
 
-Đối chiếu ngày 24/10/2026. Phạm vi: Atlas chính; không gồm Mặt Trời, vệ tinh, ngoại hành tinh hay trang Lịch.
+Đối chiếu NASA ngày 24–25/10/2026. Phạm vi: Atlas chính, gồm 8 hành tinh, Pluto, Ceres và toàn bộ 6.338 ngoại hành tinh trong danh mục dự án; không gồm Mặt Trời, vệ tinh hay trang Lịch.
 
 ## Cách đọc số liệu
 
@@ -92,9 +92,50 @@ Nguồn: [NASA Uranus Facts](https://science.nasa.gov/uranus/facts/), [NASA Uran
 
 Nguồn: [NASA Neptune Facts](https://science.nasa.gov/neptune/neptune-facts/), [NASA Neptune Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html), [NASA về màu và aerosol](https://science.nasa.gov/solar-system/why-uranus-and-neptune-are-different-colors/).
 
+## Pluto và Ceres
+
+Pluto có khí quyển rất loãng, chủ yếu nitơ, thêm methane và carbon monoxide; có haze xanh mỏng và các địa hình băng được New Horizons quan sát. [NASA fact sheet Pluto](https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html) nêu áp suất khoảng 13 microbar và dải nhiệt độ mặt đất 24–38 K. Cảnh dùng 38 K làm một tham chiếu trong dải, không nhận là nhiệt độ trung bình toàn hành tinh hay số đo hiện tại. Băng nitơ và nền băng nước được minh họa bằng địa hình thủ tục; không thêm biển nước lỏng hoặc bão tuyết kiểu Trái Đất. [NASA Pluto Facts](https://science.nasa.gov/dwarf-planets/pluto/facts/).
+
+Ceres có bề mặt tối nhiều hố va chạm và những trầm tích muối sáng; khí quyển rất loãng với bằng chứng hơi nước. Cảnh không biến nước muối dưới mặt đất thành đại dương lộ thiên. [NASA Ceres Facts](https://science.nasa.gov/dwarf-planets/ceres/facts/) không ấn định một áp suất và nhiệt độ địa phương cho cảnh này; giao diện giữ hai trường này chưa xác định, không lấy nhiệt độ cân bằng thay vào.
+
+## Toàn bộ ngoại hành tinh trong danh mục
+
+Nguồn số liệu hiện có là `data/exoplanets.json`, được tạo bởi `scripts/deepsky_data.py` từ bảng `pscomppars` của NASA Exoplanet Archive. Danh mục có **6.338 hành tinh / 4.747 hệ sao**. Khảo sát TAP chính thức ngày 25/10/2026 theo `select pl_name,hostname,pl_rade,pl_bmasse,pl_eqt,st_teff,st_rad,pl_orbsmax,pl_orbper from pscomppars` đối chiếu được **toàn bộ 6.338 tên** với NASA. Việc mở rộng không tự thêm các hành tinh mới vào danh mục dự án.
+
+Theo [định nghĩa NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_TD_columns.html), bảng tổng hợp có thể ghép các công bố khác nhau và dùng giá trị suy từ mô hình. `pl_bmasse` có thể là khối lượng hoặc khối lượng tối thiểu. `pl_eqt` là nhiệt độ cân bằng vật đen do sao chủ nung nóng; với hành tinh chụp trực tiếp, trường này có thể là nhiệt độ hiệu dụng khớp độ sáng. **Không phải nhiệt độ bề mặt hay nhiệt độ tại một áp suất đã đo.** Bộ dữ liệu hiện có không mang đủ provenance để coi mọi bán kính/khối lượng là đo trực tiếp.
+
+- 6.289 mục có bán kính; 49 mục thiếu bán kính.
+- 6.307 mục có khối lượng/khối lượng tối thiểu; 31 mục thiếu trường này.
+- 5.810 mục có nhiệt độ cân bằng/hiệu dụng; 528 mục thiếu trường này.
+- 567 mục thiếu bán kính hoặc nhiệt độ: hiển thị quả cầu trung tính chưa phân loại, giữ nguyên các trường chưa xác định. Không tự lấy 1 R⊕ hay 300 K làm dữ kiện của chức năng.
+- Áp suất, tốc độ gió và tỷ lệ thành phần khí không có trong dữ liệu này; không tự gán số đo cho chúng.
+
+Chính sách dựng cảnh theo kích thước và nhiệt độ chỉ chọn một **giả thuyết minh họa**, không xác định thành phần thật. Kích thước trung gian không tự chứng minh đó là hành tinh đá, có biển hoặc có sự sống. [NASA về các loại hành tinh](https://science.nasa.gov/exoplanets/planet-types/), [NASA về giới hạn quan sát ngoại hành tinh](https://science.nasa.gov/universe/exoplanets/observing-exoplanets-what-can-we-really-see/).
+
+| Nhóm cảnh minh họa | Số mục hiện có | Quy tắc và giới hạn |
+| --- | ---: | --- |
+| Mây hành tinh khổng lồ | 1.874 | R > 6 R⊕, có nhiệt độ; màu/ánh sáng thay đổi theo tham chiếu và sao chủ |
+| Mây kiểu Hải Vương | 1.930 | 2,2 < R ≤ 6 R⊕, có nhiệt độ; không khẳng định thành phần tầng sâu |
+| Đá nóng chảy | 174 | R ≤ 2,2 R⊕ và T ≥ 1.500 K; đây là ngưỡng chọn minh họa, không phải phép đo dung nham |
+| Bề mặt đóng băng | 4 | R ≤ 2,2 R⊕ và T < 180 K; không khẳng định có băng thực tế |
+| Đá trần | 1.787 | Nhóm nhỏ còn lại và LHS 3844 b; không khẳng định khí quyển bằng không |
+| Chưa phân loại | 567 | Thiếu bán kính hoặc nhiệt độ; không bịa môi trường |
+| Cảnh WASP-39 b | 1 | Minh họa riêng dựa trên kết quả phổ Webb |
+| Cảnh HD 189733 b | 1 | Minh họa mây xanh, không phải đại dương xanh |
+
+Các kết quả quan sát được ghi riêng, không đổi thành phần trăm khí hay áp suất:
+
+- **55 Cnc e:** [NASA/Webb 2024](https://science.nasa.gov/missions/webb/nasas-webb-hints-at-possible-atmosphere-surrounding-rocky-exoplanet/) gợi ý khí quyển thứ cấp có thể giàu CO/CO₂ trên thế giới đá rất nóng; đại dương magma có thể bổ sung khí. Hình dòng dung nham là minh họa.
+- **HD 189733 b:** [NASA/Hubble](https://science.nasa.gov/missions/hubble/nasas-hubble-finds-a-true-blue-planet/) đo màu xanh; hạt silicat là lời giải thích khả dĩ. Không coi “mưa thủy tinh ngang” là ảnh chụp hoặc bản đồ mưa đã đo.
+- **WASP-39 b:** [NASA/Webb](https://science.nasa.gov/missions/webb/nasas-webb-investigates-eternal-sunrises-sunsets-on-distant-world/) ghi nhận CO₂, SO₂, hơi nước và khác biệt sáng/tối; cấu trúc mây cụ thể trong cảnh vẫn giả định.
+- **LHS 3844 b:** [NASA/Spitzer](https://science.nasa.gov/photojournal/rare-glimpse-of-the-surface-of-a-rocky-world-illustration/) ủng hộ rất ít hoặc không có khí quyển, bề mặt phù hợp bazan tối; không biến thành áp suất số 0 đã đo.
+- **K2-18 b:** [NASA/Webb](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/) phân biệt phát hiện methane/CO₂ với giả thuyết đại dương; cảnh không khẳng định mặt nước hoặc sự sống.
+
+Mỗi tên có seed hình ảnh ổn định, địa hình/mây biến thể và ánh sáng theo nhiệt độ sao chủ khi có. Thiếu dữ kiện chiếu sáng dùng ánh sáng minh họa trung tính; không hiện một số đo thay thế. Góc của sao chỉ được tính nếu có cả bán kính sao và bán trục lớn. Nhãn giả thuyết nằm ngoài bảng thông tin có thể gấp, luôn hiện trên cảnh ngoại hành tinh, kể cả điện thoại và màn hình ngang.
+
 ## Hợp đồng triển khai
 
-- Nút trong bảng thông tin chỉ xuất hiện cho 8 hành tinh. Bấm nút mới `import()` mã dựng cảnh, dữ liệu nghiên cứu và CSS của chức năng. Không tải trước khi chọn hành tinh, rê chuột, bay tới hoặc zoom.
+- Nút trong bảng thông tin xuất hiện cho mọi hành tinh, ngoại hành tinh và hành tinh lùn hiện có. Bấm nút mới `import()` mã dựng cảnh, dữ liệu nghiên cứu và CSS của chức năng. Không tải trước khi chọn hành tinh, rê chuột, bay tới hoặc zoom. Danh mục tìm kiếm ngoại hành tinh hiện có của Atlas vẫn hoạt động độc lập.
 - Một cảnh hoạt động mỗi lần. Khi mở, vòng lặp Atlas nhường cho cảnh môi trường; không chạy đồng thời cả hai mô phỏng. Đóng bằng nút hoặc Escape, trả lại góc nhìn/thời gian Atlas; bỏ cảnh, vật liệu, hình học và render target khỏi GPU.
 - Giao diện EN/VI theo Atlas, có điều khiển hướng nhìn bằng kéo và bàn phím, dừng/chạy chuyển động, lựa chọn tầng ở những hành tinh cần phân biệt. Tôn trọng reduced motion; tạm ngừng khi trang bị ẩn.
 - Giữ phong cách tối, xanh cyan và chữ Space Grotesk/IBM Plex Mono hiện có. Cảnh chiếm màn hình; số liệu, giải thích và nguồn đặt thành một bảng nhỏ có thể cuộn trên điện thoại.
@@ -102,8 +143,8 @@ Nguồn: [NASA Neptune Facts](https://science.nasa.gov/neptune/neptune-facts/), 
 - Mặt nước có trường sóng trọng lực theo nhiều hướng, giao tuyến bề mặt và tia nhìn, pháp tuyến, phản xạ Fresnel và bọt ở đỉnh. Đây là mô hình đồ họa thủ tục, không phải mô hình hải dương của NASA. Đặc trưng bọt do sóng vỡ và vệt theo gió có thể đối chiếu [tài liệu NASA về sức gió](https://www.nasa.gov/wp-content/uploads/2023/06/wind-power-9-12.pdf).
 - Bụi gồm thể tích aerosol và hạt instanced chạy trên GPU; các xoáy mây có trường cuốn theo bán kính và dải mây. Không dùng bộ giải thời tiết hay tốc độ dòng khí hiển thị như dữ liệu quan trắc trực tiếp.
 - Chỉ sửa Atlas và các tệp của chức năng; không thay đổi Lịch, API hoặc dữ liệu cá nhân. Không commit hay triển khai khi chưa được yêu cầu.
-- Kiểm chứng: `npm run check`, `npm run check:home`, `npm run check:nebula`, `npm run build`, và kiểm tra trình duyệt cho cả 8 hành tinh, hai ngôn ngữ, bàn phím, điện thoại, mở/đóng/lặp lại, lỗi tải và mạng trước/sau click.
+- Kiểm chứng: `npm run check`, `npm run check:home`, `npm run check:nebula`, `npm run build`, và `npm run check:planets`. Kiểm tra dữ liệu chạy qua tất cả 6.338 ngoại hành tinh và 10 hành tinh/hành tinh lùn. Trình duyệt kiểm tra từng nhóm cảnh, điều hướng tới hệ sao chưa được dựng sẵn, dữ liệu thiếu, hai ngôn ngữ, bàn phím, điện thoại, màn hình ngang, mở/đóng/lặp lại, lỗi tải và mạng trước/sau click.
 
 Vite hỗ trợ [tách CSS của chunk bất đồng bộ](https://vite.dev/guide/features.html#css-code-splitting); tài nguyên chỉ đi cùng lần gọi dynamic import. Quản lý GPU theo [Three.js cleanup](https://threejs.org/manual/en/cleanup.html). Các kiểm tra thực tế của bản triển khai được báo riêng khi bàn giao, không suy ra từ tài liệu này.
 
-Chuẩn bị Chromium cho kiểm tra trình duyệt bằng `npx playwright install --with-deps chromium`; sau đó chạy `npm run check:planets`. Ma trận 8 hành tinh dùng tùy chọn Lite thật của ứng dụng; cảnh nước và điện thoại có lượt kiểm riêng ở chất lượng thường.
+Chuẩn bị Chromium cho kiểm tra trình duyệt bằng `npx playwright install --with-deps chromium`; sau đó chạy `npm run check:planets`. Ma trận hành tinh dùng tùy chọn Lite thật của ứng dụng; cảnh nước và điện thoại có lượt kiểm riêng ở chất lượng thường. `npm run check:planet-catalogue` chạy riêng kiểm tra toàn bộ dữ liệu, không cần trình duyệt.

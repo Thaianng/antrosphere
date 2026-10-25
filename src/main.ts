@@ -28,6 +28,7 @@ import { initLandingMotion } from './landing-motion'
 import { initAtlasHome } from './atlas-home'
 import { startVisit } from './visits'
 import { initPlanetExplorer } from './planet-explorer'
+import { kelvinToRgb } from './star-color'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -603,15 +604,6 @@ let skyMat: THREE.ShaderMaterial
   sky.frustumCulled = false
   scene.add(sky)
 }
-function kelvinToRgb(k: number): [number, number, number] {
-  // Tanner Helland's blackbody fit, normalised to a white of ~6500 K.
-  const t = k / 100
-  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332)
-  const g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * Math.pow(t - 60, -0.0755)
-  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305
-  const c = (x: number) => Math.min(Math.max(x, 0), 255) / 255
-  return [c(r), c(g), c(b)]
-}
 const skyStarFade = { value: 1 } // fixed star dome hands over to the 3D catalogue as you leave the Sun
 manager.itemStart('stars')
 loadData('stars').then((d: number[]) => {
@@ -1164,7 +1156,8 @@ function systemNode(i: number) {
     const R = planetRadius(p), a = as[k]
     const n = deepNode({
       id: 'pl:' + p[0], name: p[0], kind: 'exoplanet', radius: R * 6371, desc: `${planetKind(R, p[5], a)} · found ${p[6]}`,
-      facts: [['Radius', `${R.toFixed(2)} × Earth${p[3] ? '' : ' (est.)'}`], ['Mass', p[4] ? `${p[4] < 100 ? p[4].toFixed(2) : Math.round(p[4]).toLocaleString('en')} × Earth` : 'unknown'], ['Orbit', `${a.toFixed(a < 0.1 ? 4 : 2)} AU`], ['Year', p[2] ? `${p[2] < 2 ? p[2].toFixed(3) : p[2].toLocaleString('en', { maximumFractionDigits: 1 })} days` : 'unknown'], ['Temperature', p[5] ? `~${Math.round(p[5])} K (${Math.round(p[5] - 273)} °C)` : 'unknown'], ['Discovered', `${p[6]} · ${p[7]}`], ...(p[8] ? [['Eccentricity', p[8].toFixed(2)] as [string, string]] : [])],
+      exoplanet: { radiusEarth: p[3], massEarth: p[4], equilibriumKelvin: p[5], semiMajorAu: p[1], starKelvin: teff, starRadiusSolar: srad },
+      facts: [['Radius', `${R.toFixed(2)} × Earth${p[3] ? '' : ' (est.)'}`], ['Mass', p[4] ? `${p[4] < 100 ? p[4].toFixed(2) : Math.round(p[4]).toLocaleString('en')} × Earth` : 'unknown'], ['Orbit', `${a.toFixed(a < 0.1 ? 4 : 2)} AU`], ['Year', p[2] ? `${p[2] < 2 ? p[2].toFixed(3) : p[2].toLocaleString('en', { maximumFractionDigits: 1 })} days` : 'unknown'], ['Catalogue T', p[5] ? `~${Math.round(p[5])} K (${Math.round(p[5] - 273)} °C)` : 'unknown'], ['Discovered', `${p[6]} · ${p[7]}`], ...(p[8] ? [['Eccentricity', p[8].toFixed(2)] as [string, string]] : [])],
     }, sys.phys.clone(), Math.min((R * 6371 / UNIT) * SCALES.explore.body, a * AU_U * 0.3), sys)
     orbits.set(n, { sys, a: a * AU_U, P: p[2] ?? 365.25 * Math.sqrt(Math.pow(a, 3) / Mstar), ph: (k * 2.399) % (2 * Math.PI), u, v })
   })
@@ -2152,7 +2145,7 @@ function liveDistance(n: Node) {
   return n === sun ? '' : vi ? `cách Mặt Trời ${tv(fmtKm(n.phys.length() * UNIT))}` : `${fmtKm(n.phys.length() * UNIT)} from the Sun`
 }
 function select(n: Node) {
-  planetExplorer.select(n.b.id, n.b.radius)
+  planetExplorer.select(n.b)
   if (sky) skyPick = n
   $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
@@ -3789,6 +3782,10 @@ addEventListener('hashchange', () => {
 })
 /** Fly to a body by id; stars and exoplanets appear once the deep-sky data has loaded. */
 function goTo(id: string, tries = 40) {
+  if (id.startsWith('pl:') && !byId.has(id)) {
+    const host = hosts.findIndex(h => h[7].some(p => `pl:${p[0]}` === id))
+    if (host !== -1) systemNode(host)
+  }
   const n = byId.get(id)
   if (n) return flyTo(n)
   loadDeepData()
@@ -3888,4 +3885,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => flyTo(byId.get(id)!), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
