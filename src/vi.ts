@@ -22,7 +22,8 @@ export const VI: Record<string, string> = {
   'Loading': 'Đang tải', 'Start exploring': 'Bắt đầu khám phá', 'WEBGL 2 IS REQUIRED': 'CẦN TRÌNH DUYỆT HỖ TRỢ WEBGL 2',
   'Preparing planets and 9,096 real stars…': 'Đang chuẩn bị các hành tinh và 9.096 ngôi sao thật…',
   'Or jump to': 'Hoặc đi tới', 'Guided tour': 'Tham quan có hướng dẫn', 'Jump straight to': 'Đi thẳng tới', 'Loading textures': 'Đang tải ảnh bề mặt',
-  'Cinematic impact': 'Va chạm Cinematic', 'Graphics quality': 'Chất lượng đồ họa', 'Balanced': 'Cân bằng',
+  'Cinematic graphics': 'Đồ họa Cinematic', 'Planet collisions': 'Va chạm hành tinh', 'Graphics quality': 'Chất lượng đồ họa', 'Balanced': 'Cân bằng',
+  'Cinematic enhances the planets as you explore: richer colors, detailed surfaces, clouds and atmospheric light. Changing quality reloads the current view.': 'Cinematic làm đẹp hành tinh ngay khi tự khám phá: màu sắc rực rỡ hơn, bề mặt chi tiết, mây nổi khối và ánh sáng khí quyển. Đổi chất lượng sẽ tải lại đúng góc nhìn hiện tại.',
   'Cinematic adds finer surface relief, atmosphere and sharper environments. Changing quality reloads the page.': 'Cinematic tăng chi tiết bề mặt, khí quyển và độ nét cảnh môi trường. Đổi chất lượng sẽ tải lại trang.',
   'Data: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive · 2MASS Redshift Survey': 'Dữ liệu: NASA JPL · CelesTrak · Yale Bright Star Catalogue · HYG 4.1 · NASA Exoplanet Archive · 2MASS Redshift Survey',
   // ── Top bar ──

@@ -103,9 +103,9 @@ controls.maxDistance = 2e12 // out to ~200,000 light years: the whole Milky Way
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: GRAPHICS.samples }))
 composer.setSize(innerWidth, innerHeight)
 composer.addPass(new RenderPass(scene, camera))
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0)
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), QUALITY === 'cinematic' ? .55 : .45, .4, 1.0)
 if (GRAPHICS.bloom) composer.addPass(bloom)
-if (QUALITY === 'cinematic') composer.addPass(createCinematicGrade())
+if (QUALITY === 'cinematic') composer.addPass(createCinematicGrade(.24))
 composer.addPass(new OutputPass())
 
 addEventListener('resize', () => {
@@ -162,13 +162,26 @@ manager.onLoad = () => {
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
   // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
-  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' } | null = null
+  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; view?: AtlasView } | null = null
   try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
-    start(hashId())
-    if (resume.panel !== 'planet') openSettings(true)
+    start(resume.view?.id ?? hashId())
+    const view = resume.view
+    if (view && [view.camera, view.target].every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) {
+      const restore = () => {
+        const n = byId.get(view.id)
+        if (!n) return
+        camera.position.copy(n.vis).addScaledVector(V3().fromArray(view.camera), n.rVis)
+        controls.target.copy(n.vis).addScaledVector(V3().fromArray(view.target), n.rVis)
+        controls.update()
+        if (typeof view.info === 'boolean' && resume?.panel === 'atlas') $('info').hidden = !view.info
+      }
+      if (flight) { const done = flight.done; flight.done = () => { done?.(); restore() } }
+      else restore()
+    }
+    if (resume.panel !== 'planet' && resume.panel !== 'atlas') openSettings(true)
   } else if (hashId() || new URLSearchParams(location.search).has('t')) start(hashId())
 }
 
@@ -386,7 +399,7 @@ for (const b of BODIES) {
   parent?.kids.push(n)
   scene.add(n.group)
   if (b.kind === 'star') {
-    n.mat = new THREE.ShaderMaterial({ vertexShader: S.sunVert, fragmentShader: S.sunFrag, uniforms: { map: { value: thumb(b.tex!) }, time: { value: 0 }, wT: WT, liveMap: { value: BLACK }, liveOn: { value: 0 }, lx: { value: V3() }, ly: { value: V3() }, lz: { value: V3() }, liveR: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } } })
+    n.mat = new THREE.ShaderMaterial({ vertexShader: S.sunVert, fragmentShader: S.sunFrag, defines: QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}, uniforms: { map: { value: thumb(b.tex!) }, time: { value: 0 }, wT: WT, liveMap: { value: BLACK }, liveOn: { value: 0 }, lx: { value: V3() }, ly: { value: V3() }, lz: { value: V3() }, liveR: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } } })
     n.mesh = new THREE.Mesh(sphereHi, n.mat)
   } else if (b.kind === 'comet') {
     n.mat = planetMaterial({ ...b, tex: '2k_moon.webp', tint: [0.3, 0.28, 0.27], airless: true })
@@ -3834,15 +3847,19 @@ function goTo(id: string, tries = 40) {
 $('start').onclick = () => start(hashId())
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('layers') ?? '{}') as Record<string, boolean>)) if (k in layers) setLayer(k, v) } catch {}
 initAccount()
-/** Language and Lite apply on reload; once exploring, keep the place and the clock across it. */
-function saveResume(panel: 'settings' | 'planet') {
-  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, panel })) } catch {}
+type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean }
+const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden })
+/** Quality changes keep the free camera, destination and simulation clock across reload. */
+function saveResume(panel: 'settings' | 'planet' | 'atlas') {
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
 }
-const setQuality = (quality: GraphicsQuality) => {
-  saveResume('settings')
+const setQuality = (quality: GraphicsQuality, panel: 'settings' | 'atlas' = 'settings') => {
+  saveResume(panel)
   try { localStorage.setItem('graphics-quality', quality); localStorage.setItem('lite', quality === 'lite' ? '1' : '0') } catch {}
   location.reload()
 }
+$('btn-cinematic').setAttribute('aria-pressed', String(QUALITY === 'cinematic'))
+$('btn-cinematic').onclick = () => setQuality(QUALITY === 'cinematic' ? 'balanced' : 'cinematic', 'atlas')
 const setLite = (on: boolean) => setQuality(on ? 'lite' : 'balanced')
 const changeLang = (l: 'en' | 'vi') => { saveResume('settings'); setLang(l) }
 for (const box of [$<HTMLInputElement>('set-lite'), $<HTMLInputElement>('land-lite')]) { box.checked = LITE; box.onchange = () => setLite(box.checked) }
@@ -3936,4 +3953,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), quality: QUALITY, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

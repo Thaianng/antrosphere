@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 type AtlasState = {
-  quality: string; flying: boolean; gpu: { geometries: number; textures: number }
+  quality: string; focus: string; simMs: number; flying: boolean; dist: number; view: { camera: number[]; target: number[] }; gpu: { geometries: number; textures: number }
   cinematic: null | { frames: number; seconds: number; paused: boolean; phase: string; camera: number[]; palette: string }
 }
 const state = (page: Page): Promise<AtlasState> => page.evaluate(() => (window as unknown as { atlas: { state(): AtlasState } }).atlas.state())
@@ -22,7 +22,7 @@ test('impact loads on request, supports seeking and orbit, and releases its reso
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/#earth'); await ready(page)
   expect(requests).toEqual([])
-  await page.locator('#btn-cinematic').click()
+  await page.locator('#btn-impact').click()
   await expect(page.locator('#cinematic-experience')).toBeVisible()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(2)
   expect(requests.length).toBeGreaterThan(0)
@@ -61,8 +61,8 @@ test('impact loads on request, supports seeking and orbit, and releases its reso
   expect((await state(page)).cinematic).toBeNull()
   expect(before.geometries - (await state(page)).gpu.geometries).toBeGreaterThanOrEqual(7)
   expect(before.textures - (await state(page)).gpu.textures).toBeGreaterThanOrEqual(12)
-  await expect(page.locator('#btn-cinematic')).toBeFocused()
-  await page.locator('#btn-cinematic').click()
+  await expect(page.locator('#btn-impact')).toBeFocused()
+  await page.locator('#btn-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
   await page.locator('#cinematic-exit').click()
   expect((await state(page)).cinematic).toBeNull()
@@ -113,16 +113,42 @@ test('phone entry, controls and clean view fit 320px and support touch orbit', a
   await page.screenshot({ path: '/tmp/antrosphere-cinematic-landscape.png' })
   await page.locator('#cinematic-exit').click()
   await expect(page.locator('#cinematic-experience')).toHaveCount(0)
+  await expect(page.locator('#btn-cinematic')).toBeFocused()
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(page.locator('#btn-cinematic')).toBeInViewport()
   expect(failures).toEqual([])
 })
 
-test('Cinematic quality is persisted and renders Atlas surfaces without shader errors', async ({ page }) => {
+test('Cinematic graphics enhances free exploration and preserves the Atlas camera across quality changes', async ({ page }) => {
   const failures = errors(page)
-  await page.goto('/'); await expect(page.locator('#start')).toBeEnabled()
-  await page.locator('.land-opts [data-graphics-quality]').selectOption('cinematic')
-  await expect(page.locator('#start')).toBeEnabled()
-  await page.locator('[data-go=earth]').click(); await ready(page)
+  const impactRequests: string[] = []
+  page.on('request', request => { if (/cinematic-experience.*\.js/.test(request.url())) impactRequests.push(request.url()) })
+  await page.goto('/#earth'); await ready(page)
+  await page.evaluate(() => (window as unknown as { atlas: { pause(): void } }).atlas.pause())
+  await page.locator('#info-close').click()
+  await page.mouse.move(320, 330); await page.mouse.down(); await page.mouse.move(380, 360, { steps: 6 }); await page.mouse.up()
+  // Let OrbitControls damping settle before saving this freely chosen angle.
+  await expect.poll(async () => {
+    const a = (await state(page)).view.camera
+    await page.waitForTimeout(150)
+    const b = (await state(page)).view.camera
+    return Math.hypot(...a.map((x, i) => x - b[i]))
+  }).toBeLessThan(.00001)
+  const before = await state(page)
+  await page.screenshot({ path: '/tmp/antrosphere-earth-lite-comparison.png' })
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.locator('#btn-cinematic').click()])
+  await page.waitForFunction(() => (window as unknown as { atlas?: { state(): AtlasState } }).atlas?.state().quality === 'cinematic', null, { timeout: 90000 })
+  await ready(page)
   expect((await state(page)).quality).toBe('cinematic')
+  await expect(page.locator('#btn-cinematic')).toHaveAttribute('aria-pressed', 'true')
+  expect((await state(page)).focus).toBe('earth')
+  expect((await state(page)).cinematic).toBeNull()
+  expect(impactRequests).toEqual([])
+  expect((await state(page)).simMs).toBe(before.simMs)
+  const restored = (await state(page)).view
+  for (const axis of [0, 1, 2]) expect(restored.camera[axis]).toBeCloseTo(before.view.camera[axis], 3)
+  await expect(page.locator('#settings')).toBeHidden()
+  await expect(page.locator('#info')).toBeHidden()
   await page.locator('#btn-settings').click()
   await expect(page.locator('#settings [data-graphics-quality]')).toHaveValue('cinematic')
   await page.locator('#settings-close').click()
@@ -130,11 +156,19 @@ test('Cinematic quality is persisted and renders Atlas surfaces without shader e
   await page.screenshot({ path: '/tmp/antrosphere-earth-cinematic.png' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.locator('#btn-cinematic')).toBeInViewport()
-  for (const id of ['moon', 'saturn']) {
+  for (const id of ['moon', 'saturn', 'jupiter', 'sun']) {
     await page.evaluate(body => (window as unknown as { atlas: { go(id: string): void } }).atlas.go(body), id)
     await ready(page)
     await page.locator('#info-close').click()
     await page.screenshot({ path: `/tmp/antrosphere-${id}-cinematic.png` })
   }
+  const last = await state(page)
+  await Promise.all([page.waitForEvent('domcontentloaded'), page.locator('#btn-cinematic').click()])
+  await page.waitForFunction(() => (window as unknown as { atlas?: { state(): AtlasState } }).atlas?.state().quality === 'balanced', null, { timeout: 90000 })
+  await ready(page)
+  await expect(page.locator('#btn-cinematic')).toHaveAttribute('aria-pressed', 'false')
+  expect((await state(page)).focus).toBe('sun')
+  expect((await state(page)).dist).toBeCloseTo(last.dist, 3)
+  expect((await state(page)).cinematic).toBeNull()
   expect(failures).toEqual([])
 })

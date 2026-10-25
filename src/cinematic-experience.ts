@@ -16,7 +16,7 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
   dialog.innerHTML = `
     <div id="cinematic-look" tabindex="0" role="group" aria-label="${say('Orbit the planets with drag or arrow keys; pinch to zoom', 'Kéo hoặc dùng phím mũi tên để xoay quanh hành tinh; chụm để thu phóng')}"></div>
     <header class="cinematic-header">
-      <span class="cinematic-brand"><svg aria-hidden="true"><use href="#i-orbit"/></svg> ANTROSPHERE <b>/ CINEMATIC</b></span>
+      <span class="cinematic-brand"><svg aria-hidden="true"><use href="#i-orbit"/></svg> ANTROSPHERE <b>/ IMPACT</b></span>
       <div><button id="cinematic-lab-mode" class="cinematic-button" aria-pressed="false">${say('Lab', 'Giả lập')}</button><button id="cinematic-clean" class="cinematic-button" aria-expanded="true" aria-controls="cinematic-chrome">${say('Hide controls', 'Ẩn bảng')}</button>
       <button id="cinematic-exit" class="cinematic-button" autofocus>${say('Back to Atlas', 'Về Atlas')} <span aria-hidden="true">×</span></button></div>
     </header>
@@ -134,7 +134,7 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     element('impact-lab-root').hidden = !labMode
     dialog.classList.toggle('impact-lab-open', labMode)
     element('cinematic-lab-mode').setAttribute('aria-pressed', String(labMode))
-    element('cinematic-lab-mode').textContent = labMode ? say('Film', 'Điện ảnh') : say('Lab', 'Giả lập')
+    element('cinematic-lab-mode').textContent = labMode ? say('Giant impact', 'Va chạm lớn') : say('Lab', 'Giả lập')
     dialog.querySelector<HTMLElement>('.cinematic-palettes')!.hidden = labMode
     element('cinematic-title').textContent = labMode ? say('Impact laboratory.', 'Thí nghiệm va chạm.') : say('Worlds collide.', 'Khi thế giới va chạm.')
     dialog.querySelector<HTMLElement>('.cinematic-eyebrow')!.textContent = labMode ? say('TRAJECTORY / ENERGY / CONTACT', 'QUỸ ĐẠO / NĂNG LƯỢNG / TIẾP XÚC') : say('A WORLD IN THE MAKING', 'KHI MỘT THẾ GIỚI THÀNH HÌNH')

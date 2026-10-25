@@ -214,14 +214,20 @@ void main(){
 #endif
 #ifdef CINEMATIC
   // Surface gradients retain sharp mineral relief when the camera approaches a rocky world.
+  #ifdef CLOUDS
+  float grain = tex.r;
+  float bump = 0.0007;
+  #else
   float grain = noise(on * 210.0) + noise(on * 710.0) * 0.24;
+  float bump = airless * 0.0002;
+  #endif
   vec3 qx = dFdx(on), qy = dFdy(on);
   float determinant = dot(qx, cross(qy, on));
   vec3 gradient = (cross(qy, on) * dFdx(grain) + cross(on, qx) * dFdy(grain)) / (sign(determinant) * max(abs(determinant), 1e-8) + 1e-12);
   vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), on) + vec3(1e-6, 0.0, 0.0));
   vec3 bitangent = cross(on, tangent);
   float detailFade = (1.0 - smoothstep(0.003, 0.018, max(length(qx), length(qy)))) * smoothstep(0.0, 0.25, dot(N, L));
-  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * airless * 0.0002 * detailFade);
+  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * bump * detailFade);
 #endif
   float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
   float lambert = max(dot(Nb, L) + wrap, 0.0) / (1.0 + wrap);
@@ -244,6 +250,9 @@ void main(){
   clouds = max(clouds, eventCloud * eventRegion * cloudFade * 0.95);
   col *= 1.0 - 0.55 * clouds * smoothstep(0.0, 0.2, mu0);
   float ocean = texture2D(specMap, vUv).r;
+  #ifdef CINEMATIC
+    col *= mix(vec3(1.0), vec3(.78, .98, 1.16), ocean * .65);
+  #endif
   vec3 H = normalize(L + V);
   float spec = pow(max(dot(N, H), 0.0), 300.0) * 0.9 + pow(max(dot(N, H), 0.0), 30.0) * 0.03;
   col += vec3(1.0, 0.86, 0.66) * spec * ocean * max(mu0, 0.0) * shadow * (1.0 - clouds);
@@ -270,6 +279,13 @@ void main(){
   }
 #endif
   col += albedo * 0.0015; // faint fill so the night side isn't pure black on screens
+#ifdef CINEMATIC
+  // A photographic light response retains terrain and color on both sides of the limb.
+  col *= 1.12;
+  col += albedo * .005;
+  float grazing = pow(1.0 - mu, 3.0) * smoothstep(-.03, .25, mu0) * shadow;
+  col += albedo * grazing * mix(.025, .07, 1.0 - airless);
+#endif
 #ifdef CLOUDS
   float a = smoothstep(cloudCurve.x, cloudCurve.y, tex.r) * cloudFade;
   a = max(a, eventCloud * eventRegion * cloudFade * 0.95);
@@ -336,6 +352,9 @@ void main(){
     if (lit) { vec3 att = exp(-(kR * (odR + lR) + kM * 1.1 * (odM + lM))); sumR += dR * att; sumM += dM * att; }
   }
   vec3 col = iSun * (pR * kR * sumR + pM * kM * sumM);
+  #ifdef CINEMATIC
+    col *= 1.14;
+  #endif
   vec3 tr = exp(-(kR * odR + kM * 1.1 * odM));
   float alpha = ground ? 1.0 - dot(tr, vec3(0.333)) : 0.0;
   gl_FragColor = vec4(col, alpha);
@@ -397,6 +416,11 @@ void main(){
   // Limb darkening (wavelength dependent: the limb is redder).
   vec3 limb = vec3(1.0) - vec3(0.45, 0.6, 0.75) * (1.0 - mu) - vec3(0.2, 0.2, 0.15) * (1.0 - mu) * (1.0 - mu);
   vec3 col = vec3(1.0, 0.94, 0.86) * s * limb * 1.12 * tint; // just above the bloom threshold: glare comes from the corona sprite, spots stay crisp
+  #ifdef CINEMATIC
+    float cells = noise(p * 180.0 + vec3(time * .012, 0., 0.));
+    col *= vec3(1.18, .98, .78) * (.88 + .22 * cells);
+    col += vec3(.2, .075, .012) * smoothstep(.57, .8, gran) * (1.0 - umb);
+  #endif
   gl_FragColor = vec4(col, 1.0);
 }`
 
