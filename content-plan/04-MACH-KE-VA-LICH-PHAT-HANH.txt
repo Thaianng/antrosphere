@@ -1,0 +1,189 @@
+MỘT CHÚT VŨ TRỤ — MẠCH KHÁM PHÁ VÀ HÀNG ĐỢI SẢN XUẤT
+
+1. CÁCH DÙNG
+Đây là nguồn duy nhất quyết định mạch kể và hàng đợi hiện hành.
+Từ M01-B2, phát triển theo chương khám phá Hệ Mặt Trời; không chạy theo
+12 tháng, chỉ tiêu 144 video hoặc tỷ lệ A/B/C. Pipeline.txt và các nhóm Mxx
+là kho ý tưởng, không phải cam kết lịch đăng. Ngày đăng chưa khóa.
+Mã cũ và đường dẫn cũ giữ để tra cứu. Mã SS-xxx dành cho đề tài mới của
+Hệ Mặt Trời; số mã không buộc thứ tự phát hành. Không đổi tên tập cũ để
+lấp số hoặc biến một chủ đề cũ thành nội dung khác dưới cùng mã.
+Mã REP-xxx dành riêng cho video trả lời bình luận, đánh số độc lập với SS.
+Brief reply đặt trong REPLY/ và ghi video gốc được trả lời; trạng thái xuất/duyệt
+thuộc nhóm REP trong checklist, không tự chen vào hàng đợi tuyến chính.
+
+Chỉ chi tiết hóa 3–5 tập sắp làm. Chương xa giữ câu hỏi và điểm kết;
+không lập lại một danh sách hàng trăm tập phải hoàn thành theo thứ tự.
+Mỗi tập tự đặt câu hỏi, đưa bằng chứng/minh họa và kết trọn đáp án.
+Cầu nối tập sau chỉ đến sau đáp án; không bắt người xem học thuộc tập trước.
+Một chủ thể chung giúp nhận diện, nhưng quan hệ ý nghĩa mới quyết định nối mạch.
+Trước khi khóa một tập, áp dụng “Kiểm tra độ đủ của câu chuyện” tại
+01-STYLE-CHUNG.txt: các bước/câu hỏi phụ của cùng lời giải thuộc cùng tập.
+Quy chuẩn hình/giọng/kiểm tra: 01-STYLE-CHUNG.txt.
+Trạng thái bản xuất/duyệt: 03-CHECKLIST-SAN-XUAT.txt.
+Đây là kế hoạch biên tập, không tự khởi chạy dựng, TTS hay xuất bản.
+
+LF-001, phim dài đầu tiên cho Facebook và YouTube, đã xuất file hoàn chỉnh
+18 phút 7,38 giây, chờ người dùng duyệt; chưa đăng và chưa giao dựng phim tiếp.
+Brief: LONG-FORM/LF-001.txt; bản xuất và trạng thái: 03-CHECKLIST-SAN-XUAT.txt.
+Đánh giá nền: 10-DANH-GIA-VIDEO-DAI.txt. Di cư đã có trong phim,
+chưa gán SS-009 cho một Short mới.
+
+2. PHẦN MỞ ĐẦU ĐÃ DỰNG — GIỮ NGUYÊN
+M01-A1 → M01-C1 → M01-A2 → M01-B1 → M01-B4 → M01-B3.
+Vai trò: kích thước → khoảng cách → đơn vị ánh sáng → địa chỉ → độ trễ
+quan sát → nhận diện thiên thể. Không sửa video, brief hoặc thứ tự sáu tập.
+Chúng là nền nhập môn; B3 đã kết trọn câu hỏi phân loại.
+Điểm vào B2: chọn lại Trái Đất–Mặt Trời, chuyển từ nhận diện sang tương tác.
+
+3. CỤM ĐÃ CÓ BẢN XUẤT — MỘT HỆ ĐANG CHUYỂN ĐỘNG
+Năm tập dưới đây là mạch đã dựng. Duyệt/đăng và phiên bản thật ở checklist.
+Mạch ý: quỹ đạo → tự quay/quay quanh → chu kỳ → khối tâm → tương tác nhiều vật thể.
+
+01 | M01-B2 | Tại sao các hành tinh không rơi vào Mặt Trời?
+Brief: M01-2026-11/M01-B2.txt
+Câu trả lời cần nhìn thấy: hướng chuyển động và lực hút tạo đường quỹ đạo.
+Giữ một cặp Trái Đất–Mặt Trời; chưa giải toàn bộ hệ nhiều vật thể.
+Đầu ra: hiểu chuyển động của tâm hành tinh, chuẩn bị phân biệt với tự quay.
+
+02 | SS-001 | Trái Đất đang quay theo hai cách nào?
+Brief: HE-MAT-TROI/SS-001.txt
+Đổi từ đường đi của tâm Trái Đất sang một điểm trên bề mặt.
+Cận địa điểm đi qua sáng/tối → mở rộng tới quỹ đạo → nhận diện hai chuyển động.
+Đầu ra: phân biệt tự quay và quay quanh; tập sau chỉ so chu kỳ quỹ đạo.
+
+Nhánh trả lời người xem từ SS-001: REP-001 — Vì sao có hạ chí, đông chí,
+xuân phân, thu phân? Brief: REPLY/REP-001.txt. Đã dựng 61,17 giây,
+native 60 fps, George v4 Turbo và nhạc; chờ duyệt, chưa đăng.
+Video: ../videos/REP-001/out/REP-001-final.mp4. Cùng chấm Hà Nội, thêm hướng
+trục nghiêng gần cố định và đường đi qua vùng sáng theo vị trí quỹ đạo;
+viền cyan Việt Nam, định vị Hoàng Sa và Trường Sa.
+Không đổi thứ tự năm tập đã dựng hoặc lịch cụm nguồn gốc.
+
+03 | SS-002 | Vì sao mỗi hành tinh có một năm khác nhau?
+Brief: HE-MAT-TROI/SS-002.txt
+Giữ mốc thời gian, so Trái Đất với Sao Mộc; thêm tổng quan khi đủ dễ đọc.
+Không làm bảng tám con số hay lặp lại định nghĩa quỹ đạo của B2.
+Đầu ra: hiểu các quỹ đạo không chạy như bánh xe cứng; Sao Mộc thành chủ thể
+quen thuộc để khảo sát tương tác với Mặt Trời.
+
+04 | SS-003 | Mặt Trời có thật sự đứng yên?
+Brief: HE-MAT-TROI/SS-003.txt
+Từ góc nhìn đặt Mặt Trời tại gốc sang mô hình cặp Mặt Trời–Sao Mộc có khối tâm.
+Đáp án: lực hút là tương hỗ; hình đặt Mặt Trời cố định là một lựa chọn mô hình.
+Giới hạn: minh họa hai vật thể, không giả làm mô phỏng đầy đủ Hệ Mặt Trời.
+Đầu ra: hiểu lực hút tương hỗ ở một cặp; SS-004 mở sang các hành tinh khác.
+
+05 | SS-004 | Các hành tinh có kéo lệch đường đi của nhau không?
+Brief: HE-MAT-TROI/SS-004.txt
+So mô hình Mặt Trời–Trái Đất với mô hình tính thêm Sao Mộc, cùng trạng thái
+ban đầu và đồng hồ. Phân biệt lực hút, gia tốc và độ lệch tích lũy; giải vai
+trò khối lượng/khoảng cách bằng thí nghiệm có nhãn riêng.
+Điểm kết cụm: một hệ có nhiều chuyển động và tương tác, không phải bánh xe
+cứng hoặc các quỹ đạo hoàn toàn độc lập. Không cố giải cộng hưởng trong tập này.
+
+Sau năm tập, rà câu hỏi còn mở trước khi chốt cụm kế. Hướng tiếp ưu tiên:
+“Một hệ như vậy hình thành từ đâu?” → chương nguồn gốc. Quỹ đạo elip và
+cộng hưởng có thể thành cụm bổ sung nếu cần hiểu rõ hơn; chưa khóa số tập.
+Không tự chuyển B2 → mây Sao Mộc theo lịch cũ.
+Bản brainstorm năm câu hỏi nguồn gốc: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt.
+SS-005, SS-006 và SS-007 đã có bản xuất; SS-008 về tuổi Hệ Mặt Trời cũng đã có bản xuất; chờ xem/nghe, chưa đăng.
+M04-B1 là tập mở chương nguồn gốc đã dựng hoàn chỉnh: 44,70 giây, 60 fps,
+George; chờ xem/nghe, chưa đăng. Brief: M04-2027-02/M04-B1.txt.
+Checklist ghi trạng thái từng tập.
+Khuyến nghị tách Big Bang khỏi tập mở ở phần “Phạm vi với Big Bang” file 07.
+
+4. CỤM SAU M04-B1 — ĐÃ CÓ BẢN XUẤT
+Mạch đã dựng nối câu hỏi cuối M04-B1, rồi đổi dần loại bằng chứng qua bốn tập:
+1) SS-005 — Vì sao lại thành một chiếc đĩa, và các hành tinh gần cùng mặt phẳng?
+   ĐÃ DỰNG, CHỜ XEM/NGHE, CHƯA ĐĂNG; 58,88 giây, 60 fps, George v4 Turbo.
+   Brief: HE-MAT-TROI/SS-005.txt; video: ../videos/SS-005/out/SS-005-final.mp4.
+2) SS-006 — Hạt bụi lớn thành hành tinh bằng cách nào; có phải cứ va là dính?
+   ĐÃ DỰNG, CHỜ XEM/NGHE, CHƯA ĐĂNG; 73,80 giây, 60 fps native, George v4 Turbo.
+   Brief: HE-MAT-TROI/SS-006.txt; video V2: ../videos/SS-006-v2/out/SS-006-final.mp4.
+   Một câu chuyện: bám cụm → bật/vỡ và điểm nghẽn → tập trung vật liệu,
+   mầm vật thể lớn và vai trò hấp dẫn. Không tách mỗi bước thành một short.
+3) SS-007 — Cùng một đĩa, vì sao Trái Đất và Sao Mộc lớn lên khác nhau?
+   ĐÃ DỰNG, CHỜ XEM/NGHE, CHƯA ĐĂNG; 64,98 giây, 60 fps native, George v4 Turbo.
+   Brief: HE-MAT-TROI/SS-007.txt; video: ../videos/SS-007/out/SS-007-final.mp4.
+   Một phép đối chiếu: điều kiện trong đĩa → vật liệu rắn/lõi lớn lên →
+   khả năng thu khí khi còn khí đĩa. Không tách nóng/lạnh và thu khí chỉ
+   để tăng số tập; giữ giới hạn của mô hình và không đồng nhất vị trí sinh
+   ra với vị trí quỹ đạo hôm nay.
+4) SS-008 — Không ai quay lại, sao biết Hệ Mặt Trời bao nhiêu tuổi?
+   ĐÃ CÓ BẢN XUẤT 68,62 giây/60 fps; chờ xem/nghe, chưa đăng.
+   Brief: HE-MAT-TROI/SS-008.txt; bản cuối: ../videos/SS-008/out/SS-008-final.mp4.
+   Một cuộc điều tra: mẫu vật → phép đo/quy luật → suy tuổi → giới hạn kết
+   luận. Không làm riêng một tập chỉ nêu con số hoặc định nghĩa đồng vị.
+Mạch: hình dạng → tăng trưởng → khác biệt → cách biết. SS-005 đã có bản xuất;
+SS-006 và SS-007 cũng đã có bản xuất. SS-008 về tuổi Hệ Mặt Trời đã có bản xuất; lịch đăng chưa khóa.
+Ý đồ từng tập, hook và nguồn ở 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 02–05.
+Rà phạm vi/nội dung và mốc cần nghe-xem lại: 09-RA-NOI-DUNG-CHUONG-NGUON-GOC.txt.
+Đổi hình chủ đạo theo câu hỏi: góc mép/chéo đĩa → cận va chạm hạt → đối
+chiếu/vùng vật liệu → mẫu thật và phép đo. Không lặp bốn lần cảnh mây co.
+
+5. ĐƯỜNG DÂY DÀI — LỊCH SỬ CHUNG, RỒI LỊCH SỬ RIÊNG CỦA CÁC THẾ GIỚI
+Câu hỏi xuyên series: cùng một nguồn vật liệu, vì sao xuất hiện những thế
+giới khác nhau, và chúng đã thay đổi ra sao? Một short giải một phần;
+các phần dần ghép thành bức tranh hình thành → tiến hóa → hiện tại → tương lai.
+Hồ sơ ý tưởng, vibe, hình chủ đạo và nguồn: 08-HO-SO-CAC-THE-GIOI.txt.
+Thứ tự dưới đây là hướng chọn, chưa là lịch đăng hay chỉ tiêu số tập.
+
+Chương nguồn gốc — Từ mây khí bụi tới những vật thể đang lớn.
+M04-B1 và bốn câu hỏi ở mục 4 đã có bản xuất. Các hướng còn mới có thể là
+sự phân lớp của vật thể nóng và bằng chứng về di cư hành tinh; chưa chốt
+tập kế tiếp sau SS-008. Ý “cứ va là nhập lại?” đã có trong SS-006, không
+xếp thêm một tập tổng quan cùng đáp án; va chạm lớn phục vụ câu chuyện
+cụ thể ở từng thế giới. Cơ chế khí đĩa phân tán được để dành trong file 08.
+Điểm kết: người xem hiểu hệ không xuất hiện sẵn tám quả cầu hoàn thiện.
+Các giai đoạn chồng lấn; không gán ngày sinh chính xác cho mỗi hành tinh
+hoặc kể một mô hình quỹ đạo sơ khai là lịch sử đã được quan sát.
+
+Chương Mặt Trời — Hiểu ngôi sao ở giữa trước khi đi ra ngoài.
+Ưu tiên nguồn năng lượng và ảnh hưởng lên môi trường hành tinh. Chuyện sao
+già đi để chương kết. Từ vật liệu chung chuyển sang điều kiện khác nhau
+theo vị trí và đặc tính từng thế giới. Ứng viên cũ ở M03, M12 cần rà đúng đề tài.
+
+Chương thế giới đá — Sao Thủy → Sao Kim → Trái Đất/Mặt Trăng → Sao Hỏa.
+Thứ tự từ gần ra xa giúp định vị; tại mỗi nơi theo một dấu vết để đi vào
+quá khứ và cơ chế. Sao Thủy: đồng hồ/bóng cực; Sao Kim: khí quyển; Earth:
+phân lớp, nước và lịch sử; Mars: điều tra địa hình và môi trường đã thay đổi.
+Mặt Trăng gắn với câu chuyện Earth, không tách toàn bộ vệ tinh ra cuối series.
+Điểm kết: cùng là hành tinh đá nhưng điều kiện và lịch sử không giống nhau.
+
+Chương các hệ khổng lồ — Sao Mộc → Sao Thổ → Thiên Vương → Hải Vương.
+Trước Sao Mộc có thể dừng ngắn ở vành đai tiểu hành tinh nếu câu hỏi về
+vật liệu còn sót thực sự làm rõ hành trình. Sao Mộc đi từ mây/chất lưu sang
+Io/Europa; Sao Thổ từ vành hạt sang Titan/Enceladus. Tiếp đó đổi sang trục
+và mùa ở Thiên Vương, suy luận phát hiện và khí quyển ở Hải Vương.
+Điểm kết: phân biệt gas giant/ice giant; hiểu vệ tinh/vành có lịch sử và
+cơ chế riêng. Không quay lại bài quỹ đạo/khối tâm đã giải trong cụm cơ học.
+
+Chương vùng ngoài — Ra khỏi hành tinh cuối vẫn còn chuyện để kể.
+Pluto, Kuiper, sao chổi và các dấu vết của lịch sử động lực. Phân biệt các
+cách gọi rìa hệ khi đi tới heliopause/Oort. Những vật nhỏ trở thành vật
+chứng, không chỉ là danh sách đối tượng sau Hải Vương.
+Điểm kết: có bức tranh rộng hơn tám hành tinh và hiểu cách suy quá khứ từ hiện tại.
+
+Chương tương lai — Khi ngôi sao ở giữa đổi khác.
+Từ tiến hóa Mặt Trời tới các điều kiện hành tinh có thể gặp, rồi sao lùn
+trắng và phần còn lại. Phân biệt dự đoán mô hình và điều đã quan sát ở các
+hệ khác; không dựng cảnh siêu tân tinh cho Mặt Trời. Chương này khép hành
+trình, sau đó mới chọn cửa sang ngoại hành tinh hoặc lịch sử vũ trụ.
+
+Lịch sử khám phá được lồng khi nó là bằng chứng: mẫu đá, radar, dữ liệu
+trọng trường, đo khí quyển hay dự đoán quỹ đạo. Không kể lại lịch sử toàn
+bộ Hệ Mặt Trời ở đầu mỗi hành tinh. Vệ tinh, vành, thủy triều và cộng hưởng
+đi theo nơi đang khám phá, mỗi lần phải có câu hỏi mới.
+Big Bang, thiên hà và hố đen ở kho riêng; xem đầy đủ Hệ Mặt Trời không đòi
+hỏi phải kể lịch sử toàn vũ trụ trước. Không khóa một số lượng tổng hay lịch tháng.
+
+6. KHI NÀO PHÁT TRIỂN CỤM TIẾP
+Rà sau cụm 3–5 tập: đã trả lời gì, hình nào chứng minh điều đó, còn hiểu lầm
+nào, câu hỏi nào tự nhiên nảy sinh. Nếu chưa có dữ liệu khán giả, ghi rõ đây
+là đánh giá biên tập; không giả lập kết quả giữ chân người xem.
+Chọn 3–5 câu hỏi tiếp theo; tái dùng mã/brief cũ nếu đúng đề tài, tạo mã SS
+mới khi thiếu. Cập nhật hàng đợi ở đây, đường dẫn ở danh mục và trạng thái
+trong checklist cùng lúc. Kho dự trữ không có thứ tự sản xuất ngầm.
+Không cần “kể hết mọi điều” mới rời một hành tinh. Chuyển khi câu hỏi trung
+tâm được giải, cơ chế chính đủ rõ và phần chưa biết được nêu đúng mức.

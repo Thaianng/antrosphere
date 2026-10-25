@@ -1,0 +1,64 @@
+M03-C2 — Pillars of Creation: Những cột bụi giữa vũ trụ
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-01 | Nhóm mã gốc: 2
+Chủ đề tháng: Ngôi sao
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vùng khí bụi trong tinh vân Đại Bàng và những quá trình hình thành sao.
+Trọng tâm bản short: Những cột bụi nổi tiếng này vừa che khuất, vừa chứa câu chuyện tạo sao.
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Những cột bụi nổi tiếng này vừa che khuất, vừa chứa câu chuyện tạo sao.”
+Hình, hành động và nối cảnh: Pillars of Creation từ ảnh có nguồn, giữ đúng hướng.
+Chữ nhấn trên hình: CỘT BỤI
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khí và bụi tạo cấu trúc được ánh sáng từ các sao xung quanh tác động.”
+Hình, hành động và nối cảnh: Đánh dấu vùng sáng và vùng tối bằng overlay không vẽ thêm địa
+hình.
+Chữ nhấn trên hình: ÁNH SÁNG VÀ BỤI
+
+Nhịp 3 | 12–21s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một số vùng liên quan tới sự hình thành sao, nhưng ảnh này không phải cận cảnh
+một đám mây trên Trái Đất.”
+Hình, hành động và nối cảnh: Thêm thước quy mô từ nguồn và sơ đồ giải thích cạnh ảnh.
+Chữ nhấn trên hình: QUY MÔ KHỔNG LỒ
+
+Nhịp 4 | 21–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Nhìn lại các cột, ta thấy một môi trường đang biến đổi, không chỉ một bức tượng
+bất động.”
+Hình, hành động và nối cảnh: Trả ảnh toàn cảnh, giữ hai dấu quan sát có ý nghĩa.
+Chữ nhấn trên hình: MÔI TRƯỜNG TẠO SAO
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng quan sát, không thần thánh hóa; nhạc mềm với một lớp mở khi hiện quy mô.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khác M11-C2: tập này nói môi trường, không so kính. Không giả time-lapse xói mòn quan sát được
+trong vài giây.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Pillars of Creation, NIRCam and MIRI composite
+  https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-and-miri-composite-image/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

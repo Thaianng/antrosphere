@@ -1,0 +1,95 @@
+M01-B2 — Tại sao các hành tinh không rơi vào Mặt Trời?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP / BẢN ĐÃ DỰNG
+Chương: Một hệ đang chuyển động. Mạch: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Mã M01 giữ để tra cứu, không quy định tháng phát hành.
+Trạng thái: ĐÃ DỰNG V3, CHỜ NGƯỜI DÙNG DUYỆT; CHƯA ĐĂNG.
+Style chung: ../01-STYLE-CHUNG.txt.
+
+BẢN XUẤT HIỆN HÀNH
+Master: ../../videos/M01-B2-v3/out/M01-B2-v3.mp4 — 1080×1920.
+34,8667 giây hình, 1.046 khung, 30 fps. Giữ nguyên giọng George, nhạc và
+luồng AAC của V2. Bản M01-B2-v2 giữ nguyên để đối chiếu.
+Các file representative/diagnostic-preview trong project là bản kiểm tra
+cũ, không phải bản giao hiện hành. Chưa được người dùng duyệt nhịp/giọng.
+
+1. VAI TRÒ TRONG CÂU CHUYỆN
+B3 phân biệt hành tinh, ngôi sao và thiên hà. B2 chọn lại Trái Đất–Mặt Trời
+để giải vì sao có lực hút mà hành tinh không rơi thẳng vào ngôi sao.
+Tập tự đặt câu hỏi; không cần xem B3 và không phát lại tia sáng hay phần M31.
+Đáp án: chuyển động sẵn có cùng tác dụng liên tục của hấp dẫn tạo quỹ đạo.
+Giới hạn ở mô hình quỹ đạo tròn giản lược, giữ Mặt Trời làm tâm.
+Sau B2 là SS-001: phân biệt tự quay với quay quanh. Tiếp đó SS-002 về độ
+dài năm, SS-003 về khối tâm, SS-004 về tương tác giữa các hành tinh.
+Không chuyển thẳng từ B2 sang mây Sao Mộc hoặc nhồi các câu hỏi ấy vào B2.
+
+2. LỜI ĐỌC VÀ NHỊP ĐÃ TRIỂN KHAI
+Văn bản lời đọc hiện hành: ../../videos/M01-B2-v3/assets/revision/narration.txt.
+Timing/caption thực và các shot: ../../videos/M01-B2-v3/src/timeline.json.
+Mốc dưới đây làm tròn để đọc; nguồn frame chính xác là timeline.
+
+00–04,93s | Vì sao không rơi?
+Cặp Trái Đất–Mặt Trời có mặt từ đầu, Trái Đất lớn hơn và tiến theo cung cong;
+mũi tên lực hút hướng về Mặt Trời đã hiện. Câu hỏi bắt đầu ở 0,16s:
+“Vậy vì sao chúng ta không rơi thẳng vào Mặt Trời?” Sau đó hiện hướng đang
+đi để chọn cùng một điểm đầu cho phép so sánh. Câu hỏi hiện một lần từ
+khung 0 đến 3,12s; không lặp phụ đề phía dưới trong khoảng này.
+
+04,93–11,17s | Giả định đi thẳng.
+Khung “GIẢ ĐỊNH: KHÔNG HẤP DẪN” có điểm đầu, tiếp tuyến và đường đi
+thẳng. Trái Đất tiến theo hướng ấy; đây là so sánh giả định, không phải
+Mặt Trời thực sự vừa tắt lực hút. Giữ đúng ánh sáng theo vị trí hành tinh.
+
+11,17–19,80s | Cùng điểm đầu, có hấp dẫn.
+Cắt có nhãn về cùng trạng thái xuất phát, rồi tích lũy đường cong.
+Mũi tên hướng chuyển động là tiếp tuyến; mũi tên lực chỉ về Mặt Trời.
+Khung cận cung quỹ đạo làm rõ hành động trước khi lời gọi tên “quỹ đạo”.
+
+19,80–34,87s | Rơi mà đi vòng.
+Mở rộng và nghiêng mặt phẳng quỹ đạo trong khoảng 2,4 giây. Giữ bố cục này
+đến hết; hành tinh tiếp tục chuyển động, không trở lại cảnh thước kẻ.
+Từ cuối kết ở khoảng 32,04s; giữ quỹ đạo đến 34,87s. Sau phụ đề cuối mới
+hiện “QUỸ ĐẠO VẪN CÓ TRỌNG LỰC”. Không CTA hay câu hỏi mới bỏ lửng.
+
+3. HÌNH ẢNH, HIỆU ỨNG VÀ GIỌNG
+Scene 3D riêng dùng shader/material/texture từ Antrosphere; không di chuyển
+một ảnh Trái Đất có ánh sáng cố định. Bán cầu sáng được tính theo vị trí
+Mặt Trời ở từng khung; giữ màu và chi tiết bề mặt nguồn.
+Cận quan hệ → giả định tiếp tuyến → cung cong → toàn quỹ đạo nghiêng tạo
+các góc nhìn phục vụ bằng chứng. Cùng chủ thể xuyên suốt, không thay cảnh
+chỉ để thêm hiệu ứng. Tên thiên thể chỉ hiện ở đoạn giới thiệu; đường chỉ
+bám điểm chiếu. Thân bài giữ chú giải vector ngắn, bỏ tiêu đề lặp lời đọc.
+Màu cyan phân biệt hướng chuyển động, màu ấm cho lực hút. Độ dài mũi tên là
+ký hiệu trình bày hướng, không phải thang đo cường độ lực/vận tốc.
+George: một take, không tua giọng, không ghép từ hoặc khởi động lại theo cảnh.
+Phụ đề căn từ timestamp bản thu; nhạc/cue offline chạy trên timeline chung.
+Không footer nguồn; credit nằm trong ../../videos/M01-B2-v3/out/CREDITS.txt.
+
+4. RANH GIỚI KHOA HỌC VÀ NGUỒN
+Quỹ đạo tròn khi chiếu nghiêng nhìn như elip; không gọi đó là quỹ đạo Trái
+Đất thực có độ dẹt lớn. Chi tiết mô hình/tua nhanh/tỷ lệ lưu trong hồ sơ
+nguồn, không đặt thành dải chú thích trong video.
+Mặt Trời cố định là giả thiết giản lược; chưa mô phỏng khối tâm hay nhiều
+vật thể. Không dùng lực ly tâm để nói hai lực cân nhau trong hệ quán tính.
+Tâm hành tinh và đường quỹ đạo dùng cùng phép chiếu; vector lực hướng tâm,
+vector hướng chuyển động nằm theo tiếp tuyến trong mặt phẳng vật lý.
+Hồ sơ claim/source và nguồn asset ở ../../videos/M01-B2-v3/assets/;
+biến đổi asset ở assets/revision/provenance.json; cách trình bày chữ ở
+review/text-plan.json trong project.
+Nguồn nền đã đối chiếu:
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-1/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-2/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/
+
+5. KIỂM TRA VÀ GIỚI HẠN DUYỆT
+Báo cáo giám sát: ../../videos/M01-B2-v3/review/supervisor-delivery.json.
+Hồ sơ kiểm tra của CLI: ../../videos/M01-B2-v3/review/final-ready.json.
+Typecheck/build, mô hình và 98 kiểm tra khung native đạt, gồm tua trực
+tiếp, ngược và mở mới. Toàn bộ 1.046 khung được dựng lại native 1080.
+Người giám sát giải mã đủ master/bản nhẹ, đối chiếu AAC và PCM khớp V2,
+xem mẫu mở đầu, giả định, cung cong và quỹ đạo nghiêng từ MP4 thật.
+Ảnh bìa được trích lại độc lập từ khung 0 và khớp file giao từng byte.
+Âm thanh giữ nguyên V2 có mức đã đo −16,00 LUFS, đỉnh −1,97 dBTP.
+Tập chưa đăng, chưa có mốc giữ chân. Số liệu khoảng 2.000 lượt xem/700 lượt
+rời quanh giây 3 là phản hồi cho B1/B3/B4 và các tập đã đăng khác.
+Chưa xem/nghe liên tục bằng cảm nhận ở tốc độ thật, chưa kiểm tra overlay
+nền tảng trên thiết bị hay đo giữ chân người xem. Đang chờ người dùng duyệt.

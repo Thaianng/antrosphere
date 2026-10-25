@@ -1,0 +1,62 @@
+M08-B4 — Một thiên hà hình thành và tiến hóa như thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 4
+Chủ đề tháng: Thiên hà
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Từ sự tập hợp khí, vật chất tối đến hình thành sao, tương tác và sáp
+nhập.
+Trọng tâm bản short: Một thiên hà có giữ nguyên hình dạng suốt đời không? Phạm vi triển khai
+là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một thiên hà có giữ nguyên hình dạng suốt đời không?”
+Hình, hành động và nối cảnh: Ảnh thiên hà đặt trên timeline có nhiều giai đoạn sơ đồ.
+Chữ nhấn trên hình: CÓ GIỮ NGUYÊN?
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khí được thu nhận, sao hình thành, và vật chất có thể bị đẩy ra.”
+Hình, hành động và nối cảnh: Theo một dòng khí qua ba trạng thái, tránh liệt kê vô hình.
+Chữ nhấn trên hình: DÒNG VẬT CHẤT
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Tương tác với các thiên hà khác cũng có thể làm cấu trúc thay đổi.”
+Hình, hành động và nối cảnh: Một tương tác mô phỏng mở nhánh lịch sử, không coi bắt buộc.
+Chữ nhấn trên hình: TƯƠNG TÁC
+
+Nhịp 4 | 17–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Thiên hà là hệ tiến hóa; ảnh ta thấy là một lát cắt trong một lịch sử dài.”
+Hình, hành động và nối cảnh: Trở về ảnh đầu với những câu hỏi lịch sử được gắn đúng chi tiết.
+Chữ nhấn trên hình: MỘT LÁT CẮT THỜI GIAN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B kể quá trình, nhạc phát triển qua hai tác nhân rồi kết nhẹ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không trình bày một con đường duy nhất cho mọi loại thiên hà. Chỉ giữ dòng khí và tương tác,
+không ôm toàn bộ vũ trụ học.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Galaxies Over Time
+  https://science.nasa.gov/mission/webb/galaxies-over-time/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

@@ -12,7 +12,8 @@
     "check:home": "node scripts/home.check.ts",
     "check:nebula": "node src/pillars.check.ts",
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
-    "check:planets": "npm run check:planet-catalogue && playwright test -c playwright.planets.config.ts",
+    "check:planet-weather": "node scripts/planet-weather.check.ts",
+    "check:planets": "npm run check:planet-catalogue && npm run check:planet-weather && playwright test -c playwright.planets.config.ts",
     "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
     "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts"
   },

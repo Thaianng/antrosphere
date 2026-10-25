@@ -1,0 +1,79 @@
+MỘT CHÚT VŨ TRỤ — THAM CHIẾU GIỌNG KỂ TRẺ VÀ DÍ DỎM
+Theo yêu cầu tìm hiểu văn phong Gen Z Việt của người dùng, rà ngày 22/10/2026.
+Phạm vi: tham chiếu sáng tác khi cần giọng trẻ/dí dỏm. Quy chuẩn hình, giọng
+George và kiểm tra vẫn ở 01-STYLE-CHUNG.txt; hàng đợi vẫn ở file 04.
+Đã soạn và rà sáu kịch bản/storyboard cùng các mẫu caption/reply; chưa có
+kết quả nghe George hoặc phản hồi khán giả cho các phương án này.
+
+1. NGƯỜI DẪN
+Một người bạn tò mò và lanh lợi, cùng người xem phát hiện điều lạ. Nói tên
+đối tượng rõ ràng, giải thích bằng hình, rồi để câu có duyên làm nhẹ nhịp kể.
+Giữ cảm giác khám phá và ngoại hình Antrosphere xuyên suốt các tập.
+
+2. CÁCH TẠO NÉT
+- Lấy một dự đoán quen thuộc rồi cho bằng chứng bẻ góc nhìn. Câu kết dí dỏm
+  có ích khi làm người xem nhớ đúng quan hệ vừa thấy.
+- Dùng liên tưởng đời thường có một điểm tương ứng rõ; trở lại ngay cơ chế
+  thật tại nhịp đó. Phân biệt ý ví von với nguyên nhân vật lý.
+- Tự trêu dự đoán của người dẫn, để người xem cùng cười và cùng tìm hiểu.
+- Có thể dùng câu hỏi/phản ứng ngắn để tạo nhịp hội thoại. Chọn từ đệm theo
+  tình huống; đoạn chứng minh vẫn cần câu trọn ý và đơn vị/điều kiện rõ.
+- Chơi chữ khi nghe hiểu ngay. Tên thiên thể, đại lượng và số liệu giữ nguyên
+  nghĩa; sự rõ ràng quyết định câu nào được giữ.
+- Chọn câu đùa theo từng tập và ý đang kể. Mỗi lần thêm câu, đọc cả đoạn để
+  kiểm tra thời gian quan sát hình và đường đi tới đáp án.
+
+Hài bằng hình và nhịp dựng:
+Agent chủ động chọn ẩn dụ thị giác, đạo cụ và ngôn ngữ điện ảnh để tạo bất
+ngờ, rồi đưa người xem trở lại bằng chứng. Chẳng hạn câu chuyện về tuổi có
+thể thử tua ngược một cuốn băng tưởng tượng, dùng đồng hồ quay lùi, hình
+đen trắng và một nhịp rè/ngắt; khi không có bản ghi thì chuyển sang vật chứng.
+Mỗi hiệu ứng có điểm vào, ý nghĩa và lúc rút khỏi hình. Màu/nhịp/nhiễu là
+lựa chọn kể chuyện theo từng tập, không thành lớp phủ hoặc chuyển cảnh mặc
+định. Giữ ranh giới giữa trò ví von, tư liệu thật và cơ chế đang giải thích;
+chuyển động khoa học và chữ vẫn phải dễ theo dõi sau nhịp đùa.
+
+Ví dụ từ bản soạn thử của CLI, chưa là lời đã khóa cho tập phát hành:
+“Nhìn như ai đi đường nấy. Nhưng các hành tinh vẫn hút nhau.” — dẫn về phép
+so mô hình có/không có Sao Mộc; câu ví von được giải bằng lực hút thật.
+“Có thể thôi nhé: không phải cứ va là dính.” — đi cùng hai kết quả tiếp xúc
+của hạt, không lấy ví von tình cảm thay cơ chế bám dính.
+
+3. BỐN NƠI DÙNG NGÔN NGỮ KHÁC NHAU
+Lời thuyết minh: nghe một lần vẫn theo được; dí dỏm gắn với phát hiện, giữ
+phạm vi khoa học ngay khi nêu kết quả. Viết đủ dấu, đúng cách đọc tên/số
+cho George; đo và nghe bản thật trước khi khóa timing hoặc cách diễn.
+Chữ trong video: theo mục 2 của style chung; giữ ít chữ. Câu bông đùa không
+chiếm chỗ đối tượng, phép so sánh hoặc đơn vị người xem cần nhìn.
+Caption bài đăng: có thể chơi chữ rõ nét hơn, rồi nêu câu hỏi và giá trị cụ
+thể của tập. Nguồn/credit và các chi tiết mô hình nằm trong hồ sơ/mô tả.
+Reply comment: đáp vào đúng ý người bình luận, thân thiện, có thể tự trào.
+Nếu người xem hiểu sai khoa học, trả lời phần đúng trước hoặc ngay cùng
+câu đùa. Giữ thái độ cùng tìm hiểu; không chê người hỏi thiếu kiến thức.
+
+4. CẬP NHẬT TỪ CÁCH DÙNG THẬT
+Gen Z Việt có nhiều nhóm và ngữ cảnh. Mẫu câu ghi nhận ở một thời điểm là
+tham khảo, không phải giọng chung cho cả thế hệ hay bảo đảm còn đang hot.
+Khi định dùng một trend cụ thể, đọc nguồn/bài gốc và kiểm tra nghĩa, ngày,
+đối tượng dùng. Chọn cách nói nghe tự nhiên cả với người chưa biết meme.
+Các mảng game, phim, audio hoặc nói lái có thể gợi cách bẻ câu; câu chuyện
+khoa học vẫn cần tự đứng vững. Đánh giá bằng lời thật trong ngữ cảnh, không
+đếm số từ lóng hoặc áp tỷ lệ câu đùa cho mỗi video.
+
+5. NGUỒN ĐÃ ĐỌC VÀ PHẠM VI SUY LUẬN
+RMIT, 04/03/2026 — công bố dự án phân tích meme Facebook Việt 2024–2025 về
+giới; có nhại văn hóa, phóng đại đời thường, ngôn ngữ pha trộn và cú ngoặt:
+https://www.rmit.edu.vn/vi/tin-tuc/tat-ca-tin-tuc/2026/mar/lieu-meme-co-bat-mi-duoc-gen-z-dang-nghi-gi-ve-khuon-mau-gioi
+Vietcetera, 19/07/2026 — các mẫu ngôn ngữ từ audio, game và văn hóa bình luận;
+cho thấy vai trò của ngữ cảnh chung khi hiểu một câu nhại:
+https://vietcetera.com/amp/vn/trung-sinh-toi-dien-cuong-thoai-sang
+Thanh Niên, 22/07/2025 — phỏng vấn người trẻ về cách ví von/tự trào:
+https://thanhnien.vn/gen-z-noi-doan-minh-di-chuyen-len-nui-cho-xin-so-tai-khoan-nghia-la-gi-185250722142625583.htm
+Thanh Niên, 08/04/2026 — ví dụ nói lái/đảo vần trong giao tiếp:
+https://thanhnien.vn/thieu-vang-la-no-thieu-vo-la-nang-xu-huong-noi-lai-chiem-song-coi-mang-185260407163503862.htm
+
+Những nguồn trên gợi cách sáng tác; chưa chứng minh hiệu quả giữ chân của
+kênh thiên văn này. Đợt soạn thử và kiểm tra song song lưu tại:
+/home/annt/motion_skill/verification/parallel-style-2026-10-22/
+Lời và storyboard là ý định dựng; độ hài, cách George thể hiện và nhịp video
+cần được nghe/xem thật. Số liệu khán giả phải gắn đúng tập và bản đã đăng.

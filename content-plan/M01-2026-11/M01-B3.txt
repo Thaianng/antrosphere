@@ -1,0 +1,130 @@
+M01-B3 — Hành tinh, ngôi sao và thiên hà khác nhau thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Tuyến B: Giải mã vũ trụ
+Trạng thái: ĐÃ DỰNG, CHỜ NGƯỜI DÙNG DUYỆT.
+Bản đầy đủ: ../../videos/M01-B3/out/M01-B3.mp4
+Hình: 1080×1920, 30 fps, 1332 frame, 44,40 giây; container 44,416 giây.
+Giọng: George, một take 41,247347 giây, phát từ giây 0,3, không tăng tốc.
+Quy chuẩn: ../01-STYLE-CHUNG.txt. Trạng thái duyệt: ../03-CHECKLIST-SAN-XUAT.txt.
+QC kỹ thuật: ../../videos/M01-B3/review/final-technical-qc.json
+Kiểm tra giám sát: ../../videos/M01-B3/review/supervisor-delivery.json
+
+1. CÂU HỎI VÀ PHẠM VI
+Những nguồn sáng vừa thấy có cùng bản chất không?
+B4 giải thích ánh sáng mang thông tin từ lúc phát; B3 chuyển sang bản chất
+của nguồn. Dùng ba ví dụ xuyên suốt: Trái Đất, Mặt Trời và M31.
+Lần theo ánh sáng phản xạ ở hành tinh, nguồn năng lượng bên trong Mặt Trời,
+rồi nhiều thành phần của một thiên hà. Mỗi ví dụ có bằng chứng hình riêng.
+Không kể lại địa chỉ lồng cấp của B1 hoặc hành trình đo thời gian của B4.
+
+2. LỜI ĐỌC VÀ CÁCH XÂY DỰNG CÂU CHUYỆN
+Lời đã thu: ../../videos/M01-B3/assets/narration.txt
+Timing và caption thật: ../../videos/M01-B3/src/timeline.json
+Dữ liệu căn giọng: ../../videos/M01-B3/assets/voice-alignment.json
+Storyboard: ../../videos/M01-B3/review/storyboard.json
+Các khoảng dưới đây tính theo thời gian tuyệt đối của bản dựng, không phải
+thời gian truyền ánh sáng hay tỷ lệ kích thước thật.
+
+0–3,37s — ĐẶT CÂU HỎI TỪ BA NGUỒN QUEN THUỘC
+Giữ danh tính Trái Đất, Mặt Trời và M31 từ B4 trong một bố cục minh họa.
+Câu hỏi xuất hiện ngay đầu; bỏ đồng hồ và trạng thái nhận ánh sáng của B4.
+Không gọi đây là ảnh bầu trời quan sát thật hoặc cho rằng người trên Trái
+Đất nhìn thấy chính Trái Đất như một điểm sáng bên ngoài.
+
+3,37–12,87s — LẦN THEO PHẢN XẠ
+Đổi rõ sang góc nhìn ngoài: Mặt Trời, bán cầu ngày của Trái Đất và camera
+minh họa. Tia tới chạm phần bề mặt được chiếu sáng, rồi một phần ánh sáng
+đi ra ngoài; nhiều hướng mờ tránh diễn đạt Trái Đất như gương phản xạ toàn bộ.
+Mốc chạm đầu khoảng 6,37s; nhãn hành tinh xuất hiện sau bằng chứng phản xạ.
+Chuyển từ toàn tuyến sang cận bề mặt nhưng giữ sơ đồ tuyến trong khung phụ.
+Lượt diễn giải cận chạm ở 9,17s, tia phản xạ rời từ 10,30s; không gán đồng
+hồ hoặc thời gian bay thật. Nguồn, điểm chạm, đường ra và camera cùng hình học.
+
+12,87–19,60s — NGUỒN NĂNG LƯỢNG BÊN TRONG
+Giữ cùng Mặt Trời khi chuyển từ sơ đồ phản xạ vào khung lớn. Nhãn đi theo
+vật thể suốt chuyển cảnh, không nhảy trước tới tâm khung.
+Từ 14,23s, đổi rõ từ ngoại hình nguồn sang sơ đồ cắt lõi có nhãn.
+Vùng lõi và quan hệ cấp năng lượng hiện theo lời đọc; sau đó mới chốt
+ngôi sao duy trì phát sáng. Mũi tên diễn đạt quan hệ năng lượng, không phải
+một photon đi tức thì từ lõi ra mặt ngoài. Không dựng chuỗi phản ứng hạt nhân.
+
+19,60–29,27s — MỘT NGÔI SAO HAY CẢ HỆ THỐNG?
+Cắt có chủ ý sang đúng mô hình M31, không biến Mặt Trời thành lõi thiên hà.
+Giữ nhận diện Antrosphere đến 21,40s, rồi cắt rõ sang ảnh ghép Hubble của
+cùng M31; nhãn phân biệt ảnh quan sát và mô hình. Giữ màu ảnh nguồn, ghi
+chế độ màu gán từ hai kính lọc, không hứa đó là màu mắt người nhìn trực tiếp.
+Từ 22,17s chọn vùng trên chính ảnh; từ 22,67s mở khung cận đúng vùng ấy,
+giữ ảnh toàn thể và đường nối để định hướng. Nhấn vùng nhiều sao từ 23,57s,
+dải bụi tối từ 24,83s, rồi quan hệ cùng hệ gắn bởi hấp dẫn ở 27,37s.
+Khung cận là crop ảnh quan sát thật, không dùng lại dải khí/bụi hoặc sao ký
+hiệu. Vùng chọn, crop và nhãn lấy cùng tọa độ pixel; không giả lập ánh xạ
+chính xác từ mô hình Antrosphere sang từng sao quan sát. Khí và liên kết hấp
+dẫn được giải thích bằng lời, không gọi ảnh dải bụi là phép đo trực tiếp mọi khí.
+
+29,27–44,40s — TRẢ LẠI BA VÍ DỤ, KHÉP CÂU HỎI
+Cùng ba chủ thể và dấu chứng minh được bố trí dọc để đọc trên điện thoại.
+Nhấn theo lời: Trái Đất phản xạ ánh sao; Mặt Trời có nguồn năng lượng bên
+trong; thiên hà là cả hệ thống. Câu kết trả lời câu mở; lời cuối chấm ở
+41,58s, giữ kết 2,82 giây. Không có CTA hoặc câu hỏi mới chưa được giải thích.
+
+3. NGUỒN HÌNH, GIỌNG VÀ ÂM THANH
+Ngoại hình Trái Đất, Mặt Trời và cảnh định vị M31 tái dùng đúng ảnh mô hình
+Antrosphere đã chụp cho B4, kèm hash và hồ sơ nguồn. Phần thiên hà bổ sung
+ảnh ghép Hubble M31 PHAT+PHAST; vùng cận khớp pixel ảnh gốc, cùng ảnh cận
+được giữ trong phần so sánh cuối bên cạnh nhận diện M31 từ Antrosphere.
+Tư thế ảnh được giữ; tuyến phản xạ, sơ đồ lõi, vùng chọn và nhãn được dựng
+theo frame. Không gọi đây là cảnh camera 3D quay liên tục hoặc chuyển động
+khí/bụi đã quan sát. Mặt Trời giữ màu kem và chi tiết nguồn;
+xử lý mép quầng khi ghép, không tô lại đĩa hoặc làm trắng chi tiết.
+Giữ nền tối, nhấn xanh nhạt/ấm và font chung. Không có footer nguồn trong
+video; nhãn mô phỏng, sơ đồ và không theo tỷ lệ đặt gần nội dung liên quan.
+
+George theo mục 5 style chung. Một lần tạo giọng có receipt; các lần xuất
+dùng lại cùng take. Caption theo alignment thực. Nhạc/cue tổng hợp offline
+riêng cho B3, một timeline âm thanh xuyên suốt, không khởi động lại theo cảnh.
+Cue theo bằng chứng và kết luận; không thêm tiếng động đều kỳ cho mỗi chuyển cảnh.
+AAC stereo 48 kHz của hai bản giống nhau: khoảng −16,06 LUFS, −1,97 dBTP.
+Luồng AAC được chép nguyên từ bản trước thay ảnh, không tạo thêm giọng/nhạc.
+
+4. RANH GIỚI KHOA HỌC VÀ TRẠNG THÁI KIỂM TRA
+Ví dụ phản xạ giới hạn ở phần sáng ban ngày của Trái Đất trong ánh sáng nhìn
+thấy; không khẳng định hành tinh không phát bức xạ hoặc mọi hành tinh quay
+quanh sao. Nhiệt hạch giới hạn ở ví dụ Mặt Trời, không áp dụng mọi giai đoạn sao.
+Lõi Mặt Trời là sơ đồ minh họa, không theo tỷ lệ. Vùng thiên hà là ảnh quan
+sát thật có nhãn riêng; không gán thời điểm chụp mới cho ảnh ghép nhiều năm.
+Mép bậc đen ngoài mosaic là vùng thiếu dữ liệu, không phải bụi; crop chọn ở
+bên trong. Không cho thiên hà quay quanh Mặt Trời hoặc chỉ quanh một hố đen.
+
+Typecheck/build, hình học tia và vùng chọn, bố cục, seek trực tiếp/ngược,
+giải mã toàn bộ hai file, số frame, màu, codec và âm thanh đều đã kiểm tra.
+Người giám sát xem độc lập các khung decode từ file cuối, gồm trước/sau
+chuyển cảnh, nhãn bám vật thể, sơ đồ lõi, vùng thiên hà và kết trên khung dọc.
+Website, video trước, giọng và alignment được bảo vệ giữ nguyên. Chưa nghe trực tiếp toàn
+bộ hoặc xem toàn bộ ở tốc độ thường; chưa thử overlay nền tảng trên thiết bị,
+chưa có dữ liệu giữ chân khán giả. Chờ người dùng xem/nghe và duyệt.
+
+5. NGUỒN KHOA HỌC VÀ QUYỀN TƯ LIỆU
+Đối chiếu ngày 2026-10-21; ánh xạ từng phát biểu và phạm vi:
+../../videos/M01-B3/assets/claims.json
+- NASA SVS — Monthly Reflected Shortwave Radiation; đoạn giải thích ánh sáng
+  phản xạ của hành tinh/Trái Đất, không dùng bộ dữ liệu cũ như số liệu mới
+  https://svs.gsfc.nasa.gov/30370/
+- NASA — Stars; năng lượng nhiệt hạch và Mặt Trời ở dãy chính
+  https://science.nasa.gov/universe/stars/
+- NASA — Sun facts; cấu trúc và năng lượng từ lõi
+  https://science.nasa.gov/sun/facts/
+- NASA — Galaxies; nhiều sao, khí, bụi và liên kết hấp dẫn
+  https://science.nasa.gov/universe/galaxies/
+- NASA/ESA/STScI — Hubble M31 PHAT+PHAST Mosaic; ảnh ghép quan sát và metadata
+  https://science.nasa.gov/asset/hubble/hubble-m31-phatphast-mosaic/
+  https://science.nasa.gov/missions/hubble/nasas-hubble-traces-hidden-history-of-andromeda-galaxy/
+Hồ sơ ảnh mô hình, texture, font, giọng và nhạc:
+../../videos/M01-B3/assets/provenance.json
+Credit phát hành: ../../videos/M01-B3/out/CREDITS.txt
+
+6. KẾT THÚC VÀ LIÊN KẾT MẠCH
+B3 trả lời trọn câu hỏi bản chất nguồn sáng. Theo thứ tự đã chốt, tập tiếp
+là M01-B2 — Tại sao các hành tinh không rơi vào Mặt Trời? Chuyển từ cặp
+hành tinh–ngôi sao đã hiểu sang cơ chế quỹ đạo; không mở bài đó trong B3.

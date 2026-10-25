@@ -1,0 +1,65 @@
+M11-A2 — Ảnh vũ trụ của NASA có phải màu thật?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-09 | Nhóm mã gốc: 2
+Chủ đề tháng: Quan sát và thám hiểm
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Màu tự nhiên, màu đại diện dữ liệu và cách màu được gán cho các bước sóng
+không nhìn thấy.
+Trọng tâm bản short: Ảnh vũ trụ nhiều màu có phải “giả” chỉ vì mắt người không thấy đúng như
+vậy? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Ảnh vũ trụ nhiều màu có phải “giả” chỉ vì mắt người không thấy đúng như vậy?”
+Hình, hành động và nối cảnh: Ảnh có nguồn bên cạnh dữ liệu filter, không đặt nhãn fake giật
+gân.
+Chữ nhấn trên hình: MÀU ĐƯỢC TẠO THẾ NÀO?
+
+Nhịp 2 | 06–14s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Có ảnh gần màu tự nhiên, có ảnh tăng tương phản, có ảnh gán màu cho dải ngoài
+khả kiến.”
+Hình, hành động và nối cảnh: Ba cách thể hiện được phân biệt bằng chú giải ngắn.
+Chữ nhấn trên hình: BA CÁCH THỂ HIỆN
+
+Nhịp 3 | 14–21s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Màu gán có thể làm dữ liệu dễ đọc, miễn là biết màu đại diện cho thứ gì.”
+Hình, hành động và nối cảnh: Một filter được gán màu và hợp ảnh theo phương pháp nguồn.
+Chữ nhấn trên hình: MÀU MANG THÔNG TIN
+
+Nhịp 4 | 21–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Câu hỏi hữu ích không chỉ là thật hay giả, mà là ảnh này biểu diễn dữ liệu
+nào.”
+Hình, hành động và nối cảnh: Trả ảnh và legend, đáp án nằm ở chú giải.
+Chữ nhấn trên hình: ĐỌC CHÚ GIẢI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A sửa hiểu lầm không phán xét; cue hiện legend thay hiệu ứng vạch trần.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không dùng “NASA tô màu tùy ý”; cũng không khẳng định mọi ảnh là màu mắt thấy. Không tạo thêm
+cấu trúc không có dữ liệu.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — How full-color images are made
+  https://science.nasa.gov/mission/webb/science-overview/science-explainers/how-are-webbs-full-color-images-made/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

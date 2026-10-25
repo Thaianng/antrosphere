@@ -1,0 +1,68 @@
+M08-C4 — Tương lai Dải Ngân Hà và Andromeda
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 4
+Chủ đề tháng: Thiên hà
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các mô phỏng khả năng tương tác giữa hai thiên hà, đồng thời nêu rõ độ
+bất định của dự báo.
+Trọng tâm bản short: Dải Ngân Hà và Andromeda có chắc chắn đâm vào nhau như nhiều hình mô
+phỏng? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 33 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Dải Ngân Hà và Andromeda có chắc chắn đâm vào nhau như nhiều hình mô phỏng?”
+Hình, hành động và nối cảnh: Hai đường tương lai trên cùng bản đồ, nhãn kết quả theo mô hình.
+Chữ nhấn trên hình: CHẮC CHẮN KHÔNG?
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta đo vị trí, chuyển động và ước tính khối lượng để tính những quỹ đạo tương
+lai.”
+Hình, hành động và nối cảnh: Dữ liệu đầu vào nối tới mô phỏng, sai số không bị xóa.
+Chữ nhấn trên hình: DỮ LIỆU CÓ SAI SỐ
+
+Nhịp 3 | 13–25s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Thay đổi dữ liệu và ảnh hưởng của các thiên hà lân cận có thể đổi dự đoán: có
+mô phỏng dẫn tới hợp nhất, có mô phỏng cho hai hệ tránh được cuộc gặp ấy.”
+Hình, hành động và nối cảnh: Giữ cùng bản đồ, đối chiếu nhánh hợp nhất và không hợp nhất lấy
+từ nghiên cứu; ghi giả định từng nhánh.
+Chữ nhấn trên hình: NHIỀU KỊCH BẢN
+
+Nhịp 4 | 25–33s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Điều nên xem là các khả năng và điều kiện của chúng, không một bộ phim tương
+lai đã được ghi sẵn.”
+Hình, hành động và nối cảnh: Đóng bằng các nhánh và nhãn chưa có ngày định mệnh chắc chắn.
+Chữ nhấn trên hình: DỰ ĐOÁN CÓ ĐIỀU KIỆN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C điều tra, bỏ giọng tận thế; nhạc mở nhánh có chủ ý, không bass va chạm bắt buộc.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Đọc NASA 2025 cùng nghiên cứu 2026 và cập nhật lúc dựng; không đóng đinh 50% hay 90% là sự
+thật cuối cùng. Phân biệt tiền ấn bản.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA, 2025 — Uncertain Milky Way–Andromeda future
+  https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/
+- Nghiên cứu 2026 — Fate of the Milky Way–Andromeda System; kiểm tra phiên bản và tình trạng công bố
+  https://arxiv.org/abs/2603.22863
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

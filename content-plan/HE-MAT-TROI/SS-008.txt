@@ -1,0 +1,88 @@
+MỘT CHÚT VŨ TRỤ — SS-008
+KHÔNG AI QUAY LẠI, SAO BIẾT HỆ MẶT TRỜI BAO NHIÊU TUỔI?
+
+TRẠNG THÁI
+ĐÃ CÓ BẢN XUẤT VỚI HÌNH VẬT CHỨNG ĐÃ SỬA; chờ người dùng xem/nghe, chưa đăng.
+Hướng hiện hành: ảnh lát cắt Allende thật → vùng CAI được nguồn nhận diện →
+sơ đồ hạt nhân phân rã qua nhiều bước; bỏ khối cầu gai và vòng bao quanh.
+Tuyến chính Hệ Mặt Trời, nối sau SS-007.
+Bản cuối: ../../videos/SS-008/out/SS-008-final.mp4.
+68,616667 giây; 4.117 frame native 1080×1920/60 fps; George v4 Turbo + nhạc.
+Đã giải mã toàn tập, kiểm tra nhịp frame và căn âm thanh; đối chiếu 43 khung
+encode với scene native. Không thấy frame lặp trong các đoạn chuyển động
+được thiết kế; có khoảng giữ hình giải thích. Đã xem các khung đại diện,
+chưa nghe/xem toàn tập ở tốc độ thật. Hồ sơ kiểm tra: out/final-delivery.json
+trong project; nguồn, giới hạn và mô tả đăng ở out/credits.txt, post-description.txt.
+Project: ../../videos/SS-008/. Tập trả lời bốn mốc trong năm là REP-001,
+thuộc ../REPLY/REP-001.txt; đây là hai video khác nhau.
+Giữ định dạng/phong cách hiện hành; bàn hướng video dài sau khi hoàn tất tập.
+Chuẩn chung: ../01-STYLE-CHUNG.txt; giọng kể: ../06-GIONG-KE-TRE-VA-DI-DOM.txt.
+Nguồn ý tưởng: ../07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 05.
+
+ĐÍCH KỂ VÀ CẢM XÚC
+Khép chương nguồn gốc bằng cách biết: minh họa hình thành là cách kể lại,
+còn mốc tuổi đến từ dấu vết có thể đo trong vật liệu cổ.
+Điều tra dí dỏm có ngôn ngữ điện ảnh: thử tua ngược một cuốn băng tưởng
+tượng, đồng hồ quay lùi, đen trắng và một nhịp rè/ngắt → tìm vật chứng trong
+mẩu đá → thấy đồng hồ tự nhiên → hiểu phép suy tuổi → tin có điều kiện.
+Câu có duyên: “Không có clip hồi bé, nhưng còn vật chứng!”
+Hiệu ứng tua ngược mở ra câu hỏi, rồi rút khỏi hình để thấy bằng chứng.
+Đoạn băng là ví von, không phải footage thật quay Hệ Mặt Trời sơ khai.
+Câu mở phải đứng độc lập, không đòi người xem nhớ tên tập trước.
+
+MẠCH BẰNG CHỨNG VÀ HÌNH CHỦ ĐẠO
+Mẫu Allende thật của NASA → một ảnh lát cắt Allende khác có vùng khoáng cổ
+được nguồn nhận diện → sơ đồ hạt nhân phân rã qua nhiều bước thành chì →
+đo đồng vị và dùng quy luật đã biết → kiểm tra chì có sẵn và sự giữ chất →
+mốc vật liệu rắn sớm nhất khoảng 4,6 tỷ năm → các hành tinh tiếp tục lớn lên.
+Kết quay lại chính ảnh vật chứng để trả lời câu hỏi không có thước phim.
+Khung đánh dấu đi cùng tọa độ của ảnh, thu về ô riêng trước khi Mặt Trời
+xuất hiện trong cảnh đĩa; không gắn ảnh khoáng vật vào một khối cầu 3D.
+Dùng ngôn ngữ 3D/texture/màu/font Antrosphere cho phần tái dựng vũ trụ.
+Ảnh khoáng vật là tư liệu; các nút đồng vị và hạt màu là sơ đồ giải thích,
+không phải ảnh nguyên tử hoặc kết quả đo U/Pb từ chính pixel của ảnh.
+Ít chữ, không footer kỹ thuật, không chép toàn lời lên hình; giới hạn/nguồn
+đặt ở credits và mô tả. Phụ đề là SRT ngoài để dùng khi cần.
+
+GIỚI HẠN KHOA HỌC
+Vật liệu được định tuổi là khoáng vật hình thành sớm trong Hệ Mặt Trời,
+chẳng hạn CAI trong thiên thạch nguyên thủy; không phải mọi đá đều cùng tuổi.
+Urani thành chì là biến đổi hạt nhân qua chuỗi phân rã, có sản phẩm trung
+gian; không phải chỉ đổi màu hoặc một phản ứng hóa học.
+Urani có các đồng vị khác nhau, mỗi hệ phân rã có hằng số riêng. Lượng còn
+lại giảm theo hàm mũ, mỗi chu kỳ bán rã còn một nửa; không mất cùng một số
+nguyên tử ở mọi khoảng thời gian bằng nhau. Một nguyên tử phân rã ngẫu nhiên.
+Không gán một chu kỳ bán rã bất kỳ bằng chính xác 4,6 tỷ năm.
+Phải xét chì ban đầu và khả năng mẫu đã bị trao đổi/mất chất. Nung nóng có
+thể làm thay đổi sự lưu giữ thông tin; không làm hằng số phân rã tự tăng tốc.
+Mốc 4,6 tỷ năm là làm tròn của lịch sử các chất rắn sớm; không khẳng định
+Mặt Trời, mọi hành tinh và mọi thiên thạch xuất hiện cùng một ngày.
+Không dùng carbon-14 để định tuổi hàng tỷ năm; không nhầm hạt tiền Mặt Trời
+được sinh ở nơi khác với hạt hình thành trong Hệ Mặt Trời.
+
+LỜI, ÂM THANH VÀ XUẤT BẢN
+Lời chuẩn: narration.txt trong project; nhịp cuối căn theo take thật.
+George, eleven_v4_turbo, tiếng Việt; một take tự nhiên, không tăng tốc.
+Nhạc Past Lives là file người dùng đã cung cấp, một đoạn liên tục, mức đã chốt
+và hạ theo lời; không khởi động lại theo cảnh. Không tạo nhạc/giọng thay thế.
+Native 1080×1920, 9:16, 60 fps. Codex CLI dựng/render, Fast tắt.
+Agent chính rà khoa học, hình, điểm nối, phép tính phân rã và file encode.
+Chỉ tick khi có MP4 hoàn chỉnh và kiểm tra file thực; trạng thái xem/nghe,
+người dùng duyệt và đăng phải ghi riêng. Không tự đăng hoặc commit.
+
+NGUỒN CHÍNH
+https://www.amnh.org/exhibitions/permanent/meteorites/origins-of-the-solar-system/cais/determining-the-age-of-cais
+https://www.amnh.org/exhibitions/permanent/meteorites/origins-of-the-solar-system/cais/the-oldest-rocks
+https://pubs.usgs.gov/gip/geotime/radiometric.html
+https://pubs.usgs.gov/info/ayuso2/
+https://www.nasa.gov/cel-cosmochemistry/
+Ảnh và metadata bản gốc: NASA Image and Video Library,
+ARC-1971-A71-7431; GSFC_20171208_Archive_e001247.
+
+Nguồn kiểm chứng trực tiếp cơ chế và mốc tuổi:
+https://www.nist.gov/how-do-you-measure-it/how-do-you-know-age-fossils-and-other-old-things
+https://astrobiology.nasa.gov/news/using-isotopes-to-probe-the-earliest-history-of-the-solar-nebula/
+Ảnh lát cắt hiện hành: Shiny Things / Wikimedia Commons, CC BY 2.0.
+https://commons.wikimedia.org/wiki/File:Allende_meteorite.jpg
+Nhận diện vùng CAI từ chú thích gốc của University of Arizona:
+https://www.eurekalert.org/multimedia/863421

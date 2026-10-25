@@ -1,0 +1,63 @@
+M05-C1 — Tiến gần Vết Đỏ Lớn của Sao Mộc
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-03 | Nhóm mã gốc: 1
+Chủ đề tháng: Những hành tinh khổng lồ
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Quy mô, tính chất và biến đổi của hệ thống bão khổng lồ.
+Trọng tâm bản short: Để hiểu Vết Đỏ Lớn, hãy đặt một thước đo vào đúng cơn bão này. Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 23 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Để hiểu Vết Đỏ Lớn, hãy đặt một thước đo vào đúng cơn bão này.”
+Hình, hành động và nối cảnh: Ảnh thời điểm xác định, khoanh bão và thước theo nguồn.
+Chữ nhấn trên hình: ĐỌC MỘT CƠN BÃO
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta quan sát hình dạng và chuyển động của mây ở quanh vùng bão.”
+Hình, hành động và nối cảnh: Crop ảnh giữ tọa độ; nếu dùng timelapse ghi thời gian.
+Chữ nhấn trên hình: HÌNH DẠNG VÀ CHUYỂN ĐỘNG
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “So sánh các thời điểm cho thấy nó không phải một hình vẽ bất biến.”
+Hình, hành động và nối cảnh: Hai ảnh đã căn tỷ lệ đặt cạnh, ngày chụp rõ.
+Chữ nhấn trên hình: THAY ĐỔI THEO THỜI GIAN
+
+Nhịp 4 | 17–23s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Một dấu đỏ dễ nhận ra thực ra là hệ thời tiết đang tiến hóa.”
+Hình, hành động và nối cảnh: Trả về Sao Mộc với vùng bão đã xác định, không đọc tuổi bão dài.
+Chữ nhấn trên hình: THỜI TIẾT ĐANG THAY ĐỔI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng quan sát cẩn thận; một cue khi đổi mốc ảnh, giữ nhạc liên tục.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Dùng số kích thước đúng năm; không lặp số “nuốt nhiều Trái Đất” từ ảnh cũ. Khác M05-A2: quan
+sát thay đổi, không giải tuổi thọ.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Great Red Spot changes; tư liệu lịch sử, cần cập nhật kích thước
+  https://www.nasa.gov/missions/jupiters-great-red-spot-getting-taller-as-it-shrinks-nasa-team-finds/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

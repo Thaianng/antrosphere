@@ -1,0 +1,68 @@
+M08-C1 — Bay ra ngoài để ngắm toàn cảnh Dải Ngân Hà
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 1
+Chủ đề tháng: Thiên hà
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Hành trình thay đổi góc nhìn, làm rõ hình dạng và cấu trúc thiên hà.
+Trọng tâm bản short: Vì sao ta biết hình dáng Dải Ngân Hà khi đang sống bên trong nó? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao ta biết hình dáng Dải Ngân Hà khi đang sống bên trong nó?”
+Hình, hành động và nối cảnh: Bầu trời thật chuyển tới bản đồ có các điểm đo, không lập tức ra
+ảnh ngoài.
+Chữ nhấn trên hình: NHÌN TỪ BÊN TRONG
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khoảng cách và phân bố của các vật thể giúp dựng cấu trúc không gian.”
+Hình, hành động và nối cảnh: Điểm đo hình thành đĩa trong mô hình có nguồn, không vẽ dữ liệu
+giả.
+Chữ nhấn trên hình: GHÉP CÁC PHÉP ĐO
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một chuyến bay ra ngoài trong mô phỏng giúp ta đọc cấu trúc vừa dựng.”
+Hình, hành động và nối cảnh: Camera thay góc, các điểm đo và dấu Mặt Trời giữ neo.
+Chữ nhấn trên hình: ĐỌC MÔ HÌNH
+
+Nhịp 4 | 17–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Toàn cảnh này là một cách tổng hợp hiểu biết, không phải tấm ảnh tàu vũ trụ đã
+chụp từ xa.”
+Hình, hành động và nối cảnh: Kết bằng hai nhãn quan sát và tái dựng ở cạnh nhau.
+Chữ nhấn trên hình: TÁI DỰNG TỪ QUAN SÁT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C từ điều tra sang khám phá; âm điểm dữ liệu kết thành hòa âm, không montage zoom thuần.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khác M01-C4: câu hỏi là cách biết cấu trúc. Không tự xác định mọi nhánh như dữ liệu hoàn
+chỉnh; mô hình phải có nguồn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+- ESA — Gaia data and science; cần chọn catalog/đối tượng cho cảnh cụ thể
+  https://www.esa.int/Science_Exploration/Space_Science/Gaia
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: đổi góc nhìn trong mô-đun thiên hà. Mã nguồn có cấu trúc thiên hà; chưa xác nhận
+trải nghiệm của tập trên bản chạy. Chỉ mời người xem làm một thao tác cụ thể sau khi kiểm tra
+được; gọi rõ đây là mô phỏng. Không dùng cảnh sản phẩm như bằng chứng ảnh chụp từ ngoài thiên
+hà.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

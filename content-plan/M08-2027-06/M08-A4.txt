@@ -1,0 +1,64 @@
+M08-A4 — Khi hai thiên hà va chạm, các ngôi sao có đâm vào nhau?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 4
+Chủ đề tháng: Thiên hà
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vì sao tương tác hấp dẫn lớn không đồng nghĩa các ngôi sao thường xuyên
+va chạm trực tiếp.
+Trọng tâm bản short: Hai thiên hà va chạm, có phải hàng tỷ ngôi sao cùng đâm vào nhau? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hai thiên hà va chạm, có phải hàng tỷ ngôi sao cùng đâm vào nhau?”
+Hình, hành động và nối cảnh: Hai đám sao mô phỏng tiến lại, chú giải kích thước/khoảng cách đã
+nén.
+Chữ nhấn trên hình: VA CHẠM THIÊN HÀ
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khoảng cách giữa các sao rất lớn so với kích thước của chúng.”
+Hình, hành động và nối cảnh: Chọn hai sao, mở thước tương đối có nguồn thay cảnh bi-a.
+Chữ nhấn trên hình: KHOẢNG CÁCH RẤT LỚN
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khí và trường hấp dẫn tương tác mạnh; hình dạng và quỹ đạo có thể thay đổi.”
+Hình, hành động và nối cảnh: Lớp sao và lớp khí tách rõ, khí phản ứng khác điểm sao.
+Chữ nhấn trên hình: SAO VÀ KHÍ KHÁC NHAU
+
+Nhịp 4 | 18–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Va chạm thiên hà không đồng nghĩa từng ngôi sao va chạm trực tiếp.”
+Hình, hành động và nối cảnh: Kết mô phỏng sau tương tác, nhấn xác suất va sao thấp chứ không
+bằng không.
+Chữ nhấn trên hình: KHÔNG PHẢI TRẬN BI-A
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A câu đầu nhanh, lời giải chậm vừa; không tiếng kính vỡ cho mọi sao.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói tuyệt đối không sao nào đâm; mô phỏng phải không làm mọi sao chạm vì phóng đại kích
+thước.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Galaxies; mục tương tác và tiến hóa
+  https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-galaxies/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

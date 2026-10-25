@@ -1,0 +1,63 @@
+M04-C4 — Khám phá núi lửa Olympus Mons và thung lũng Valles Marineris
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-02 | Nhóm mã gốc: 4
+Chủ đề tháng: Hệ Mặt Trời và các hành tinh đá
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Những địa hình nổi bật cho thấy Sao Hỏa khác Trái Đất đến mức nào.
+Trọng tâm bản short: Hai địa hình khổng lồ cho thấy Sao Hỏa không hề là một quả cầu phẳng đơn
+điệu. Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hai địa hình khổng lồ cho thấy Sao Hỏa không hề là một quả cầu phẳng đơn điệu.”
+Hình, hành động và nối cảnh: Bản đồ Sao Hỏa gắn hai điểm: Olympus Mons và Valles Marineris.
+Chữ nhấn trên hình: HAI DẤU VẾT
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta theo sườn Olympus Mons để thấy một công trình núi lửa ở quy mô hành tinh.”
+Hình, hành động và nối cảnh: Camera theo địa hình có nguồn, kèm thước cao không phóng đại âm
+thầm.
+Chữ nhấn trên hình: NÚI LỬA
+
+Nhịp 3 | 13–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Rồi tới Valles Marineris, nơi hình dạng kể một lịch sử địa chất khác.”
+Hình, hành động và nối cảnh: Đường bản đồ nối hai nơi trước khi cắt tới mô hình thung lũng.
+Chữ nhấn trên hình: HỆ THUNG LŨNG
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đẹp thôi chưa đủ: mỗi địa hình là một câu hỏi về cách hành tinh thay đổi.”
+Hình, hành động và nối cảnh: Trở lại bản đồ hai điểm với hai cơ chế không bị trộn.
+Chữ nhấn trên hình: ĐỌC LỊCH SỬ ĐỊA CHẤT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng dẫn chuyến đi, có khoảng nhìn thấy chiều sâu; hai cue không gian riêng, không zoom liên
+hoàn.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không gọi Valles Marineris là sông khoét như Grand Canyon; kiểm tra dữ liệu độ cao, nếu phóng
+đại dọc phải ghi.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Mars facts; surface/atmosphere
+  https://science.nasa.gov/mars/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

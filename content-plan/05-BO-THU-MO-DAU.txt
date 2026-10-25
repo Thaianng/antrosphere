@@ -1,0 +1,59 @@
+MỘT CHÚT VŨ TRỤ — BỘ NĂM BẢN THỬ PHẦN MỞ ĐẦU
+Ngày chốt phiên bản: 22/10/2026.
+Mạch kể: 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Trạng thái sản xuất/duyệt: 03-CHECKLIST-SAN-XUAT.txt.
+
+1. ĐÚNG NĂM PHIÊN BẢN
+B2 → SS-001 → SS-002 → SS-003 → SS-004. Bốn bản trước giữ nguyên.
+Dùng master 1080×1920/30 fps để xem và đăng.
+Đường dẫn dưới tính từ thư mục content-plan. SHA-256 nhận diện đúng master;
+nếu cần sửa trong đợt thử, ghi phiên bản mới thay vì trộn số liệu hai bản.
+
+1. M01-B2-v3 — 34,87 giây; George.
+   Mở đầu: “Vậy vì sao chúng ta không rơi thẳng vào Mặt Trời?”
+   Master: ../videos/M01-B2-v3/out/M01-B2-v3.mp4
+   SHA-256 master: 2a466bbc691c182455f4f074b0de75e09084768e62b044f7a5421d141f4b9053
+
+2. SS-001-v3 — 49,60 giây; George.
+   Mở đầu: “Quay một vòng: một ngày hay một năm?”
+   Master: ../videos/SS-001-v3/out/SS-001-v3.mp4
+   SHA-256 master: 9f3cfaaed5eaa9b5318aa5b4f0e543a2e04b8e1dd1d4c1a59958e043ffb92bf4
+
+3. SS-002-v2 — 39,07 giây; George.
+   Mở đầu: “Vì sao một năm trên Sao Mộc dài gần mười hai năm Trái Đất?”
+   Master: ../videos/SS-002-v2/out/SS-002-v2.mp4
+   SHA-256 master: fa278b65aa505efeb8f1db5c060266a696a17fe0aef4e6da8b76d3c3214c42ae
+
+4. SS-003 — 45,77 giây; George.
+   Mở đầu: “Sao Mộc có kéo được cả Mặt Trời?”
+   Master: ../videos/SS-003/out/SS-003.mp4
+   SHA-256 master: 74b29b4a6fb2b2f2f08424c90330ec49e2be9f504285ca83e6178012a0625afb
+
+5. SS-004 — 51,67 giây; George.
+   Mở đầu: “Sao Mộc có kéo lệch đường đi của Trái Đất?”
+   Master: ../videos/SS-004/out/SS-004.mp4
+   SHA-256 master: 7ed3ee12576f5bfccf396d0883e59cf5b6b18e519e24d034452730e0bc796059
+
+2. GHI KẾT QUẢ THỰC TẾ
+Chưa có số liệu khán giả cho bộ năm bản này; “chưa có” không phải số 0.
+Mốc khoảng 2.000 lượt xem/700 lượt rời quanh giây 3 do bạn cung cấp thuộc
+các tập B1/B3/B4... đã đăng trước, không gán cho B2/SS-001 hoặc bộ mới.
+
+Tập | Nền tảng/ngày đăng | Lượt bắt đầu | Còn ở 3s | Còn ở 5s | Xem TB | Xem hết
+M01-B2-v3 | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có
+SS-001-v3 | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có
+SS-002-v2 | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có
+SS-003 | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có
+SS-004 | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có
+
+Với mỗi hàng, ghi tên chỉ số/định nghĩa và mẫu số từ báo cáo nền tảng;
+phân biệt lượt phát với người xem. Ghi tỷ lệ và số lượt gốc nếu có, thời điểm
+đọc số liệu, organic/quảng cáo và bối cảnh phân phối để tránh so lệch.
+
+3. CÁCH ĐỌC ĐỢT THỬ
+Ưu tiên quan sát 0–3s, 3–5s, rồi thời gian xem trung bình và tỷ lệ xem hết.
+Đối chiếu cùng cửa sổ sau đăng và cùng cách định nghĩa chỉ số. Ghi thêm
+bình luận về câu hỏi khó hiểu, chữ hoặc chuyển cảnh để quyết định sửa gì.
+Năm tập khác chủ đề và thời lượng: đây là bằng chứng định hướng, không phải
+A/B có kiểm soát và không tách riêng tác động của mở đầu khỏi nội dung.
+Chưa kết luận tăng retention từ file encode, số lượt xem hoặc cảm giác.

@@ -1,0 +1,63 @@
+M06-A3 — Một mặt trăng có thể phun nước ra vũ trụ?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 3
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các cột phun hơi nước và hạt băng từ Enceladus.
+Trọng tâm bản short: Một mặt trăng băng có thể phun vật chất ra ngoài không gian. Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một mặt trăng băng có thể phun vật chất ra ngoài không gian.”
+Hình, hành động và nối cảnh: Ảnh Enceladus ngược sáng, khoanh vùng cực nam.
+Chữ nhấn trên hình: CÁC CỘT PHUN
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các cột phun chứa hơi nước và hạt băng đã được quan sát.”
+Hình, hành động và nối cảnh: Giữ ảnh thật, thêm đường chỉ vị trí thay việc vẽ phun giả lên
+ảnh.
+Chữ nhấn trên hình: HƠI NƯỚC VÀ BĂNG
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Chúng cho phép nghiên cứu vật chất liên quan tới môi trường bên trong.”
+Hình, hành động và nối cảnh: Đường lấy mẫu nối tới sơ đồ nội thất có nhãn mô hình.
+Chữ nhấn trên hình: CỬA SỔ VÀO BÊN TRONG
+
+Nhịp 4 | 17–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không phải một vòi nước trên bề mặt: đây là dấu vết giúp đặt câu hỏi về cả mặt
+trăng.”
+Hình, hành động và nối cảnh: Trở lại cột phun và ba chữ “vật chất được đo”.
+Chữ nhấn trên hình: ĐO VẬT CHẤT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng mở mạnh vừa, sau đó chính xác; cue phun mang tính thiết kế, không âm hiện trường.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không gọi mọi thứ là nước lỏng bay nguyên tia; không suy có sự sống chỉ từ chất hữu cơ hoặc
+nước.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Enceladus facts
+  https://science.nasa.gov/saturn/moons/enceladus/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

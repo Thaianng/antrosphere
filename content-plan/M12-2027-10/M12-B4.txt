@@ -1,0 +1,71 @@
+M12-B4 — Big Freeze, Big Rip, Big Crunch: Kịch bản nào có cơ sở hơn?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-10 | Nhóm mã gốc: 4
+Chủ đề tháng: Tương lai vũ trụ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: So sánh các mô hình tương lai và mức độ hỗ trợ từ dữ liệu quan sát.
+Trọng tâm bản short: Big Freeze, Big Rip và Big Crunch có được dữ liệu hỗ trợ ngang nhau
+không? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 39 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Big Freeze, Big Rip và Big Crunch có được dữ liệu hỗ trợ ngang nhau không?”
+Hình, hành động và nối cảnh: Ba nhánh có cột điều kiện, chưa có điểm số.
+Chữ nhấn trên hình: BA KỊCH BẢN
+
+Nhịp 2 | 06–17s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Big Crunch cần sự giãn nở đảo chiều thành co lại. Big Rip đòi hỏi một dạng tiến
+hóa năng lượng tối đặc biệt, có thể phá vỡ cả các cấu trúc liên kết.”
+Hình, hành động và nối cảnh: Hai nhánh có điều kiện riêng, không bật chúng như dự báo ngang
+nhau.
+Chữ nhấn trên hình: ĐIỀU KIỆN KHÁC NHAU
+
+Nhịp 3 | 17–30s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Với năng lượng tối không đổi trong mô hình chuẩn, giãn nở kéo dài dẫn về hướng
+thường gọi là Big Freeze: vũ trụ ngày càng nguội và kém hoạt động. Nhưng giả định này vẫn phải
+được kiểm tra.”
+Hình, hành động và nối cảnh: Nhánh Big Freeze sáng theo điều kiện mô hình; đặt dữ liệu đang
+kiểm tra năng lượng tối ở cạnh, không dấu xác nhận tuyệt đối.
+Chữ nhấn trên hình: BIG FREEZE THEO MÔ HÌNH CHUẨN
+
+Nhịp 4 | 30–39s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không nên chia đều cơ hội cho ba tên gọi. Phải xem mô hình nào khớp quan sát và
+còn bất định ở đâu.”
+Hình, hành động và nối cảnh: Kết bằng bảng điều kiện và mức bằng chứng diễn đạt bằng chữ.
+Chữ nhấn trên hình: KHÔNG PHẢI BA LỰA CHỌN NGANG NHAU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B cân bằng, tránh giọng bình chọn; ba nhánh cùng motif, không âm báo nhánh “thắng”.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Cập nhật DESI/cosmology trước khóa kịch bản năm 2027; không gọi tín hiệu gợi ý là phát hiện
+chắc chắn. Không nêu phần trăm không có phân tích.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Dark Energy; điểm xuất phát, cần bổ sung nghiên cứu tương lai theo mô hình đã chọn
+  https://science.nasa.gov/dark-energy/
+- NASA — Dark Energy
+  https://science.nasa.gov/dark-energy/
+- DESI — Data releases; chọn công bố khoa học tương ứng và kiểm tra cập nhật
+  https://data.desi.lbl.gov/doc/releases/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

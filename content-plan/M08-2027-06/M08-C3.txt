@@ -1,0 +1,66 @@
+M08-C3 — Sagittarius A*: Tiến gần trung tâm Dải Ngân Hà
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 3
+Chủ đề tháng: Thiên hà
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khám phá môi trường quanh hố đen siêu khối lượng ở tâm thiên hà của chúng
+ta.
+Trọng tâm bản short: Ở tâm Dải Ngân Hà có một nguồn hấp dẫn mà ta không thấy như một ngôi sao
+sáng. Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Ở tâm Dải Ngân Hà có một nguồn hấp dẫn mà ta không thấy như một ngôi sao sáng.”
+Hình, hành động và nối cảnh: Bản đồ dẫn tới Sagittarius A*, giữ dấu vị trí trung tâm.
+Chữ nhấn trên hình: SAGITTARIUS A*
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Quỹ đạo các sao gần đó là một phần bằng chứng về khối lượng tập trung.”
+Hình, hành động và nối cảnh: Theo quỹ đạo quan sát có nguồn, thời gian tăng tốc ghi rõ.
+Chữ nhấn trên hình: THEO DÕI QUỸ ĐẠO
+
+Nhịp 3 | 13–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Quan sát của EHT cho thêm hình ảnh vùng phát xạ quanh hố đen.”
+Hình, hành động và nối cảnh: Chuyển sang ảnh EHT có credit, không morph ảnh thành mắt nhìn
+trực tiếp.
+Chữ nhấn trên hình: DỮ LIỆU EHT
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta đến “tâm thiên hà” bằng nhiều phép đo ghép lại, không chỉ bằng một cảnh bay
+đẹp.”
+Hình, hành động và nối cảnh: Kết ghép bản đồ vị trí, quỹ đạo và ảnh với vai trò riêng.
+Chữ nhấn trên hình: NHIỀU BẰNG CHỨNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C dẫn bằng chứng, kiểm tra phát âm tên trước thu; âm dữ liệu thưa, không âm hút chân
+không.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Tên chuẩn Sagittarius A*. Ảnh là dữ liệu radio tái dựng; phân biệt bóng hố đen, vùng phát xạ
+và chân trời sự kiện.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- ESO/EHT — First image of Sagittarius A*; ảnh, phương pháp và giới hạn
+  https://www.hq.eso.org/public/news/eso2208-eht-mw/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: mô-đun minh họa hố đen. Cần kiểm tra đúng đối tượng, cấu hình và giới hạn vật lý của
+cảnh trước quay. Không hứa app tái hiện phép đo EHT hoặc quỹ đạo sao chính xác nếu chưa kiểm
+chứng. Chỉ đặt CTA sau lời giải.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

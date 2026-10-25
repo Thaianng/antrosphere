@@ -1,0 +1,204 @@
+MỘT CHÚT VŨ TRỤ — BRAINSTORM CHƯƠNG NGUỒN GỐC
+M04-B1 đã dựng, chờ duyệt; brief hiện hành: M04-2027-02/M04-B1.txt.
+Mục 02 đã được chọn làm SS-005: HE-MAT-TROI/SS-005.txt.
+Mục 03 và 04 đã dựng thành SS-006 và SS-007: HE-MAT-TROI/SS-006.txt và SS-007.txt.
+Mục 05 vẫn là đề xuất biên tập, chưa khóa mã/kịch bản/lịch đăng.
+Đọc cùng 01-STYLE-CHUNG.txt và 06-GIONG-KE-TRE-VA-DI-DOM.txt.
+Hàng đợi chính thức vẫn ở 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+
+HƯỚNG CHỌN
+Sau SS-004, người xem đã thấy các thiên thể hút và làm thay đổi chuyển động
+của nhau. Câu hỏi mới: hệ đang chuyển động ấy đã bắt đầu thế nào?
+Chọn năm câu hỏi: vật liệu ban đầu → hình dạng đĩa → lớn lên → khác nhau
+→ bằng chứng. Mỗi tập giải một câu hỏi độc lập, không cần lời nhắc “ở tập trước”.
+Số mục dùng để tra ý tưởng; mã sản xuất hiện hành ghi trong checklist.
+M04-B1 đã phát triển thành tập mở 44,70 giây. Các ý tưởng dưới đây giữ vai
+trò brainstorm; lời/hình thực tế của tập đã dựng tra brief hiện hành.
+
+Phạm vi với Big Bang — đề xuất biên tập:
+Giữ câu hỏi về nguồn gốc Hệ Mặt Trời làm điểm nối sau SS-004. “Khai sinh
+vũ trụ” là phạm vi khác, nên thành tập/cụm riêng, với M02-A1 trong kho là
+ứng viên mở bằng câu hỏi “Big Bang có phải một vụ nổ giữa không gian?”.
+Không gộp hai lời giải đầy đủ vào một short: cần thêm những bước về vũ trụ
+sơ khai và lịch sử các sao mới nối được đến vật liệu hình thành Hệ Mặt Trời.
+Hệ Mặt Trời hình thành khoảng 4,6 tỷ năm trước [S1]; không dựng Big Bang
+nổ ra rồi trực tiếp xuất hiện Mặt Trời và tám hành tinh.
+Nếu muốn nhắc bối cảnh, chỉ định vị ngắn: “Khi Hệ Mặt Trời chưa tồn tại,
+vũ trụ đã có những ngôi sao.” Sau đó tập trung trả lời câu hỏi của tập.
+Không biến lời dẫn bối cảnh thành đoạn mở dài hoặc hứa giải thích Big Bang.
+Đây là khuyến nghị, chưa chốt thứ tự phát hành của một tập Big Bang.
+Checklist ghi trạng thái duyệt của M04-B1, SS-005, SS-006 và SS-007 đã dựng;
+SS-008 về tuổi Hệ Mặt Trời đã có bản xuất 68,62 giây/60 fps, chờ xem/nghe,
+chưa đăng; brief hiện hành: HE-MAT-TROI/SS-008.txt.
+Nguồn nền cho phạm vi vũ trụ sơ khai:
+https://science.nasa.gov/universe/the-big-bang/
+
+Hai hướng khác đã cân nhắc:
+- Đi ngay vào từng hành tinh: có hình quen thuộc, nhưng thiếu nền giải thích
+  vì sao các thế giới cùng hệ lại khác nhau. Để sau cụm nguồn gốc.
+- Kể thêm elip/cộng hưởng: nối được cơ học, nhưng tiếp tục cùng kiểu quỹ đạo
+  trong lúc cần thêm dạng bằng chứng và khung hình. Giữ làm nhánh bổ sung.
+Đây là lựa chọn biên tập; chưa có dữ liệu chứng minh giữ người tốt hơn.
+
+01 — TRƯỚC KHI CÓ CÁC HÀNH TINH, Ở ĐÂY CÓ GÌ?
+Vai trò: mở chương, chỉ giải vật liệu và bối cảnh; không kể hết mọi bước tạo
+hành tinh rồi lặp lại ở ba tập sau.
+Câu mở ứng viên: “Trước khi có Trái Đất, chỗ này có gì?”
+Phương án dí dỏm hơn: “Hệ Mặt Trời hồi chưa có hành tinh trông thế nào nhỉ?”
+Khung đầu: Trái Đất Antrosphere lớn, nhận ra ngay; một đường ranh có mốc
+hiện tại/quá khứ quét qua, bộc lộ vùng khí bụi đang chuyển động. Lời nói rõ
+đây là cách hình dung quá khứ; không dựng Trái Đất thật vỡ thành bụi.
+Đường kể: điều quen thuộc hôm nay → vật liệu khí bụi giữa các sao → một vùng
+co lại do hấp dẫn → sao trẻ ở giữa và đĩa vật chất quanh nó. Kết: trước các
+hành tinh là nguyên liệu trong một hệ đang hình thành. [S1]
+Hình chủ đạo: chuyển thời kỳ có neo → toàn cảnh mây có chiều sâu → cận vùng
+đặc hơn → góc nghiêng đĩa quanh sao trẻ. Giữ một hướng quay và vùng theo dõi.
+Câu có duyên để thử: “Bộ này không có bản lắp sẵn.” Đặt sau hình mở, chỉ giữ
+nếu George nói tự nhiên và không làm chậm câu trả lời.
+Kết nối: “Nhưng vì sao vật chất lại trải thành một chiếc đĩa?”
+Độ dài ý định: 45–60 giây; dành thời gian cho hình chuyển trạng thái.
+Phạm vi: chưa giảng nhiệt hạch, chưa khẳng định vụ nổ nào kích hoạt sự co;
+không lấy M16/M42 hiện nay làm ảnh nơi Mặt Trời sinh ra.
+
+02 — SAO CÁC HÀNH TINH GẦN NHƯ CÙNG MỘT MẶT PHẲNG?
+Vai trò: giải một dấu vết còn thấy được của đĩa ban đầu; phân biệt mặt phẳng
+quỹ đạo với trục tự quay của từng hành tinh.
+Câu mở: “Không gian rộng thế, sao các hành tinh lại gần như cùng một mặt phẳng?”
+Khung đầu: hệ Antrosphere nhìn nghiêng chéo, camera hạ về sát mép để người
+xem thấy các quỹ đạo gần đồng phẳng; không ép các độ nghiêng thật về bằng 0.
+Đường kể: thấy hình dạng hiện tại → chuyển sang mô hình vật liệu có hướng
+quay chung → tương tác làm giảm chuyển động ngẫu nhiên, hệ có thể tiêu tán
+năng lượng nhưng vẫn còn chuyển động quay → vật chất tập trung thành đĩa;
+các hành tinh hình thành trong đĩa nên mang dấu vết hình học ấy. [S2, S3]
+Chứng minh bằng hình: góc mép/chéo của cùng hệ; vùng phóng đại theo các vệt
+hạt; chuyển lại toàn đĩa. Vệt giảm nghiêng phải có diễn giải cơ chế, không
+chỉ nội suy hạt thành vòng tròn để giả là kết quả mô phỏng vật lý.
+Câu dí dỏm: “Nhìn như hẹn nhau, nhưng chẳng có ai xếp chỗ.” Sau đó nói ngay
+nguyên nhân vật lý. Không ví thành chiếc mâm rắn quay cùng tốc độ.
+Đáp án: gần cùng mặt phẳng vì cùng hình thành trong đĩa, không có sàn đỡ.
+Kết nối: “Đĩa có rồi. Những hạt nhỏ trong đó lớn thành hành tinh bằng cách nào?”
+Độ dài ý định: 50–65 giây; nếu quá tải, giảm phạm vi thay vì đọc dồn.
+Cần chốt: sơ đồ tiêu tán năng lượng/mômen động lượng đủ đúng nhưng dễ hiểu;
+không khẳng định mọi quỹ đạo đồng phẳng tuyệt đối hoặc mọi trục tự quay giống nhau.
+
+03 — TỪ HẠT BỤI ĐẾN HÀNH TINH: CỨ VA LÀ LỚN?
+Vai trò: cho thấy việc tăng trưởng có trở ngại, tránh cảm giác bụi được hút
+thẳng vào một quả cầu rồi lập tức thành Trái Đất.
+Câu mở: “Hạt bụi bé thế này lớn thành hành tinh bằng cách nào?”
+Khung đầu: cận một cặp hạt va chạm nhưng bật ra, ngay sau đó đối chiếu một
+lần tiếp xúc tạo cụm. Sự khác nhau xuất hiện trước khi phải đọc nhiều chữ.
+Đường kể: hạt tiếp xúc có thể bám thành cụm nhờ lực ở bề mặt; nhiều va chạm
+cũng làm bật hoặc vỡ → cơ chế tập trung và tăng trưởng qua nhiều giai đoạn
+→ khi hình thành các vật thể lớn hơn, hấp dẫn có vai trò quan trọng. [S3, S4, S5]
+Không dựng một thang “bụi → sỏi → đá → Trái Đất” trơn tru như đã giải hết
+bài toán; bước tạo vật thể lớn và những rào cản còn đang được nghiên cứu.
+Câu có duyên: “Không phải cứ va là dính.” Đi cùng hai kết quả tiếp xúc;
+không tách thành meme tình cảm hay để câu đùa thay cơ chế.
+Hình chủ đạo: cận hạt → đối chiếu kết quả → mở ra một vùng tập trung hạt →
+chuyển cấp kích thước rõ ràng tới vật thể lớn hơn. Màu theo loại vật liệu.
+Đáp án: tăng trưởng cần điều kiện thích hợp và nhiều giai đoạn, không phải
+hạt bụi nào cũng sẽ trở thành một hành tinh.
+Kết nối: “Cùng bắt đầu từ đĩa đó, sao Trái Đất và Sao Mộc lại khác nhau?”
+Phạm vi một tập: bám cụm, bật/vỡ, tập trung vật liệu và vai trò hấp dẫn là
+các bước trong cùng lời giải, không phải bốn tập riêng. Chốt mô hình minh
+họa cho bước trung gian; không tự chốt một giả thuyết duy nhất là lịch sử
+đã quan sát. Độ dài theo lượng hình/lời cần để hiểu, tra tiêu chí ở file 01.
+
+04 — CÙNG MỘT ĐĨA, SAO TRÁI ĐẤT NHỎ MÀ SAO MỘC KHỔNG LỒ?
+Vai trò: chuyển từ nguồn gốc chung sang điều kiện tạo ra những thế giới khác nhau.
+Câu mở: “Cùng một đĩa khí bụi, sao Trái Đất và Sao Mộc lớn lên khác nhau thế?”
+Khung đầu: hai hành tinh Antrosphere có cùng thang kích thước; rút camera
+đủ để lộ toàn Sao Mộc và giữ Trái Đất dễ nhận ra. Không giả cùng kích thước.
+Đường kể: các vùng trong đĩa có điều kiện nhiệt và vật liệu rắn khác nhau;
+băng có thể tồn tại ở vùng lạnh → theo mô hình bồi tụ lõi, lõi lớn lên và
+thu nhận nhiều khí khi khí đĩa vẫn còn → kết quả có thể khác hành tinh đá.
+Nhiệt độ, lượng vật liệu và thời điểm cùng quan trọng. [S4, S6]
+Câu dí dỏm ứng viên: “Cùng nhà, nhưng điều kiện lớn lên khác hẳn.”
+Tránh nói “Sao Mộc ăn khỏe” như nguyên nhân, hoặc “ở xa nên chắc chắn to”.
+Hình chủ đạo: đối chiếu vật thể hiện nay → bản đồ vùng nóng/lạnh của đĩa →
+cận vật liệu và lớp khí tăng trưởng → trở về cặp so sánh ban đầu.
+Đáp án: cùng nguồn không có nghĩa cùng điều kiện tăng trưởng. Không gán
+một lõi đá có ranh giới sắc nét cho Sao Mộc hiện tại hoặc khẳng định vị trí
+hiện nay chính là nơi nó sinh ra.
+Kết nối: “Nhưng chuyện từ hàng tỷ năm trước, làm sao mình biết được?”
+Phạm vi một tập: điều kiện vật liệu, lõi lớn lên và thu khí cùng giải thích
+một cặp đối chiếu; không tách mỗi thuật ngữ thành một tập. Chỉ đối chiếu
+Trái Đất–Sao Mộc, chưa gom cả tám. Độ dài theo tiêu chí ở file 01.
+
+05 — KHÔNG AI QUAY LẠI, SAO BIẾT HỆ MẶT TRỜI BAO NHIÊU TUỔI?
+Vai trò: khép chương bằng cách biết, giúp phân biệt minh họa lịch sử với bằng chứng.
+Câu mở: “Bốn phẩy sáu tỷ năm trước chưa có camera. Mình biết tuổi Hệ Mặt Trời kiểu gì?”
+Khung đầu: ảnh mẫu thiên thạch có nguồn rõ, cận một hạt khoáng vật; con số
+4,6 tỷ năm chỉ hiện sau khi vật chứng đã được nhận diện, không mở bằng bảng số.
+Đường kể: một số khoáng vật rất cổ giữ thông tin đồng vị → đo tỷ lệ đồng vị
+và dùng quy luật phân rã để suy tuổi hình thành → các vật liệu đầu tiên
+của Hệ Mặt Trời cho mốc xấp xỉ 4,6 tỷ năm. [S7, S8]
+Hình chủ đạo: mẫu thật → cận khoáng vật → sơ đồ đồng vị ban đầu/sản phẩm với
+ý nghĩa rõ → vị trí mốc tuổi trên dòng thời gian. Sơ đồ là cách giải phép đo,
+không phải ảnh chụp các nguyên tử phân rã trong chính mẫu vật đó.
+Câu có duyên: “Không có clip hồi bé, nhưng còn vật chứng.”
+Đáp án: mốc tuổi đến từ phép đo và diễn giải vật liệu cổ, không từ một video
+quay quá khứ. Không dùng carbon-14 cho hàng tỷ năm; không nói mọi thiên thạch
+đều cùng tuổi hoặc mọi vật liệu bên trong đều được tạo sau Mặt Trời.
+Kết nối chương sau: đã có nền nguồn gốc, có thể theo riêng lịch sử Trái Đất
+hoặc cặp Trái Đất–Sao Kim; chọn sau khi rà câu hỏi người xem.
+Phạm vi một tập: theo một vật chứng từ mẫu tới phép đo, suy tuổi và giới
+hạn kết luận; không tách riêng số tuổi hoặc định nghĩa đồng vị. Cần chọn
+một mẫu/ảnh và hệ đồng vị cụ thể trước khi viết lời chi tiết; không đưa
+số đo giả vào sơ đồ để nhìn có vẻ khoa học. Độ dài theo tiêu chí ở file 01.
+
+CÁCH GIỮ LOẠT PHIM LIỀN MẠCH VÀ CÓ NÉT RIÊNG
+Tập 01 đã dựng dưới mã M04-B1 và đang chờ duyệt. Bốn tập sau là hướng phát
+triển, có thể đổi theo điều còn khó hiểu và phản hồi thật.
+Mỗi tập: câu hỏi cụ thể → bằng chứng/cơ chế → đáp án trọn → cầu nối ngắn.
+Bỏ cầu nối nếu nó làm kết bị cụt; câu mở tập sau vẫn phải tự đứng được.
+Kiểm tra độ đủ và quyết định gộp/tách theo 01-STYLE-CHUNG.txt, mục 4.
+Độ dài là ý định; không dùng khoảng giây ở trên làm lệnh ép George đọc nhanh.
+Giọng George gần gũi, tò mò; nhấn khám phá, nghỉ cho hình kịp được hiểu.
+Hài nhẹ ở chỗ bẻ kỳ vọng; không gắn quota tiếng lóng hoặc SFX gây cười.
+
+Phân bố hình chính: 01 đổi thời kỳ/toàn cảnh thể tích; 02 hình học và góc nhìn;
+03 cận tương tác; 04 so sánh và lát cắt; 05 vật chứng và phép đo. Đây là cách
+đa dạng hóa bằng nội dung; không yêu cầu thay hiệu ứng theo danh mục.
+Giữ màu, vật liệu, thiên thể và camera Antrosphere khi dùng được. Theo audit
+mã nguồn, app chưa có mô phỏng hoàn chỉnh mây → đĩa → hành tinh; cần dựng
+minh họa riêng và kiểm tra. Không dùng đĩa hố đen/vành Sao Thổ thay vật lý đĩa
+sinh hành tinh, hoặc tua ephemeris hiện đại về hàng tỷ năm trước.
+Ảnh thật dùng cho chứng cứ đúng đối tượng; ảnh tinh vân khác chỉ làm tham
+chiếu có ngữ cảnh. Image Gen có thể giúp minh họa, không tạo giả dữ liệu đo.
+
+Trước sản xuất: đọc skill video-production, script clarity, conversational-tone,
+short-form opening review và shot-variety; áp dụng các note 01/06 của dự án.
+Thử khung đầu, câu mở và hành động 0–3 giây như một đoạn liền; xem trên điện
+thoại và tắt tiếng. Ít chữ, không footer kỹ thuật, không chồng lời đọc lên
+headline lặp ý. Nghe take George thật rồi mới khóa timing; nhạc/SFX theo sự
+kiện trên toàn tập, không reset theo scene. Khán giả rời xem ở các tập cũ
+là dữ liệu nền, chưa chứng minh nguyên nhân hay hiệu quả của hướng này.
+
+NGUỒN NỀN ĐÃ ĐỌC — CẦN CHỐT TỪNG CLAIM/ASSET KHI VIẾT SCRIPT
+[S1] NASA, Solar System Facts, Formation:
+https://science.nasa.gov/solar-system/solar-system-facts/
+[S2] Carolin Crawford, Gresham College, Rotation in Space (2012), transcript
+phần Angular Momentum và Planetary Systems. Chỉ dùng lập luận quay/tiêu tán;
+không bê các khái quát tuyệt đối hay số liệu cũ trong bài sang kịch bản:
+https://www.gresham.ac.uk/watch-now/rotation-space
+[S3] NASA Ames, Origins & Evolution of Planetary Systems, Objectives 2.1–2.3;
+nguồn mô tả cơ chế và những câu hỏi mở, không dùng lịch sứ mệnh cũ làm tin mới:
+https://www.nasa.gov/core-capability-2-origins-evolution-of-planetary-systems/
+[S4] NASA, How Do Planets Form? — khái quát bám dính, vùng lạnh, tăng trưởng:
+https://science.nasa.gov/exoplanets/how-do-planets-form/
+[S5] Kruss et al., Growing into and out of the bouncing barrier in planetesimal
+formation, A&A (2017). Đã đọc tóm tắt được lập chỉ mục; trang toàn văn truy cập
+lỗi, chưa đủ để chốt tham số thí nghiệm hoặc đồ thị cho video:
+https://doi.org/10.1051/0004-6361/201630251
+[S6] D’Angelo et al., Growth of Jupiter: Formation in disks of gas and solids
+and evolution to the present epoch, Icarus (2021). Đã đọc tóm tắt được lập
+chỉ mục; trang bài báo bị chặn 403. Đây là mô hình, không coi
+một lịch sử tính toán là quan sát trực tiếp hay lời giải duy nhất:
+https://www.sciencedirect.com/science/article/pii/S0019103520304358
+[S7] NASA Astrobiology, Using Isotopes to Probe the Earliest History of the
+Solar Nebula (2005): khoáng vật cổ, uranium–lead và mốc khoảng 4,567 tỷ năm:
+https://astrobiology.nasa.gov/news/using-isotopes-to-probe-the-earliest-history-of-the-solar-nebula/
+[S8] Arizona State University, Buseck Center for Meteorite Studies, Meteorite
+facts: tuổi thay đổi giữa các loại mẫu, không phải tất cả cùng một tuổi:
+https://meteorites.asu.edu/meteorites/meteorite-facts

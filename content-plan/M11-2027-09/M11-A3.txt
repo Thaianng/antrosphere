@@ -1,0 +1,61 @@
+M11-A3 — Tại sao tín hiệu từ Sao Hỏa không truyền về ngay lập tức?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-09 | Nhóm mã gốc: 3
+Chủ đề tháng: Quan sát và thám hiểm
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Giới hạn tốc độ ánh sáng và độ trễ liên lạc trong không gian.
+Trọng tâm bản short: Bấm nút gửi tín hiệu từ Sao Hỏa, vì sao Trái Đất không nhận ngay? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Bấm nút gửi tín hiệu từ Sao Hỏa, vì sao Trái Đất không nhận ngay?”
+Hình, hành động và nối cảnh: Hai hành tinh có vị trí theo một cấu hình giả định được ghi rõ.
+Chữ nhấn trên hình: TÍN HIỆU CẦN THỜI GIAN
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Sóng radio cũng là bức xạ điện từ, truyền với tốc độ hữu hạn.”
+Hình, hành động và nối cảnh: Một gói tín hiệu chạy dọc đường, đồng hồ nhận chưa bật.
+Chữ nhấn trên hình: ĐƯỜNG TRUYỀN
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khoảng cách Đất–Hỏa thay đổi theo vị trí quỹ đạo, nên độ trễ cũng thay đổi.”
+Hình, hành động và nối cảnh: Hai cấu hình khoảng cách, nhãn một chiều rõ ràng.
+Chữ nhấn trên hình: KHÔNG MỘT ĐỘ TRỄ CỐ ĐỊNH
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Vì thế điều khiển thăm dò Sao Hỏa không giống lái xe trực tiếp qua video call.”
+Hình, hành động và nối cảnh: Gói lệnh đến rồi mới có phản hồi, hai đường không phát đồng thời.
+Chữ nhấn trên hình: KHÁC ĐIỀU KHIỂN TỨC THỜI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A gần gũi, tận dụng khoảng chờ; một cue gửi và một cue nhận, không static radio vô cớ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nhầm độ trễ một chiều và vòng khứ hồi; nếu thêm phút, lấy khoảng cách cùng ngày hoặc nêu
+phạm vi có nguồn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Deep Space Network; tra thời gian truyền theo cấu hình nhiệm vụ
+  https://www.nasa.gov/communicating-with-missions/dsn/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

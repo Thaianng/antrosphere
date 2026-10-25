@@ -1,0 +1,55 @@
+MỘT CHÚT VŨ TRỤ — SS-006
+BỤI THÀNH HÀNH TINH?
+
+Trạng thái: đã xuất V2 đầy đủ73.8s,4428frame native60fps,1080×1920.
+QC kỹ thuật đã qua; đã kiểm tra ảnh native và ảnh giải mã từ bản xuất.
+George/nhạc/SRT giữ nguyên. Người dùng chấp nhận V2 và yêu cầu giữ bản này;
+chưa đăng.
+Project: ../../videos/SS-006-v2/
+Hồ sơ hiện hành, lời đọc, shot/timing và nguồn: ../../videos/SS-006-v2/production.json
+Bản giao và QC: ../../videos/SS-006-v2/out/final-delivery.json
+Master: ../../videos/SS-006-v2/out/SS-006-final.mp4
+SRT/credit/mô tả nằm trong out; source chạy trực tiếp trong project.
+
+Điểm còn lại được người dùng chấp nhận giữ: khi cả đám đang co cụm, một khối
+ở giữa xuất hiện đột ngột. Áp dụng bài học từ video sau, không sửa/render lại
+SS-006 V2. Quy tắc kiểm tra lúc lõi bắt đầu hiện ở
+../../video-skills/references/motion-direction.md, mục Direct the subject.
+
+Đáp án: không phải cứ va là lớn. Hạt rất nhỏ có thể bám nhờ lực bề mặt;
+va chạm có thể bật/vỡ. Trong điều kiện phù hợp, tương tác khí/hạt có thể
+tập trung vật liệu; vùng đủ đặc có thể co nhờ hấp dẫn chung. Mầm lớn tiếp
+tục gom/va chạm, nhưng không phải hạt nào cũng tới đích.
+
+Đạo diễn: va bật trước3s → bám bề mặt → vỡ cụm → tập trung khí/hạt → co tập
+thể → giới hạn mô hình → mầm hành tinh bồi tụ và nóng đỏ cam → va mất vật
+liệu → đáp án. Giữ vật liệu và camera liên tục qua các bước; bụi/mảnh vật
+chất đi vào, nhập bề mặt rồi khối lớn dần. Quan sát va chạm lâu hơn, thấy
+hố lõm, vành và mảnh văng. Nền#02040A, Space Grotesk/IBM Plex Mono; chữ thưa,
+không chân trang kỹ thuật/nguồn.
+
+Phân biệt rõ: SS-005 mô tả khí va chạm/tỏa nhiệt và Mặt Trời non ở tâm đĩa.
+SS-006 theo vật liệu rắn và mầm hành tinh riêng trong đĩa, không phải cùng
+ngôi sao ấy. Hạt rất nhỏ ban đầu bám nhờ lực bề mặt, không đồng loạt nóng
+chảy; màu đỏ cam xuất hiện ở giai đoạn mầm lớn tiếp tục bồi tụ. Lớp vỏ tối
+xen vùng nóng, không quầng sao; nhiệt minh họa, không công bố nhiệt độ giả.
+
+Timing lấy từ giọng George đã đo:0–4.833va bật;4.833–13.5bám;13.5–22.2vỡ;
+22.2–39.017tập trung;39.017–45.667co;45.667–51.233giới hạn;
+51.233–62.533lớn lên/va mất vật liệu;62.533–73.8đáp án/kết.
+Một take George69.44s/1113ký tự/556credits; không phát sinh voice trả phí.
+Fullmix48k stereo3542400samples, nguồn Past Lives7–80.8s liên tục,
+encode một lần ở unity, không đổi gain/ducking, không thêm SFX.
+
+Khí/bụi dùng NOISE và GPU128³ slice-bake Antrosphere galaxy.ts, recipe đĩa
+lạnh nguyên bản; ray/footprint kế thừa SS-005, không dùng fileMAT3 M04.
+Hạt vi mô có hình khối/vật liệu riêng, cụm xốp có khe hở thật; vỏ kết đặc
+lấy từ cụm vật liệu đang theo dõi rồi tròn dần. Trộn radiance khí/bụi tuyến tính,
+chặn ray bằng depth thật, chuyển tone/màu một lần. Nguồn/hash/giản lược:
+evidence/gas-source-records.json và production.json trong project.
+Tập trung/co là minh họa quỹ đạo định trước, không mô phỏng thủy động lực.
+Bề mặt nhận va chạm hoàn tất56.3s, trước tiếp xúc vật lý đầu56.9167s.
+Giữ góc quan sát va chạm59.35–69s; giảm sáng cục bộ để thấy rõ lòng/vành hố.
+Va muộn giữ Antrosphere Kepler, hố relief/normals và tiếp đất mesh đã kiểm
+tra; ngân sách/giới hạn tại evidence/impact-source-records.json.
+Nguồn khoa học cụ thể tại production.json claimLedger; credit riêng đi kèm.

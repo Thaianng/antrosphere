@@ -1,0 +1,649 @@
+MỘT CHÚT VŨ TRỤ — CHECKLIST SẢN XUẤT
+
+[x] = đã có bản video xuất hoàn chỉnh; trạng thái duyệt ghi riêng trên từng dòng.
+[ ] = chưa có bản xuất hoàn chỉnh; trạng thái cụ thể ghi trên dòng nếu đã bắt đầu.
+Checklist này theo dõi sản xuất, không xác nhận video đã đăng.
+Mỗi video chỉ có một ô; tick khi hoàn thiện bản xuất. Tick không đồng nghĩa người dùng đã duyệt.
+
+HÀNG ĐỢI HIỆN HÀNH
+Mạch kể: 04-MACH-KE-VA-LICH-PHAT-HANH.txt. Chỉ phần hàng đợi dưới đây
+quyết định tập tiếp theo. Kho dự trữ chưa có lịch; dấu [ ] ở đó không phải
+lệnh sản xuất. Mã/thư mục tháng giữ để tra cứu, không phải lịch phát hành.
+
+PHIM DÀI ĐẦU TIÊN — ĐÃ XUẤT FILE
+
+[x] LF-001 — Hệ Mặt Trời: ngôi nhà của chúng ta đã hình thành và vận hành ra sao? — ĐÃ XUẤT FILE HOÀN CHỈNH, CHỜ NGƯỜI DÙNG DUYỆT; 18 phút 7,38 giây, bản ngang 1920×1080/60 fps native, Jessica + v4 Turbo, nhạc và phụ đề rời. Đã kiểm tra toàn bộ khung hình/timestamp và đồng bộ âm thanh; chưa đăng lên nền tảng.
+    Video: ../videos/LF-001/out/LF-001-final.mp4; phụ đề: ../videos/LF-001/out/LF-001.srt.
+    Brief: LONG-FORM/LF-001.txt; project: ../videos/LF-001/.
+    Đánh giá nền: 10-DANH-GIA-VIDEO-DAI.txt. Di cư đã có trong phim; chưa gán SS-009 cho một Short mới.
+
+PHẦN MỞ ĐẦU ĐÃ DỰNG — GIỮ NGUYÊN
+
+[x] M01-A1 — Trái Đất thực sự nhỏ bé đến mức nào? — ĐÃ DUYỆT v2; video: ../videos/M01-A1-v2/out/M01-A1-v2.mp4
+    Brief: M01-2026-11/M01-A1.txt
+
+[x] M01-C1 — Rời Trái Đất: Chuyến bay đầu tiên — CHỜ DUYỆT bản quỹ đạo nghiêng, quay chậm và giữ đến hết; 50 giây, George; video: ../videos/M01-C1/out/M01-C1.mp4
+    Brief: M01-2026-11/M01-C1.txt
+
+[x] M01-A2 — Một năm ánh sáng là bao xa? — CHỜ DUYỆT; 41,27 giây, George; video: ../videos/M01-A2/out/M01-A2.mp4
+    Brief: M01-2026-11/M01-A2.txt
+
+[x] M01-B1 — Địa chỉ của chúng ta trong vũ trụ — ĐÃ DỰNG BẢN 3D ANTROSPHERE, CHỜ DUYỆT; 37,63 giây hình, George; nối tiếp A2; video: ../videos/M01-B1/out/M01-B1.mp4
+    Brief: M01-2026-11/M01-B1.txt
+
+[x] M01-B4 — Tại sao nhìn ra không gian là nhìn về quá khứ? — ĐÃ DỰNG, CHỜ DUYỆT; 40,80 giây hình, George; nối từ B1; video: ../videos/M01-B4/out/M01-B4.mp4
+    Brief: M01-2026-11/M01-B4.txt
+
+[x] M01-B3 — Hành tinh, ngôi sao và thiên hà khác nhau thế nào? — ĐÃ DỰNG, CHỜ DUYỆT; Antrosphere + ảnh Hubble M31; 44,40 giây hình, George; nối từ B4; video: ../videos/M01-B3/out/M01-B3.mp4
+    Brief: M01-2026-11/M01-B3.txt
+
+CỤM TIẾP THEO — MỘT HỆ ĐANG CHUYỂN ĐỘNG
+
+[x] M01-B2 — Tại sao các hành tinh không rơi vào Mặt Trời? — ĐÃ DỰNG V3, CHỜ DUYỆT, CHƯA ĐĂNG; 34,87 giây, George; bản ít chữ, câu hỏi hiện từ khung 0, scene 3D Antrosphere, quỹ đạo nghiêng; video: ../videos/M01-B2-v3/out/M01-B2-v3.mp4
+    Brief: M01-2026-11/M01-B2.txt
+
+[x] SS-001 — Trái Đất đang quay theo hai cách nào? — ĐÃ DỰNG V3, CHỜ DUYỆT, CHƯA ĐĂNG; 49,60 giây, George; bản ít chữ, mở “Quay một vòng: một ngày hay một năm?”, Antrosphere ngày–đêm → quỹ đạo nghiêng → hai góc nhìn; video: ../videos/SS-001-v3/out/SS-001-v3.mp4
+    Brief: HE-MAT-TROI/SS-001.txt
+
+[x] SS-002 — Vì sao mỗi hành tinh có một năm khác nhau? — ĐÃ DỰNG V2, CHỜ DUYỆT, CHƯA ĐĂNG; 39,07 giây, George; bản ít chữ, Trái Đất–Sao Mộc Antrosphere, đồng hồ chung → cung tiến → đường đi/vận tốc → độ dài năm; video: ../videos/SS-002-v2/out/SS-002-v2.mp4
+    Brief: HE-MAT-TROI/SS-002.txt
+
+[x] SS-003 — Mặt Trời có thật sự đứng yên? — ĐÃ DỰNG, CHỜ DUYỆT, CHƯA ĐĂNG; 45,77 giây, George; Mặt Trời–Sao Mộc Antrosphere, lực hai chiều → khối tâm → cảnh cận có mốc cố định → hai góc nhìn; bản ít chữ; video: ../videos/SS-003/out/SS-003.mp4
+    Brief: HE-MAT-TROI/SS-003.txt
+
+[x] SS-004 — Các hành tinh có kéo lệch đường đi của nhau không? — ĐÃ DỰNG, CHỜ DUYỆT, CHƯA ĐĂNG; 51,67 giây, George; bản ít chữ, mở câu hỏi ngay khung 0, Antrosphere + phép tính hai/ba vật thể → cận đo độ lệch → đổi khối lượng/khoảng cách; video: ../videos/SS-004/out/SS-004.mp4
+    Brief: HE-MAT-TROI/SS-004.txt
+
+BỘ VIDEO TRẢ LỜI BÌNH LUẬN — REP
+Mã REP-xxx đánh số riêng cho các video trả lời câu hỏi/bình luận người xem.
+Mỗi brief ghi video gốc để tra mạch; nhóm REP không quyết định tập tiếp theo
+của tuyến Hệ Mặt Trời SS-xxx.
+
+[x] REP-001 — Vì sao có hạ chí, đông chí, xuân phân và thu phân? — ĐÃ DỰNG, CHỜ DUYỆT, CHƯA ĐĂNG; 61,17 giây, native 1080×1920/60 fps, George v4 Turbo và nhạc Past Lives. Theo chấm Hà Nội qua bốn mốc; viền cyan Việt Nam, định vị Hoàng Sa/Trường Sa; hai vòng ngày quan sát cùng tốc độ. Video: ../videos/REP-001/out/REP-001-final.mp4
+    Brief: REPLY/REP-001.txt; project: ../videos/REP-001/. Trả lời bình luận dưới SS-001.
+
+CỤM NGUỒN GỐC — ĐÃ CÓ BẢN XUẤT, TRẠNG THÁI DUYỆT GHI RIÊNG
+Năm câu hỏi đã brainstorm tại 07-BRAINSTORM-CHUONG-NGUON-GOC.txt.
+Hồ sơ các hành tinh/vệ tinh và hướng lịch sử dài: 08-HO-SO-CAC-THE-GIOI.txt.
+Các ý tưởng xa được theo dõi ở phần CÁC TUYẾN ĐÃ BRAINSTORM bên dưới;
+chưa vào hàng đợi ưu tiên. Tick theo bản xuất thực tế.
+M04-B1, SS-005, SS-006 và SS-007 đã có bản xuất. SS-008 về tuổi Hệ Mặt Trời cũng đã có bản xuất; chờ xem/nghe, chưa đăng.
+Mã của các tập chưa chọn và lịch đăng chưa khóa; trạng thái từng tập ghi bên dưới.
+Mỗi mục chỉ tick khi có bản xuất, không tick theo mức hoàn thiện kế hoạch.
+
+[x] M04-B1 — Trước khi có các hành tinh, ở đây có gì? — ĐÃ DỰNG BẢN HOÀN CHỈNH, CHỜ XEM/NGHE, CHƯA ĐĂNG; 44,70 giây, 1080×1920/60 fps native, George và nhạc xuyên tập; khí bụi Antrosphere co lại → lõi rất nhỏ lớn dần → sao trẻ và đĩa nghiêng; ít chữ; video: ../videos/M04-B1-complete-60fps/out/M04-B1-final.mp4
+    Câu hỏi mở đề xuất: “Trước khi có các hành tinh, ở đây có gì?”
+    Ý tưởng ban đầu: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 01.
+    Brief hiện hành: M04-2027-02/M04-B1.txt; bản cuối/SRT/credits trong ../videos/M04-B1-complete-60fps/out/; source chạy trực tiếp trong project.
+    Bản hoàn chỉnh đã qua kiểm tra kỹ thuật/khung encode; chưa nghe và xem toàn tập ở tốc độ thật.
+    Bản chính đã phối file nhạc người dùng cung cấp, hạ nhạc theo lời đọc; không thêm lại cùng bài trong app. Bản hình nguồn trước đổi nhạc được giữ làm đầu vào cho script phối âm.
+
+[x] SS-005 — Sao các hành tinh gần như cùng một mặt phẳng? — ĐÃ DỰNG BẢN HOÀN CHỈNH, CHỜ XEM/NGHE, CHƯA ĐĂNG; 58,88 giây, 1080×1920/60 fps native, George với v4 Turbo; hệ hành tinh Antrosphere → khí bụi → cận hai luồng khí tương tác → đĩa → quỹ đạo hiện nay; ít chữ; video: ../videos/SS-005/out/SS-005-final.mp4
+    Brief: HE-MAT-TROI/SS-005.txt; ý tưởng nền: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 02.
+    Bản chính đã phối file nhạc người dùng cung cấp, hạ nhạc theo lời đọc; không thêm lại cùng bài trong app. Bản hình nguồn trước đổi nhạc được giữ làm đầu vào cho script phối âm.
+
+[x] SS-006 — Từ hạt bụi đến hành tinh: cứ va là lớn? — NGƯỜI DÙNG CHẤP NHẬN V2, GIỮ BẢN NÀY, CHƯA ĐĂNG; 73,80 giây, 1080×1920/60 fps native. Bụi bồi tụ vào mầm hành tinh nóng đỏ cam; phân biệt với Mặt Trời/khí trong SS-005. Giữ giọng George v4 Turbo, nhạc và SRT; kéo dài quan sát va chạm, giữ rõ hố và mảnh văng. Video: ../videos/SS-006-v2/out/SS-006-final.mp4
+    Ý tưởng: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 03; brief: HE-MAT-TROI/SS-006.txt; bản cuối/SRT/credits trong ../videos/SS-006-v2/out/; source chạy trực tiếp trong project.
+    Đã kiểm tra kỹ thuật, khung encode, phép tính tiếp đất/khối lượng và đồng nhất khung khi tua. Điểm còn lại và bài học cho video sau ở brief; người dùng không yêu cầu sửa lại tập này. Hình tập trung khí/hạt là minh họa có điều kiện; giới hạn mô hình và nguồn ở production.json/credits.txt của project.
+
+[x] SS-007 — Cùng một đĩa, sao Trái Đất nhỏ mà Sao Mộc khổng lồ? — ĐÃ DỰNG BẢN HOÀN CHỈNH, CHỜ XEM/NGHE, CHƯA ĐĂNG; 64,98 giây, 1080×1920/60 fps native, George v4 Turbo và nhạc xuyên tập. Nối SS-006: vật liệu trong đĩa → phôi lớn lên → giữ khí khi khí đĩa còn tồn tại → đối chiếu Trái Đất–Sao Mộc hôm nay. Video: ../videos/SS-007/out/SS-007-final.mp4
+    Brief: HE-MAT-TROI/SS-007.txt; source/SRT/credits trong ../videos/SS-007/. Ý tưởng nền: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 04.
+    Đã giải mã toàn tập, kiểm tra đủ 3.899 frame, khung encode so với scene native, điểm nối/tua và căn âm thanh; không phát hiện frame lặp trong phép quét. Đã xem các khung đại diện, chưa nghe/xem toàn tập ở tốc độ thật. Minh họa bồi tụ lõi có giới hạn ở production.json/credits.txt; không phải mô phỏng thủy động lực học đã kiểm chứng.
+
+[x] SS-008 — Không ai quay lại, sao biết Hệ Mặt Trời bao nhiêu tuổi? — ĐÃ CÓ BẢN XUẤT; chờ xem/nghe, chưa đăng. Nối SS-007 bằng vật chứng thiên thạch và đồng hồ urani–chì. 68,62 giây; native 1080×1920/60 fps; George v4 Turbo và nhạc.
+    Bản cuối: ../videos/SS-008/out/SS-008-final.mp4. Brief: HE-MAT-TROI/SS-008.txt; source/SRT/credits và hồ sơ kiểm tra trong ../videos/SS-008/.
+    Bản hiện hành dùng ảnh lát cắt Allende thật và sơ đồ phân rã hạt nhân qua nhiều bước; xem brief để đối chiếu nguồn và cách dựng.
+    Đã giải mã đủ 4.117 frame, kiểm tra timestamp, đối chiếu 43 khung encode/native và căn âm thanh. Không thấy frame lặp trong các đoạn chuyển động được thiết kế; có khoảng giữ hình giải thích. Đã xem các khung đại diện, chưa nghe/xem toàn tập ở tốc độ thật. Mở đầu tua ngược đen trắng → nhiễu/ngắt → vật chứng thật; hiệu ứng rút khỏi hình khi vào cơ chế.
+
+Đề xuất về “khai sinh vũ trụ”: tách thành chủ đề riêng, tra M02-A1 trong kho
+bên dưới; chưa đưa lên trước cụm này hoặc gộp vào tập mở. Lý do và phương án
+nối mạch ở phần “Phạm vi với Big Bang” trong file 07.
+
+CÁC TUYẾN ĐÃ BRAINSTORM — CHƯA DỰNG, CHƯA XẾP LỊCH
+Bốn tập nguồn gốc sau M04-B1 phía trên đều đã có bản xuất. Các mục dưới đây
+là kho ý tưởng theo mạch dài, chưa phải lệnh chạy sản xuất liên tiếp.
+Mỗi ô theo dõi một đề tài video; đều chưa có bản xuất. Mã/brief cũ được
+đưa về tuyến phù hợp và giữ nguyên để tra cứu. Khi chọn làm, cần phát triển
+lại brief theo hồ sơ mới; chưa gán mã cho những câu hỏi mới.
+Vibe, cách kể, hình chủ đạo và nguồn: 08-HO-SO-CAC-THE-GIOI.txt.
+Quy chuẩn hình/giọng hiện hành: 01-STYLE-CHUNG.txt.
+
+LỊCH SỬ CHUNG SAU CỤM NGUỒN GỐC
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 3, Tuổi thơ toàn hệ.
+
+[ ] Chưa gán mã — Các hành tinh có sinh ra đúng vị trí hôm nay không?
+    Câu chuyện còn mới: nơi hình thành và sự thay đổi quỹ đạo trong lịch sử
+    phát triển. SS-004 chỉ minh họa nhiễu động trong thí nghiệm hiện tại;
+    SS-005 giải thích mặt phẳng quỹ đạo; SS-007 chưa kể lịch sử di cư.
+    Chưa xếp lịch; không kể một kịch bản di cư là lịch sử chắc chắn.
+
+Ý “cứ va là nhập lại?” đã nằm trong SS-006, gồm cả va chạm làm mất vật liệu;
+không xếp thêm một tập tổng quan cùng đáp án. Va chạm lớn chỉ trở lại khi
+phục vụ một câu chuyện cụ thể, chẳng hạn nguồn gốc Mặt Trăng.
+Ý khí trong đĩa sơ khai biến mất bằng cách nào được để dành ở file 08:
+SS-007 mới nêu đĩa khí sẽ tan, chưa giải thích cơ chế. Chưa đưa vào hàng đợi.
+
+MẶT TRỜI
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, MẶT TRỜI.
+
+[ ] M03-A1 — Mặt Trời có phải quả cầu lửa khổng lồ?
+    Brief: M03-2027-01/M03-A1.txt
+
+[ ] Chưa gán mã — Vì sao có những vết đen trên Mặt Trời?
+
+[ ] Chưa gán mã — Gió Mặt Trời mang vật gì tới các hành tinh?
+
+SAO THỦY
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, SAO THỦY.
+
+[ ] Chưa gán mã — Hết một năm trên Sao Thủy rồi mà vẫn chưa hết một ngày?
+
+[ ] Chưa gán mã — Băng được giữ ở đâu trên Sao Thủy?
+
+[ ] Chưa gán mã — Vì sao bề mặt Sao Thủy có những vách giống vết nhăn?
+
+[ ] Chưa gán mã — Lõi kim loại lớn của Sao Thủy cho biết gì về lịch sử của nó?
+
+SAO KIM
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, SAO KIM.
+
+[ ] M04-A2 — Vì sao Sao Kim còn nóng hơn Sao Thủy?
+    Brief: M04-2027-02/M04-A2.txt
+
+[ ] Chưa gán mã — Một vòng tự quay của Sao Kim lâu hơn một năm nghĩa là gì?
+
+[ ] Chưa gán mã — Dưới màn mây Sao Kim có gì, và radar giúp mình biết ra sao?
+
+[ ] Chưa gán mã — Sao Kim từng có đại dương chưa?
+
+TRÁI ĐẤT VÀ MẶT TRĂNG
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, TRÁI ĐẤT VÀ MẶT TRĂNG.
+
+[ ] Chưa gán mã — Vì sao vật thể nóng có thể phân thành lõi, lớp phủ và vỏ?
+
+[ ] Chưa gán mã — Nước trên Trái Đất đến từ đâu?
+
+[ ] M04-B3 — Mặt Trăng được hình thành như thế nào?
+    Brief: M04-2027-02/M04-B3.txt
+
+[ ] Chưa gán mã — Vì sao bản đồ lục địa hiện nay khác quá khứ?
+
+[ ] Chưa gán mã — Khí quyển Trái Đất tích lũy oxy như thế nào?
+
+[ ] Chưa gán mã — Mặt Trăng luôn hướng một mặt về Trái Đất có nghĩa là không tự quay?
+
+[ ] Chưa gán mã — Các hố trên Mặt Trăng giữ dấu vết quá khứ nào?
+
+SAO HỎA
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, SAO HỎA.
+
+[ ] M04-A4 — Sao Hỏa từng có sông hồ?
+    Brief: M04-2027-02/M04-A4.txt
+
+[ ] M04-B4 — Tại sao Sao Hỏa trở thành thế giới lạnh và khô?
+    Brief: M04-2027-02/M04-B4.txt
+
+[ ] Chưa gán mã — Vì sao Sao Hỏa đỏ nhưng ở gần lại thấy nhiều màu khác?
+
+[ ] M04-C4 — Khám phá núi lửa Olympus Mons và thung lũng Valles Marineris
+    Brief: M04-2027-02/M04-C4.txt
+
+[ ] Chưa gán mã — Phobos tiến gần Sao Hỏa có thể dẫn tới điều gì?
+
+SAO MỘC, IO VÀ EUROPA
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, SAO MỘC.
+
+[ ] M05-A1 — Nếu rơi vào Sao Mộc, điều gì sẽ xảy ra?
+    Brief: M05-2027-03/M05-A1.txt
+
+[ ] M05-B2 — Tại sao Sao Mộc có những dải mây nhiều màu?
+    Brief: M05-2027-03/M05-B2.txt
+
+[ ] M01-C2 — Sao Mộc: Hành tinh của những cơn bão
+    Brief: M01-2026-11/M01-C2.txt
+
+[ ] Chưa gán mã — Lõi mờ của Sao Mộc là gì, và Juno suy ra bằng cách nào?
+
+[ ] M06-B1 — Vì sao Io đầy núi lửa còn Europa có thể chứa đại dương?
+    Brief: M06-2027-04/M06-B1.txt
+
+[ ] M06-A1 — Europa có một đại dương bên dưới lớp băng?
+    Brief: M06-2027-04/M06-A1.txt
+
+SAO THỔ, TITAN VÀ ENCELADUS
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, SAO THỔ.
+
+[ ] M05-A3 — Vành đai Sao Thổ có phải một chiếc đĩa khổng lồ?
+    Brief: M05-2027-03/M05-A3.txt
+
+[ ] Chưa gán mã — Hình lục giác ở cực bắc Sao Thổ là gì?
+
+[ ] M06-A2 — Có nơi nào ngoài Trái Đất tồn tại sông hồ?
+    Brief: M06-2027-04/M06-A2.txt
+
+[ ] M06-A3 — Một mặt trăng có thể phun nước ra vũ trụ?
+    Brief: M06-2027-04/M06-A3.txt
+
+THIÊN VƯƠNG
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, THIÊN VƯƠNG.
+
+[ ] M05-A4 — Vì sao Sao Thiên Vương quay gần như nằm ngang?
+    Brief: M05-2027-03/M05-A4.txt
+
+[ ] Chưa gán mã — Trục nghiêng của Thiên Vương tạo ra những mùa thế nào?
+
+[ ] M05-B1 — Hành tinh khí và hành tinh băng khác nhau thế nào?
+    Brief: M05-2027-03/M05-B1.txt
+
+[ ] Chưa gán mã — Vì sao ảnh Thiên Vương và Hải Vương thường khác màu hơn kết quả xử lý lại?
+
+HẢI VƯƠNG VÀ TRITON
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 2, HẢI VƯƠNG.
+
+[ ] Chưa gán mã — Chưa thấy Hải Vương, làm sao biết nên chĩa kính về đâu?
+
+[ ] M05-B4 — Những cơn gió dữ dội trên Sao Hải Vương
+    Brief: M05-2027-03/M05-B4.txt
+
+[ ] Chưa gán mã — Quỹ đạo ngược của Triton gợi điều gì về lịch sử của nó?
+
+NHỮNG VẬT NHỎ VÀ VÙNG NGOÀI
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 3, Những vật nhỏ và rìa hệ.
+
+[ ] Chưa gán mã — Vành đai tiểu hành tinh có dày đặc như cảnh tàu né đá trong phim?
+
+[ ] M06-A4 — Vì sao Sao Diêm Vương được xếp là hành tinh lùn?
+    Brief: M06-2027-04/M06-A4.txt
+
+[ ] Chưa gán mã — Quỹ đạo Pluto liên hệ Hải Vương thế nào?
+
+[ ] M06-B4 — Ngoài Sao Hải Vương còn những gì?
+    Brief: M06-2027-04/M06-B4.txt
+
+[ ] Chưa gán mã — Sao chổi cho biết gì về vật liệu cổ của Hệ Mặt Trời?
+
+[ ] Chưa gán mã — Ra khỏi vùng gió Mặt Trời đã là ra khỏi toàn bộ Hệ Mặt Trời chưa?
+
+TƯƠNG LAI CỦA HỆ MẶT TRỜI
+Chi tiết: 08-HO-SO-CAC-THE-GIOI.txt, mục 3, Tương lai.
+
+[ ] Chưa gán mã — Mặt Trời đổi độ sáng thì điều kiện trên các hành tinh thay đổi ra sao?
+
+[ ] M12-C1 — Trái Đất sẽ thế nào khi Mặt Trời già đi?
+    Brief: M12-2027-10/M12-C1.txt
+
+[ ] M12-B1 — Mặt Trời sẽ trở thành sao lùn trắng như thế nào?
+    Brief: M12-2027-10/M12-B1.txt
+
+KHO DỰ TRỮ — CHƯA XẾP LỊCH
+Các mục còn lại giữ trạng thái/brief gốc. Thứ tự bên dưới chỉ để tra cứu;
+phải chọn vào file 04 và cập nhật brief trước sản xuất, không tự chạy nối tiếp.
+
+M01-2026-11 — nhóm lưu trữ
+
+[ ] M01-A3 — Nếu đáp xuống Sao Thổ, bạn sẽ đứng ở đâu?
+    Brief: M01-2026-11/M01-A3.txt
+
+[ ] M01-C3 — Đi dạo quanh vành đai Sao Thổ
+    Brief: M01-2026-11/M01-C3.txt
+
+[ ] M01-C4 — Từ Trái Đất đến toàn cảnh Dải Ngân Hà
+    Brief: M01-2026-11/M01-C4.txt
+
+[ ] M01-A4 — Vũ trụ đầy sao, sao bầu trời vẫn tối?
+    Brief: M01-2026-11/M01-A4.txt
+
+M02-2026-12
+
+[ ] M02-A1 — Big Bang có phải một vụ nổ giữa không gian?
+    Brief: M02-2026-12/M02-A1.txt
+
+[ ] M02-B1 — Chúng ta biết gì về vũ trụ sơ khai?
+    Brief: M02-2026-12/M02-B1.txt
+
+[ ] M02-A2 — Trước Big Bang có gì?
+    Brief: M02-2026-12/M02-A2.txt
+
+[ ] M02-C1 — Tua ngược đồng hồ 13,8 tỷ năm
+    Brief: M02-2026-12/M02-C1.txt
+
+[ ] M02-B2 — Những nguyên tố đầu tiên được tạo ra thế nào?
+    Brief: M02-2026-12/M02-B2.txt
+
+[ ] M02-C2 — Một vũ trụ chưa có hành tinh sẽ trông ra sao?
+    Brief: M02-2026-12/M02-C2.txt
+
+[ ] M02-A3 — Làm sao chúng ta nhìn thấy ánh sáng từ vũ trụ sơ khai?
+    Brief: M02-2026-12/M02-A3.txt
+
+[ ] M02-B3 — Chuyện gì xảy ra sau khoảng 380.000 năm?
+    Brief: M02-2026-12/M02-B3.txt
+
+[ ] M02-C3 — Giải mã bức ảnh “thuở bé” của vũ trụ
+    Brief: M02-2026-12/M02-C3.txt
+
+[ ] M02-A4 — Vũ trụ từng không có một ngôi sao nào?
+    Brief: M02-2026-12/M02-A4.txt
+
+[ ] M02-B4 — Ngôi sao đầu tiên xuất hiện như thế nào?
+    Brief: M02-2026-12/M02-B4.txt
+
+[ ] M02-C4 — Đi tìm những thiên hà sơ khai
+    Brief: M02-2026-12/M02-C4.txt
+
+M03-2027-01
+
+[ ] M03-B1 — Một ngôi sao được sinh ra như thế nào?
+    Brief: M03-2027-01/M03-B1.txt
+
+[ ] M03-C1 — Tinh vân Orion: Nơi những ngôi sao ra đời
+    Brief: M03-2027-01/M03-C1.txt
+
+[ ] M03-C2 — Pillars of Creation: Những cột bụi giữa vũ trụ
+    Brief: M03-2027-01/M03-C2.txt
+
+[ ] M03-B2 — Điều gì giữ cho một ngôi sao không sụp đổ?
+    Brief: M03-2027-01/M03-B2.txt
+
+[ ] M03-A2 — Sao xanh hay sao đỏ nóng hơn?
+    Brief: M03-2027-01/M03-A2.txt
+
+[ ] M03-B3 — Một ngôi sao có thể sống bao lâu?
+    Brief: M03-2027-01/M03-B3.txt
+
+[ ] M03-C3 — Betelgeuse: Một ngôi sao khổng lồ đang già đi
+    Brief: M03-2027-01/M03-C3.txt
+
+[ ] M03-B4 — Siêu tân tinh thực sự là gì?
+    Brief: M03-2027-01/M03-B4.txt
+
+[ ] M03-C4 — Sau khi một ngôi sao chết, điều gì còn lại?
+    Brief: M03-2027-01/M03-C4.txt
+
+[ ] M03-A3 — Có ngôi sao nào nhỏ hơn Trái Đất không?
+    Brief: M03-2027-01/M03-A3.txt
+
+[ ] M03-A4 — Vàng trên Trái Đất được tạo ra ở đâu?
+    Brief: M03-2027-01/M03-A4.txt
+
+M04-2027-02
+
+[ ] M04-C1 — Bốn thế giới đá: Sao Thủy, Sao Kim, Trái Đất, Sao Hỏa
+    Brief: M04-2027-02/M04-C1.txt
+
+[ ] M04-A1 — Tại sao Sao Thủy có thể nóng và lạnh cực đoan?
+    Brief: M04-2027-02/M04-A1.txt
+
+[ ] M04-C2 — Một chuyến bay xuyên khí quyển Sao Kim
+    Brief: M04-2027-02/M04-C2.txt
+
+[ ] M04-B2 — Điều gì khiến Trái Đất trở nên đặc biệt?
+    Brief: M04-2027-02/M04-B2.txt
+
+[ ] M04-A3 — Nếu Trái Đất không có Mặt Trăng?
+    Brief: M04-2027-02/M04-A3.txt
+
+[ ] M04-C3 — Một ngày trên Mặt Trăng sẽ như thế nào?
+    Brief: M04-2027-02/M04-C3.txt
+
+M05-2027-03
+
+[ ] M05-C1 — Tiến gần Vết Đỏ Lớn của Sao Mộc
+    Brief: M05-2027-03/M05-C1.txt
+
+[ ] M05-A2 — Một cơn bão có thể tồn tại hàng trăm năm?
+    Brief: M05-2027-03/M05-A2.txt
+
+[ ] M05-C2 — Cực quang trên Sao Mộc khác Trái Đất ra sao?
+    Brief: M05-2027-03/M05-C2.txt
+
+[ ] M05-B3 — Vì sao vành đai Sao Thổ mỏng đến vậy?
+    Brief: M05-2027-03/M05-B3.txt
+
+[ ] M05-C3 — Bay qua những khoảng trống trong vành đai Sao Thổ
+    Brief: M05-2027-03/M05-C3.txt
+
+[ ] M05-C4 — Chuyến bay đến hai hành tinh băng
+    Brief: M05-2027-03/M05-C4.txt
+
+M06-2027-04
+
+[ ] M06-C1 — Europa: Một thế giới đại dương trong bóng tối
+    Brief: M06-2027-04/M06-C1.txt
+
+[ ] M06-C3 — Bay ngang những cột phun của Enceladus
+    Brief: M06-2027-04/M06-C3.txt
+
+[ ] M06-B3 — Liệu sự sống có thể tồn tại dưới lớp băng?
+    Brief: M06-2027-04/M06-B3.txt
+
+[ ] M06-B2 — Tại sao Titan có khí quyển dày?
+    Brief: M06-2027-04/M06-B2.txt
+
+[ ] M06-C2 — Một chuyến hạ cánh xuống Titan
+    Brief: M06-2027-04/M06-C2.txt
+
+[ ] M06-C4 — Theo chân New Horizons đến Sao Diêm Vương
+    Brief: M06-2027-04/M06-C4.txt
+
+M07-2027-05
+
+[ ] M07-B1 — Ngoại hành tinh là gì?
+    Brief: M07-2027-05/M07-B1.txt
+
+[ ] M07-A1 — Có hành tinh nào nhìn thấy hai Mặt Trời không?
+    Brief: M07-2027-05/M07-A1.txt
+
+[ ] M07-B2 — Làm sao phát hiện một hành tinh cách xa hàng năm ánh sáng?
+    Brief: M07-2027-05/M07-B2.txt
+
+[ ] M07-C1 — TRAPPIST-1: Một hệ sao với bảy hành tinh
+    Brief: M07-2027-05/M07-C1.txt
+
+[ ] M07-C3 — Sao Mộc nóng: Những hành tinh ở sát ngôi sao chủ
+    Brief: M07-2027-05/M07-C3.txt
+
+[ ] M07-A3 — Có hành tinh nào nóng đến mức kim loại hóa hơi?
+    Brief: M07-2027-05/M07-A3.txt
+
+[ ] M07-B3 — Làm sao biết khí quyển của một hành tinh rất xa chứa gì?
+    Brief: M07-2027-05/M07-B3.txt
+
+[ ] M07-A2 — Chúng ta đã tìm thấy Trái Đất thứ hai chưa?
+    Brief: M07-2027-05/M07-A2.txt
+
+[ ] M07-C2 — Proxima Centauri b: Một người hàng xóm xa xôi
+    Brief: M07-2027-05/M07-C2.txt
+
+[ ] M07-C4 — Nếu đặt chân lên một siêu Trái Đất thì sao?
+    Brief: M07-2027-05/M07-C4.txt
+
+[ ] M07-B4 — Nằm trong vùng sống được có đồng nghĩa có sự sống?
+    Brief: M07-2027-05/M07-B4.txt
+
+[ ] M07-A4 — Làm sao biết nơi nào có thể tồn tại sự sống?
+    Brief: M07-2027-05/M07-A4.txt
+
+M08-2027-06
+
+[ ] M08-B1 — Hệ Mặt Trời nằm ở đâu trong Dải Ngân Hà?
+    Brief: M08-2027-06/M08-B1.txt
+
+[ ] M08-A2 — Vì sao Dải Ngân Hà trông như một vệt sáng trên trời?
+    Brief: M08-2027-06/M08-A2.txt
+
+[ ] M08-C1 — Bay ra ngoài để ngắm toàn cảnh Dải Ngân Hà
+    Brief: M08-2027-06/M08-C1.txt
+
+[ ] M08-A1 — Dải Ngân Hà có phải toàn bộ vũ trụ?
+    Brief: M08-2027-06/M08-A1.txt
+
+[ ] M08-B2 — Thiên hà xoắn ốc, elip và bất quy tắc khác nhau thế nào?
+    Brief: M08-2027-06/M08-B2.txt
+
+[ ] M08-C2 — Andromeda: Khám phá thiên hà láng giềng
+    Brief: M08-2027-06/M08-C2.txt
+
+[ ] M08-B4 — Một thiên hà hình thành và tiến hóa như thế nào?
+    Brief: M08-2027-06/M08-B4.txt
+
+[ ] M08-A4 — Khi hai thiên hà va chạm, các ngôi sao có đâm vào nhau?
+    Brief: M08-2027-06/M08-A4.txt
+
+[ ] M08-C4 — Tương lai Dải Ngân Hà và Andromeda
+    Brief: M08-2027-06/M08-C4.txt
+
+[ ] M08-C3 — Sagittarius A*: Tiến gần trung tâm Dải Ngân Hà
+    Brief: M08-2027-06/M08-C3.txt
+
+[ ] M08-A3 — Hố đen ở trung tâm có hút cả thiên hà quay quanh không?
+    Brief: M08-2027-06/M08-A3.txt
+
+[ ] M08-B3 — Điều gì giữ hàng tỷ ngôi sao trong cùng một thiên hà?
+    Brief: M08-2027-06/M08-B3.txt
+
+M09-2027-07
+
+[ ] M09-A1 — Hố đen có phải một quả cầu siêu đen?
+    Brief: M09-2027-07/M09-A1.txt
+
+[ ] M09-B2 — Chân trời sự kiện thực sự là gì?
+    Brief: M09-2027-07/M09-B2.txt
+
+[ ] M09-A2 — Hố đen có hút mọi thứ xung quanh?
+    Brief: M09-2027-07/M09-A2.txt
+
+[ ] M09-B1 — Một hố đen có thể được hình thành như thế nào?
+    Brief: M09-2027-07/M09-B1.txt
+
+[ ] M09-C3 — Sao neutron và hố đen: Hai số phận sau khi ngôi sao chết
+    Brief: M09-2027-07/M09-C3.txt
+
+[ ] M09-C1 — Du hành quanh một hố đen đang bồi tụ vật chất
+    Brief: M09-2027-07/M09-C1.txt
+
+[ ] M09-B3 — Tại sao vật thể cực nặng có thể bẻ cong ánh sáng?
+    Brief: M09-2027-07/M09-B3.txt
+
+[ ] M09-C4 — Nếu tiến tới chân trời sự kiện, bạn sẽ nhìn thấy gì?
+    Brief: M09-2027-07/M09-C4.txt
+
+[ ] M09-A3 — Thời gian có thực sự chậm lại gần hố đen?
+    Brief: M09-2027-07/M09-A3.txt
+
+[ ] M09-C2 — Một hố đen không có vòng sáng sẽ trông như thế nào?
+    Brief: M09-2027-07/M09-C2.txt
+
+[ ] M09-B4 — Con người đã chụp ảnh hố đen bằng cách nào?
+    Brief: M09-2027-07/M09-B4.txt
+
+[ ] M09-A4 — Hố đen có thể biến mất không?
+    Brief: M09-2027-07/M09-A4.txt
+
+M10-2027-08
+
+[ ] M10-A1 — Vì sao vật chất quen thuộc chỉ chiếm một phần rất nhỏ vũ trụ?
+    Brief: M10-2027-08/M10-A1.txt
+
+[ ] M10-B1 — Làm sao biết vật chất tối tồn tại nếu không nhìn thấy nó?
+    Brief: M10-2027-08/M10-B1.txt
+
+[ ] M10-C1 — Lập bản đồ thứ không thể chụp ảnh trực tiếp
+    Brief: M10-2027-08/M10-C1.txt
+
+[ ] M10-C2 — Mạng lưới vũ trụ: Cấu trúc giống mạng nhện khổng lồ
+    Brief: M10-2027-08/M10-C2.txt
+
+[ ] M10-B3 — Dịch chuyển đỏ là gì và vì sao nó quan trọng?
+    Brief: M10-2027-08/M10-B3.txt
+
+[ ] M10-B2 — Tại sao sự giãn nở của vũ trụ đang tăng tốc?
+    Brief: M10-2027-08/M10-B2.txt
+
+[ ] M10-A2 — Năng lượng tối thực chất là gì?
+    Brief: M10-2027-08/M10-A2.txt
+
+[ ] M10-A3 — Có thiên hà rời xa chúng ta nhanh hơn ánh sáng?
+    Brief: M10-2027-08/M10-A3.txt
+
+[ ] M10-C3 — Hành trình ngược thời gian qua những thiên hà xa
+    Brief: M10-2027-08/M10-C3.txt
+
+[ ] M10-A4 — Vũ trụ có rìa không?
+    Brief: M10-2027-08/M10-A4.txt
+
+[ ] M10-B4 — Vũ trụ quan sát được khác toàn bộ vũ trụ thế nào?
+    Brief: M10-2027-08/M10-B4.txt
+
+[ ] M10-C4 — Một chuyến bay đến giới hạn quan sát của chúng ta
+    Brief: M10-2027-08/M10-C4.txt
+
+M11-2027-09
+
+[ ] M11-A1 — James Webb có thể nhìn thấy tận thời điểm Big Bang?
+    Brief: M11-2027-09/M11-A1.txt
+
+[ ] M11-B1 — Hubble và James Webb khác nhau ở đâu?
+    Brief: M11-2027-09/M11-B1.txt
+
+[ ] M11-C1 — Cùng một thiên hà, nhìn qua những loại ánh sáng khác nhau
+    Brief: M11-2027-09/M11-C1.txt
+
+[ ] M11-A2 — Ảnh vũ trụ của NASA có phải màu thật?
+    Brief: M11-2027-09/M11-A2.txt
+
+[ ] M11-B2 — Từ vài photon đến một bức ảnh thiên văn
+    Brief: M11-2027-09/M11-B2.txt
+
+[ ] M11-C2 — Pillars of Creation qua những thế hệ kính thiên văn
+    Brief: M11-2027-09/M11-C2.txt
+
+[ ] M11-A3 — Tại sao tín hiệu từ Sao Hỏa không truyền về ngay lập tức?
+    Brief: M11-2027-09/M11-A3.txt
+
+[ ] M11-B3 — Tại sao tàu vũ trụ phải bay theo quỹ đạo phức tạp?
+    Brief: M11-2027-09/M11-B3.txt
+
+[ ] M11-C3 — Voyager: Hành trình từ các hành tinh đến không gian liên sao
+    Brief: M11-2027-09/M11-C3.txt
+
+[ ] M11-A4 — Tại sao ở thành phố chúng ta ít nhìn thấy sao?
+    Brief: M11-2027-09/M11-A4.txt
+
+[ ] M11-B4 — Tại sao các chòm sao chỉ có hình dạng như vậy khi nhìn từ Trái Đất?
+    Brief: M11-2027-09/M11-B4.txt
+
+[ ] M11-C4 — Một chuyến khám phá bầu trời đêm
+    Brief: M11-2027-09/M11-C4.txt
+
+M12-2027-10
+
+[ ] M12-A1 — Mặt Trời có thể phát nổ thành siêu tân tinh?
+    Brief: M12-2027-10/M12-A1.txt
+
+[ ] M12-A2 — Con người có thể sống trên Sao Hỏa?
+    Brief: M12-2027-10/M12-A2.txt
+
+[ ] M12-C2 — Nếu phải chọn một thế giới ngoài Trái Đất để sinh sống?
+    Brief: M12-2027-10/M12-C2.txt
+
+[ ] M12-B2 — Tại sao du hành giữa các ngôi sao lại khó đến vậy?
+    Brief: M12-2027-10/M12-B2.txt
+
+[ ] M12-A3 — Bầu trời đêm của tương lai sẽ khác gì hôm nay?
+    Brief: M12-2027-10/M12-A3.txt
+
+[ ] M12-B3 — Điều gì xảy ra với các thiên hà khi vũ trụ tiếp tục giãn nở?
+    Brief: M12-2027-10/M12-B3.txt
+
+[ ] M12-A4 — Vũ trụ có thể kết thúc không?
+    Brief: M12-2027-10/M12-A4.txt
+
+[ ] M12-B4 — Big Freeze, Big Rip, Big Crunch: Kịch bản nào có cơ sở hơn?
+    Brief: M12-2027-10/M12-B4.txt
+
+[ ] M12-C3 — Du hành đến một vũ trụ của tương lai xa
+    Brief: M12-2027-10/M12-C3.txt
+
+[ ] M12-C4 — Một năm khám phá vũ trụ: Chúng ta đã đi xa đến đâu?
+    Brief: M12-2027-10/M12-C4.txt

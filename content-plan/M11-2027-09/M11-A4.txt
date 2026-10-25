@@ -1,0 +1,65 @@
+M11-A4 — Tại sao ở thành phố chúng ta ít nhìn thấy sao?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-09 | Nhóm mã gốc: 4
+Chủ đề tháng: Quan sát và thám hiểm
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Ô nhiễm ánh sáng, khí quyển và điều kiện quan sát bầu trời.
+Trọng tâm bản short: Những ngôi sao biến mất khi ta vào thành phố, hay chúng chỉ khó nhìn hơn?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Những ngôi sao biến mất khi ta vào thành phố, hay chúng chỉ khó nhìn hơn?”
+Hình, hành động và nối cảnh: Hai cảnh trời cùng vị trí/thời điểm có điều kiện được ghi rõ.
+Chữ nhấn trên hình: SAO ĐÃ ĐI ĐÂU?
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ánh sáng nhân tạo và điều kiện khí quyển làm nền trời sáng lên.”
+Hình, hành động và nối cảnh: Nền trời tăng sáng, điểm sao giữ nguyên tín hiệu mô phỏng.
+Chữ nhấn trên hình: NỀN TRỜI SÁNG
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Các sao mờ khó nổi bật trên nền ấy, giống chi tiết nhạt trên một tờ giấy sáng.”
+Hình, hành động và nối cảnh: Một đối chiếu tương phản ngắn, không thay thành độ sáng sao giảm
+thật.
+Chữ nhấn trên hình: GIẢM TƯƠNG PHẢN
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đi xa nguồn sáng và chọn điều kiện phù hợp có thể giúp nhìn thấy nhiều hơn.”
+Hình, hành động và nối cảnh: Trả hai cảnh với nhãn điều kiện, không hứa địa điểm nào cũng thấy
+Ngân Hà.
+Chữ nhấn trên hình: SAO VẪN Ở ĐÓ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A gần gũi, nhạc thưa để cảm nhận khác biệt; không thêm âm tắt toàn thành phố giả sự
+kiện.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Nếu so ảnh phải kiểm soát phơi sáng/thời tiết/Mặt Trăng; không dùng hậu kỳ xóa sao để gọi bằng
+chứng hiện trường.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Skywatching; chọn hướng dẫn theo tháng và điều kiện địa phương
+  https://science.nasa.gov/skywatching/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: bầu trời theo ngày/vị trí trong src/tonight.ts và src/main.ts. Phải chọn địa điểm,
+thời điểm, múi giờ và kiểm tra độ cao/phương hướng trên bản chạy trước quay. Không viết lời
+mời xem một vật thể chắc chắn thấy được khi chưa kiểm tra điều kiện thực tế.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

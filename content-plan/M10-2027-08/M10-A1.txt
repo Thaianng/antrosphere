@@ -1,0 +1,67 @@
+M10-A1 — Vì sao vật chất quen thuộc chỉ chiếm một phần rất nhỏ vũ trụ?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-08 | Nhóm mã gốc: 1
+Chủ đề tháng: Vật chất tối, năng lượng tối và cấu trúc vũ trụ
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Thành phần khối lượng–năng lượng theo mô hình vũ trụ học chuẩn.
+Trọng tâm bản short: Những ngôi sao ta thấy có đại diện cho phần lớn thành phần vũ trụ không?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 30 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Những ngôi sao ta thấy có đại diện cho phần lớn thành phần vũ trụ không?”
+Hình, hành động và nối cảnh: Ảnh sao chuyển thành biểu đồ có nhãn mô hình vũ trụ học.
+Chữ nhấn trên hình: NHÌN THẤY BAO NHIÊU?
+
+Nhịp 2 | 06–14s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Vật chất thông thường chỉ là một phần trong tổng ngân sách khối lượng–năng
+lượng suy ra từ quan sát.”
+Hình, hành động và nối cảnh: Phần vật chất thường hiện trong biểu đồ có số từ nguồn.
+Chữ nhấn trên hình: VẬT CHẤT THÔNG THƯỜNG
+
+Nhịp 3 | 14–21s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Vật chất tối và năng lượng tối là hai thành phần khác nhau trong mô hình.”
+Hình, hành động và nối cảnh: Hai vùng biểu đồ tách nhãn, không chung màu “bí ẩn”.
+Chữ nhấn trên hình: HAI KHÁI NIỆM KHÁC NHAU
+
+Nhịp 4 | 21–30s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta đang nói về một mô hình được kiểm tra bằng dữ liệu, không một bức ảnh chụp
+trực tiếp mọi thành phần.”
+Hình, hành động và nối cảnh: Đồ thị nối trở lại các loại phép đo.
+Chữ nhấn trên hình: SUY RA TỪ DỮ LIỆU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A rõ nghĩa, không giọng âm mưu; ba vùng có âm nhận diện tiết chế.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nhầm tỷ lệ tổng năng lượng với riêng vật chất; không nói vật chất thường chỉ là phần
+phát sáng. Số phần trăm cần nguồn và mô hình.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Dark Matter; bản đồ và bằng chứng suy luận
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-dark-matter/
+- NASA — Dark Energy
+  https://science.nasa.gov/dark-energy/
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

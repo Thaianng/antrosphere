@@ -1,0 +1,116 @@
+SS-004 — Các hành tinh có kéo lệch đường đi của nhau không?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Chương: Một hệ đang chuyển động. Mạch kể: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Trạng thái: ĐÃ DỰNG, CHỜ DUYỆT, CHƯA ĐĂNG; 51,67 giây, 1.550 khung.
+Đọc cùng ../01-STYLE-CHUNG.txt.
+
+Bản đầy đủ: ../../videos/SS-004/out/SS-004.mp4
+Bộ năm bản thử mở đầu: ../05-BO-THU-MO-DAU.txt.
+
+1. CÂU HỎI VÀ NỐI MẠCH
+SS-003 cho thấy Sao Mộc cũng hút Mặt Trời. SS-004 mở rộng sang ảnh hưởng
+của một hành tinh lên chuyển động của hành tinh khác, không lặp bài khối tâm.
+Mở độc lập từ khung 0: “Sao Mộc có kéo lệch đường đi của Trái Đất?”
+Đáp án có bằng chứng: hai phép tính cùng trạng thái xuất phát cho hai vị trí
+khác nhau. Khối lượng và khoảng cách quyết định lực tại một thời điểm;
+độ lệch tích lũy còn phụ thuộc vị trí, vận tốc ban đầu và thời gian.
+
+2. MẠCH HÌNH VÀ CÁCH KỂ — BẢN XUẤT HIỆN HÀNH
+00,00–02,56s | Câu hỏi trực tiếp.
+Trái Đất, Sao Mộc và Mặt Trời Antrosphere xuất hiện ngay. Câu hỏi giữ đủ
+câu đọc đầu, không có phụ đề dưới lặp lại. Mũi tên gợi lực phát triển trong
+0–3 giây; không mở logo, đoạn giới thiệu hoặc cảnh chỉ có chữ.
+
+02,56–06,54s | Vì sao các hành tinh ảnh hưởng nhau?
+Một câu về khối lượng và lực hút tương hỗ, cùng chủ thể đang theo dõi.
+Chữ chuyển sang phụ đề đúng lời; không thêm đoạn giải thích cố định.
+
+06,54–15,26s | Hai phép tính cùng xuất phát.
+Một phép tính chỉ gồm Mặt Trời–Trái Đất; một tính thêm Sao Mộc.
+Hai đường chồng cùng góc nhìn, màu cyan/vàng ấm và đồng hồ chung.
+Vòng nét đứt là vị trí tham chiếu, không phải một Trái Đất thứ hai trong cùng hệ.
+Mốc Ngày 0 và đường đã đi làm rõ xuất phát chung. Khung chọn từ 14,36s
+chuẩn bị cảnh cận; không khởi động lại thời gian ở điểm nối.
+
+15,26–24,76s | Phóng gần để thấy chỗ lệch.
+Cận theo vị trí Trái Đất của phép tính hai vật thể; hai kết quả cùng hướng
+và chung tỷ lệ. Đạt Ngày 180 lúc 18,70s, giữ trạng thái rồi mới nói mốc này.
+Số đo ≈13.000 km xuất hiện từ 21,66s; kết quả tính là khoảng 12.713 km.
+Giữ một thước 10.000 km, đường nối hai tâm và hai nhãn so sánh. Không có
+bốn nhãn trục/số lặp hoặc dải chú thích kỹ thuật bên dưới. Vệt cận biểu thị
+lịch sử độ lệch vị trí, không phải một quỹ đạo tuyệt đối khác.
+
+24,76–41,14s | Thí nghiệm giả định, đổi từng yếu tố.
+Nói rõ “tại một thời điểm”, giữ trạng thái vật lý ở Ngày 180.
+Từ 28,04s đổi khối lượng Sao Mộc lên 2×; lực hút và gia tốc do nó gây ra
+đối với Trái Đất cùng lên 2×. Kích thước đĩa hành tinh giữ nguyên.
+Trả khối lượng về cũ trước khi tăng riêng khoảng cách hai tâm lên 2×
+từ 36,58s; lực và gia tốc còn ¼×. Mũi tên bám đúng hướng tâm, không chui
+vào Sao Mộc. Đây là lực tức thời, không phải tính lại độ lệch quỹ đạo.
+
+41,14–51,67s | Trả lời và khép giới hạn.
+Trở về đúng kết quả Ngày 180 đã xem: Sao Mộc làm thay đổi chuyển động
+Trái Đất. Nói rõ con số chỉ thuộc thí nghiệm ba vật thể, không phải độ lệch
+thực của Trái Đất hôm nay. Giữ kết quả 2,53s sau từ cuối, không thêm CTA
+hoặc câu nhử thay đáp án. Không có footer nguồn, mô hình hoặc credit trên hình.
+
+3. GIỌNG ĐỌC VÀ ÂM THANH
+George, tiếng Việt, ElevenLabs eleven_v4; một take toàn bộ kịch bản.
+Lời chính xác: ../../videos/SS-004/assets/transcript.txt.
+Phụ đề: ../../videos/SS-004/assets/captions.srt.
+Giọng gốc giải mã 41,28s. Bảy khoảng nghỉ ở ranh giới câu thêm tổng 8,10s;
+giữ mọi mẫu gốc đúng một lần, đúng thứ tự, không tăng tốc hoặc ghép từ.
+Nhạc và các cue dùng một đồng hồ cho toàn video, không chạy lại theo cảnh.
+AAC thành phẩm đo −16,11 LUFS, −1,92 dBTP. Chưa nghe trực tiếp; số đo không
+xác nhận giọng hay, nhạc cuốn hút hoặc nhịp xem ở tốc độ thật.
+
+4. KHOA HỌC VÀ TƯ LIỆU
+Hai hệ điểm khối lượng Newton, đồng phẳng, chọn vị trí/vận tốc ban đầu;
+không phải ephemeris của một ngày thật hoặc mô phỏng đầy đủ Hệ Mặt Trời.
+Các vật chung có đúng cùng trạng thái đầu trong cùng hệ quán tính.
+Mặt Trời phản ứng với mọi vật có trong từng phép tính, không bị ghim.
+Khi so nhật tâm, trừ vị trí Mặt Trời riêng của từng hệ ở cùng thời điểm.
+Dùng khối lượng riêng Sao Mộc, không gán GM của cả hệ vệ tinh cho hành tinh.
+Cảnh toàn dùng ký hiệu thiên thể phóng lớn để nhận diện; cảnh cận giữ chung
+tỷ lệ đĩa Trái Đất, chỗ lệch và thước đo. Không tự vẽ nhiễu sin thành quỹ đạo.
+
+Tích phân RK4, giảm bước để kiểm tra hội tụ, nội suy Hermite vị trí/vận tốc.
+Đã kiểm tra giới hạn hai vật thể giải tích, chu kỳ và các đại lượng bảo toàn.
+Giám sát tính độc lập bằng DOP853 tại toàn bộ 1.550 thời điểm khung cuối;
+sai khác độ lệch nhỏ hơn 0,001 km, thấp hơn nhiều độ chính xác hiển thị.
+Thí nghiệm khối lượng/khoảng cách giữ các yếu tố còn lại cố định:
+F = G m1 m2 / r², a = F / m; không suy độ lệch quỹ đạo chỉ từ tỷ lệ lực.
+
+Nguồn chính đã đối chiếu:
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-1/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-2/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/
+https://ssd.jpl.nasa.gov/astro_par.html
+https://ssd.jpl.nasa.gov/planets/phys_par.html
+Số liệu, phạm vi và ánh xạ thời gian: ../../videos/SS-004/assets/claim-records.json.
+
+Texture, shader/material và font tái dùng từ Antrosphere. Cảnh được dựng
+native từ phép tính mới, không phải đoạn quay giao diện hoặc quỹ đạo có sẵn
+trong app. Giữ Trái Đất xanh/mây trắng, Sao Mộc có dải nâu kem, Mặt Trời có
+texture và vết đen; không phủ màu đồng nhất làm mất nhận diện.
+Nguồn asset/biến đổi: ../../videos/SS-004/assets/provenance.json.
+Credit/license: ../../videos/SS-004/assets/credits.txt.
+Nội dung đăng kèm: ../../videos/SS-004/assets/post-description.txt.
+
+5. KIỂM TRA VÀ TRẠNG THÁI DUYỆT
+Master native 1080×1920/30 fps và bản nhẹ 540×960, đủ 1.550 khung;
+H.264/yuv420p/BT.709, faststart, AAC stereo 48 kHz. Bản nhẹ lấy từ đúng
+master, giữ nguyên AAC; ảnh bìa khớp trích xuất độc lập khung 0.
+CLI qua type/build, mô hình, toàn bộ hình học, 87 khung runtime/tua,
+80 khung encode, kiểm tra glyph/marker và giải mã đầy đủ hai MP4.
+Giám sát kiểm tra độc lập mô hình/timeline, bảo toàn giọng và phụ đề,
+file xuất/âm thanh và trích thêm 49 khung mỗi bản; xem các mẫu mở đầu,
+chuyển cảnh, đo, giả định và kết. Bốn bản thử trước, app và bộ skill giữ nguyên.
+Hồ sơ: ../../videos/SS-004/review/supervisor-delivery.json.
+Chưa xem toàn tập ở tốc độ thật, nghe trực tiếp, thử overlay thiết bị thật
+hoặc có số liệu khán giả. Không suy hiệu quả giữ người từ kiểm tra kỹ thuật.
+
+6. ĐIỂM DỪNG CỦA CHƯƠNG
+Đủ bộ B2 → SS-001 → SS-002 → SS-003 → SS-004 để thử phần mở đầu.
+Ghi số liệu theo ../05-BO-THU-MO-DAU.txt rồi chọn bước kể tiếp từ phản hồi;
+không tự bắt đầu tập mới hoặc đổi bốn phiên bản còn lại trong đợt thử này.

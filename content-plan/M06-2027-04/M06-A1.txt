@@ -1,0 +1,63 @@
+M06-A1 — Europa có một đại dương bên dưới lớp băng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 1
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Bằng chứng cho sự tồn tại của đại dương ngầm và những câu hỏi chưa được
+giải đáp.
+Trọng tâm bản short: Nhìn một mặt trăng phủ băng, làm sao nghi có đại dương ở dưới? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Nhìn một mặt trăng phủ băng, làm sao nghi có đại dương ở dưới?”
+Hình, hành động và nối cảnh: Ảnh Europa giữ nguyên bề mặt, dấu hỏi nằm dưới lớp băng.
+Chữ nhấn trên hình: BÊN DƯỚI LỚP BĂNG?
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các vết nứt và phép đo môi trường quanh nó cung cấp những manh mối.”
+Hình, hành động và nối cảnh: Khoanh dấu bề mặt và đưa phép đo từ trường vào ô riêng.
+Chữ nhấn trên hình: NHIỀU MANH MỐI
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Những bằng chứng ấy hỗ trợ mô hình một đại dương dưới bề mặt.”
+Hình, hành động và nối cảnh: Ảnh chuyển sang lát cắt có nhãn suy luận, không giả ảnh xuyên
+băng.
+Chữ nhấn trên hình: MÔ HÌNH ĐẠI DƯƠNG
+
+Nhịp 4 | 17–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta chưa cần nhìn trực tiếp đáy biển để có lý do khoa học đi tìm hiểu nó.”
+Hình, hành động và nối cảnh: Trở lại ảnh với đường nối từ dữ liệu tới mô hình.
+Chữ nhấn trên hình: DỮ LIỆU DẪN ĐƯỜNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng điều tra, nhấn “hỗ trợ”; âm mở lớp băng rất nhẹ, không tiếng nước ghi nhận thật.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không tuyên bố đã chụp hoặc phát hiện sinh vật. Độ dày băng/độ sâu biển là ước tính cần nguồn
+cập nhật.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Europa facts
+  https://science.nasa.gov/jupiter/jupiter-moons/europa/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

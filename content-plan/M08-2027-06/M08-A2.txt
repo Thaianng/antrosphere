@@ -1,0 +1,61 @@
+M08-A2 — Vì sao Dải Ngân Hà trông như một vệt sáng trên trời?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 2
+Chủ đề tháng: Thiên hà
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi: Vì sao Ngân Hà thành một vệt sáng nhưng không sáng đều?
+Nhắc góc nhìn trong đĩa bằng một hình ngắn; trọng tâm là so đường nhìn và
+vùng bị bụi che. M01-C4 đã ghép góc trong/ngoài; không dựng lại toàn bộ chuyến bay.
+Chọn ảnh/hướng nhìn có nguồn để phân biệt hình học, phân bố sao và bụi.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung nháp bốn nhịp; thời lượng theo quan sát hai hướng và lời thu.
+
+Nhịp 1 — TÌM CHỖ KHÔNG ĐỀU
+Lời dẫn nháp: “Vệt Ngân Hà có chỗ sáng, chỗ tối. Chỗ tối có nghĩa là không có sao?”
+Hình: hai vùng trên cùng ảnh bầu trời có nguồn; không tự xóa sao để làm câu hỏi.
+
+Nhịp 2 — SO ĐƯỜNG NHÌN
+Ý lời cần chốt: hình học đĩa và phân bố sao làm lượng ánh sáng theo các
+hướng khác nhau. Dùng sơ đồ giản lược, không gọi độ dài tia là số sao đã đo.
+Hình: giữ điểm nhìn, xoay hai tia qua mô hình và đối chiếu các vùng trời.
+
+Nhịp 3 — THÊM VAI TRÒ CỦA BỤI
+Ý lời cần chốt: chọn một vùng tối được xác định có bụi che ánh sáng nhìn thấy;
+không quy mọi vùng tối cho cùng nguyên nhân.
+Hình: ảnh quan sát và sơ đồ che khuất được phân biệt; cần asset nguồn xác
+nhận cấu trúc, không tô một vệt đen bất kỳ lên Ngân Hà.
+
+Nhịp 4 — ĐỌC LẠI ẢNH BAN ĐẦU
+Lời dẫn nháp: “Vệt sáng mang dấu của hình học và phân bố sao. Còn những vùng
+bụi có thể che bớt ánh sáng. Tối không tự đồng nghĩa trống rỗng.”
+Hình: trả về hai vùng đã chọn với dấu giải thích gọn; không kết bằng góc
+ngoài thiên hà trùng M01-C4. Chưa giảng quy trình đa bước sóng của M11.
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Nhấn câu hỏi vùng tối, chậm ở phép so hai hướng; cue chọn vùng thay cho tiếng bay.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không coi mọi chỗ tối là không có sao; không dùng bức ảnh phơi sáng dài như mắt thường chắc
+chắn thấy.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

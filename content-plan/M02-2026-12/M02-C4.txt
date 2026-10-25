@@ -1,0 +1,67 @@
+M02-C4 — Đi tìm những thiên hà sơ khai
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 4
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Những quan sát của kính thiên văn Webb và câu hỏi về các thế hệ thiên hà
+sớm nhất.
+Trọng tâm bản short: Một chấm mờ trong ảnh Webb có thể kể chuyện rất xa xưa. Nhưng phải kiểm
+tra thế nào? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một chấm mờ trong ảnh Webb có thể kể chuyện rất xa xưa. Nhưng phải kiểm tra thế
+nào?”
+Hình, hành động và nối cảnh: Khoanh một thiên hà có hồ sơ chính thức, giữ ảnh gốc và credit.
+Chữ nhấn trên hình: MỘT CHẤM MỜ
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ảnh giúp chọn ứng viên; phép đo ánh sáng giúp ước tính nó ở thời kỳ nào.”
+Hình, hành động và nối cảnh: Điểm chọn nối sang phổ, không biến mọi chấm thành thiên hà kỷ
+lục.
+Chữ nhấn trên hình: ĐO ÁNH SÁNG
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một số khoảng cách cần xác nhận thêm, nên ứng viên và kết quả chắc chắn phải
+phân biệt.”
+Hình, hành động và nối cảnh: Hai trạng thái hồ sơ hiện cạnh dữ liệu, không thêm tỷ lệ tự đặt.
+Chữ nhấn trên hình: ỨNG VIÊN HAY XÁC NHẬN?
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Cuộc khám phá bắt đầu bằng hình ảnh, nhưng kết luận cần bằng chứng phía sau
+chấm sáng.”
+Hình, hành động và nối cảnh: Quay về đúng thiên hà cùng thông tin đã kiểm chứng.
+Chữ nhấn trên hình: ẢNH VÀ BẰNG CHỨNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng điều tra tò mò, chậm ở giới hạn; tiếng click chọn dữ liệu duy nhất, không fanfare kỷ
+lục.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Chọn đối tượng khi sản xuất; không điền tên “xa nhất” từ tin cũ. Đọc bài nghiên cứu, redshift,
+sai số và ngày công bố.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe; chọn nghiên cứu/đối tượng cập nhật ở thời điểm sản xuất
+  https://science.nasa.gov/mission/webb/early-universe/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

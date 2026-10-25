@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { Body } from './bodies'
 import type { EnvironmentTarget } from './planet-environments'
 import type { PlanetExperience } from './planet-experience'
+import { advanceWeather, sampleWeather, type WeatherPlayback, type WeatherState } from './planet-weather-events'
 
 type Context = { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; steps: number; onOpen(): void; reload(): void }
 
@@ -10,11 +11,21 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
   select(body: Body): void
   render(dt: number): boolean
   state(): ReturnType<PlanetExperience['state']> | null
+  weather(id: string): WeatherState | null
 } {
   const button = document.getElementById('info-environment') as HTMLButtonElement
   const status = document.getElementById('environment-status')!
   const label = language === 'vi' ? 'Khám phá môi trường' : 'Explore this environment'
   let selected: EnvironmentTarget | null = null, view: PlanetExperience | null = null, generation = 0
+  const weather = new Map<string, WeatherPlayback>()
+  const showWeather = (): void => {
+    const playback = selected ? weather.get(selected.id) : undefined
+    status.hidden = !playback || playback.event.id === 'calm'
+    if (playback) {
+      status.setAttribute('role', 'status')
+      status.textContent = language === 'vi' ? `Thời tiết minh họa: ${playback.event.name[1]}. Mở môi trường để điều khiển.` : `Illustrative weather: ${playback.event.name[0]}. Open the environment to control it.`
+    }
+  }
   const reportError = (planet: string, error: Error): void => {
     status.hidden = false; status.setAttribute('role', 'alert')
     status.textContent = language === 'vi' ? `Không mở được cảnh ${planet}: ${error.message}. Kiểm tra kết nối rồi chọn Tải lại Atlas để thử lại.` : `Could not open ${planet}: ${error.message}. Check the connection, then select Reload Atlas to try again.`
@@ -32,7 +43,9 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
     try {
       const { openPlanetExperience } = await import('./planet-experience')
       if (request !== generation) return
-      view = openPlanetExperience({ renderer, target, language, steps, onClose: () => { view = null; button.focus({ preventScroll: true }) } })
+      view = openPlanetExperience({ renderer, target, language, steps,
+        weather: { read: () => weather.get(target.id) ?? null, write: playback => { weather.set(target.id, playback) } },
+        onClose: () => { view = null; showWeather(); button.focus({ preventScroll: true }) } })
       onOpen()
       status.hidden = true
     } catch (error) {
@@ -50,9 +63,10 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
       if (body.kind === 'exoplanet' && !body.exoplanet) throw new TypeError(`Exoplanet ${body.id} is missing its NASA catalogue reference.`)
       selected = ['planet', 'dwarf', 'exoplanet'].includes(body.kind) ? { id: body.id, name: body.name, radiusKm: body.radius, exoplanet: body.exoplanet ?? null } : null
       button.hidden = !selected; button.dataset.planet = selected?.id ?? ''
-      button.disabled = false; button.removeAttribute('aria-busy'); status.hidden = true
+      button.disabled = false; button.removeAttribute('aria-busy'); showWeather()
     },
     render(dt: number): boolean {
+      if (!document.hidden) for (const [id, playback] of weather) weather.set(id, advanceWeather(playback, dt))
       if (!view) return false
       const current = view
       try { current.render(dt); return true }
@@ -64,5 +78,6 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
       }
     },
     state: () => view?.state() ?? null,
+    weather: id => { const playback = weather.get(id); return playback ? sampleWeather(playback) : null },
   }
 }

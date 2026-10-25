@@ -1,0 +1,63 @@
+M03-B4 — Siêu tân tinh thực sự là gì?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-01 | Nhóm mã gốc: 4
+Chủ đề tháng: Ngôi sao
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các cơ chế nổ siêu tân tinh chính và vai trò của chúng trong việc phát
+tán nguyên tố.
+Trọng tâm bản short: Siêu tân tinh không phải tên khác của bất kỳ ngôi sao nào vừa tắt. Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Siêu tân tinh không phải tên khác của bất kỳ ngôi sao nào vừa tắt.”
+Hình, hành động và nối cảnh: Một ánh chớp được đóng khung như sự kiện cần phân loại.
+Chữ nhấn trên hình: MỘT VỤ BÙNG NỔ
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Một cơ chế là lõi sao khối lượng lớn sụp đổ ở cuối tiến hóa.”
+Hình, hành động và nối cảnh: Lõi và lớp ngoài tách trong sơ đồ, không nổ từ bề mặt trước.
+Chữ nhấn trên hình: LÕI SỤP ĐỔ
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một cơ chế khác liên quan tới sự bùng nổ nhiệt hạch của sao lùn trắng.”
+Hình, hành động và nối cảnh: Chuyển bằng hai nhánh phân loại, giữ chúng tách biệt.
+Chữ nhấn trên hình: NHÁNH KHÁC
+
+Nhịp 4 | 18–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Cùng tên siêu tân tinh, nhưng nguồn gốc khác nhau. Đọc loại sự kiện giúp hiểu
+điều đã xảy ra.”
+Hình, hành động và nối cảnh: Hai nhánh gặp nhãn chung, không gặp cùng tàn dư.
+Chữ nhấn trên hình: CÙNG TÊN, KHÁC CƠ CHẾ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B phân biệt từng nhánh; cue sự kiện ngắn, không tiếng nổ kéo dài che lời.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói mọi sao đều thành siêu tân tinh hoặc mọi vụ để lại hố đen. Mô tả Ia không khóa vào
+một kịch bản duy nhất.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Stellar Explosions; cơ chế và nguyên tố nặng
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-stellar-explosions/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

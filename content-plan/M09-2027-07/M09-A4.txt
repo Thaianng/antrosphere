@@ -1,0 +1,63 @@
+M09-A4 — Hố đen có thể biến mất không?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 4
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Bức xạ Hawking như một dự đoán lý thuyết và các giới hạn kiểm chứng.
+Trọng tâm bản short: Hố đen có thể mất khối lượng dù ánh sáng không thoát từ bên trong chân
+trời? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hố đen có thể mất khối lượng dù ánh sáng không thoát từ bên trong chân trời?”
+Hình, hành động và nối cảnh: Hố đen trên timeline lý thuyết, nhãn Hawking xuất hiện.
+Chữ nhấn trên hình: MỘT DỰ ĐOÁN LÝ THUYẾT
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Bức xạ Hawking là một dự đoán khi xét hiệu ứng lượng tử gần hố đen.”
+Hình, hành động và nối cảnh: Sơ đồ tối giản có nhãn lý thuyết, không dùng đôi hạt như mô tả
+chính xác.
+Chữ nhấn trên hình: HIỆU ỨNG LƯỢNG TỬ
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Với hố đen thiên văn, việc quan sát trực tiếp loại bức xạ này vẫn là thách
+thức.”
+Hình, hành động và nối cảnh: Cột dự đoán và cột xác nhận quan sát được tách rõ.
+Chữ nhấn trên hình: CHƯA QUAN SÁT TRỰC TIẾP
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Khả năng bay hơi không phải tin một hố đen sắp biến mất trước mắt chúng ta.”
+Hình, hành động và nối cảnh: Timeline rất dài có nhãn mô hình, không đếm ngược ngày.
+Chữ nhấn trên hình: KHÔNG PHẢI BIẾN MẤT NGAY
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A tò mò nhưng chắc mức bằng chứng; âm mờ dần ngắn, không dựng vụ nổ cuối như sự thật.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói đã đo Hawking ở hố đen vũ trụ. Phải phân biệt hệ tương tự trong phòng thí nghiệm và
+đối tượng thiên văn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Ten Questions About Black Holes; mục bức xạ Hawking
+  https://science.nasa.gov/universe/10-questions-you-might-have-about-black-holes/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

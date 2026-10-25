@@ -1,0 +1,64 @@
+M02-C3 — Giải mã bức ảnh “thuở bé” của vũ trụ
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 3
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khám phá bản đồ bức xạ nền vi sóng và ý nghĩa những chênh lệch nhiệt độ
+cực nhỏ.
+Trọng tâm bản short: Các mảng đỏ xanh trong bức ảnh vũ trụ này có phải những đám cháy? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Các mảng đỏ xanh trong bức ảnh vũ trụ này có phải những đám cháy?”
+Hình, hành động và nối cảnh: Bản đồ Planck hiện cùng thang màu chưa giải nghĩa.
+Chữ nhấn trên hình: MÀU NÀY NÓI GÌ?
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Chúng biểu diễn chênh lệch nhiệt độ rất nhỏ, được tô màu để nhìn rõ.”
+Hình, hành động và nối cảnh: Thang màu được chú giải; phóng một vùng nhưng không tô thêm dữ
+liệu.
+Chữ nhấn trên hình: CHÊNH LỆCH RẤT NHỎ
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Hình bầu dục là cách trải bản đồ bầu trời, không phải hình dạng toàn vũ trụ.”
+Hình, hành động và nối cảnh: Quả cầu phương nhìn mở thành bản đồ phẳng giữ điểm neo.
+Chữ nhấn trên hình: BẢN ĐỒ BẦU TRỜI
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đọc đúng chú giải, ta nhìn thấy dữ liệu thay vì tưởng tượng một bức ảnh thông
+thường.”
+Hình, hành động và nối cảnh: Trở về toàn bản đồ với thang màu và nhãn dữ liệu.
+Chữ nhấn trên hình: ĐỌC CÙNG CHÚ GIẢI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng như hướng dẫn đọc bản đồ; cue nhẹ khi bật chú giải, nhạc không cao trào vô cớ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Chọn bản đồ CMB đã xử lý, ghi nguồn/đơn vị; không trộn bản đồ foreground và CMB không giải
+thích.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- ESA Planck — CMB temperature on large angular scales; dữ liệu và chú giải bản đồ
+  https://www.esa.int/ESA_Multimedia/Images/2019/06/The_CMB_temperature_on_large_angular_scales
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

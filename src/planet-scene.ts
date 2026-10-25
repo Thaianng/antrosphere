@@ -1,7 +1,8 @@
 import * as THREE from 'three'
-import { dustParticles } from './planet-weather'
+import { dustParticles, rainParticles } from './planet-weather'
 import { kelvinToRgb } from './star-color'
 import type { SceneParameters } from './planet-environments'
+import type { WeatherState } from './planet-weather-events'
 
 /** Illustrative local terrain and aerosol fields; WORLD specializes the shader before compilation. */
 const VERTEX = `varying vec2 vUv;
@@ -21,6 +22,13 @@ uniform float sunRadius;
 uniform vec3 starLight;
 uniform vec2 resolution;
 uniform vec2 look;
+uniform float weatherEnabled;
+uniform float weatherCloud;
+uniform float rainAmount;
+uniform float dustAmount;
+uniform float vortexAmount;
+uniform float windStrength;
+uniform float lightningFlash;
 varying vec2 vUv;
 const vec3 SUN = normalize(vec3(-0.55, 0.44, -0.7));
 
@@ -71,6 +79,11 @@ vec3 sky(vec3 ray) {
     horizon = vec3(0.57, 0.72, 0.76); zenith = vec3(0.24, 0.43, 0.52);
   #endif
   vec3 color = linearColor(mix(horizon, zenith, up));
+  #if WORLD == 2
+    color = mix(color, linearColor(vec3(0.23, 0.28, 0.34)), weatherCloud * 0.82);
+  #elif WORLD == 3
+    color *= 1.0 - dustAmount * 0.45;
+  #endif
   #if WORLD == 2 || WORLD == 3
     float angle = max(0.0, dot(ray, SUN));
     color += vec3(1.0, 0.83, 0.60) * pow(angle, 80.0) * 0.22;
@@ -186,7 +199,7 @@ vec3 groundColor(vec3 origin, vec3 ray, float distance) {
     ambient = 0.48; haze = 0.019;
   #else
     albedo = linearColor(mix(vec3(0.37, 0.24, 0.16), vec3(0.67, 0.48, 0.32), grain));
-    ambient = 0.24; haze = 0.014;
+    ambient = 0.24; haze = 0.014 + dustAmount * 0.055;
   #endif
   float shadow = groundShadow(p + normal * 0.02);
   #if WORLD == 1
@@ -207,7 +220,7 @@ vec3 groundColor(vec3 origin, vec3 ray, float distance) {
 vec4 seaWaves(vec2 p) {
   float height = 0.0, crest = 0.0;
   vec2 gradient = vec2(0.0);
-  float frequency = 0.48, amplitude = 0.42;
+  float frequency = 0.48, amplitude = 0.42 * (1.0 + windStrength * 1.2);
   for (int i = 0; i < 7; i++) {
     float angle = float(i) * 2.39 + 0.35;
     vec2 direction = vec2(cos(angle), sin(angle));
@@ -223,8 +236,9 @@ vec4 seaWaves(vec2 p) {
 }
 float seaHit(vec3 origin, vec3 ray) {
   // Locate the nearest crossing before refining; a grazing ray can intersect several crests.
-  float low = max(0.0, (0.7 - origin.y) / ray.y);
-  float end = (-0.7 - origin.y) / ray.y, start = low;
+  float bound = 0.7 * (1.0 + windStrength * 1.2);
+  float low = max(0.0, (bound - origin.y) / ray.y);
+  float end = (-bound - origin.y) / ray.y, start = low;
   for (int i = 1; i <= 48; i++) {
     float high = mix(start, end, float(i) / 48.0);
     vec3 p = origin + ray * high;
@@ -246,6 +260,8 @@ vec3 water(vec3 origin, vec3 ray, float distance) {
   vec3 p = origin + ray * distance;
   vec4 waves = seaWaves(p.xz);
   vec3 normal = normalize(vec3(-waves.y, 1.0, -waves.z));
+  normal.xz += sin(p.xz * 18.0 + elapsed * vec2(11.0, -9.0)) * rainAmount * 0.035;
+  normal = normalize(normal);
   vec3 reflected = reflect(ray, normal);
   float fresnel = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(normal, -ray)), 5.0);
   vec3 reflection = sky(reflected);
@@ -254,7 +270,7 @@ vec3 water(vec3 origin, vec3 ray, float distance) {
   float reflectedCloud = cloudDensity(cloudPoint + reflected * 12.0) * 3.0
     + cloudDensity(cloudPoint + reflected * 22.0) * 3.0;
   reflection = mix(reflection, vec3(0.55, 0.62, 0.69), 1.0 - exp(-reflectedCloud));
-  float sunshine = exp(-cloudDensity(cloudPoint + SUN * 18.0) * 4.0);
+  float sunshine = exp(-cloudDensity(cloudPoint + SUN * 18.0) * 4.0) * (1.0 - weatherCloud * 0.7);
   vec3 halfVector = normalize(SUN - ray);
   float specular = pow(max(dot(normal, halfVector), 0.0), 260.0) * sunshine;
   vec3 color = mix(vec3(0.006, 0.055, 0.068) * (0.55 + sunshine * 0.45), reflection, fresnel);
@@ -267,12 +283,13 @@ vec3 water(vec3 origin, vec3 ray, float distance) {
 }
 
 vec3 advect(vec3 p) {
+  float motion = elapsed * (1.0 + windStrength * 1.8);
   #if WORLD == 4
     vec2 center = p.xz - vec2(-7.0, -22.0);
     float radius = length(center);
-    center = turn(exp(-radius * 0.035) * (3.5 + elapsed * 0.18)) * center;
+    center = turn(exp(-radius * 0.035) * (3.5 + motion * 0.18) * mix(1.0, vortexAmount, weatherEnabled)) * center;
     p.xz = center + vec2(-7.0, -22.0);
-    p.x += elapsed * (0.28 + 0.5 * sin(p.z * 0.15));
+    p.x += motion * (0.28 + 0.5 * sin(p.z * 0.15));
   #elif WORLD == 5
     p.x += elapsed * (0.42 + 0.65 * sin(p.z * 0.19));
     p.z += sin(p.x * 0.04 + elapsed * 0.03) * 0.8;
@@ -286,7 +303,7 @@ vec3 advect(vec3 p) {
     p.x += elapsed * (0.68 + 0.8 * sin(p.z * 0.13));
     p.x *= 0.55; p.z *= 1.4;
   #else
-    p.x += elapsed * 0.14;
+    p.x += motion * 0.14;
   #endif
   return p;
 }
@@ -295,7 +312,7 @@ float cloudDensity(vec3 original) {
   float shape = fbm(p * vec3(0.14, 0.22, 0.14));
   float profile = smoothstep(2.0, 5.0, p.y) * (1.0 - smoothstep(10.0, 17.0, p.y));
   float cover = noise3(vec3(p.xz * 0.04, 8.0));
-  float density = max(0.0, shape * profile - mix(0.43, 0.62, cover)) * 5.0;
+  float density = max(0.0, shape * profile - mix(0.43, 0.62, cover) + weatherCloud * profile * 0.28) * 5.0;
   density = max(0.0, density - noise3(p * 0.85 + elapsed * 0.01) * 0.06);
   #if WORLD == 4 || WORLD == 5 || WORLD == 7
     vec2 vortex = original.xz - vec2(-7.0, -22.0);
@@ -310,8 +327,9 @@ float cloudDensity(vec3 original) {
     float top = 7.0 + arms * 6.0 + fbm(p * 0.45) * 3.5;
     float stormProfile = smoothstep(2.0, 4.0, p.y) * (1.0 - smoothstep(top - 2.5, top, p.y));
     float billows = smoothstep(0.28, 0.68, fbm(p * 0.55));
-    density = mix(density, stormProfile * billows * (0.2 + arms * 0.65), storm);
-    density *= smoothstep(1.4, 3.6, radius);
+    float strength = mix(1.0, vortexAmount, weatherEnabled);
+    density = mix(density, stormProfile * billows * (0.2 + arms * 0.65), storm * strength);
+    density *= mix(1.0, smoothstep(1.4, 3.6, radius), strength);
   #endif
   #if WORLD == 1
     density += 0.025 * profile;
@@ -330,7 +348,7 @@ float dustDensity(vec3 p) {
   float swirl = 0.55 + 0.45 * sin(atan(center.y, center.x) * 3.0 + p.y * 2.7 - elapsed * 3.5);
   float turbulence = 0.5 + fbm(vec3(center * 2.5, p.y * 1.3 - elapsed));
   float lifted = exp(-dot(center, center) * 0.055) * exp(-max(p.y, 0.0) * 0.7) * 0.2;
-  return (funnel * swirl * turbulence * 1.4 + lifted) * (1.0 - smoothstep(8.0, 14.0, p.y));
+  return (funnel * swirl * turbulence * 1.4 + lifted) * (1.0 - smoothstep(8.0, 14.0, p.y)) * vortexAmount;
 }
 
 vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
@@ -342,13 +360,15 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
   #endif
   float nearT = 0.0, farT = min(limit, 140.0);
   #if WORLD == 3
-    // Spend samples inside the dust column, rather than stepping over it across the full landscape.
-    vec3 entry = (vec3(-9.0, 0.0, -23.0) - origin) / ray;
-    vec3 exit = (vec3(-1.0, 14.0, -15.0) - origin) / ray;
-    vec3 low = min(entry, exit), high = max(entry, exit);
-    nearT = max(0.0, max(low.x, max(low.y, low.z)));
-    farT = min(farT, min(high.x, min(high.y, high.z)));
-    if (farT <= nearT) return vec4(0.0, 0.0, 0.0, 1.0);
+    if (dustAmount < 0.5) {
+      // Spend samples inside the dust column, rather than stepping over it across the full landscape.
+      vec3 entry = (vec3(-9.0, 0.0, -23.0) - origin) / ray;
+      vec3 exit = (vec3(-1.0, 14.0, -15.0) - origin) / ray;
+      vec3 low = min(entry, exit), high = max(entry, exit);
+      nearT = max(0.0, max(low.x, max(low.y, low.z)));
+      farT = min(farT, min(high.x, min(high.y, high.z)));
+      if (farT <= nearT) return vec4(0.0, 0.0, 0.0, 1.0);
+    }
   #else
     float a = (2.0 - origin.y) / ray.y, b = (17.0 - origin.y) / ray.y;
     nearT = max(0.0, min(a, b)); farT = min(farT, max(a, b));
@@ -364,7 +384,7 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
     float distance = nearT + (float(i) + jitter) * stride;
     vec3 p = origin + ray * distance;
     #if WORLD == 3
-      float density = dustDensity(p);
+      float density = dustDensity(p) + dustAmount * 0.028 * exp(-max(p.y, 0.0) * 0.08);
       float shadow = dustDensity(p + SUN * 0.6) * 0.8 + dustDensity(p + SUN * 1.8);
       vec3 lit = linearColor(vec3(0.73, 0.52, 0.33)) * (0.23 + exp(-shadow) * (0.65 + phase));
       float extinction = density * stride;
@@ -397,6 +417,8 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
       #endif
       float ambient = mix(0.24, 0.47, clamp((p.y - 2.0) / 15.0, 0.0, 1.0));
       vec3 lit = tint * (ambient + exp(-shadow * 1.4) * (0.65 + phase));
+      lit *= 1.0 - weatherCloud * 0.45;
+      lit += vec3(0.75, 0.84, 1.0) * lightningFlash * 4.0 * exp(-length(p - vec3(-4.0, 7.0, -18.0)) * 0.055);
       #if WORLD == 2
         lit = mix(lit, sky(ray), 1.0 - exp(-distance * 0.015));
       #endif
@@ -455,6 +477,14 @@ void main() {
     vec4 volume = atmosphere(origin, ray, limit);
   #endif
   color = volume.rgb + color * volume.a;
+  #if WORLD == 2
+    if (lightningFlash > 0.0 && ray.z < -0.1) {
+      vec3 point = origin * 0.01 + ray * ((-18.0 - origin.z * 0.01) / ray.z);
+      float path = -4.0 + sin(point.y * 12.0) * 0.09 + sin(point.y * 29.0) * 0.035;
+      float bolt = exp(-abs(point.x - path) * 120.0) * step(0.0, point.y) * step(point.y, 7.0);
+      color += vec3(0.65, 0.8, 1.0) * bolt * lightningFlash * 9.0;
+    }
+  #endif
   // Exposure is illustrative; the scene is not a calibrated radiometer or local NASA image.
   color *= 1.18;
   if (historyWeight > 0.0) color = mix(color, texture2D(previousFrame, vUv).rgb, historyWeight);
@@ -477,6 +507,7 @@ export type PlanetScene = {
   setLevel(index: number): void
   setLook(yaw: number, pitch: number): void
   setPaused(paused: boolean): void
+  setWeather(state: WeatherState | null): void
   frames(): number
   dispose(): void
 }
@@ -497,6 +528,8 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: Sce
     heat: { value: kelvin === null ? 0 : THREE.MathUtils.clamp((kelvin - 300) / 1700, 0, 1) }, starLight: { value: illumination }, sunRadius: { value: sunAngularRadius === null ? 0 : sunAngularRadius },
     previousFrame: { value: targetB.texture }, historyWeight: { value: 0 }, sampleIndex: { value: 0 }, planetRadius: { value: radiusKm * 10 },
     resolution: { value: new THREE.Vector2() }, look: { value: new THREE.Vector2(0, -0.12) },
+    weatherEnabled: { value: 0 }, weatherCloud: { value: 0 }, rainAmount: { value: 0 },
+    dustAmount: { value: world === 3 ? 1 : 0 }, vortexAmount: { value: 1 }, windStrength: { value: 0 }, lightningFlash: { value: 0 },
   }
   const material = new THREE.ShaderMaterial({
     defines: { WORLD: world, CLOUD_STEPS: steps, GROUND_STEPS: steps + 32 },
@@ -506,14 +539,17 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: Sce
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   scene.add(new THREE.Mesh(geometry, material))
   const dust = world === 3 ? dustParticles(uniforms) : null
+  const rain = world === 2 ? rainParticles(uniforms, steps > 40 ? 1800 : 800) : null
   const screenMaterial = new THREE.MeshBasicMaterial({ map: targetA.texture, depthTest: false, depthWrite: false })
   const screen = new THREE.Scene()
   screen.add(new THREE.Mesh(geometry, screenMaterial))
   // Composite grains after temporal integration so their alpha cannot accumulate into opaque trails.
   if (dust) screen.add(dust)
+  if (rain) screen.add(rain)
   let width = 0, height = 0, paused = false, frameCount = 0, disposed = false
   let displayedWidth = 0, displayedHeight = 0
   let target = targetA, history = targetB, samples = 0
+  let previousWeather: WeatherState | null = null
   const present = (): void => {
     renderer.render(screen, camera)
     displayedWidth = renderer.domElement.width; displayedHeight = renderer.domElement.height
@@ -523,6 +559,7 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: Sce
     disposed = true
     geometry.dispose(); material.dispose(); screenMaterial.dispose(); noise.dispose(); targetA.dispose(); targetB.dispose()
     if (dust) { dust.geometry.dispose(); dust.material.dispose() }
+    if (rain) { rain.geometry.dispose(); rain.material.dispose() }
     scene.clear(); screen.clear()
   }
   const previousShaderError = renderer.debug.onShaderError, previousTarget = renderer.getRenderTarget()
@@ -573,6 +610,15 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: Sce
     setLevel(index: number): void { uniforms.level.value = index; samples = 0 },
     setLook(yaw: number, pitch: number): void { uniforms.look.value.set(yaw, pitch); samples = 0 },
     setPaused(value: boolean): void { paused = value; samples = 0 },
+    setWeather(state: WeatherState | null): void {
+      if (state === null) return
+      if (previousWeather && (previousWeather.event !== state.event || (paused && previousWeather.seconds !== state.seconds)
+        || Math.abs(previousWeather.seconds - state.seconds) > 1 || (previousWeather.flash > 0) !== (state.flash > 0))) samples = 0
+      uniforms.weatherEnabled.value = 1; uniforms.weatherCloud.value = state.clouds; uniforms.rainAmount.value = state.rain
+      uniforms.dustAmount.value = state.dust; uniforms.vortexAmount.value = state.vortex
+      uniforms.windStrength.value = state.wind; uniforms.lightningFlash.value = state.flash
+      previousWeather = state
+    },
     frames: (): number => frameCount,
     dispose,
   }

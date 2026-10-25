@@ -1,0 +1,104 @@
+SS-003 — Mặt Trời có thật sự đứng yên?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Chương: Một hệ đang chuyển động. Mạch kể: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Trạng thái: ĐÃ DỰNG, CHỜ DUYỆT, CHƯA ĐĂNG; 45,77 giây, 1.373 khung.
+Đọc cùng ../01-STYLE-CHUNG.txt.
+
+Bản đầy đủ: ../../videos/SS-003/out/SS-003.mp4
+
+1. CÂU HỎI VÀ NỐI MẠCH
+Giữ Mặt Trời–Sao Mộc từ SS-002, chuyển sự chú ý từ hành tinh sang ngôi sao.
+Mở độc lập ngay khung 0 và câu đọc đầu: “Sao Mộc có kéo được cả Mặt Trời?”
+Đáp án: hấp dẫn tác dụng hai chiều; trong mô hình cặp, cả hai cùng chuyển
+động quanh khối tâm chung. Mặt Trời nặng hơn nên đi theo vòng nhỏ hơn nhiều.
+Khép đáp án rồi nói rõ muốn mô tả cả hệ phải tính thêm các hành tinh khác.
+
+2. MẠCH HÌNH VÀ CÁCH KỂ — BẢN XUẤT HIỆN HÀNH
+00,00–02,32s | Câu hỏi và gợi ý bằng chuyển động.
+Hai chủ thể Antrosphere nhận diện được ngay; câu hỏi hiện đủ câu đọc đầu,
+không có phụ đề dưới lặp lại. Sao Mộc chuyển động; hai mũi tên hút đối hướng
+phát triển trên đường nối tâm trong 0–3 giây, không dùng màn mở logo.
+
+02,32–11,04s | Lực hút hai chiều.
+Giữ cặp và đồng hồ liên tục; đánh dấu hai lực bằng nhau ở đúng câu đọc.
+Phân biệt lực bằng nhau với gia tốc khác nhau, không vẽ lực như dây hoặc sóng.
+Tên thiên thể rời khi đã nhận diện; phụ đề theo lời đọc, không thêm đoạn giải thích.
+
+11,04–15,12s | Từ toàn cảnh sang vùng cần quan sát.
+Hiện đường quỹ đạo Sao Mộc và khung chọn quanh Mặt Trời, rồi cắt vào cảnh cận.
+Cùng pha vật lý qua điểm nối; khung chọn giúp nhận ra chủ thể được phóng gần.
+
+15,12–24,28s | Tìm khối tâm.
+Dấu khối tâm đến cùng lúc được gọi tên và giữ làm mốc. Đĩa Mặt Trời,
+đường đi của tâm và dấu khối tâm dùng chung tỷ lệ ở cảnh cận.
+Đường chú thích đi tránh bề mặt. Có khoảng nghỉ để nhìn vị trí ngay ngoài
+quang cầu; quầng sáng chỉ là hiệu ứng sáng, không dùng làm mép vật lý.
+Phụ đề ngắt cụm “khối tâm của cặp / nằm ngay ngoài bề mặt”, không tách “bề mặt”.
+
+24,28–31,12s | Thấy Mặt Trời chuyển động.
+Giữ camera, tỷ lệ và mốc khối tâm; hiện tâm Mặt Trời cùng vệt đi bám đúng điểm.
+Dành khoảng quan sát sau câu đọc, không rung camera để giả làm ngôi sao lắc.
+
+31,12–37,24s | Đặt chuyển động nhỏ trong quan hệ với cả cặp.
+Toàn cảnh ở trên, cảnh cận ở dưới; khung chọn và nét nối biểu thị vùng phóng gần.
+Cả hai dùng cùng thời gian, không khởi động lại quỹ đạo. Hai mức phóng đại
+khác nhau, không suy tỷ số quỹ đạo từ đường tròn có cùng kích thước trên màn hình.
+
+37,24–45,77s | Trả lời và khép giới hạn.
+Trở về cảnh cận đã hiểu, trả lời Sao Mộc có kéo Mặt Trời. Nhắc các hành tinh
+khác bằng sơ đồ thành phần tĩnh, không giả đó là mô phỏng nhiều vật thể.
+Khi lời kết xong, giữ “Mặt Trời cũng chuyển động.” trong 2,5 giây.
+Không thêm CTA hoặc câu nhử thay cho đáp án. Không có dải chú thích kỹ thuật,
+credit hoặc nguồn bên dưới khung; hồ sơ nằm ngoài video.
+
+3. GIỌNG ĐỌC VÀ ÂM THANH
+George, tiếng Việt, ElevenLabs eleven_v4; một take cho toàn bộ lời đọc.
+Lời chính xác: ../../videos/SS-003/assets/narration.txt.
+Phụ đề: ../../videos/SS-003/assets/captions.srt.
+Giọng gốc giải mã 32,96 giây. Năm khoảng nghỉ ở ranh giới câu thêm tổng
+10,20 giây; giữ mọi mẫu lời gốc đúng một lần, không nối từ hoặc tăng tốc.
+Nhạc tổng thể có phát triển, một cue khi khối tâm xuất hiện, không chạy lại
+theo cảnh hoặc gõ nhịp theo từng vòng. Bản AAC đo −16,14 LUFS, −1,89 dBTP.
+Chưa đánh giá nghe trực tiếp; số đo không xác nhận giọng hay hoặc nhạc cuốn hút.
+
+4. KHOA HỌC VÀ TƯ LIỆU
+Mô hình Newton hai vật thể chuyển động tròn, khoảng cách chọn 5,2 AU;
+khối lượng riêng Sao Mộc, G và GM Mặt Trời có nguồn. Chu kỳ tính từ cùng
+bộ hằng số; không áp chu kỳ ephemeris chính xác lên bán kính tròn khác quy ước.
+Khối tâm cặp khác khối tâm toàn Hệ Mặt Trời. Không phải dữ liệu một ngày
+thật, mô phỏng đầy đủ nhiều vật thể, tâm thiên hà hoặc trạng thái đứng yên tuyệt đối.
+Không thêm nhiễu sin rồi gọi là quỹ đạo thật. Lực bằng nhau không nghĩa gia tốc bằng nhau.
+
+Nguồn chính đã đối chiếu:
+https://spaceplace.nasa.gov/barycenter/en/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-2/
+https://ssd.jpl.nasa.gov/astro_par.html
+https://ssd.jpl.nasa.gov/planets/phys_par.html
+https://science.nasa.gov/jupiter/jupiter-facts/
+https://science.nasa.gov/learn/heat/big-ideas/big-idea-1-1/
+Phép tính, giới hạn và bản nguồn: ../../videos/SS-003/assets/science.json.
+
+Texture, shader/material và font thích nghi từ Antrosphere; cảnh khối tâm
+được dựng riêng từ mô hình trên, không phải footage quay giao diện app.
+Ở toàn cảnh, dấu thiên thể phóng lớn để nhận diện; cảnh cận giữ tỷ lệ vật lý
+giữa đĩa Mặt Trời, đường đi và khối tâm. Giữ màu, vết đen và dải mây gốc.
+Nguồn asset/biến đổi: ../../videos/SS-003/assets/provenance.json.
+Credit/license và nội dung đăng kèm: ../../videos/SS-003/out/CREDITS.txt
+và ../../videos/SS-003/assets/post-description.txt.
+
+5. KIỂM TRA VÀ TRẠNG THÁI DUYỆT
+Master native 1080×1920/30 fps và bản nhẹ 540×960, đủ 1.373 khung;
+H.264/yuv420p/BT.709, faststart, AAC stereo 48 kHz. Bản nhẹ lấy từ master
+và giữ nguyên AAC. Ảnh bìa khớp trích xuất độc lập khung 0.
+CLI kiểm tra type/build, mô hình, tua trực tiếp/ngược/mở mới, glyph và điểm nối.
+Người giám sát kiểm tra độc lập mô phỏng trên toàn bộ timeline, mẫu giọng gốc
+được giữ đúng một lần, nội dung phụ đề, giải mã đủ hai MP4, audio AAC/PCM,
+mức âm và khung hình trích từ file xuất. Các tập trước, app và bộ skill giữ nguyên.
+Hồ sơ: ../../videos/SS-003/review/supervisor-delivery.json.
+Chưa xem toàn tập ở tốc độ thật, nghe trực tiếp, thử overlay thiết bị thật
+hoặc đo giữ chân khán giả; chưa có xác nhận người dùng duyệt hoặc đã đăng.
+
+6. ĐIỂM KẾT VÀ TẬP SAU
+Khép chuyện Mặt Trời có tham gia tương tác. SS-004 tiếp tục câu hỏi các hành
+tinh có kéo lệch đường đi của nhau không; không kể lại khối tâm hay tự chạy
+sang tập mới. Quỹ đạo elip và cộng hưởng vẫn là các câu hỏi phát triển riêng.

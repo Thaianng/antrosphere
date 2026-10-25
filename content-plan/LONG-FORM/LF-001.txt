@@ -1,0 +1,35 @@
+LF-001 — HỆ MẶT TRỜI: NGÔI NHÀ CỦA CHÚNG TA
+
+TRẠNG THÁI
+Người dùng đã yêu cầu làm phim hoàn chỉnh cho Facebook và YouTube.
+Đã có bản xuất hoàn chỉnh: ../../videos/LF-001/out/LF-001-final.mp4.
+Đã qua kiểm tra kỹ thuật toàn file, đối chiếu hình mẫu của 42 cảnh và các
+điểm nối. Lời Jessica, nhạc và phụ đề rời đã hoàn tất; chờ người dùng duyệt.
+Chưa nghe duyệt chủ quan trọn bản hoặc đăng Facebook/YouTube. Không đổi mã các tập cũ.
+
+PHẠM VI VÀ ĐỊNH HƯỚNG
+Đi từ Trái Đất quen thuộc đến quy mô, chuyển động và nguồn gốc Hệ Mặt Trời,
+rồi các bằng chứng giúp suy ra lịch sử. Phần di cư nối hệ sơ khai
+với hiện tại; chưa làm riêng Short SS-009 trong lượt sản xuất này.
+Đánh giá và đường dây ban đầu: ../10-DANH-GIA-VIDEO-DAI.txt.
+Quy chuẩn hình và lời: ../01-STYLE-CHUNG.txt; giọng trẻ/dí dỏm: file 06.
+
+Bản chính: 1920×1080, 16:9, chuyển động native 60 fps, Antrosphere đầy đủ,
+Lite tắt. Timeline theo lời đọc thật: 65.243 khung hình, 18 phút 7,38 giây;
+không kéo dài cảnh trống hoặc tăng tốc giọng để đủ phút.
+Jessica + v4 Turbo, tiếng Việt, theo mẫu ngắn người dùng đã chấp nhận.
+Vibe: hùng vĩ, choáng ngợp nhưng dễ hiểu, có khoảng thở và nét dí dỏm.
+Đầu tư tiểu tiết vật liệu/ánh sáng/chiều sâu và diễn biến vật thể; mỗi hiệu
+ứng có vai trò kể chuyện, có nhịp hồi, không che bằng chứng hoặc spam cắt.
+
+THỰC HIỆN VÀ NGUỒN HIỆN HÀNH
+Root giám sát và đánh giá; Codex CLI viết/dựng/render, Fast tắt.
+Project: ../../videos/LF-001/.
+Kịch bản nguồn, storyboard, thông số sản xuất và nguồn khoa học đặt trong
+project: narration.txt, production.json và evidence.json. Kịch bản hiện có
+15.400 ký tự; 42 shot thuộc 8 chương. Bản ghép có đủ 65.243 khung hình,
+timestamp liên tiếp và đúng gói âm thanh đã kiểm tra. Báo cáo, giới hạn kiểm
+tra và thông tin bàn giao: out/delivery-metadata.json trong project.
+Lệnh dựng lại và tài nguyên nguồn: README.md trong project.
+Giữ nguyên mọi video hoàn chỉnh trước đó; không commit/push hoặc đăng
+lên nền tảng trong lượt làm phim này.

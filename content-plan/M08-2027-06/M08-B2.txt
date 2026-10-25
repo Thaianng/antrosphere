@@ -1,0 +1,64 @@
+M08-B2 — Thiên hà xoắn ốc, elip và bất quy tắc khác nhau thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 2
+Chủ đề tháng: Thiên hà
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các dạng hình thái chính và những yếu tố tác động tới sự tiến hóa của
+thiên hà.
+Trọng tâm bản short: Thiên hà xoắn ốc, elip và bất quy tắc khác nhau ở điều gì ta nhìn thấy?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Thiên hà xoắn ốc, elip và bất quy tắc khác nhau ở điều gì ta nhìn thấy?”
+Hình, hành động và nối cảnh: Ba ảnh cùng quy ước hiển thị, ghi tên vật thể.
+Chữ nhấn trên hình: BA DẠNG HÌNH
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Một số có đĩa và tay xoắn rõ; một số có hình elip trơn hơn.”
+Hình, hành động và nối cảnh: Đường outline theo hình thật, không biến ảnh thành icon quá đơn
+giản.
+Chữ nhấn trên hình: ĐĨA VÀ ELIP
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Những dạng bất quy tắc không có cấu trúc đều như hai ví dụ ấy.”
+Hình, hành động và nối cảnh: Ảnh thứ ba hiện, nét chỉ đặc điểm thay vì chữ “hỏng”.
+Chữ nhấn trên hình: BẤT QUY TẮC
+
+Nhịp 4 | 18–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Phân loại hình thái giúp bắt đầu đặt câu hỏi về khí, sao và lịch sử, không kể
+hết cuộc đời thiên hà.”
+Hình, hành động và nối cảnh: Ba ảnh trở về cùng một bảng so ngắn.
+Chữ nhấn trên hình: HÌNH DẠNG LÀ ĐIỂM BẮT ĐẦU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B so sánh, không đọc danh sách dài; ba dấu âm khác nhau nhỏ, cùng nhạc nền.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Góc nhìn ảnh hưởng hình dạng; không trình bày chuỗi ba loại như mọi thiên hà đều tiến hóa tuần
+tự qua chúng.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Types of Galaxies
+  https://science.nasa.gov/universe/galaxies/types/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

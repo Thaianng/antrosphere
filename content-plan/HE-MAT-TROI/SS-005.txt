@@ -1,0 +1,78 @@
+SS-005 — SAO CÁC HÀNH TINH GẦN NHƯ CÙNG MỘT MẶT PHẲNG?
+
+TRẠNG THÁI
+Đã có bản xuất hoàn chỉnh, chờ người dùng xem/nghe; chưa đăng.
+Video chính: ../../videos/SS-005/out/SS-005-final.mp4.
+58,883 giây; 3.533 khung hình; 1080×1920/60 fps native; H.264/yuv420p/BT.709;
+AAC stereo 48 kHz. George, eleven_v4_turbo; một take gốc 41,52 giây, giữ
+nguyên tốc độ đọc, thêm khoảng quan sát ở ranh giới câu. Nhạc xuyên tập;
+SRT, credits và mô tả ở out; source chạy trực tiếp trong project.
+Kịch bản và timeline thực tế: ../../videos/SS-005/narration.txt và production.json
+trong cùng project; không chép lại lời ở brief.
+Đã kiểm tra độc lập decode toàn AV, 3.533 frame riêng biệt/timestamp 1/60,
+khung encode mở/nối/kết ở kích thước điện thoại và toàn vẹn lời/SRT. Đo âm
+thanh encode: -16,1 LUFS, true peak -1,5 dBFS. Chưa nghe/xem toàn tập tốc độ
+thật; chưa có dữ liệu giữ chân người xem cho tập này.
+Nối câu hỏi cuối M04-B1: “Nhưng vì sao lại thành một chiếc đĩa?”
+Project: ../../videos/SS-005/. Trạng thái sản xuất ở ../03-CHECKLIST-SAN-XUAT.txt.
+
+MỤC ĐÍCH VÀ GIỌNG KỂ
+Một câu trả lời: các hành tinh hình thành trong một đĩa vật chất quay, vì vậy
+quỹ đạo hiện nay gần đồng phẳng. Phải giải cả vì sao vật chất dẹt thành đĩa,
+không chỉ gọi tên chiếc đĩa. Độc lập cho người chưa xem M04-B1.
+Vibe: tò mò trước hình học bất ngờ → nhìn rõ một cơ chế → nhận ra dấu vết
+nguồn gốc. Điềm tĩnh nhưng giàu chuyển động, không u ám hoặc giật gân.
+Hài nhẹ nếu tự nhiên: “Nhìn như hẹn nhau, nhưng chẳng có ai xếp chỗ.”
+
+ĐƯỜNG KỂ VÀ BẰNG CHỨNG THỊ GIÁC
+1. Khung 0 có hệ Antrosphere lớn và câu hỏi ngắn. Cùng một camera hạ từ góc
+chéo tới sát mép để thấy các quỹ đạo gần chung mặt phẳng. Giữ độ nghiêng
+quỹ đạo từng hành tinh; không nhầm độ nghiêng trục tự quay. Tám hành tinh,
+đúng màu và ánh sáng, không có Diêm Vương làm hành tinh thứ chín.
+2. Nối đúng tâm và hướng quay vào cảnh tái dựng vật chất nguyên thủy. Nói
+rõ hình minh họa, không giả cảnh quay lịch sử hay mô phỏng thủy động lực.
+3. Cận hai phần vật chất cùng hướng quay nhưng có chuyển động lên/xuống
+ngược nhau; gặp nhau liên tục, chuyển động ngẫu nhiên giảm qua tương tác.
+Cho thấy đường đi trước và sau sự kiện, không dán hạt vào mặt phẳng bằng
+một phép nội suy rồi gọi là chứng minh vật lý. Năng lượng chuyển thành
+nhiệt và có thể bức xạ đi; chuyển động quay tổng thể vẫn còn. Không khẳng
+định các hạt quay cùng tốc độ, không tạo mặt sàn hoặc lực ép từ trên xuống.
+4. Trở lại toàn đĩa và quỹ đạo hiện tại: hình dạng được thừa hưởng từ nơi
+hình thành. Gần chung mặt phẳng, không trùng tuyệt đối; hướng trục tự quay
+là câu hỏi khác. Kết nối sau khi đã trả lời: “Đĩa có rồi. Làm sao những hạt
+bụi lớn thành hành tinh?”
+
+DỰNG HÌNH VÀ ÂM THANH
+Dùng Antrosphere trước cho hành tinh, quỹ đạo, texture, camera và khí bụi.
+M04-B1-complete-60fps là tham chiếu hình và hướng quay, chỉ đọc, không sửa.
+Đa dạng góc/cấp cận có động cơ, giữ chủ thể và chuyển động qua điểm nối;
+không thêm hiệu ứng chỉ để lấp nhịp. Khí bụi giữ cấu trúc có chiều sâu.
+1080×1920, 60 fps native, chuyển động viết theo giây, không nâng mẫu từ 30 fps.
+Dự kiến 50–65 giây; nhịp thật theo lời đọc và thời gian quan sát, không đọc dồn.
+George JBFqnCBsd6RMkjVDRZzb, ElevenLabs eleven_v4_turbo cho lời mới.
+Dùng đúng giao thức API hiện hành, một take toàn lời đã chốt; không trả phí
+cho sample kiểm tra. Không tự chuyển model khi lỗi. Giữ tệp take và receipt.
+Nhạc có phát triển xuyên tập, duck giọng và cue theo sự kiện; không lặp/reset
+âm thanh theo scene. SRT riêng, chữ trong hình chỉ câu mở và nhãn thiết yếu.
+Không footer, dải nguồn, chú thích tỷ lệ/mô hình hoặc nguyên đoạn lời đọc.
+
+KIỂM CHỨNG
+Khóa lời, trạng thái hình và một điểm nối thực chạy trước khi tạo giọng.
+Kiểm tra quỹ đạo/điểm neo cùng phép chiếu; màu hành tinh và trục/mặt phẳng;
+bảo toàn động lượng của ví dụ cặp tương tác, giảm động năng có giải thích;
+không gọi mô hình sư phạm là mô phỏng lịch sử vật lý đầy đủ.
+Đánh giá khung đầu trên điện thoại và các frame encode liên tiếp ở điểm
+nối. Đo fps, thời lượng, decode toàn AV, peak/loudness, alignment lời và SRT.
+Ghi rõ nếu chưa nghe/xem toàn tập tốc độ thật; không suy độ cuốn hút từ encode.
+Nguồn và attribution để trong credits/mô tả, không phủ lên video.
+
+NGUỒN NỀN
+https://science.nasa.gov/solar-system/solar-system-facts/
+https://www.nasa.gov/core-capability-2-origins-evolution-of-planetary-systems/
+https://www.gresham.ac.uk/watch-now/rotation-space
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+https://elevenlabs.io/docs/eleven-api/guides/how-to/websockets/realtime-tdd
+https://elevenlabs.io/docs/api-reference/text-to-dialogue/ttd-websocket
+Thông tin nguồn từng phát biểu, dữ liệu/giản lược và asset phải ghi riêng
+trong project theo trạng thái bản dựng thực tế, không coi URL tổng quan là
+bằng chứng đã kiểm tra mọi chi tiết.

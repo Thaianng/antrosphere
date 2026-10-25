@@ -1,0 +1,108 @@
+M01-A2 — Một năm ánh sáng là bao xa?
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Tuyến A: kiểm tra một ngộ nhận
+Trạng thái: đã dựng và sửa qua review; chờ người dùng duyệt.
+Tập trước: M01-C1. Tập sau dự kiến: M01-B1, sau đó M01-B4.
+Video: ../../videos/M01-A2/out/M01-A2.mp4.
+Bản thực tế: 41,266667 giây, 1238 frame; giọng George 37,720816 giây, tốc độ gốc.
+Kiểm tra: ../../videos/M01-A2/review/supervisor-qc.json.
+Quy chuẩn: ../01-STYLE-CHUNG.txt. Giọng hiện hành: George, theo lựa chọn đã dùng cho A1/C1.
+
+1. CÂU HỎI VÀ ĐÁP ÁN
+Tại sao dùng “năm” để đo khoảng cách?
+Một năm là thời gian; một năm ánh sáng là quãng đường ánh sáng đi trong một năm.
+Cho người xem thấy đường đi được tích lũy theo thời gian, rồi giữ nguyên đường đó
+khi đổi nhãn km sang năm ánh sáng. Không chỉ đưa ra định nghĩa bằng chữ.
+Nối từ mô hình Trái Đất–Mặt Trăng của C1 bằng cùng hai thiên thể và một tín hiệu sáng.
+Không phát lại đoạn kết C1 hay bắt buộc đã xem C1 mới hiểu.
+
+2. LỜI ĐỌC ĐỂ THU
+Tại sao người ta dùng “năm” để đo khoảng cách?
+
+Hãy theo một tín hiệu ánh sáng. Từ Trái Đất đến Mặt Trăng, nó chỉ mất khoảng một phẩy ba giây.
+Còn từ Mặt Trời đến Trái Đất, hành trình ấy dài khoảng tám phút.
+
+Trong một giây, ánh sáng đi gần ba trăm nghìn ki-lô-mét. Bây giờ, hãy để nó tiếp tục đi suốt một năm.
+Đồng hồ đang đếm thời gian. Còn vệt dài phía sau cho biết quãng đường.
+
+Sau một năm, quãng đường ấy xấp xỉ chín phẩy bốn sáu nghìn tỷ ki-lô-mét.
+Ta gọi chính quãng đường đó là một năm ánh sáng.
+
+Vậy, một năm là thời gian. Một năm ánh sáng là khoảng cách: quãng đường ánh sáng đi được trong một năm.
+
+Được sửa rất ít để phát âm và tránh lặp, không đổi lập luận hoặc số liệu.
+George JBFqnCBsd6RMkjVDRZzb, Vietnamese; dùng model hiện hành sau khi preflight.
+Không time-stretch để ép thời lượng. Timing thực tế theo audio/alignment trong project; kết có hơn 3 giây quan sát sau lời cuối.
+
+3. STORYBOARD VÀ ĐA DẠNG KHUNG HÌNH
+Thiết kế dọc 1080×1920, 30fps. Chọn thời lượng từ audio thật và thời gian quan sát.
+Mỗi shot phải có framing, phát hiện nhìn thấy, speech anchor và lý do nối; không cắt đều theo đồng hồ.
+
+S1 — HOOK / TÍN HIỆU RỜI TRÁI ĐẤT
+Khung đầu đã có Trái Đất, Mặt Trăng và đường nối chéo gợi C1; chữ hỏi ngắn.
+Một xung sáng rời điểm phát. Cận nguồn phát rồi mở khung để thấy đích;
+không intro logo, không dùng chữ làm thay toàn bộ hành động.
+
+S2 — ĐOẠN ĐƯỜNG QUEN THUỘC
+Đổi sang góc ngang/chéo dễ đọc; một xung đi từ Trái Đất tới Mặt Trăng,
+đồng hồ nhỏ đếm khoảng 1,3 giây và đường đã đi ở lại như đoạn thước sáng.
+Đủ thời gian thấy phát → truyền → tới, không loop xung để lấp lời đọc.
+Ghi rõ sơ đồ và thang hình không cùng tỷ lệ khi cần; không giả ánh sáng quay theo quỹ đạo.
+
+S3 — MỞ THANG ĐẾN MẶT TRỜI
+Giữ Trái Đất làm neo, mở ra bố cục khác có Mặt Trời ấm và bề mặt rõ.
+Một chuyến sáng từ Mặt Trời tới Trái Đất; đồng hồ đổi lên khoảng 8 phút.
+Nếu rút thời gian mô phỏng, ghi “Tua nhanh”; không đổi hướng truyền mà thiếu điểm phát mới.
+Kích thước/khoảng cách sơ đồ không được giả là cùng thang. Không đặt Mặt Trời trắng trơn.
+
+S4 — ĐI XA SUỐT MỘT NĂM
+Theo đầu vệt sáng sang trường đo trừu tượng có chiều sâu; giữ một điểm xuất phát.
+Dùng cận đầu vệt hoặc nhịp parallax có mục đích, rồi nhìn rộng/trên xuống để thấy
+đồng hồ/lịch và đường đo là hai đại lượng khác nhau. Thời gian tiến thì chiều dài tăng.
+Các mốc tiến liên tục, không bay rời rạc thành danh sách. Tại một năm, dừng đồng hồ
+và khóa hai đầu đường đo. Không gán một ngôi sao thật ở mốc 1 năm ánh sáng.
+
+S5 — ĐỔI ĐƠN VỊ, GIỮ NGUYÊN ĐƯỜNG
+Giữ hai đầu và chiều dài đường đo; nhãn “≈ 9,46 nghìn tỷ km” đổi thành “1 năm ánh sáng”.
+Có thể chuyển chữ/số có chủ đích, ánh sáng kết vệt thành dấu ngoặc đo; không glitch.
+Để người xem đăng ký con số rồi mới chuyển đơn vị theo lời đọc.
+
+S6 — CHỐT ĐÁP ÁN
+Cùng bằng chứng vừa có: đồng hồ/lịch ghi “1 năm — thời gian”; đoạn đo sáng ghi
+“1 năm ánh sáng — khoảng cách”. Chốt bằng hình, không đưa câu hỏi mới hoặc CTA.
+Giữ kết sau lời cuối khoảng 3 giây, chuyển động nền nhỏ có lý do nếu còn cần.
+
+Hiệu ứng: xung sáng/trail, vẽ đường đo, số đếm, thay góc, đổi thang có mốc neo,
+ánh sáng theo sự kiện và chuyển chữ đều phục vụ phát hiện. Giữ palette/type/asset
+của các tập trước, nhưng tránh lặp một quả cầu ở giữa với caption thay liên tục.
+Không thêm giấy bay, hút vật thể, flash/glitch hoặc whoosh mỗi câu.
+Nhãn/đường ray/tín hiệu dùng chung tọa độ. Chữ upright, không chạm quỹ đạo hay caption.
+Không có footer nguồn trong khung; credit ở file riêng và provenance.
+
+4. KHOA HỌC VÀ NGUỒN
+Đối chiếu 2026-10-20:
+- NASA light-year: khoảng 300000 km/s; 9,46 nghìn tỷ km/năm; Sun–Earth khoảng 8 phút.
+  https://science.nasa.gov/exoplanets/what-is-a-light-year/
+- NASA Moon: khoảng cách trung bình 384400km.
+  https://science.nasa.gov/moon/facts/
+- NIST: c = 299792458 m/s trong chân không (chính xác).
+  https://www.nist.gov/si-redefinition/definitions-si-base-units
+- IAU: light-year dùng năm Julian 365,25 ngày.
+  https://iauarchive.eso.org/public/themes/measuring/
+Tính kiểm tra: 384400/299792.458 ≈1,282s; c×365,25×86400 ≈9,4607×10^12km.
+Trên hình làm tròn ≈1,3s, ≈8phút, ≈9,46nghìntỷkm; không gọi 9,46 tỷ km.
+365,25 ngày chỉ cần trong hồ sơ tính, không nhồi số lẻ vào lời/khung hình.
+Cảnh dài một năm là mô phỏng thời gian tua nhanh, không footage chụp thực.
+M01-B4 giải thích nhìn về quá khứ; A2 chỉ chốt đơn vị khoảng cách.
+
+5. ÂM THANH, ASSET VÀ BÀN GIAO
+Một take George xuyên phim, caption theo alignment thật. Đo loudness/peak, nghe khi có khả năng;
+không tuyên bố đã nghe khi chỉ đo. Một score/cue plan theo cả phim, không reset/loop theo scene.
+Chỉ vài cue nhẹ ở phát tín hiệu, hoàn tất đo hoặc đổi đơn vị; không lặp whoosh.
+Reuse Earth/Moon/Sun/font từ A1/C1 và giữ source/license, copy vào project A2.
+Image Gen được phép nếu cần mỹ thuật mới; không tạo bằng chứng khoa học giả.
+Người giám sát không sửa source/media; Codex CLI tác giả và sửa bản dựng.
+Xuất MP4 chính, bản nhẹ, source, narration/alignment, credit và báo cáo kiểm tra.
+A1/C1 phải giữ nguyên. Không đăng, commit hoặc push. Checklist để chưa duyệt đến khi người dùng duyệt.

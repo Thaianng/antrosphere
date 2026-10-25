@@ -1,0 +1,67 @@
+M02-B3 — Chuyện gì xảy ra sau khoảng 380.000 năm?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 3
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vũ trụ nguội đủ để hình thành nguyên tử trung hòa, giúp ánh sáng truyền
+tự do hơn.
+Trọng tâm bản short: Vì sao ánh sáng từng khó đi xa trong vũ trụ sơ khai? Phạm vi triển khai
+là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 38 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao ánh sáng từng khó đi xa trong vũ trụ sơ khai?”
+Hình, hành động và nối cảnh: Một xung sáng bị tán xạ nhiều lần trong sơ đồ plasma.
+Chữ nhấn trên hình: KHÓ TRUYỀN XA
+
+Nhịp 2 | 05–15s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các electron tự do khiến photon liên tục đổi hướng. Ánh sáng vẫn chuyển động,
+nhưng thường bị tán xạ trước khi đi được một quãng dài.”
+Hình, hành động và nối cảnh: Theo một photon và vài lần tương tác, giữ đường đi nhìn rõ.
+Chữ nhấn trên hình: TÁN XẠ
+
+Nhịp 3 | 15–26s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khoảng ba trăm tám mươi nghìn năm sau, vũ trụ nguội đủ để nguyên tử trung hòa
+hình thành. Electron tự do ít đi, nên nhiều photon có thể đi xa hơn.”
+Hình, hành động và nối cảnh: Electron ghép vào nguyên tử; cùng photon có đường đi dài hơn.
+Chữ nhấn trên hình: NGUYÊN TỬ TRUNG HÒA
+
+Nhịp 4 | 26–38s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ánh sáng có thể truyền tự do hơn. Dấu vết của thời ấy vẫn được đo hôm nay dưới
+dạng bức xạ nền vi sóng, sau khi bước sóng bị kéo dài bởi sự giãn nở.”
+Hình, hành động và nối cảnh: Đường photon nối sang máy đo CMB, hoàn tất câu hỏi đầu.
+Chữ nhấn trên hình: VŨ TRỤ TRONG HƠN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng rõ nhân quả, chậm ở “electron”; âm chạm thưa dần rồi một đường âm liền.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không mô tả photon trước đó bị đứng yên; mốc làm tròn, quá trình không xảy ra đồng loạt trong
+một giây.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+- ESA Planck — CMB temperature on large angular scales; dữ liệu và chú giải bản đồ
+  https://www.esa.int/ESA_Multimedia/Images/2019/06/The_CMB_temperature_on_large_angular_scales
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

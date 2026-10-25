@@ -1,0 +1,72 @@
+M09-C4 — Nếu tiến tới chân trời sự kiện, bạn sẽ nhìn thấy gì?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 4
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Một tình huống mô phỏng dựa trên tương đối rộng, làm rõ phần nào có thể
+mô hình hóa và phần nào chưa được kiểm chứng.
+Trọng tâm bản short: Tiến gần hố đen, vì sao một đĩa khí có thể hiện thành nhiều hình? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 31 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Tiến gần hố đen, vì sao một đĩa khí có thể hiện thành nhiều hình?”
+Hình, hành động và nối cảnh: Mở bằng một khung mô phỏng NASA có cấu trúc lặp, đánh dấu một
+phần đĩa khí.
+Chữ nhấn trên hình: MỘT ĐĨA, NHIỀU HÌNH?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta theo camera trong mô phỏng của NASA, tiến tới một hố đen siêu khối lượng
+không quay.”
+Hình, hành động và nối cảnh: Dùng nhánh camera plunge của SVS 14576; hiện điều kiện mô hình,
+giữ cùng phần đĩa làm điểm neo.
+Chữ nhấn trên hình: THEO MỘT CAMERA MÔ PHỎNG
+
+Nhịp 3 | 12–22s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Ánh sáng đi theo những đường khác nhau quanh hố đen. Hình của đĩa khí và bầu
+trời có thể biến dạng, lặp lại, thậm chí đảo như ảnh gương.”
+Hình, hành động và nối cảnh: So các khung theo đúng thứ tự nguồn; dùng đường chỉ gắn cùng chi
+tiết, không tự thêm hiệu ứng mirror.
+Chữ nhấn trên hình: ĐƯỜNG ÁNH SÁNG KHÁC NHAU
+
+Nhịp 4 | 22–31s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Những hình lặp ấy không phải có thêm nhiều đĩa khí. Chúng cho thấy đường ánh
+sáng tới camera đã thay đổi mạnh.”
+Hình, hành động và nối cảnh: Giữ một khung thấy các hình của cùng vùng khí; kết trước đoạn
+vượt chân trời để không mở câu chuyện nội thất.
+Chữ nhấn trên hình: NHIỀU HÌNH CỦA CÙNG MỘT NGUỒN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C dẫn chậm, rõ chữ “mô phỏng”; nhạc hạ tại điểm dừng, không cú hút hoặc scream.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Dùng đúng cấu hình hố đen không quay và camera của NASA SVS 14576; đọc credit/quyền dùng. Đây
+là mô phỏng, không cảnh camera thật gửi về. Không bảo đảm người rơi sống sót; không tự
+warp/glitch để giả vật lý.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA SVS — Black hole visualization; giả định camera và hố đen phải đọc kèm
+  https://svs.gsfc.nasa.gov/14576/
+- NASA — Anatomy of a Black Hole
+  https://science.nasa.gov/universe/black-holes/anatomy/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

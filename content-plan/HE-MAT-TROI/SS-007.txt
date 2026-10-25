@@ -1,0 +1,66 @@
+MỘT CHÚT VŨ TRỤ — SS-007
+CÙNG MỘT ĐĨA, SAO TRÁI ĐẤT NHỎ MÀ SAO MỘC KHỔNG LỒ?
+
+TRẠNG THÁI
+Đã dựng bản hoàn chỉnh, qua kiểm tra kỹ thuật; chờ người dùng xem/nghe, chưa đăng.
+Video: ../../videos/SS-007/out/SS-007-final.mp4
+64,98 giây; 3.899 frame native 1080×1920/60 fps; H.264 BT.709 và AAC stereo 48 kHz.
+Project: ../../videos/SS-007/
+SRT rời, credits và mô tả đăng nằm trong out/ của project.
+Lời đọc và shot/timing thực tế thuộc narration.txt và production.json của project.
+Mạch kể: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Quy chuẩn: ../01-STYLE-CHUNG.txt; giọng kể: ../06-GIONG-KE-TRE-VA-DI-DOM.txt.
+
+ĐÍCH KỂ CHUYỆN
+Nối SS-006 từ mầm vật thể sang hai hướng tăng trưởng. Người xem hiểu cùng
+nguồn vật liệu chưa bảo đảm cùng kết quả: điều kiện nhiệt/vật liệu, tốc độ
+lớn lên và việc còn khí để thu nhận đều quan trọng. Theo mô hình bồi tụ lõi;
+không trình bày minh họa như thước phim lịch sử đã được quan sát.
+Một tập trả lời trọn câu hỏi Trái Đất–Sao Mộc; không chia riêng mỗi thuật ngữ.
+
+ĐẠO DIỄN
+Tò mò trước chênh lệch → nhìn được nguyên nhân → choáng ngợp khi lớp khí
+lớn lên → nhận ra hai kết quả. Mở bằng cặp hiện tại nhận diện được, chuyển
+thời kỳ rõ để theo một đĩa vật chất xuyên suốt, cận vùng vật liệu và mầm,
+quan sát khí tích lại rồi rút về đối chiếu. Mỗi đổi góc phải lộ thêm bằng chứng.
+Ít chữ, không footer kỹ thuật, không recap mây co dài; hài nhẹ khi hợp lời giải.
+Giữ hệ tọa độ/đối tượng/chiều quay qua điểm nối; không bật mesh lõi hoàn chỉnh
+sau đám hạt. Kiểm tra riêng trước/lúc bắt đầu hiện và giai đoạn lớn lên.
+
+GIỚI HẠN KHOA HỌC
+Băng nước là phần thêm vào vật liệu rắn ở vùng đủ lạnh; không phải hydro/heli
+đóng băng. Mặt Trời và mầm hành tinh là hai loại đối tượng khác nhau.
+Khí tồn tại quanh mầm trước khi được giữ lại; hấp dẫn không đột ngột bật lên.
+Giải thích vai trò nguội/giữ khí và nguồn khí có hạn; không nói ở xa chắc chắn
+thành hành tinh khí, không gán ranh giới lõi rắn sắc nét cho Sao Mộc hiện nay.
+Địa điểm sinh không tự đồng nhất với vị trí hôm nay. Hai nhóm phát triển
+chồng lấn; không kể như toàn bộ hành tinh đá hoàn thành rồi mới đến hành tinh khí.
+Chi tiết nguồn, giả định và giản lược thuộc claim ledger trong production.json.
+
+SẢN XUẤT VÀ KIỂM TRA
+Antrosphere là nguồn scene/vật liệu/texture/font chính; minh họa cơ chế mới
+phải ghi đúng phần tái sử dụng và phần dàn dựng. Native1080×1920/60fps.
+Giọng George, eleven_v4_turbo, một take hoàn chỉnh sau khi chốt lời; căn theo
+alignment thật, không ép tốc độ. Nhạc Past Lives do người dùng cung cấp chạy
+liền toàn tập với mức/ducking đối chiếu SS-006. SRT rời; không đốt toàn lời lên hình.
+Codex CLI viết và render; agent chính rà khoa học, câu chuyện và artifact thực.
+Dựng đoạn đại diện trước toàn tập; kiểm tra first frame/0–3s, cơ chế bồi tụ,
+điểm nối, kích thước/màu, seek và cadence bằng pixel/khung encode thật.
+Benchmark tài nguyên hiện có; không thay đổi job khác hoặc giảm chất lượng
+để nhanh. Phân biệt kiểm tra kỹ thuật với cảm nhận nhịp/âm thanh thực tế.
+Giao source/tài nguyên cần chạy, một video cuối, SRT/credits/mô tả; dọn cache,
+ảnh kiểm tra và các bản xuất thử khỏi folder video sau khi nghiệm thu kỹ thuật.
+
+KẾT QUẢ KIỂM TRA BẢN XUẤT
+Đã giải mã toàn bộ hình/tiếng; đủ frame, timestamp đúng 60 fps, không lỗi decode.
+Quét cả 3.899 frame ở kích thước điện thoại không thấy frame lặp/đen hoặc bước
+nhảy ngoài điểm đổi thời kỳ chủ ý. So 50 khung encode với scene native và kiểm
+tra tua ngược/mở scene mới; sai khác RGB trung bình lớn nhất dưới 1/255.
+Phôi nóng nhỏ đã hiện trước khi bồi tụ; đá/băng đi vào phôi, khí quanh phôi dày
+dần; giữ vùng trong và vùng ngoài khi đĩa khí tan. Có mốc thời gian trước khi
+trở về texture Trái Đất–Sao Mộc hiện nay; không biến ảnh hiện đại thành phôi.
+Giọng George được giữ tốc độ, có khoảng nghỉ ngắn; nhạc chạy một đoạn liền.
+Âm thanh AAC khớp bản phối nguồn và từng đoạn lời; true peak khoảng −1,58 dBTP.
+Báo cáo thực tế: out/final-delivery.json và out/review/final-qc.json.
+Đã xem các khung encode đại diện; chưa nghe/xem toàn tập ở tốc độ thật.
+Các phép đo kỹ thuật không chứng minh nhịp kể cuốn hút hoặc cải thiện retention.

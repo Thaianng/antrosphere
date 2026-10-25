@@ -1,0 +1,65 @@
+M10-B4 — Vũ trụ quan sát được khác toàn bộ vũ trụ thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-08 | Nhóm mã gốc: 4
+Chủ đề tháng: Vật chất tối, năng lượng tối và cấu trúc vũ trụ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Chân trời quan sát, tuổi vũ trụ và giới hạn thông tin có thể thu nhận.
+Trọng tâm bản short: “Vũ trụ quan sát được” là toàn bộ mọi thứ, hay phần thông tin có thể tới
+ta? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: ““Vũ trụ quan sát được” là toàn bộ mọi thứ, hay phần thông tin có thể tới ta?”
+Hình, hành động và nối cảnh: Người quan sát ở tâm sơ đồ khả năng nhận tín hiệu.
+Chữ nhấn trên hình: PHẦN CÓ THỂ NHẬN THÔNG TIN
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ánh sáng cần thời gian, trong khi không gian có lịch sử giãn nở.”
+Hình, hành động và nối cảnh: Timeline và đường truyền được tách, không một bán kính bằng tuổi
+nhân c tùy ý.
+Chữ nhấn trên hình: THỜI GIAN VÀ GIÃN NỞ
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một người quan sát ở nơi khác có vùng quan sát của họ.”
+Hình, hành động và nối cảnh: Đổi điểm quan sát, giữ vùng chồng lấp và ngoài vùng bằng nét rõ.
+Chữ nhấn trên hình: PHỤ THUỘC NGƯỜI QUAN SÁT
+
+Nhịp 4 | 18–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Tâm vùng quan sát là vị trí của người nhìn, không phải bằng chứng chúng ta ở
+tâm toàn vũ trụ.”
+Hình, hành động và nối cảnh: Trả về hai người quan sát và câu kết.
+Chữ nhấn trên hình: KHÔNG PHẢI TÂM VŨ TRỤ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B từng bước, nhấn “người quan sát”; hai cue vị trí nhẹ, không hiệu ứng bong bóng nổ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nêu đường kính nếu không kiểm tra mô hình và định nghĩa; không coi vùng quan sát là bong
+bóng vật chất có vỏ.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- Davis & Lineweaver — Expanding Confusion; các loại chân trời và giãn nở siêu quang
+  https://arxiv.org/abs/astro-ph/0310808
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

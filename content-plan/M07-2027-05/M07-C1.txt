@@ -1,0 +1,67 @@
+M07-C1 — TRAPPIST-1: Một hệ sao với bảy hành tinh
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 1
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khám phá cách bảy hành tinh được phát hiện và những điểm đặc biệt của hệ
+sao này.
+Trọng tâm bản short: Bảy hành tinh quanh một sao nhỏ: hệ TRAPPIST-1 có điều gì đáng khám phá?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Bảy hành tinh quanh một sao nhỏ: hệ TRAPPIST-1 có điều gì đáng khám phá?”
+Hình, hành động và nối cảnh: Sơ đồ bảy quỹ đạo, ghi kích thước/khoảng cách đã xử lý thế nào.
+Chữ nhấn trên hình: BẢY HÀNH TINH
+
+Nhịp 2 | 05–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta theo cấu trúc hệ và vị trí các hành tinh, thay vì tưởng tượng bảy bản sao
+Trái Đất.”
+Hình, hành động và nối cảnh: Đánh dấu từng quỹ đạo theo tên, không đổi màu thành biển xanh tùy
+ý.
+Chữ nhấn trên hình: MỘT HỆ CHẬT CHỘI
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một số câu hỏi về khí quyển và môi trường đang được kiểm tra bằng quan sát.”
+Hình, hành động và nối cảnh: Chọn một hành tinh, mở hồ sơ biết/chưa biết, không đọc cả bảy
+thông số.
+Chữ nhấn trên hình: KHÍ QUYỂN THẾ NÀO?
+
+Nhịp 4 | 20–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Điều hấp dẫn là có nhiều thế giới để so trong cùng một hệ, chứ chưa phải bảy
+nơi có người ở.”
+Hình, hành động và nối cảnh: Trả về cả hệ, giữ câu kết rõ.
+Chữ nhấn trên hình: SO SÁNH TRONG CÙNG HỆ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C có nhiệm vụ so sánh; âm gợi bảy điểm ngắn rồi nhường lời, không nhạc game lặp.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói cả bảy đều trong vùng sống được; cập nhật Webb theo từng hành tinh. Surface art phải
+ghi minh họa.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — TRAPPIST-1 system
+  https://science.nasa.gov/exoplanets/trappist1/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: tìm hệ hoặc hành tinh trong catalog ngoại hành tinh. Mã nguồn có nhánh tải catalog;
+cần kiểm tra bản dữ liệu đang dùng và mục tiêu của tập có thật trong bản chạy. Bề mặt dựng là
+minh họa. CTA sau đáp án, không hứa người xem sẽ nhìn ảnh bề mặt đã được quan sát.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

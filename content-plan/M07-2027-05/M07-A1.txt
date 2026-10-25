@@ -1,0 +1,63 @@
+M07-A1 — Có hành tinh nào nhìn thấy hai Mặt Trời không?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 1
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các hành tinh quay quanh hệ sao đôi và sự khác biệt với Hệ Mặt Trời.
+Trọng tâm bản short: Có thế giới nào quay quanh hai ngôi sao cùng lúc không? Phạm vi triển
+khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Có thế giới nào quay quanh hai ngôi sao cùng lúc không?”
+Hình, hành động và nối cảnh: Hai sao có điểm khối tâm, một quỹ đạo ngoài chưa hiện hết.
+Chữ nhấn trên hình: HAI NGÔI SAO CHỦ?
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Kepler-16 b là một ví dụ hành tinh quay quanh cả cặp sao.”
+Hình, hành động và nối cảnh: Quỹ đạo hành tinh bao cặp sao theo sơ đồ đúng loại.
+Chữ nhấn trên hình: QUAY QUANH CẢ CẶP
+
+Nhịp 3 | 11–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhưng bầu trời nhìn từ đó phụ thuộc vị trí và quỹ đạo, không phải hai Mặt Trời
+luôn đứng cạnh nhau.”
+Hình, hành động và nối cảnh: Một góc nhìn minh họa có thời điểm, hai sao đổi vị trí hợp lý.
+Chữ nhấn trên hình: BẦU TRỜI PHỤ THUỘC QUỸ ĐẠO
+
+Nhịp 4 | 19–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Điều từng giống khoa học viễn tưởng có cơ sở quan sát, còn khung cảnh cụ thể
+phải được tính hoặc ghi là tưởng tượng.”
+Hình, hành động và nối cảnh: Trở về sơ đồ và tên một hệ đã xác nhận.
+Chữ nhấn trên hình: CÓ HỆ ĐƯỢC XÁC NHẬN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A có bất ngờ nhưng không diễn trailer; hai nốt hòa nhau ở lúc lộ cặp sao.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Dùng Kepler-16 b theo nguồn đã dẫn; không đánh đồng mọi hệ đôi với hành tinh quay quanh cả
+hai. Không vẽ cảnh bề mặt như ảnh thật.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Kepler-16 b, circumbinary planet
+  https://science.nasa.gov/exoplanets/other-stars-other-worlds/kepler-16-b-almost-a-real-life-tatooine/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

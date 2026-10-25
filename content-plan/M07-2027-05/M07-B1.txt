@@ -1,0 +1,65 @@
+M07-B1 — Ngoại hành tinh là gì?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 1
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khái niệm exoplanet và sự đa dạng của các hệ hành tinh ngoài Hệ Mặt Trời.
+Trọng tâm bản short: Hành tinh ngoài Hệ Mặt Trời có nhất thiết giống tám hành tinh của chúng
+ta? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hành tinh ngoài Hệ Mặt Trời có nhất thiết giống tám hành tinh của chúng ta?”
+Hình, hành động và nối cảnh: Tám hành tinh trở thành một ô mẫu nhỏ trong sơ đồ rộng hơn.
+Chữ nhấn trên hình: NGOẠI HÀNH TINH
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ngoại hành tinh là những thế giới ở ngoài Hệ Mặt Trời, với nhiều kích thước và
+quỹ đạo.”
+Hình, hành động và nối cảnh: Mở các nhóm có dữ liệu, không bịa bề mặt cho từng nhóm.
+Chữ nhấn trên hình: ĐA DẠNG
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Có loại quen về kích thước, nhưng cũng có những cấu hình rất khác hệ của ta.”
+Hình, hành động và nối cảnh: So một hành tinh nhỏ và một khổng lồ gần sao bằng thước rõ.
+Chữ nhấn trên hình: KHÔNG CÙNG MỘT MẪU
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Hệ Mặt Trời là điểm xuất phát để so sánh, không phải khuôn mẫu duy nhất.”
+Hình, hành động và nối cảnh: Giữ ô nhà và hai ví dụ, kết luận ngay trên so sánh.
+Chữ nhấn trên hình: MỘT MẪU TRONG NHIỀU MẪU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B mở rộng nhận thức; nhạc thêm lớp ở ví dụ khác thường, không chuỗi âm chọn thẻ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không đọc tổng số phát hiện nếu chưa cập nhật catalog; phân biệt khối lượng, bán kính và loại
+suy luận.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Exoplanets; thông tin nền, catalog cần cập nhật
+  https://science.nasa.gov/exoplanets/
+- NASA — Exoplanet types
+  https://science.nasa.gov/exoplanets/planet-types/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: tìm hệ hoặc hành tinh trong catalog ngoại hành tinh. Mã nguồn có nhánh tải catalog;
+cần kiểm tra bản dữ liệu đang dùng và mục tiêu của tập có thật trong bản chạy. Bề mặt dựng là
+minh họa. CTA sau đáp án, không hứa người xem sẽ nhìn ảnh bề mặt đã được quan sát.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

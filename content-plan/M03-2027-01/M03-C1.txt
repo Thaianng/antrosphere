@@ -1,0 +1,63 @@
+M03-C1 — Tinh vân Orion: Nơi những ngôi sao ra đời
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-01 | Nhóm mã gốc: 1
+Chủ đề tháng: Ngôi sao
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khám phá một trong những vùng hình thành sao nổi tiếng.
+Trọng tâm bản short: Trong vùng sáng của Orion, có những ngôi sao vẫn đang hình thành. Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Trong vùng sáng của Orion, có những ngôi sao vẫn đang hình thành.”
+Hình, hành động và nối cảnh: Ảnh Orion có nguồn, một khu vực được khoanh làm đích.
+Chữ nhấn trên hình: NƠI SAO RA ĐỜI
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta bắt đầu từ tinh vân, rồi tìm những cấu trúc quanh các ngôi sao trẻ.”
+Hình, hành động và nối cảnh: Chuyển từ ảnh rộng sang crop đúng vị trí, không chọn điểm ngẫu
+nhiên.
+Chữ nhấn trên hình: NHÌN GẦN
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Những đĩa khí bụi quan sát được hé lộ một giai đoạn rất sớm của hệ sao.”
+Hình, hành động và nối cảnh: Ảnh proplyd thật nối bằng đường vị trí; sơ đồ đi kèm được ghi rõ.
+Chữ nhấn trên hình: ĐĨA KHÍ BỤI
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Orion đẹp không chỉ vì màu sắc: ở đây, ta đang tìm dấu vết của quá trình tạo
+sao.”
+Hình, hành động và nối cảnh: Trở lại ảnh rộng, giữ vị trí chi tiết vừa thấy.
+Chữ nhấn trên hình: VẺ ĐẸP CÓ CÂU CHUYỆN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng dẫn quan sát, nhấn “dấu vết”; nhạc mở khi nhìn thấy chi tiết, không chuỗi whoosh.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Chọn ảnh/đĩa có tên và nguồn xác nhận; không gọi mọi đĩa là hệ hành tinh đã hình thành. Ghi
+chế độ màu.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA/Hubble — Protoplanetary disks in the Orion Nebula; điểm chọn asset
+  https://science.nasa.gov/image-detail/stsci-01evvmr1mahpk0v186eaywm97h/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

@@ -1,0 +1,65 @@
+M07-C2 — Proxima Centauri b: Một người hàng xóm xa xôi
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 2
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Hành tinh quay quanh ngôi sao gần Mặt Trời nhất và những điều còn chưa
+biết.
+Trọng tâm bản short: Proxima Centauri b ở gần chúng ta trên bản đồ sao, nhưng ta biết bề mặt
+nó tới đâu? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Proxima Centauri b ở gần chúng ta trên bản đồ sao, nhưng ta biết bề mặt nó tới
+đâu?”
+Hình, hành động và nối cảnh: Vị trí hệ gần Mặt Trời, ảnh bề mặt chưa được điền.
+Chữ nhấn trên hình: NGƯỜI HÀNG XÓM XA
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các phép đo cung cấp thông tin về quỹ đạo và khối lượng tối thiểu.”
+Hình, hành động và nối cảnh: Dữ liệu đã xác nhận hiện riêng, không suy bán kính bằng mắt.
+Chữ nhấn trên hình: ĐIỀU ĐÃ ĐO
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khí quyển, nước và điều kiện mặt đất vẫn là những câu hỏi cần quan sát thêm.”
+Hình, hành động và nối cảnh: Ba ô chưa biết giữ dấu hỏi, cảnh art có nhãn giả định.
+Chữ nhấn trên hình: ĐIỀU CHƯA BIẾT
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Gần trong thang sao không có nghĩa dễ tới, hay đã biết đó là nơi có thể sống.”
+Hình, hành động và nối cảnh: Kết bằng khoảng cách có nguồn và hồ sơ biết/chưa biết.
+Chữ nhấn trên hình: GẦN KHÔNG ĐỒNG NGHĨA QUEN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C thân thiện, không mời di cư; âm không gian thưa, phần chưa biết không dùng tiếng cảnh
+báo.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không khẳng định có biển, bầu trời đỏ hay khóa thủy triều như kết quả đo chắc chắn; cập nhật
+hồ sơ lúc sản xuất.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Proxima Centauri b catalog entry
+  https://science.nasa.gov/exoplanet-catalog/proxima-centauri-b/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: tìm hệ hoặc hành tinh trong catalog ngoại hành tinh. Mã nguồn có nhánh tải catalog;
+cần kiểm tra bản dữ liệu đang dùng và mục tiêu của tập có thật trong bản chạy. Bề mặt dựng là
+minh họa. CTA sau đáp án, không hứa người xem sẽ nhìn ảnh bề mặt đã được quan sát.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

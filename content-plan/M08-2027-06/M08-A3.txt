@@ -1,0 +1,67 @@
+M08-A3 — Hố đen ở trung tâm có hút cả thiên hà quay quanh không?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 3
+Chủ đề tháng: Thiên hà
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vai trò hấp dẫn của hố đen trung tâm so với toàn bộ khối lượng phân bố
+trong thiên hà.
+Trọng tâm bản short: Có phải hố đen ở tâm kéo cả Dải Ngân Hà quay quanh như một Mặt Trời khổng
+lồ? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Có phải hố đen ở tâm kéo cả Dải Ngân Hà quay quanh như một Mặt Trời khổng lồ?”
+Hình, hành động và nối cảnh: Mô hình sai có mọi mũi tên về hố đen được gắn dấu hỏi.
+Chữ nhấn trên hình: MỘT TÂM DUY NHẤT?
+
+Nhịp 2 | 06–14s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Hố đen trung tâm rất quan trọng ở vùng gần nó, nhưng thiên hà có khối lượng
+phân bố khắp nơi.”
+Hình, hành động và nối cảnh: Vùng ảnh hưởng gần tâm tách khỏi đĩa, không vẽ biên cứng giả.
+Chữ nhấn trên hình: KHỐI LƯỢNG PHÂN BỐ
+
+Nhịp 3 | 14–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Sao, khí và thành phần vật chất tối cùng góp vào trường hấp dẫn.”
+Hình, hành động và nối cảnh: Các lớp khối lượng được bật trên cùng bản đồ sơ đồ.
+Chữ nhấn trên hình: CẢ HỆ THỐNG
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Quỹ đạo sao trong thiên hà không thể giải thích chỉ bằng hố đen trung tâm.”
+Hình, hành động và nối cảnh: Tắt mô hình sai, giữ mô hình phân bố và đáp án.
+Chữ nhấn trên hình: KHÔNG CHỈ HỐ ĐEN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A sửa ngộ nhận, không hù dọa; bỏ tiếng hút, dùng cue mở các lớp khối lượng.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không phủ nhận quỹ đạo sao gần Sagittarius A* là bằng chứng hố đen; không coi thiên hà như hệ
+hành tinh phóng lớn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+- NASA Hubble — Dark Matter; bản đồ và bằng chứng suy luận
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-dark-matter/
+- ESO/EHT — First image of Sagittarius A*; ảnh, phương pháp và giới hạn
+  https://www.hq.eso.org/public/news/eso2208-eht-mw/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

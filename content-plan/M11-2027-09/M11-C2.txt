@@ -1,0 +1,67 @@
+M11-C2 — Pillars of Creation qua những thế hệ kính thiên văn
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-09 | Nhóm mã gốc: 2
+Chủ đề tháng: Quan sát và thám hiểm
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: So sánh hình ảnh quan sát bằng các thiết bị khác nhau và thông tin mỗi
+thiết bị cung cấp.
+Trọng tâm bản short: Pillars of Creation thay đổi ra sao khi ta đổi kính và dải quan sát? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Pillars of Creation thay đổi ra sao khi ta đổi kính và dải quan sát?”
+Hình, hành động và nối cảnh: Hai ảnh cùng vùng của Hubble/Webb được căn, credit riêng.
+Chữ nhấn trên hình: CÙNG MỘT VÙNG
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta giữ một điểm mốc để thấy bụi và sao nổi bật khác nhau.”
+Hình, hành động và nối cảnh: Wipe có điểm neo, không coi chỗ mới thấy là sao vừa sinh.
+Chữ nhấn trên hình: GIỮ ĐIỂM MỐC
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khác biệt có thể do bước sóng, độ phân giải và cách thể hiện, không chỉ thời
+gian trôi.”
+Hình, hành động và nối cảnh: Ba nguyên nhân phân biệt, chỉ giữ điều có nguồn cho bộ ảnh.
+Chữ nhấn trên hình: VÌ SAO KHÁC?
+
+Nhịp 4 | 18–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đổi cách quan sát có thể đổi điều ta nhận ra, dù đối tượng vẫn là cùng những
+cột bụi.”
+Hình, hành động và nối cảnh: Kết trên chi tiết đã chọn thay montage hai ảnh toàn cảnh.
+Chữ nhấn trên hình: THÊM MỘT CÁCH HIỂU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C dẫn mắt, nghỉ ở wipe để đọc; cue đổi kênh nhỏ, nhạc không biến cảnh thành cuộc đua
+kính.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khác M03-C2: tập này giải phương pháp nhìn. Không suy chuyển động vật lý chỉ từ hai ảnh khác
+filter/độ phân giải.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Pillars of Creation, NIRCam and MIRI composite
+  https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-and-miri-composite-image/
+- NASA — Pillars of Creation, Hubble/Webb side by side
+  https://science.nasa.gov/asset/webb/pillars-of-creation-hubble-and-webb-images-side-by-side/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

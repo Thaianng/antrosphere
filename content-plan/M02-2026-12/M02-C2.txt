@@ -1,0 +1,66 @@
+M02-C2 — Một vũ trụ chưa có hành tinh sẽ trông ra sao?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 2
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi: Chưa có hành tinh, vậy vũ trụ lúc ấy chứa những gì?
+Chọn một thời kỳ sau tổng hợp hạt nhân sơ khai và trước tái kết hợp để
+khảo sát vật liệu: hạt nhân, electron và bức xạ. Khóa mốc/nguồn trước viết
+lời chính thức. M02-B2 nói cách tạo hạt nhân; tập này đọc thành phần môi
+trường. Không biến thành tập về thời kỳ tối, đã dành M02-A4.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Nháp dựng theo bốn hành động; đặt thời lượng sau khi khóa thời kỳ và lời thu.
+Không dùng lời “lúc rất sớm” cho nhiều giai đoạn khác nhau trong cùng hình.
+
+Nhịp 1 — TÌM VẬT LIỆU
+Lời dẫn nháp: “Chưa có hành tinh không có nghĩa vũ trụ trống rỗng.
+Vậy lúc ấy có những gì?”
+Hình: chọn một lát thời gian ghi rõ trong sơ đồ, không mở màn đen đầy sao.
+
+Nhịp 2 — ĐỌC MỘT PHẦN MÔI TRƯỜNG
+Ý lời cần chốt: nhận diện hạt nhân nhẹ, electron và bức xạ ở thời kỳ đã chọn.
+Hình: cận sơ đồ thành phần, mỗi ký hiệu có chú giải; không dùng màu để giả
+ảnh camera. Không gắn electron thành mọi nguyên tử trung hòa trước thời kỳ.
+
+Nhịp 3 — ĐỐI CHIẾU VỚI THẾ GIỚI QUEN THUỘC
+Ý lời cần chốt: thành phần đang xét chưa được tổ chức thành sao và hành tinh.
+Hình: cùng lượng ký hiệu trong hai cửa sổ “môi trường đang xét” và “vật thể
+quen thuộc”, nhãn so sánh; không làm khí lắp ngay thành Trái Đất.
+
+Nhịp 4 — CHỐT THÀNH PHẦN, KHÔNG ĐỔI CHỦ ĐỀ
+Lời dẫn nháp: “Thiếu hành tinh không phải thiếu vật chất. Điều khác là
+trạng thái và cách vật chất được tổ chức.”
+Hình: trở về lát thời gian đã chọn và bảng thành phần gọn. Bức xạ trong
+cảnh là cầu sang tín hiệu cổ ở tập sau; không kể trước toàn bộ cơ chế CMB.
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Nhịp đọc tên thành phần có thời gian nhìn ký hiệu. Âm giúp chọn chi tiết,
+không dùng khoảng tối và một cú “thắp sao” trùng M02-A4/B4.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Phân biệt các thời kỳ; màu/nhiệt là minh họa, không góc nhìn máy quay thật. Không nhầm tối với
+không có bức xạ.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

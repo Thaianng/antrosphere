@@ -1,0 +1,170 @@
+M01-B1 — Địa chỉ của chúng ta trong vũ trụ
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Nhóm mã gốc: 1
+Chủ đề tháng: Rời Trái Đất
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: ĐÃ DỰNG BẢN 3D ANTROSPHERE, CHỜ DUYỆT.
+Bản đầy đủ: ../../videos/M01-B1/out/M01-B1.mp4
+Hình: 1080×1920, 30fps, 1129 frame, 37,63 giây; container có audio padding tới 37,65 giây.
+QC: ../../videos/M01-B1/review/QC-report.txt
+Giám sát: ../../videos/M01-B1/review/supervisor-delivery.json
+Mạch: M01-A1 → M01-C1 → M01-A2 → M01-B1 → M01-B4.
+Tập liền trước: ../../videos/M01-A2/out/M01-A2.mp4.
+Checklist: ../03-CHECKLIST-SAN-XUAT.txt
+Style: ../01-STYLE-CHUNG.txt. Giọng George theo quy chuẩn chung.
+
+NGUỒN HÌNH ẢNH
+Dùng mô hình 3D thực có trong Antrosphere cho Hệ Mặt Trời, Dải Ngân Hà,
+Tiên Nữ, M33 và hai Đám Mây Magellan. Render từ scene, shader, texture và
+quỹ đạo đang được app sử dụng. Nguồn code: ../../src/main.ts,
+../../src/galaxy.ts, ../../src/shaders.ts, ../../src/bodies.ts, ../../src/astro.ts.
+Giọng George, caption, timeline và mạch nối A2 giữ nguyên; AAC sao chép đúng từng byte.
+Website không sửa. Source 810×540 được ghép vào vùng bản đồ 1080×720; dùng native
+bloom/NeutralToneMapping, tắt MSAA lúc capture. Mỗi frame chuyển động được render
+riêng; các trạng thái dừng được tái dùng khi tìm đường về. Đây là mô phỏng 3D.
+
+1. CÂU HỎI VÀ ĐÁP ÁN
+A2 đã cho người xem chiếc thước năm ánh sáng. B1 chuyển từ “đo bao xa”
+sang “tìm nhà ở đâu”. Câu hỏi: nếu ghi địa chỉ Trái Đất giữa vũ trụ, viết gì?
+Đáp án: Trái Đất → Hệ Mặt Trời → Dải Ngân Hà → Nhóm Địa Phương.
+Đây là bốn cấp chọn cho tập, không phải địa chỉ đầy đủ hoặc toàn bộ vũ trụ.
+Đi ra ngoài để thấy quan hệ bao hàm; đi ngược chính các bản đồ ấy để chứng minh
+vẫn tìm được Trái Đất. Không giảng nhánh Orion của M08-B1 hoặc lookback của B4.
+Không thêm số lớn chỉ để gây choáng; B1 không cần một bài đổi đơn vị thứ hai.
+
+2. LỜI DẪN CHO MỘT TAKE
+“Ta đã có chiếc thước năm ánh sáng. Nhưng nếu phải ghi địa chỉ Trái Đất giữa
+vũ trụ, ta sẽ viết gì? Bắt đầu từ đây. Trái Đất quay quanh Mặt Trời.
+Cùng các hành tinh khác, chúng ta thuộc Hệ Mặt Trời. Nhưng cả hệ ấy chỉ nằm
+ở một vùng nhỏ của Dải Ngân Hà, lệch khỏi tâm thiên hà. Và Dải Ngân Hà cũng
+có hàng xóm: thiên hà Tiên Nữ. Chúng cùng nhiều thiên hà khác thuộc Nhóm
+Địa Phương. Giờ thử tìm đường về. Từ Nhóm Địa Phương, chọn Dải Ngân Hà.
+Trong đó là Hệ Mặt Trời. Rồi tìm Trái Đất. Bốn dòng địa chỉ, dẫn về đúng
+ngôi nhà của chúng ta.”
+
+Lời đọc đã chốt tại ../../videos/M01-B1/assets/narration.txt.
+Take George dài 34,69 giây, giữ tốc độ gốc và alignment từ provider.
+Bản dựng giữ đáp án 2,61 giây sau điểm kết lời theo alignment.
+Thời lượng hình thực tế 37,63 giây.
+Chưa có đánh giá nghe trực tiếp hoặc xem toàn tuyến ở tốc độ thật.
+
+3. SHOT VÀ BÀN GIAO HÌNH
+Chốt shot cùng lời trước khi thu giọng. Các nhịp là ý nghĩa, không mỗi nhịp một
+layout bất biến. Bản đồ phải thay đổi điều người xem hiểu, không chỉ đổi caption.
+
+S01 — CHIẾC THƯỚC TRỞ THÀNH CÂU HỎI TÌM NHÀ
+Mở ngay bằng đoạn đo cyan và “1 năm ánh sáng” quen ở kết A2; cùng nền, font,
+hướng vệt và hai mốc. Cho thấy câu hỏi “Địa chỉ Trái Đất?” ngay lúc mở.
+Không đưa cả hai bảng đáp án thời gian/khoảng cách của A2 vào B1.
+Khi lời chuyển sang địa chỉ, thu phép đo ra khỏi vai trò khoa học; chuyển
+sang khung “Sơ đồ vị trí”. Trái Đất có texture hiện lớn và rõ.
+Không gắn Trái Đất/Mặt Trời lên hai đầu thước 1 năm ánh sáng gây sai khoảng cách.
+Nối bằng motif nét dẫn/định vị, không giả bộ cùng tỷ lệ qua hai cảnh.
+
+S02 — NHÀ MÌNH VÀ HỆ HÀNH TINH
+Từ cận Trái Đất mở ra mặt phẳng quỹ đạo nghiêng của Antrosphere, gồm Mặt Trời,
+Sao Thủy, Sao Kim, Trái Đất và Sao Hỏa. Dùng vật liệu/shader của app, giữ chi tiết
+Mặt Trời và ánh sáng ngày–đêm. Chuyển động theo ephemeris; kích thước được phóng đại,
+khoảng cách nén để đọc trên điện thoại. Quỹ đạo và nhãn lấy từ cùng phép chiếu.
+Thêm khung cận Trái Đất render từ app, ghi “Phóng đại” và nối tới đúng hành tinh.
+Hai dòng địa chỉ đầu xuất hiện khi quan hệ đã nhận diện.
+Ghi “Mô phỏng · Không theo tỷ lệ · Tua nhanh”.
+Không lặp nguyên shot thước/quỹ đạo C1, không bắt mọi hành tinh chạy cùng tốc độ.
+Handoff: giữ hệ vừa thấy thành bản đồ con trong ô định vị, không làm nó biến mất.
+
+S03 — TÌM HỆ QUEN TRONG THIÊN HÀ
+Một đường nối từ bản đồ con đến marker ở ngoài tâm trên Dải Ngân Hà.
+Mở toàn đĩa xoắn ốc đủ lớn, có chiều sâu/ánh sao được chủ đích hóa, không ảnh
+bầu trời equirectangular giả làm góc nhìn từ ngoài thiên hà.
+Marker hệ được phóng đại để đọc; nhãn “Mô phỏng · Dấu vị trí phóng đại”.
+Dải Ngân Hà là mô hình hạt sao/bụi/thanh của app. Dấu hệ và tâm lấy từ camera
+projection của source, ô Hệ Mặt Trời có nền đục; đường nối đi vòng nhãn.
+Có một nhịp cận vùng marker/ô hệ, rồi mở được quan hệ với tâm; thay đổi khung
+để làm rõ vị trí ngoài tâm, không chỉ zoom một ảnh cho đủ lời.
+Mặt Trời không morph thành lõi thiên hà. Dòng “Dải Ngân Hà” vào sau nhận diện.
+Đây là vị trí trong mô hình Antrosphere, không phép đo thiên văn mới.
+Vùng hiển thị thiên hà có mép mềm, tách khỏi khu vực địa chỉ.
+
+S04 — HÀNG XÓM CỦA THIÊN HÀ
+Dải Ngân Hà vừa thấy giữ nhận dạng/hướng; mở khoảng trống cho thiên hà Tiên Nữ.
+Giới thiệu mô hình Tiên Nữ/M31 trước, rồi thêm M33 và hai Đám Mây Magellan,
+cùng ngoặc nhóm. Các mô hình lấy từ Antrosphere, được bố trí lại để đọc quan hệ.
+Ghi “Sơ đồ thành viên · Không biểu diễn khoảng cách” gần hình, dễ đọc.
+Thêm dòng “Nhóm Địa Phương” khi ngoặc nhóm hoàn tất.
+Không vẽ quỹ đạo các thiên hà quanh Dải Ngân Hà, không giả vị trí/tỷ lệ/biên giới.
+
+S05 — ĐƯỜNG VỀ CÓ THỂ LẦN LẠI
+Chọn đúng Dải Ngân Hà trong nhóm; mở lại đúng bản đồ thiên hà.
+Chọn đúng marker Hệ Mặt Trời đã thấy; mở lại bản đồ hệ; tìm Trái Đất.
+Dùng một ngôn ngữ định vị xuyên suốt, hình thức cận/toàn/ô bản đồ khác nhau
+theo việc cần hiểu. Tên cấp sáng tương ứng chủ thể đang nhìn thấy.
+Mỗi lần mở bản đồ con có một neo và một chủ sở hữu hình, không hai bản sao
+mờ chồng nhau, không thiên hà biến thành hành tinh, không bốn thẻ chữ rời.
+
+S06 — CHÚNG TA Ở ĐÂY
+Trái Đất hiện đủ lớn để thấy biển/mây. Bốn dòng địa chỉ đọc được và hoàn chỉnh.
+Câu cuối hoàn tất trước khi giữ đáp án khoảng 2–3 giây, theo take thật.
+Chữ chốt “CHÚNG TA Ở ĐÂY”. Không CTA hoặc câu hỏi mới tranh thời gian đáp án.
+Đây là nơi B4 có thể bắt đầu để bàn ánh sáng nhìn về quá khứ; chưa sản xuất B4.
+
+4. NHẬN DẠNG, GIỌNG VÀ ÂM THANH
+1080×1920, 30fps; review 540×960. Space Grotesk + IBM Plex Mono, nền tối,
+cyan dẫn đường; giữ màu/vật liệu của app và chi tiết bề mặt Mặt Trời.
+Cận Trái Đất mở/kết kế thừa bitmap Blue Marble/cloud đã có; giữ house style A1/C1/A2.
+Không footer nguồn/credit trong video. Nhãn khoa học giúp hiểu hình vẫn cần.
+Toàn bộ nguồn và giấy phép ở assets/provenance và out/CREDITS.txt.
+Đường nối/marker/nhãn derive từ cùng tọa độ, kiểm tra đầu/giữa/cuối handoff.
+
+George tiếng Việt: JBFqnCBsd6RMkjVDRZzb. Model thành công trước: eleven_v4,
+stability 0.5, similarity_boost 0.75. Dùng lại take đã thu; không tạo giọng,
+nhạc hoặc request provider trong lần thay hình này. Không in/copy key.
+Một tuyến giọng toàn tập, không time-stretch, không reset theo cảnh.
+Caption từ alignment thật, tối đa hai dòng; không đè hình/marker cần theo dõi.
+Ý đồ diễn: câu hỏi tò mò; các cấp địa chỉ rõ; lượt về ấm và chắc.
+Đã có take B1; chưa nghe kiểm chứng trực tiếp. Bản encode đo −16,04 LUFS, −1,95 dBTP.
+
+Âm thanh: một cue xác lập hệ; một cue mở bản đồ thiên hà; một điểm nhấn nhóm
+khác âm trước; lượt về ưu tiên voice và khoảng yên; một cue kết gọn.
+Không ping mỗi dòng địa chỉ, whoosh định kỳ hoặc loop SFX của A1/A2.
+Không bắt buộc nhạc nền. Đo loudness/true peak và không coi số đo là đã nghe.
+
+5. NGUỒN KHOA HỌC VÀ ASSET
+Đối chiếu lại ngày 2026-10-20:
+- NASA Solar System Facts / Introduction: Trái Đất thuộc Hệ Mặt Trời; hệ này
+  trong Dải Ngân Hà; Mặt Trời ở một nhánh, không phải tâm thiên hà.
+  https://science.nasa.gov/solar-system/solar-system-facts/
+- NASA Galaxies / Our Milky Way: Dải Ngân Hà thuộc Nhóm Địa Phương với
+  Andromeda/Tiên Nữ và các thiên hà khác.
+  https://science.nasa.gov/universe/galaxies/
+- Mở bằng đơn vị năm ánh sáng kế thừa nội dung/nguồn đã chốt ở
+  ../../videos/M01-A2/assets/provenance.json.
+Không cần thêm số lượng thành viên hoặc khoảng cách mới trong tập.
+Hình Hệ Mặt Trời và thiên hà capture từ scene Three.js Antrosphere qua camera/time
+instrumentation riêng trong project B1. Source và hash texture giữ tại
+../../videos/M01-B1/assets/sources/antrosphere/ và assets/provenance.json.
+Hệ Mặt Trời có ephemeris, shader, ánh sáng và texture app; thiên hà dùng mô hình
+hạt minh họa của app. Không phải ảnh quan sát từ ngoài Dải Ngân Hà.
+Credit/treatment: ../../videos/M01-B1/out/CREDITS.txt.
+Texture: NASA Blue Marble và Solar System Scope/INOVE; normal/specular map từ
+three.js examples. Font và hồ sơ giấy phép giữ trong project; không phụ thuộc V1.
+Không dùng ảnh sinh hoặc stock để thay các mô hình Antrosphere được yêu cầu.
+
+6. SẢN XUẤT VÀ KIỂM TRA
+Codex CLI author/sửa toàn bộ video trong ../../videos/M01-B1.
+Tôi giám sát brief, nguồn, bản dựng và checklist. Không sửa A1/C1/A2.
+Dùng source ../../video-skills hiện hành; production, short-form, motion-direction,
+editorial-continuity, Remotion, audio/captions, render-QC; không cache plugin cũ.
+Trước bản final, có preview nối mở đầu → hệ → marker Dải Ngân Hà để rà
+ý nghĩa bàn giao, khung hình, nhận dạng và thời gian quan sát.
+Kiểm tra bản encode cuối: hook, quỹ đạo, bàn giao, thành viên nhóm, lượt về,
+caption/nhãn, first/last và frame trung gian. Seek tiến/lùi cho cùng state.
+Đã kiểm tra 308 source state và 47 lần seek composition; hai MP4 qua full decode,
+codec/fps/frames/duration/audio/faststart. AAC trùng bản trước; source website,
+giọng/mix/alignment/timeline và final A1/C1/A2 giữ nguyên hash.
+Giám sát xem các khung decode chính, gồm Hệ Mặt Trời → thiên hà → nhóm → đường về.
+Hồ sơ đo và giới hạn: ../../videos/M01-B1/review/QC-report.json.
+Không viết hàng loạt test text/config hoặc che lỗi bằng nới tiêu chí tùy ý.
+Ghi rõ những gì đã đo/xem và những gì chưa nghe/xem tốc độ thật.
+Không gọi bản này đã chứng minh catchy/retention khi chưa có người xem đánh giá.

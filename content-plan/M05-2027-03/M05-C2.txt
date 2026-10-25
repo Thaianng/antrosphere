@@ -1,0 +1,62 @@
+M05-C2 — Cực quang trên Sao Mộc khác Trái Đất ra sao?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-03 | Nhóm mã gốc: 2
+Chủ đề tháng: Những hành tinh khổng lồ
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Từ trường, hạt tích điện và những vùng phát sáng gần cực hành tinh.
+Trọng tâm bản short: Vòng sáng ở cực Sao Mộc có giống cực quang trên Trái Đất không? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vòng sáng ở cực Sao Mộc có giống cực quang trên Trái Đất không?”
+Hình, hành động và nối cảnh: Hai ảnh cực quang có nhãn bước sóng, không giả cùng màu mắt thấy.
+Chữ nhấn trên hình: HAI CỰC QUANG
+
+Nhịp 2 | 05–10s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Cả hai liên quan tới hạt mang điện và từ trường.”
+Hình, hành động và nối cảnh: Hai sơ đồ chia cùng ký hiệu hạt, đường từ trường giữ đúng chủ
+thể.
+Chữ nhấn trên hình: CƠ CHẾ CHUNG
+
+Nhịp 3 | 10–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhưng môi trường từ quyển Sao Mộc và nguồn hạt có những khác biệt quan trọng.”
+Hình, hành động và nối cảnh: Io hiện trong sơ đồ liên hệ có nguồn, không bắn hạt tùy hướng.
+Chữ nhấn trên hình: MÔI TRƯỜNG RIÊNG
+
+Nhịp 4 | 17–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Cùng tên cực quang, mỗi hành tinh kể một câu chuyện về môi trường quanh nó.”
+Hình, hành động và nối cảnh: Trở lại vòng sáng ở cực, nối rõ tới sơ đồ vừa giải thích.
+Chữ nhấn trên hình: ÁNH SÁNG CỦA MÔI TRƯỜNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng khám phá, mở ở vòng sáng; SFX điện tử nhẹ, không tiếng sét truyền qua chân không.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không dùng ảnh UV làm màu tự nhiên. Không khẳng định toàn bộ hạt từ một nguồn; giữ mức chi
+tiết vừa một phút.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Jupiter aurora observations
+  https://science.nasa.gov/missions/webb/nasas-webb-reveals-new-details-mysteries-in-jupiters-aurora/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

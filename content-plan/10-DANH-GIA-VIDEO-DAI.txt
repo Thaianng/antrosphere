@@ -1,0 +1,255 @@
+MỘT CHÚT VŨ TRỤ — ĐÁNH GIÁ PHIM DÀI ĐẦU TIÊN
+
+1. TRẠNG THÁI VÀ HƯỚNG ĐỀ XUẤT
+Nền tảng người dùng chọn: cả Facebook và YouTube.
+Đây là hồ sơ đánh giá nền của phim LF-001 đã được người dùng giao sản xuất
+hoàn chỉnh. Trạng thái sản xuất hiện hành ở LONG-FORM/LF-001.txt và
+03-CHECKLIST-SAN-XUAT.txt; kịch bản/storyboard nguồn ở ../videos/LF-001/.
+Hàng đợi hiện hành vẫn ở 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+
+Đề xuất ưu tiên phát triển kịch bản phim dài ngay. Chưa cần dựng xong một
+Short SS-009 rồi mới đánh giá phim dài. Câu hỏi “Các hành tinh có sinh ra
+đúng vị trí hôm nay không?” có thể bổ sung một chương còn thiếu; sau khi
+viết rõ cơ chế và bằng chứng, mới quyết định làm thêm Short độc lập.
+SS-009 hiện chỉ là mã đang cân nhắc cho đề tài này, chưa được gán chính thức.
+
+Tên làm việc: “Hệ Mặt Trời: ngôi nhà của chúng ta đã hình thành và vận hành ra sao?”
+Lời hứa: dẫn người mới từ Trái Đất quen thuộc đến một hệ có quy mô thật,
+chuyển động có nguyên nhân và lịch sử có thể tìm hiểu bằng bằng chứng.
+Không gọi là “toàn bộ lịch sử vũ trụ” hoặc “tất tần tật về tám hành tinh”:
+Big Bang và hồ sơ chi tiết từng thế giới nằm ngoài phạm vi phim đầu tiên.
+
+2. CHẤT LIỆU HIỆN CÓ
+Đã đối chiếu lời đọc/brief và ffprobe các bản cuối của 16 tập tuyến chính.
+Tổng thời lượng container: 798,63 giây, khoảng 13 phút 19 giây.
+Không tính REP-001; video trả lời về mùa thuộc tuyến riêng.
+
+Cụm                              | Số tập | Tổng bản cuối
+M01-A1 → C1 → A2 → B1 → B4 → B3   |   6    | 4 phút 26,68 giây
+M01-B2 → SS-001 → SS-004           |   5    | 3 phút 40,97 giây
+M04-B1 → SS-005 → SS-008           |   5    | 5 phút 10,98 giây
+
+Đủ chủ đề để phát triển một phim dài. Tổng 13:19 là lượng bản xuất đang có,
+không phải thời lượng phim được chốt bằng phép cộng. Mỗi Short có hook,
+nhắc lại bối cảnh và kết riêng; phim mới cần một lời dẫn được viết xuyên suốt.
+Phần tăng thời lượng phải dành cho giải thích, quan sát và bằng chứng mới,
+không kéo giãn chuyển động hoặc thêm khoảng trống để đạt một con số.
+
+Giới hạn đánh giá: đã rà nội dung và thông số, chưa xem/nghe liên tục cả
+16 phim ở tốc độ thật trong lần đánh giá này. Chưa có dữ liệu thử nghiệm
+phim dài của page. Phản hồi muốn xem dài hơn là tín hiệu định tính.
+Mốc khoảng 700/2.000 người rời sau ba giây thuộc các Reel cũ như B1/B3/B4;
+không gán số đó cho các tập chưa đăng hoặc dự đoán giữ chân phim dài.
+
+3. ĐƯỜNG DÂY VÀ NGÂN SÁCH THỜI GIAN
+Khung ban đầu: 18–22 phút, phương án dưới đây khoảng 19 phút 15 giây.
+Đây là ngân sách nội dung để thử viết, không phải độ dài tối ưu do nền tảng
+quy định. Khóa thời lượng sau khi đọc thử kịch bản với nhịp nói tự nhiên và
+tính cả thời gian người xem cần nhìn hiểu hình. Nếu bản viết chặt chỉ cần
+15–17 phút thì giữ ngắn; không bổ sung kiến thức rời rạc để đủ 20 phút.
+Định hướng nhịp kể thong thả ở mục 4 cũng phải được tính vào bản đọc thử;
+không tăng tốc lời đọc để khớp các mốc dự kiến dưới đây.
+
+00:00–00:40 | LỜI HỨA VÀ CÂU HỎI
+Từ một Trái Đất nhỏ mở ra Mặt Trời, các quỹ đạo và một đĩa khí bụi sơ khai.
+Hành động đầu tiên phải đọc được ngay, hình có chiều sâu và tương phản rõ.
+Đặt câu hỏi: ngôi nhà này vận hành thế nào, và làm sao nó thành hình?
+Cho thấy ngay phim sẽ giải thích bằng chuyển động và vật chứng, tránh
+đoạn logo hoặc chào hỏi đứng riêng. Trái Đất là điểm bám xuyên phim.
+
+00:40–03:10 | NGÔI NHÀ NÀY LỚN VÀ XA ĐẾN ĐÂU?
+Chọn chất liệu từ sáu tập mở đầu, không phát lại nguyên sáu bài nhập môn.
+Một phép so kích thước, một lần mở khoảng cách, rồi định vị gọn trong
+Ngân Hà. Phân biệt hành tinh/ngôi sao/thiên hà ngay khi đổi cấp độ hình.
+Gộp A2 và B4: ánh sáng cần thời gian truyền, nên quan sát nhận thông tin
+đã phát ra trước đó. Không lặp hai lần cùng lời giải Mặt Trời–tám phút.
+Chỉ dùng năm ánh sáng nếu khoảng cách đang kể thực sự cần; bỏ bảng số
+và chuỗi địa chỉ dài nếu chúng làm chậm câu hỏi trung tâm.
+Điểm nối: trở lại cùng Trái Đất và Mặt Trời; hình rộng cho thấy chúng đang đi đâu.
+
+03:10–06:40 | VÌ SAO HỆ NÀY LUÔN CHUYỂN ĐỘNG?
+Từ B2 và SS-001–004: chuyển động sẵn có + hấp dẫn → quỹ đạo; phân biệt
+ngắn tự quay với quay quanh, rồi giải vì sao các chu kỳ khác nhau.
+Mặt Trời cũng chịu lực hút; mở từ một cặp sang hệ tương tác nhiều vật thể.
+Ưu tiên thí nghiệm nhìn được nguyên nhân/kết quả. Không bê toàn bộ con số
+độ lệch của thí nghiệm SS-004 vào phim khi nó không giúp câu chuyện.
+Không nói các hành tinh khác cân bằng lực để giữ Trái Đất khỏi rơi vào Mặt Trời.
+Điểm nối: hệ đang vận hành như vậy đã có sẵn từ đầu, hay từng khác hẳn?
+
+06:40–09:40 | TRƯỚC KHI CÓ CÁC HÀNH TINH
+Gộp M04-B1 và SS-005 thành một chuỗi mây co → sao trẻ và đĩa quay.
+Giữ liên tục vật liệu, tâm co và chuyển động; không khởi động lại hai lần
+cùng cảnh mây. Phân biệt hình thành sao với hình thành hành tinh.
+Lõi sao lớn lên có quá trình, không xuất hiện đột ngột như một quả cầu
+được đặt vào giữa. Khi cần nói phản ứng nhiệt hạch, phải phân biệt với
+sự nóng lên do co hấp dẫn; tránh ngụ ý vừa co là lập tức thành Mặt Trời hôm nay.
+Điểm nối: camera đi từ sao trẻ ra phần vật liệu vẫn nằm trong đĩa.
+
+09:40–13:40 | VÌ SAO KHÔNG PHẢI TÁM THẾ GIỚI GIỐNG NHAU?
+Từ SS-006/007: bụi → bám cụm và điểm nghẽn va chạm → cơ chế tập trung
+vật liệu → mầm lớn; so điều kiện để thế giới đá và hành tinh giàu khí lớn lên.
+Dành thời gian nhìn rõ va chạm, bật/vỡ, bồi tụ và thay đổi khối lượng.
+Không kể “cứ hút vào là lớn”; giải điều kiện và giới hạn của mô hình.
+Vật liệu hành tinh nóng đỏ phải nối được từ quá trình trước, không đổi
+tự nhiên sang đống hạt xám hoặc một khối hoàn thiện mới xuất hiện.
+Không mô tả hydrogen/helium đóng băng ở đường tuyết nước. Thu khí cần
+giải quá trình làm nguội/co và thời gian khí đĩa còn tồn tại.
+Điểm nối: so hệ đã lớn lên với sơ đồ quỹ đạo hôm nay; hỏi vị trí có giữ nguyên?
+
+13:40–15:40 | CÁC HÀNH TINH CÓ SINH RA Ở ĐÓ KHÔNG?
+Chất liệu mới đang cân nhắc cho SS-009: phân biệt đi quanh trên quỹ đạo
+với thay đổi chính quỹ đạo trong lịch sử. Chọn một trường hợp chính,
+chẳng hạn dấu vết liên quan Hải Vương và quần thể vật thể Kuiper.
+Cần cả cơ chế trao đổi năng lượng/mômen động lượng và bằng chứng phù hợp;
+không chỉ chạy animation các vòng tròn trượt ra ngoài.
+Tách quan sát hiện nay, suy luận và các kịch bản mô hình. Không khóa một
+bản đồ nơi sinh chính xác cho mọi hành tinh hoặc một lịch di cư duy nhất.
+Không tua ngược mô phỏng quỹ đạo hiện đại rồi gọi đó là phim lịch sử thật.
+Ngân sách hai phút còn phải kiểm tra bằng bản viết; nếu không giải rõ
+được cả cơ chế và bằng chứng thì điều chỉnh độ dài hoặc phạm vi chương.
+
+15:40–18:40 | KHÔNG AI QUAY LẠI, SAO BIẾT ĐƯỢC?
+Đưa phương pháp điều tra từ SS-008 thành phần trả lời cho cả hành trình.
+Ánh sáng có độ trễ không đồng nghĩa ta đang xem trực tiếp Hệ Mặt Trời của
+chính mình lúc hình thành. Phân biệt mô hình dựng lại với chứng cứ còn lại.
+Ảnh mẫu thật → khoáng cổ → chuỗi phân rã → đo tỷ lệ đồng vị và kiểm tra
+điều kiện áp dụng → mốc tuổi xấp xỉ 4,6 tỷ năm của vật liệu rất sớm.
+Nói rõ hành tinh lớn lên qua thời gian, không có một ngày sinh chung của
+tám quả cầu hoàn thiện. Không lấy một lát Allende để giả làm số liệu
+phân tích chính mẫu đó; không dùng hình cầu gai thay cho hạt khoáng.
+
+18:40–19:15 | TRỞ VỀ TRÁI ĐẤT
+Trở lại chủ thể và góc nhìn đầu phim; giờ người xem hiểu quy mô, chuyển
+động, nguồn gốc và cách suy ra lịch sử. Chốt đáp án rồi mới mở câu hỏi
+về lịch sử riêng các thế giới. Không bắt người xem đợi phần hai để hiểu phần một.
+
+4. GIỌNG KỂ VÀ CẢM XÚC
+Vibe chính: choáng ngợp nhưng gần gũi; chuyển sang tò mò điều tra ở đoạn
+bằng chứng. Giọng đã chọn cho phim dài đầu tiên: Jessica, ElevenLabs,
+voice ID cgSgspJ2msm6clMCkdW9; model eleven_v4_turbo; lời đọc tiếng Việt.
+Người dùng đã chấp nhận mẫu tiếng Việt khoảng 4,5 giây:
+../voice-samples/jessica-vi-2026-10-24/Jessica-vi-5s.mp3.
+Giữ lối dẫn thong thả của phim tài liệu thiên nhiên, có điểm nhấn và dí dỏm.
+
+Định hướng biên tập: bình tĩnh, câu ngắn, có cảm giác khám phá và khoảng
+thở cho người xem nhìn hiểu hình. Cảnh rộng có thể để hình và âm nhạc kể;
+cơ chế khó cần nói rõ rồi giữ đủ lâu để thấy kết quả. Câu hỏi, đối chiếu
+và câu đùa có nhịp linh hoạt hơn; tránh chậm đều, ngắt từng từ hoặc kéo
+âm cuối suốt phim. Khoảng nghỉ phải gắn với một hành động/phát hiện còn
+đáng theo dõi. Điều chỉnh cách viết và cách diễn, không kéo chậm bản thu
+sau cùng để giả một giọng kể thong thả.
+
+Hướng thể hiện Jessica: trong, có độ ấm, phát âm tiếng Việt rõ, kể tự nhiên;
+chuyển từ tò mò sang kinh ngạc hoặc dí dỏm nhẹ theo phát hiện. Khi dựng đoạn
+đại diện và toàn phim, nghe riêng số liệu, đơn vị, tên thiên thể và câu đùa;
+kiểm tra độ ổn định, khả năng nghe rõ cùng nhạc và nhịp nghỉ cho hình.
+Giữ Jessica xuyên phim. Các bản video đã hoàn thành và lựa chọn George
+cho các Short hiện hành giữ theo brief; không tự tạo lại lời đọc cũ.
+
+Hài hước ở tình huống và cách ví, không nhét trend vào từng câu.
+Ví dụ ý tưởng: “Bản đồ bây giờ đâu phải giấy khai sinh” khi chuyển sang
+di cư; đồng hồ tua ngược rồi nhường chỗ cho mẫu vật thật ở đoạn tuổi.
+Ẩn dụ phải kết thúc trước phần cơ chế cần chính xác. Không biến phim
+thành chuỗi meme, không dùng hiệu ứng nhiễu che mất mẫu hoặc sơ đồ.
+Theo 01-STYLE-CHUNG.txt và 06-GIONG-KE-TRE-VA-DI-DOM.txt.
+
+5. BẢN HÌNH VÀ ÂM THANH CHO HAI NỀN TẢNG
+Đề xuất một bản chính ngang 16:9, 1920×1080, chuyển động native 60 fps.
+Lý do biên tập: có chỗ cho quỹ đạo, so sánh và môi trường 3D; đây không
+phải khẳng định thuật toán bắt buộc video dài phải ngang.
+Từ source có thể dựng lại vài đoạn dọc giới thiệu phim, khi được chọn làm.
+Meta công bố luồng video/Reels hỗ trợ nhiều độ dài và định dạng; chưa
+kiểm tra giao diện đăng hoặc trạng thái tài khoản cụ thể của người dùng.
+
+Cả 16 bản xuất cũ đều là 1080×1920. Sáu tập mở và năm tập cơ học là
+30 fps; M04-B1 cùng SS-005–008 là 60 fps. Tái dùng code, asset, shader
+và phép tính Antrosphere; dựng lại bố cục/camera và timeline cho khung ngang.
+Với cảnh cũ 30 fps, chuyển động cần được biên soạn theo thời gian ở 60 fps;
+nhân đôi frame trong file encode không tạo chuyển động native 60 fps.
+Phải kiểm tra source thực tế trước khi ước tính công dựng; phép tính tổng
+thời lượng không chứng minh mọi cảnh cũ đã sẵn sàng cho bản ngang.
+
+Giữ ít chữ: tên/mốc/con số đúng lúc cần, không bê đoạn lời đọc lên hình.
+Một vật thể hoặc hành động có thể nối các chương; thay đổi góc nhìn để
+làm rõ ý, không thay cảnh theo một nhịp cắt cố định. Màu/vật liệu dựa vào
+ảnh tham chiếu thật. Các mô phỏng minh họa phải có phạm vi được nói rõ.
+
+Lời dẫn cần viết lại liền mạch và đọc tự nhiên; không tăng tốc giọng để
+ép thời lượng. Khi được sản xuất, giữ v4 Turbo và kiểm tra quota trước
+khi gọi dịch vụ. Không gọi TTS chỉ để hoàn thành bản đánh giá này.
+Lập đường âm thanh cho cả phim: chủ đề nhạc, khoảng lặng, chuyển chương
+và hiệu ứng có nguyên nhân. Giữ tinh thần bản phối Past Lives người dùng
+đã chọn; không ghép lặp nguyên một đoạn nhạc ngắn suốt toàn phim.
+Đánh giá nhạc cùng lời đọc ở tốc độ thật; độ to không thay thế thiết kế âm thanh.
+
+6. CÁCH ĐÁNH GIÁ BẢN PHIM ĐẦU
+Trạng thái chuẩn bị: đã có hướng nội dung, nền tảng, quy chuẩn Antrosphere
+và giọng Jessica được người dùng chấp nhận qua mẫu ngắn. Khung 18–22 phút
+và bản ngang ở trên vẫn là phương án làm việc. Chưa có lời dẫn toàn phim,
+storyboard từng shot, bản thử ngang có âm thanh hoặc bản thu đầy đủ.
+
+Trước dựng toàn tập, hoàn thiện bốn bước theo thứ tự phụ thuộc:
+1) Kịch bản liền mạch: viết đầy đủ lời mở, các chương, câu nối và kết;
+   bỏ đoạn dẫn lặp của các Short. Đối chiếu từng phát biểu với nguồn phù
+   hợp, nhất là phần di cư mới; nói rõ quan sát, suy luận và mô hình.
+   Đạt khi người mới hiểu được chuỗi nguyên nhân/kết quả và nhận đủ đáp
+   án, mỗi ý quan trọng có bằng chứng/hình dự kiến. Đọc thử để điều chỉnh
+   ngân sách thời gian; chưa gọi TTS toàn phim trong lúc còn sửa cấu trúc.
+2) Storyboard và nguồn hình: mỗi shot có lời dẫn, trạng thái đầu/hành
+   động/kết quả, camera, ánh sáng, vật liệu, chữ cần thiết và điểm nối.
+   Kiểm kê source/asset cũ thực tế, chọn phần tái dùng và phần dựng mới
+   ở 16:9/60 fps; xác định thang đo và phạm vi mô phỏng. Đạt khi có thể
+   giao từng cảnh cho CLI dựng mà không phải tự đoán cơ chế hay cách nối.
+3) Đoạn thử đại diện khoảng 60–90 giây: chọn một chuỗi có cảnh rộng,
+   cận cơ chế và chuyển cảnh, Jessica cùng nhạc/SFX dự kiến. Khôi phục
+   dependencies trong project từ manifest/lockfile khi cần; kiểm tra GPU
+   backend thực, Lite tắt và benchmark capture để chọn concurrency.
+   Đạt khi hình có chi tiết, chuyển động liên tục, lời rõ, nhịp quan sát
+   đủ và bản encode native 60 fps đúng; sửa các lỗi thấy được trước khi
+   nhân rộng. Thời lượng đoạn thử phụ thuộc chuỗi được chọn, không ép
+   ghép ba cảnh rời rạc chỉ để đủ phút. Root đánh giá cả tốc độ thật.
+4) Lời đọc và đường âm thanh: tính quota từ đúng số ký tự và mức phí
+   model/voice hiện hành, có dự phòng sửa câu; không suy phải nâng gói
+   chỉ vì phim dài. Sau khi ổn lời, tạo Jessica theo các đoạn/chương có
+   ngữ cảnh nối, đo thời gian audio thật và căn lại storyboard/timeline.
+   Đạt khi đủ lời đến kết phim, phát âm rõ, các chỗ ghép có cùng chất
+   giọng và khoảng thở; nhạc/SFX có phát triển xuyên phim, không reset
+   theo cảnh hoặc lặp nguyên một đoạn nền ngắn suốt tập.
+
+Có thể rà nguồn khoa học và kiểm kê asset song song trong lúc viết lời;
+sau khi khóa nhịp và trạng thái bàn giao cảnh, CLI có thể dựng/render các
+đoạn độc lập. TTS toàn phim phụ thuộc lời đã ổn; ghép master phụ thuộc
+audio/timeline và các đoạn hình đã kiểm tra. Không khởi chạy hàng loạt
+cảnh chỉ từ các mốc phút dự kiến hoặc mẫu giọng năm giây.
+Root giám sát/đánh giá; Codex CLI thực hiện dựng theo vai trò đã thống nhất,
+Fast tắt. LF-001 đã được người dùng yêu cầu sản xuất hoàn chỉnh; không
+khởi chạy thêm video khác từ các ý tưởng dự trữ trong bản đánh giá.
+
+Khi có bản phim: xem/nghe toàn tập ở tốc độ thật, kiểm tra riêng các điểm
+đổi tỷ lệ, thang thời gian, loại vật liệu và mô hình. Kiểm tra bản encode,
+chữ ở màn nhỏ, cadence 60 fps và lời/nhạc; không chỉ duyệt contact sheet.
+Người mới phải kể lại được câu trả lời chính và hiểu cái gì đã quan sát,
+cái gì suy ra từ phép đo, cái gì là mô hình minh họa.
+
+Sau đăng: tách dữ liệu Facebook và YouTube. Xem đoạn mở có giữ đúng lời
+hứa thumbnail/title không, thời gian xem trung bình, phần trăm xem và
+các điểm rời/tua lại theo chương. YouTube có chỉ số giữ người sau 30 giây
+và so sánh video cùng độ dài; không lấy đường giữ chân Reel làm chuẩn
+cho phim dài. Điểm tua lại có thể do thích hoặc chưa hiểu, cần xem nội dung.
+Chưa có baseline phù hợp nên không hứa một tỷ lệ giữ chân hoặc độ dài tối ưu.
+
+7. NGUỒN ĐỐI CHIẾU
+Nội dung hiện có: brief và lời đọc của 16 tập nêu ở mục 2; bản xuất thực
+tế ở ../videos/, phiên bản hiện hành theo 03-CHECKLIST-SAN-XUAT.txt.
+Nguồn khoa học từng tập giữ tại brief/credits; phần di cư cần hồ sơ nguồn
+riêng khi viết kịch bản, không suy lịch sử từ thí nghiệm ngắn của SS-004.
+
+NASA — Kuiper Belt facts; suy luận di cư Hải Vương từ cấu trúc quần thể:
+https://science.nasa.gov/solar-system/kuiper-belt/facts/
+Meta — Making it Easier to Create Videos on Facebook:
+https://about.fb.com/news/2025/06/making-it-easier-create-videos-facebook/
+YouTube Help — Measure key moments for audience retention:
+https://support.google.com/youtube/answer/9314415?hl=en
+ElevenLabs — thử giọng và model phù hợp nội dung; không suy chất lượng
+chỉ từ tên giọng hoặc nhãn giới tính:
+https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech

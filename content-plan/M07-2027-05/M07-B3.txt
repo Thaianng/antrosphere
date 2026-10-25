@@ -1,0 +1,63 @@
+M07-B3 — Làm sao biết khí quyển của một hành tinh rất xa chứa gì?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 3
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Quang phổ học và cách ánh sáng mang thông tin về thành phần khí quyển.
+Trọng tâm bản short: Một lớp khí ở rất xa để lại dấu hiệu trong ánh sáng bằng cách nào? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một lớp khí ở rất xa để lại dấu hiệu trong ánh sáng bằng cách nào?”
+Hình, hành động và nối cảnh: Ánh sao đi qua rìa khí quyển hành tinh vào máy đo.
+Chữ nhấn trên hình: ÁNH SÁNG ĐI QUA KHÍ
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các chất tương tác với những bước sóng khác nhau, tạo dấu hiệu trên phổ.”
+Hình, hành động và nối cảnh: Vạch phổ có nhãn bước sóng, không đổi màu ngẫu nhiên.
+Chữ nhấn trên hình: DẤU HIỆU QUANG PHỔ
+
+Nhịp 3 | 12–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhà nghiên cứu so dữ liệu với mô hình và kiểm tra nhiễu, không nhận diện chỉ
+bằng một vạch đẹp.”
+Hình, hành động và nối cảnh: Phổ quan sát và mô hình tách nét, sai số hiện rõ.
+Chữ nhấn trên hình: SO SÁNH VÀ KIỂM TRA
+
+Nhịp 4 | 20–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Biết một chất có thể hiện diện là một kết luận cụ thể, chưa phải ảnh chụp cả
+khí quyển.”
+Hình, hành động và nối cảnh: Trả về lớp khí với đúng giới hạn kết luận.
+Chữ nhấn trên hình: MỘT MẢNH THÔNG TIN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B chậm vừa, nghỉ khi xem phổ; âm chọn vạch nhẹ, không âm “giải mã thành công” quá sớm.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không làm phổ giả giống dữ liệu thật; tránh khẳng định dấu sinh học từ một chất. Phân biệt
+truyền qua, phát xạ nếu mở rộng.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — How Webb studies exoplanets
+  https://science.nasa.gov/mission/webb/science-overview/science-explainers/how-will-webb-study-exoplanets/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

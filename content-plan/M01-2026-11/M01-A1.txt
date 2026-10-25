@@ -1,0 +1,48 @@
+M01-A1 — Trái Đất thực sự nhỏ bé đến mức nào?
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Tuyến A: kiểm tra trực giác về kích thước
+Trạng thái: bản M01-A1-v2 đã được người dùng duyệt; xem tiến độ ở checklist.
+Video: ../../videos/M01-A1-v2/out/M01-A1-v2.mp4
+Quy chuẩn: ../01-STYLE-CHUNG.txt. Danh mục chủ đề: ../../Pipeline.txt.
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi: nếu đường kính Trái Đất là 1 cm, Sao Mộc và Mặt Trời lớn đến đâu?
+Dùng một đơn vị xuyên suốt: Trái Đất là viên bi, Sao Mộc gần 11 cm,
+Mặt Trời rộng khoảng 1,09 m. Người xem theo thước đo để hiểu quan hệ.
+Chỉ so đường kính; khoảng cách và quỹ đạo thuộc các tập tiếp theo.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Bản thực tế 52,533 giây, 1080×1920, 30 fps.
+Lời thu chính thức: ../../videos/M01-A1-v2/assets/narration.txt
+Timeline thực tế: ../../videos/M01-A1-v2/src/timeline.json
+Mạch đã dựng: đặt câu hỏi → xác lập đường kính 1 cm → đo Sao Mộc bằng cùng
+đơn vị → kéo thước qua 1 m để đo Mặt Trời → đối chiếu ba vật thể quen thuộc.
+Khoảng quan sát cuối thuộc bản xuất; không dùng khung nháp 25 giây để dựng lại.
+Kiểm tra bản không footer: ../../videos/M01-A1-v2/review/supervisor-footer-qc.json
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+George theo mục 5 của style chung; take hiện có khoảng 48,67 giây.
+Nhấn ở phép đo và kết quả, một tuyến giọng xuyên tập, không tăng tốc để ép ngắn.
+Chi tiết âm thanh nằm trong project bản v2, không tạo take mới khi đổi lịch.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+So đường kính từ cùng quy ước bán kính; không dùng diện tích hoặc thể tích
+thay tỷ lệ độ dài. Cùng thang kích thước, không cùng thang khoảng cách.
+Mặt Trời là minh họa có texture, không gọi ảnh bề mặt là ảnh màu tự nhiên.
+
+5. NGUỒN VÀ TƯ LIỆU
+- NASA — Earth facts
+  https://science.nasa.gov/earth/facts/
+- NASA — Jupiter facts
+  https://science.nasa.gov/jupiter/jupiter-facts/
+- NASA — Sun facts
+  https://science.nasa.gov/sun/facts/
+Hồ sơ source và quyền dùng của bản đã dựng nằm trong project;
+credit phát hành: ../../videos/M01-A1-v2/out/CREDITS.txt.
+
+6. KẾT THÚC VÀ NỐI MẠCH
+Kết ở phép so ba kích thước. Tập C1 nhận lại mô hình Trái Đất 1 cm để đặt
+Mặt Trăng đúng khoảng cách; không sửa đoạn kết video chỉ vì đổi lịch.
+Trạng thái duyệt ở ../03-CHECKLIST-SAN-XUAT.txt; dấu đã dựng không tự là đã đăng.

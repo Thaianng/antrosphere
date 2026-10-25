@@ -1,0 +1,174 @@
+M01-C1 — Rời Trái Đất: Chuyến bay đầu tiên
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Tuyến C: Trạm khám phá
+Trạng thái: đã sửa quỹ đạo nhìn nghiêng chéo, quay 6,4 giây/vòng và giữ đến hết; chờ duyệt.
+Video: ../../videos/M01-C1/out/M01-C1.mp4.
+Timing thực tế và kiểm tra: ../../videos/M01-C1/review/production-qc.md.
+Tập trước: M01-A1 v2 đã duyệt. Tập nối dự kiến: M01-A2.
+Quy chuẩn: ../01-STYLE-CHUNG.txt. Tiến độ: ../03-CHECKLIST-SAN-XUAT.txt.
+Giọng George theo quy chuẩn chung.
+
+1. CÂU HỎI VÀ ĐÁP ÁN
+Giữ mô hình Trái Đất có đường kính 1 cm của A1. Mặt Trăng phải đặt ở đâu
+nếu kích thước và khoảng cách đều cùng một tỷ lệ?
+Đáp án: Mặt Trăng có đường kính khoảng 2,7 mm; tâm của nó cách tâm Trái Đất
+khoảng 30,2 cm theo khoảng cách trung bình. Hình quen thuộc là chiếc thước 30 cm.
+Người xem thấy quá trình đặt lại khoảng cách, không chỉ được đọc một con số.
+Một tập giải quyết một ý: vật thể nhỏ và khoảng trống lớn có thể cùng đúng.
+
+2. LỜI ĐỌC DỰ KIẾN
+Giữ Trái Đất là viên bi rộng một xăng-ti-mét. Vậy Mặt Trăng phải đặt ở đâu?
+
+Trước hết, thu nhỏ Mặt Trăng theo cùng tỷ lệ. Nó chỉ rộng khoảng hai phẩy
+bảy mi-li-mét. Đặt cạnh viên bi thế này, trông có vẻ quen. Nhưng khoảng cách
+này đang bị nén.
+
+Ta giữ nguyên kích thước hai vật, rồi kéo Mặt Trăng ra đúng vị trí.
+Mười xăng-ti-mét... vẫn gần. Hai mươi... vẫn chưa tới.
+
+Phải hơn ba mươi xăng-ti-mét một chút, tính từ tâm Trái Đất đến tâm Mặt Trăng.
+Gần bằng cả chiều dài một chiếc thước học sinh.
+
+Đây là khoảng cách trung bình. Trên quỹ đạo thật, Mặt Trăng có lúc gần,
+có lúc xa hơn.
+
+Giờ nhìn lại: một viên bi, một hạt nhỏ, ở hai đầu chiếc thước.
+Đó mới là Trái Đất và Mặt Trăng khi cả kích thước lẫn khoảng cách cùng một tỷ lệ.
+
+Lời có thể chỉnh tối thiểu trước thu để phát âm tự nhiên, giữ nguyên lập luận
+và ý nghĩa số liệu. Không thêm câu hỏi mới sau đáp án; không nhồi năm ánh sáng
+vào C1. Bản thu và khoảng quan sát quyết định thời lượng, không ép 25 giây.
+
+3. STORYBOARD VÀ CÁCH NỐI
+Ước tính 45–60 giây, không phải timing đã đo. Xuất 1080×1920, 30 fps.
+Các cảnh sau nối trên cùng một mô hình đo; mốc cuối chốt theo audio alignment.
+
+S1 — GIỮ VIÊN BI QUEN, MỞ CÂU HỎI (khoảng 0–7s)
+Mở ngay với Trái Đất, texture và dấu định vị của A1 v2. Không intro/logo.
+Chuyển từ bố cục A1 về Trái Đất bằng cùng đối tượng và camera có chủ đích;
+không phải phát lại toàn bộ kết A1. Người xem riêng vẫn thấy “đường kính 1 cm”.
+Kẻ đường đo qua hai mép viên bi, cho đủ thời gian đăng ký đơn vị rồi hỏi về Mặt Trăng.
+
+S2 — KÍCH THƯỚC ĐÚNG, KHOẢNG CÁCH CHƯA ĐÚNG (khoảng 7–19s)
+Mặt Trăng xuất hiện cạnh Trái Đất, đường kính bằng 1737,4 / 6371,0084 lần Trái Đất.
+Đo ra 2,7 mm khi lời nói tới con số. Texture xám có biển tối/hố va chạm,
+không trắng trơn, không phủ màu cyan. Hai vật đủ lớn để nhận ra trong cận cảnh.
+Ghi rõ “Khoảng cách đang nén” trước khi người xem có thể hiểu là mô hình đúng.
+Không gọi bố cục gần này là vị trí thật. Nhãn chưa tiết lộ đáp án 30,2 cm.
+
+S3 — TRẢ LẠI KHOẢNG CÁCH (khoảng 19–32s)
+Giữ đường kính theo cùng hệ tọa độ mô hình, dịch tâm Mặt Trăng ra xa;
+camera mở khung để đi theo. Nếu camera đổi tỷ lệ màn hình, cả hai vật và
+vạch đo đổi đồng bộ, không phóng riêng Mặt Trăng cho dễ thấy.
+Một thước liên tục nối từ tâm Trái Đất; điểm đo đi qua 10, 20 rồi 30 cm
+theo lời. Có thể dùng trục dọc/chéo để tận dụng khung portrait; không xoay
+trục bất ngờ giữa phép đo. Không dựng thành ba thẻ số hoặc ba cảnh zoom ảnh.
+Dấu tâm và nhãn cùng phép biến đổi với vật thể; không trôi, nhảy hoặc tạo
+bản sao khi bàn giao. Ghi “Đang điều chỉnh mô hình” trong đoạn dịch chuyển,
+để không bị hiểu là quay phim Mặt Trăng bay thẳng ra khỏi Trái Đất.
+
+S4 — CON SỐ THÀNH MỘT VẬT QUEN (audio thực khoảng 24,9–32,1s)
+Mặt Trăng dừng ở khoảng 30,2 cm. Thước học sinh 0–30 cm hiện trên chính
+đường đo; nhìn thấy đoạn vượt 30 cm rất ngắn. Chốt “≈ 30,2 cm · tâm đến tâm”.
+Khi vào đúng tỷ lệ, thay nhãn đang điều chỉnh bằng “Cùng tỷ lệ”.
+Không dùng hai đầu mép vật thể làm mốc cho số đo tâm–tâm.
+Chừa thời gian quan sát cả hai đầu và toàn bộ thước. Các vật nhỏ là hệ quả
+đúng của tỷ lệ; dùng locator bên ngoài, không tăng bán kính hay glow giả.
+
+S5 — THẤY VÌ SAO CÓ LÚC GẦN, CÓ LÚC XA (audio thực khoảng 32,1–37,6s)
+Tại câu “Đây là khoảng cách trung bình”, chuyển có chủ đích từ thước sang
+mô phỏng nhìn nghiêng chéo mặt phẳng quỹ đạo. Giữ nhận dạng Trái Đất/Mặt Trăng,
+thu đường đo cũ trước khi hiện sơ đồ mới. Bỏ nhãn “Cùng tỷ lệ” trong sơ đồ này.
+Mặt Trăng chạy quanh Trái Đất trên cùng một đường elip tính từ tọa độ thật;
+Trái Đất ở tiêu điểm vật lý được chiếu cùng mặt phẳng quỹ đạo. Góc nhìn
+nghiêng 55 độ, xoay chéo -25 độ trên màn hình; không bóp méo hai quả cầu hay chữ.
+Giữ độ elip vật lý gần thực, kết hợp đường nối tâm thay đổi chiều dài,
+đánh dấu “Gần nhất” / “Xa nhất” tại hai cực trị vật lý đã chiếu.
+Chu kỳ 6,4 giây/vòng, chậm hơn bản 1,6 giây/vòng trước đó bốn lần.
+Hai từ gần/xa chỉ cách nhau 0,8 giây: nhãn đánh dấu vị trí có thể hiện theo lời,
+nhưng không tăng tốc để chạy kịp cả hai cực trị hoặc báo sai vị trí hiện tại.
+Sơ đồ dùng khoảng cận/viễn điểm trung bình 363300 / 405500 km, không mô tả
+quỹ đạo chính xác của một ngày cụ thể. Nếu hiện số thì ghi ≈ và dùng thống nhất
+các tham số; không trộn với giá trị cực trị 356400 / 406700 km.
+Có thể phóng lớn đồng thời hình hai vật để thấy rõ, giữ tỷ lệ đường kính
+giữa chúng; ghi “Vật thể phóng đại · Tua nhanh”. Không phóng đại độ elip
+mà không ghi rõ. Nhãn giải thích đặt gần sơ đồ, không dựng thành footer nguồn.
+Đường quỹ đạo và tâm Mặt Trăng cùng một phép tính. Không chỉ quay texture,
+không dùng vòng tròn lệch tâm giả làm quỹ đạo elip, không lặp/reset mỗi scene.
+Giữ cảnh quỹ đạo quay liên tục đến hết 50 giây, không trở về thước.
+Giữ nguyên take George; không phát lại, kéo giãn hay thu thêm voice.
+
+S6 — NHẮC LẠI MÔ HÌNH TRONG CẢNH QUỸ ĐẠO (audio thực khoảng 37,7–50s)
+Giữ góc nhìn nghiêng và chuyển động chậm của S5. Lời kết đã thu nhắc lại
+viên bi, hạt nhỏ và chiếc thước; ghi rõ “Nhắc lại mô hình cùng tỷ lệ” ở phần
+tổng kết chữ, tách khỏi nhãn “Vật thể phóng đại · Tua nhanh” của sơ đồ.
+Lần lượt chốt Trái Đất 1 cm, Mặt Trăng ≈ 2,7 mm, tâm–tâm trung bình ≈ 30,2 cm
+theo lời; không vẽ lại thước, không biến số mô hình thành số đo trên quỹ đạo.
+Không chồng caption hay đường bay. Giữ đáp án sau lời cuối khoảng 3 giây
+trong khi quỹ đạo tiếp tục chuyển động; đuôi âm thanh hoàn tất trước frame cuối.
+Đây là điểm neo cho A2: khoảng cách đã có ý nghĩa cụ thể, tập sau mới mở
+ra thang đo xa hơn. C1 tự kết thúc trọn vẹn, không cần lời hẹn để hiểu.
+
+4. GIỌNG, MÀU VÀ ÂM THANH
+George, voice ID JBFqnCBsd6RMkjVDRZzb, tiếng Việt, tiếp nối A1 v2.
+Dùng model/thiết lập thành công của A1 v2 sau khi kiểm tra khả dụng/quota.
+Lời “mười... hai mươi...” cần khoảng quan sát tương ứng; không chạy camera
+quá nhanh rồi giữ hình vô ích. Không time-stretch voice để khớp lịch dự đoán.
+Caption theo bản thu thật; kiểm tra cách đọc xăng-ti-mét và mi-li-mét.
+
+Giữ palette, font và Earth texture của A1 v2. Không cần Sun/Jupiter xuất hiện
+suốt C1. Mặt Trăng dùng texture thực có nguồn, ánh sáng giữ được đặc điểm xám.
+Âm thanh chỉ theo sự kiện: một điểm đánh dấu khi chốt đơn vị, một âm chuyển
+nhẹ khi bắt đầu điều chỉnh, một âm giải quyết khi thước hoàn tất.
+Không ping mọi vạch, không loop whoosh, không tiếng động cơ trong chân không.
+Không bắt buộc nhạc nền; ưu tiên lời và độ yên của khoảng trống.
+
+5. KHOA HỌC VÀ ASSET
+Nguồn đọc ngày 2026-10-20:
+- Bán kính trung bình Trái Đất: 6371,0084 km, cùng chuẩn A1 v2.
+  https://ssd.jpl.nasa.gov/planets/phys_par.html
+- Bán kính trung bình Mặt Trăng: 1737,4 km.
+  https://ssd.jpl.nasa.gov/sats/phys_par/
+- Khoảng cách trung bình Trái Đất–Mặt Trăng: 384400 km.
+  https://science.nasa.gov/moon/facts/
+- Khoảng cách cận/viễn điểm trung bình và quỹ đạo elip:
+  https://science.nasa.gov/moon/supermoons/
+  https://science.nasa.gov/resource/diy-moon-orbit/
+
+Tính từ các giá trị gốc, không tính từ số đã làm tròn:
+moon_diameter_model_mm = 1737.4 / 6371.0084 * 10.
+center_distance_model_cm = 384400 / (2 * 6371.0084).
+Trên hình dùng ≈ 2,7 mm và ≈ 30,2 cm. Đây là mô hình trung bình, không
+trạng thái quỹ đạo ở thời điểm đăng. Không nói khoảng trống mép–mép dài 30,2 cm.
+
+Asset có sẵn cần kiểm tra/ghi credit:
+- ../../videos/M01-A1-v2/public/assets/earth.png, font và hồ sơ provenance.
+- ../../public/textures/2k_moon.webp; đối chiếu nguồn/quyền dùng trước xuất.
+Copy asset cần thiết vào project C1 độc lập. Không phụ thuộc V1 hoặc sửa A1 v2.
+Không hiện footer nguồn trên video. Credit, nguồn, link giấy phép và mô tả
+xử lý asset được giữ trong provenance và file credit dùng kèm khi chia sẻ/đăng.
+Không cần image gen cho bằng chứng tỷ lệ; có thể dùng cho minh họa nếu thực sự
+hữu ích, không để ảnh sinh tự quyết số đo, vạch thước hoặc khoa học.
+
+6. SẢN XUẤT VÀ NGHIỆM THU
+Codex CLI tạo/sửa project ../../videos/M01-C1/ bằng source video-skills hiện hành.
+Người giám sát kiểm tra artifact thật và chỉ dẫn sửa, không sửa code/video thay CLI.
+Render đoạn nối S2→S4 sớm để kiểm tra kích thước, camera, vạch thước và locator.
+Sau đó xuất MP4 đầy đủ, bản review nhỏ hơn, nguồn, audio/alignment/caption,
+provenance và báo cáo kỹ thuật. Không đăng, commit hoặc push.
+
+Kiểm tra:
+- Người xem hiểu câu hỏi ngay và nhắc lại được “viên bi — hạt nhỏ — thước 30 cm”.
+- Đường kính hai vật giữ đúng tỷ số cả khi camera lùi; khoảng cách đúng ở đoạn thước.
+- Đo tâm–tâm đúng; các mốc 10/20/30 cùng một thước, không bị đổi khoảng cách pixel tùy ý.
+- Điểm 30,2 cm xuất hiện đúng lời; đoạn tổng kết phân biệt mô hình đo và sơ đồ phóng đại.
+- Chữ không đè bằng chứng; dấu chỉ không biến thành kích thước giả của Mặt Trăng.
+- Nén khoảng cách/đang điều chỉnh/cùng tỷ lệ được phân biệt đúng thời điểm.
+- Cảnh quỹ đạo chiếu nghiêng có chuyển động chậm quanh Trái Đất, nhãn gần/xa
+  đúng cực trị vật lý đã chiếu và dấu tâm bám đường qua các vòng đến frame cuối.
+- Không còn lần trở về thước; recap chữ khớp lời đọc mà không gán sai tỷ lệ cho sơ đồ.
+- Nghe và xem đúng tốc độ khi có khả năng; nếu chỉ xem frame/đo audio thì ghi
+  giới hạn đó, không tuyên bố nhịp/giọng đã được kiểm chứng bằng cảm nhận.
+- Checklist chỉ tick hoàn thiện sau khi người dùng duyệt bản cuối.

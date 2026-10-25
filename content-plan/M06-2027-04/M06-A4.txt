@@ -1,0 +1,68 @@
+M06-A4 — Vì sao Sao Diêm Vương được xếp là hành tinh lùn?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 4
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các tiêu chí phân loại hành tinh và khái niệm hành tinh lùn.
+Trọng tâm bản short: Sao Diêm Vương không biến mất. Điều thay đổi là cách chúng ta phân loại
+nó. Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 30 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Sao Diêm Vương không biến mất. Điều thay đổi là cách chúng ta phân loại nó.”
+Hình, hành động và nối cảnh: Pluto giữ nguyên hình, thẻ phân loại được thay.
+Chữ nhấn trên hình: ĐỔI PHÂN LOẠI
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Định nghĩa hành tinh trong Hệ Mặt Trời có những tiêu chí, không chỉ là hình
+tròn.”
+Hình, hành động và nối cảnh: Ba tiêu chí từ IAU hiện ngắn bên sơ đồ.
+Chữ nhấn trên hình: CÁC TIÊU CHÍ
+
+Nhịp 3 | 13–22s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Pluto chia sẻ vùng quỹ đạo với nhiều vật thể khác, thay vì chiếm ưu thế động
+lực học như tám hành tinh.”
+Hình, hành động và nối cảnh: Sơ đồ vùng Kuiper có nhãn, không vẽ va chạm liên tục.
+Chữ nhấn trên hình: VÙNG QUỸ ĐẠO
+
+Nhịp 4 | 22–30s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Tên gọi hành tinh lùn giúp đặt nó vào một nhóm. Giá trị khám phá của Pluto vẫn
+còn nguyên.”
+Hình, hành động và nối cảnh: Chốt thẻ “hành tinh lùn” trên ảnh New Horizons.
+Chữ nhấn trên hình: HÀNH TINH LÙN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng giải hiểu lầm, không đọc như phán quyết; âm thay thẻ nhẹ, kết ấm.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Dùng tiêu chí IAU chính xác; “dọn sạch vùng quỹ đạo” không nghĩa không có bất kỳ vật thể nào
+khác.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Pluto facts
+  https://science.nasa.gov/dwarf-planets/pluto/facts/
+- IAU — Resolution votes 2006; dùng nghị quyết được thông qua, không bản dự thảo
+  https://www.iau.org/IAU/Iau/News/PR2006/iau-2006-general-assembly-resolution-votes.aspx
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

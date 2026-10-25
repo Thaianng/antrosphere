@@ -291,6 +291,7 @@ function planetMaterial(b: Body) {
     wrap: { value: b.atmo && b.kind === 'planet' && b.id !== 'earth' && b.id !== 'mars' ? 0.06 : 0 },
     occRed: { value: b.id === 'moon' ? 1 : 0 }, // Earth's atmosphere reddens the umbra (blood moon)
     sunObj: { value: V3() }, wT: WT, rt: RT,
+    eventCloud: { value: 0 }, eventDust: { value: 0 }, eventVortex: { value: 0 }, eventWind: { value: 0 }, eventFlash: { value: 0 },
   }
   if (b.weather) Object.assign(u, weatherUniforms(b))
   if (relief) u.normalMap = { value: FLAT_NORMAL }
@@ -1538,6 +1539,11 @@ function updateUniforms(realT: number) {
     if (!n.mat || !n.group.visible) continue
     const u = n.mat.uniforms
     if (n.b.kind === 'star') { u.time.value = realT; continue }
+    const weather = planetExplorer.weather(n.b.id)
+    if (u.eventCloud && weather) {
+      u.eventCloud.value = weather.clouds; u.eventDust.value = weather.dust; u.eventVortex.value = weather.vortex
+      u.eventWind.value = weather.wind; u.eventFlash.value = weather.flash
+    }
     u.sunV.value.copy(sunV)
     u.sunAng.value = Math.asin(Math.min(1, R_SUN / Math.max(n.phys.length() * UNIT, R_SUN * 1.01)))
     let k = 0
@@ -1551,6 +1557,7 @@ function updateUniforms(realT: number) {
       u.sunObj.value.copy(sunObj)
       for (const m of n.objMats) {
         const mu = m.uniforms
+        if (mu.eventCloud) for (const field of ['eventCloud', 'eventDust', 'eventVortex', 'eventWind', 'eventFlash']) mu[field].value = u[field].value
         if (mu.sunObj) mu.sunObj.value.copy(sunObj)
         if (mu.camObj) mu.camObj.value.copy(camObj)
         if (mu.inside) { // camera inside the air: march from the camera, draw the shell's inner faces
@@ -3885,4 +3892,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

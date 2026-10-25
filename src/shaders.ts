@@ -31,6 +31,7 @@ uniform sampler2D map; uniform vec3 tint; uniform vec3 sunV; uniform float sunAn
 uniform vec4 occ[4]; uniform int nOcc; uniform float wrap; uniform float occRed;
 uniform vec3 sunObj; // unit vector to the Sun in body-fixed space (+Y = north pole)
 uniform float wT; uniform float rt; // weather clock (days, capped rate) and real time (s)
+uniform float eventCloud; uniform float eventDust; uniform float eventVortex; uniform float eventWind; uniform float eventFlash;
 #ifdef EARTH
 uniform sampler2D nightMap; uniform sampler2D specMap; uniform sampler2D normalMap; uniform sampler2D cloudMap; uniform sampler2D map2; uniform float mapMix;
 #endif
@@ -58,6 +59,12 @@ varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varyin
 ${NOISE}
 float fbm3(vec3 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p*=2.07; a*=0.5; } return v; }
 
+// A representative local event, never a global weather layer or a measured storm location.
+float weatherRegion(vec2 uv) {
+  vec2 d = uv - vec2(0.366, 0.609); d.x = fract(d.x + 0.5) - 0.5;
+  return exp(-dot(d / vec2(0.085, 0.13), d / vec2(0.085, 0.13)) * 2.0);
+}
+
 #ifdef FLOW
 float windAt(float v){
   float lat = v * 180.0 - 90.0, w = bVel[0];
@@ -69,6 +76,7 @@ float windAt(float v){
 vec2 flowBase(vec2 uv, out vec2 F){
   vec3 p = normalize(vObj);
   F = (vec2(fbm3(p * 9.0 + vec3(0.0, 0.0, wT * 0.05)), fbm3(p * 9.0 + vec3(5.2, 1.3, wT * 0.05))) - 0.47) * turb;
+  F *= 1.0 + eventWind * weatherRegion(uv) * 1.5;
   float du = windAt(uv.y) * wT;
   if (loopZ > 0.5) { F.x += windAt(uv.y); du = 0.0; }
   for (int k = 0; k < 2; k++){
@@ -135,6 +143,17 @@ void main(){
     tex.rgb = mix(tex.rgb, t.rgb, tileFade); }
 #endif
   vec3 albedo = tex.rgb * tint;
+  float eventRegion = weatherRegion(vUv);
+  #ifdef BODY_MARS
+    albedo = mix(albedo, vec3(0.68, 0.43, 0.25), eventDust * eventRegion * 0.85);
+  #endif
+  #ifdef BODY_JUPITER
+    vec2 storm = vUv - vec2(0.366, 0.609); storm.x = fract(storm.x + 0.5) - 0.5;
+    float arms = 0.5 + 0.5 * sin(atan(storm.y, storm.x) * 4.0 + length(storm) * 250.0 - wT * 3.0);
+    albedo = mix(albedo, vec3(0.89, 0.79, 0.65), eventCloud * eventRegion * 0.55);
+    albedo *= 1.0 - eventVortex * eventRegion * (0.1 + arms * 0.18);
+    albedo += vec3(0.6, 0.7, 1.0) * eventFlash * eventRegion;
+  #endif
 
 #ifdef BODY_SATURN
   { // North polar hexagon (jet at ~78°N) and the polar vortices, fixed in System III.
@@ -206,6 +225,7 @@ void main(){
   vec3 col = albedo * diff * shadow + albedo * diff * (1.0 - shadow) * occRed * vec3(0.32, 0.09, 0.025);
 #ifdef EARTH
   float clouds = cloudFade > 0.001 ? smoothstep(cloudCurve.x, cloudCurve.y, flowTex(cloudMap, vUv).r) * cloudFade : 0.0; // skip the flow noise near the ground
+  clouds = max(clouds, eventCloud * eventRegion * cloudFade * 0.95);
   col *= 1.0 - 0.55 * clouds * smoothstep(0.0, 0.2, mu0);
   float ocean = texture2D(specMap, vUv).r;
   vec3 H = normalize(L + V);
@@ -214,6 +234,7 @@ void main(){
   float nightSide = smoothstep(0.08, -0.18, mu0);
   vec3 night = texture2D(nightMap, vUv).rgb;
   col += night * night * vec3(1.0, 0.8, 0.55) * 3.5 * nightSide * (1.0 - 0.8 * clouds);
+  col += vec3(0.6, 0.72, 1.0) * eventFlash * eventRegion * (0.3 + nightSide);
   { // Aurora ovals around the geomagnetic poles (80.8°N 72.6°W, dipole), wider on the night side.
     vec3 mag = vec3(0.0487, 0.9871, 0.1520);
     float colat = degrees(acos(clamp(abs(dot(on, mag)), 0.0, 1.0)));
@@ -235,6 +256,7 @@ void main(){
   col += albedo * 0.0015; // faint fill so the night side isn't pure black on screens
 #ifdef CLOUDS
   float a = smoothstep(cloudCurve.x, cloudCurve.y, tex.r) * cloudFade;
+  a = max(a, eventCloud * eventRegion * cloudFade * 0.95);
   gl_FragColor = vec4(vec3(0.96, 0.97, 1.0) * diff * shadow + 0.0005, a);
 #else
   gl_FragColor = vec4(col, 1.0);

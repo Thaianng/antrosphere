@@ -1,0 +1,65 @@
+M02-B4 — Ngôi sao đầu tiên xuất hiện như thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 4
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Trọng lực gom khí, khởi động phản ứng nhiệt hạch và kết thúc thời kỳ tối.
+Trọng tâm bản short: Điều gì có thể thắp sáng một đám khí chưa có sao? Phạm vi triển khai là
+câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Điều gì có thể thắp sáng một đám khí chưa có sao?”
+Hình, hành động và nối cảnh: Một vùng khí dày hơn môi trường được khoanh lại.
+Chữ nhấn trên hình: TỪ KHÍ ĐẾN SAO
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Trọng lực gom khí; phần trung tâm nén lại và nóng lên.”
+Hình, hành động và nối cảnh: Theo cùng một vùng khí, mũi tên hướng vào và thước nhiệt tăng.
+Chữ nhấn trên hình: NÉN VÀ NÓNG
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khi điều kiện phù hợp, phản ứng nhiệt hạch bắt đầu cung cấp năng lượng.”
+Hình, hành động và nối cảnh: Lát cắt tâm sáng lên có nhãn sơ đồ, không lửa cháy oxy.
+Chữ nhấn trên hình: NHIỆT HẠCH
+
+Nhịp 4 | 17–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Những ngôi sao đầu tiên mở một giai đoạn mới, dù chi tiết về chúng vẫn được
+nghiên cứu.”
+Hình, hành động và nối cảnh: Điểm sáng chiếu môi trường xung quanh, giữ nhãn thế hệ đầu là mô
+hình.
+Chữ nhấn trên hình: MỘT GIAI ĐOẠN MỚI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng tăng sức nặng ở “nhiệt hạch”; âm gom mềm rồi mở hòa âm, không vụ nổ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không dùng ảnh sao hiện đại làm ảnh trực tiếp sao đầu tiên. Thành phần và khối lượng thế hệ
+đầu còn bất định.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+- NASA — Stars; các giai đoạn và cơ chế
+  https://science.nasa.gov/universe/stars/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

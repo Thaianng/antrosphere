@@ -1,0 +1,67 @@
+M11-A1 — James Webb có thể nhìn thấy tận thời điểm Big Bang?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-09 | Nhóm mã gốc: 1
+Chủ đề tháng: Quan sát và thám hiểm
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khả năng quan sát thiên hà sơ khai và giới hạn của kính thiên văn khi
+nhìn về quá khứ.
+Trọng tâm bản short: Webb nhìn rất xa. Vậy nó có chụp được khoảnh khắc Big Bang không? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Webb nhìn rất xa. Vậy nó có chụp được khoảnh khắc Big Bang không?”
+Hình, hành động và nối cảnh: Kính Webb nối tới timeline, mốc Big Bang không có ảnh minh họa
+giả.
+Chữ nhấn trên hình: NHÌN TỚI ĐÂU?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Webb nghiên cứu những nguồn sáng xa xưa, trong đó có các thiên hà rất sớm.”
+Hình, hành động và nối cảnh: Một đối tượng xác nhận đặt đúng mốc tuổi theo nguồn.
+Chữ nhấn trên hình: CÁC THIÊN HÀ SỚM
+
+Nhịp 3 | 12–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhưng những giai đoạn trước đó có điều kiện và loại tín hiệu khác, không chỉ
+cần zoom mạnh hơn.”
+Hình, hành động và nối cảnh: Timeline đổi sang CMB và thời chưa trong suốt với nhãn riêng.
+Chữ nhấn trên hình: KHÔNG CHỈ TĂNG ĐỘ ZOOM
+
+Nhịp 4 | 20–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Khám phá vũ trụ sơ khai là ghép nhiều bằng chứng, không một chiếc kính quay lại
+toàn bộ khởi đầu.”
+Hình, hành động và nối cảnh: Kết bằng vai trò cụ thể của Webb trong các công cụ.
+Chữ nhấn trên hình: MỖI CÔNG CỤ MỘT VAI TRÒ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A mở tò mò, đáp án rõ; cue dừng timeline, không âm báo thất bại.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói Webb nhìn xuyên tới giây đầu; dữ liệu kỷ lục phải cập nhật lúc đăng. Không đánh đồng
+Webb với máy đo CMB.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe; chọn nghiên cứu/đối tượng cập nhật ở thời điểm sản xuất
+  https://science.nasa.gov/mission/webb/early-universe/
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

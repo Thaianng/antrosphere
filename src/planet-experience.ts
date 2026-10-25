@@ -2,17 +2,19 @@ import type * as THREE from 'three'
 import type { EnvironmentTarget, Text } from './planet-environments'
 import { resolveEnvironment } from './exoplanet-environments'
 import { createPlanetScene, type PlanetScene } from './planet-scene'
+import { WEATHER_EVENTS, type WeatherState } from './planet-weather-events'
+import { initWeatherControls, type WeatherStore } from './planet-weather-controls'
 import './planet-experience.css'
 
 export type PlanetExperience = {
   render(dt: number): void
-  state(): { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean }
+  state(): { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean; weather: WeatherState | null }
   dispose(): void
 }
-type Context = { renderer: THREE.WebGLRenderer; target: EnvironmentTarget; language: 'en' | 'vi'; steps: number; onClose(): void }
+type Context = { renderer: THREE.WebGLRenderer; target: EnvironmentTarget; language: 'en' | 'vi'; steps: number; weather: WeatherStore; onClose(): void }
 
 /** Opened exclusively by the Atlas button. No network data, timers or animation loops live outside this lifetime. */
-export function openPlanetExperience({ renderer, target, language, steps, onClose }: Context): PlanetExperience {
+export function openPlanetExperience({ renderer, target, language, steps, weather, onClose }: Context): PlanetExperience {
   const { planet, scene: parameters, catalogue } = resolveEnvironment(target), vi = language === 'vi'
   const { id, radiusKm } = target
   const say = ([en, vn]: Text): string => vi ? vn : en
@@ -31,6 +33,7 @@ export function openPlanetExperience({ renderer, target, language, steps, onClos
     <section id="planet-report" class="planet-report" aria-labelledby="planet-report-title">
       <h3 id="planet-report-title">${say(['Field notes', 'Ghi chép môi trường'])}</h3>
       <div id="planet-levels" class="planet-levels" role="group"></div>
+      <section id="planet-weather" aria-labelledby="planet-weather-title" hidden></section>
       <div class="planet-readings" aria-live="polite" aria-atomic="true">
         <div><span>${say(['PRESSURE', 'ÁP SUẤT'])}</span><strong id="planet-pressure"></strong></div>
         <div><span>${catalogue ? say(['CATALOGUE T', 'NHIỆT ĐỘ DANH MỤC']) : say(['TEMPERATURE', 'NHIỆT ĐỘ'])}</span><strong id="planet-temperature"></strong></div>
@@ -91,10 +94,12 @@ export function openPlanetExperience({ renderer, target, language, steps, onClos
   }))
   let scene: PlanetScene
   const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const choices = target.exoplanet === null ? WEATHER_EVENTS.get(id) : undefined
+  const weatherControls = choices ? initWeatherControls({ root: element('planet-weather'), choices, store: weather, language, signal: events.signal }) : null
   const clouds = [4, 5, 6, 7].includes(planet.world)
   const initialYaw = clouds ? 0.24 : 0
   const initialPitch = clouds ? 0.8 : planet.world === 11 ? 0 : planet.world === 2 ? 0.08 : 0.12
-  let activeLevel = 0, yaw = initialYaw, pitch = initialPitch, paused = reduced.matches, disposed = false
+  let activeLevel = 0, yaw = initialYaw, pitch = initialPitch, paused = reduced.matches || weatherControls?.state().paused === true, disposed = false
   const locale = vi ? 'vi-VN' : 'en-US'
   const setLevel = (index: number): void => {
     const level = planet.levels[index]
@@ -133,6 +138,7 @@ export function openPlanetExperience({ renderer, target, language, steps, onClos
   infoToggle.addEventListener('click', () => { report.hidden = !report.hidden; infoToggle.setAttribute('aria-expanded', String(!report.hidden)) }, { signal: events.signal })
   const showPause = (): void => {
     scene.setPaused(paused)
+    weatherControls?.setPaused(paused)
     pauseButton.setAttribute('aria-pressed', String(paused))
     pauseButton.textContent = paused ? say(['Resume motion', 'Chạy chuyển động']) : say(['Pause motion', 'Dừng chuyển động'])
   }
@@ -174,5 +180,8 @@ export function openPlanetExperience({ renderer, target, language, steps, onClos
     document.body.append(dialog); dialog.showModal(); document.body.classList.add('planet-exploring')
   }
   catch (error) { dispose(); throw error }
-  return { render: (dt: number): void => scene.render(dt), state: () => ({ id, level: planet.levels[activeLevel].id, frames: scene.frames(), world: parameters.world, seed: parameters.seed, hypothesis: catalogue !== null }), dispose }
+  return {
+    render: (dt: number): void => { scene.setWeather(weatherControls?.render() ?? null); scene.render(dt) },
+    state: () => ({ id, level: planet.levels[activeLevel].id, frames: scene.frames(), world: parameters.world, seed: parameters.seed, hypothesis: catalogue !== null, weather: weatherControls?.state() ?? null }), dispose,
+  }
 }

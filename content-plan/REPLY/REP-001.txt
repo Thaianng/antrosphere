@@ -1,0 +1,77 @@
+MỘT CHÚT VŨ TRỤ — REP-001 · TRẢ LỜI BÌNH LUẬN
+HẠ CHÍ, ĐÔNG CHÍ, XUÂN PHÂN, THU PHÂN: VÌ SAO CÓ BỐN MỐC?
+
+TRẠNG THÁI
+ĐÃ DỰNG, CHỜ NGƯỜI DÙNG DUYỆT, CHƯA ĐĂNG.
+Video: ../../videos/REP-001/out/REP-001-final.mp4.
+61,17 giây; 1080×1920; native 60 fps, 3.670 khung hình.
+Project: ../../videos/REP-001/.
+George eleven_v4_turbo, một take toàn lời; cảnh căn theo alignment thực.
+Lời đọc: narration.txt; thời điểm câu/cảnh: src/timing.ts trong project.
+Nhạc Past Lives theo mức đã chốt, xuyên tập và hạ theo lời, không reset cảnh.
+Viền cyan Việt Nam và chấm/nhãn Hoàng Sa, Trường Sa gắn với mặt cầu.
+Quy chuẩn: ../01-STYLE-CHUNG.txt và ../06-GIONG-KE-TRE-VA-DI-DOM.txt.
+
+CÂU HỎI NGƯỜI XEM VÀ VỊ TRÍ
+Trả lời bình luận đề nghị giải thích hạ chí, đông chí, xuân phân, thu phân
+dưới tập SS-001 về tự quay và quay quanh Mặt Trời. Đây là nhánh giải đáp
+từ SS-001; thuộc bộ REP-xxx dành cho video trả lời bình luận.
+Brief video gốc: ../HE-MAT-TROI/SS-001.txt. Số REP độc lập với tuyến SS;
+không thay thứ tự các tập nguồn gốc đã dựng hoặc tự khóa lịch đăng.
+
+ĐÍCH KỂ CHUYỆN
+Trục nghiêng gần như giữ nguyên hướng trong một năm; khi vị trí quỹ đạo
+thay đổi, góc nhận nắng và phần thời gian một nơi nằm trong vùng sáng đổi.
+Người xem theo được chấm Hà Nội từ hình tự quay sang quỹ đạo, nhận ra lúc
+ban ngày dài nhất/ngắn nhất và hai mốc chuyển tiếp gần cân bằng ngày đêm.
+Gọi tên cả bốn mốc bằng cùng một cơ chế, thay cho bốn định nghĩa rời rạc.
+
+ĐẠO DIỄN VÀ BẰNG CHỨNG
+Tò mò từ ban ngày dài nhất → nhìn ra đường đi qua vùng sáng → mở rộng thấy
+nguyên nhân theo năm → đặt tên bốn mốc và kết luận. Hài nhẹ ở ý ngày tăng ca.
+Mở bằng Trái Đất lớn, sáng/tối rõ, chấm Hà Nội và cung vĩ tuyến gắn đúng bề
+mặt; chuyển động có ý nghĩa ngay đầu. Dùng ngoại hình/texture/font Antrosphere.
+Lộ trục và đường chuẩn vuông góc mặt phẳng quỹ đạo trước khi nói góc nghiêng.
+Camera rút ra theo Trái Đất đang đi trên quỹ đạo; trục không quay theo Mặt Trời.
+Cận một vòng tự quay tại tháng sáu: chấm đi trong sáng lâu hơn; đi nửa vòng
+quỹ đạo sang tháng mười hai rồi cận vòng tự quay với phần sáng ngắn hơn.
+Hai vị trí phân cho thấy chiếu thẳng tại xích đạo và cung ngày/đêm gần bằng.
+Đối chiếu bán cầu Nam trên cùng quả cầu; cuối mở ra quỹ đạo với bốn mốc.
+Mỗi đổi góc cần lộ thêm quan hệ; giữ chủ thể, ánh sáng và hướng trục qua mối nối.
+Ít chữ, không footer kỹ thuật, không chép cả lời đọc hoặc bình luận lên hình.
+Viền cyan mảnh bám đường biên đất liền và các đảo ven bờ Việt Nam; nhãn
+Hoàng Sa, Trường Sa có chấm neo tại đảo đại diện theo tọa độ nguồn. Viền và
+chấm quay cùng mặt cầu, bị che ở mặt sau; nhãn chỉ hiện khi đủ rõ, không
+che chấm Hà Nội hoặc bằng chứng sáng/tối. Nguồn địa lý ghi trong credits.
+
+GIỚI HẠN VÀ KIỂM TRA
+Góc nghiêng khoảng 23,44 độ so với pháp tuyến quỹ đạo, không so với mặt phẳng.
+Hà Nội khoảng 21,0285 độ Bắc; marker, vĩ tuyến, ranh sáng tối và ánh sáng dùng
+cùng hệ tọa độ. Tự quay thuận; các mẫu vòng ngày có thời gian trình diễn riêng
+với đoạn tua năm, không làm vài vòng tự quay có vẻ bằng một năm vật lý.
+Hai vòng quan sát tại hạ chí/đông chí cùng dài 6 giây, vận tốc góc không đổi;
+thời gian sáng ở Hà Nội xấp xỉ 55,33% và 44,67% trong mô hình hình học.
+Không tính phần vòng dư hoặc lúc dừng có chủ đích thành một ngày trọn vẹn.
+Tên mùa theo bán cầu Bắc; bán cầu Nam ngược lại. Mốc tháng là xấp xỉ, không
+khóa cùng một ngày lịch cho mọi năm. Không đồng nhất hạ chí với ngày nóng nhất.
+Hai điểm phân: ngày/đêm gần bằng, không khẳng định chính xác 12 giờ khắp nơi.
+Mặt Trời chiếu thẳng trên xích đạo ở thời điểm phân, không thẳng trên mọi nơi.
+Khí quyển và kích thước biểu kiến làm giờ mọc/lặn khác đường chân trời lý tưởng;
+chi tiết thuộc credits/mô tả, tránh số giờ chính xác nếu không dùng cùng định nghĩa.
+Không dùng khoảng cách gần/xa Mặt Trời làm nguyên nhân của bốn mốc.
+
+NGUỒN KHOA HỌC ĐÃ ĐỌC
+https://spaceplace.nasa.gov/seasons/en/
+https://www.weather.gov/cle/Seasons
+https://weather.metoffice.gov.uk/learn-about/weather/seasons/equinox-and-solstice
+https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF
+https://science.nasa.gov/solar-system/skywatching/night-sky-network/embracing-the-equinox/
+
+Codex CLI dựng/render, Fast tắt; agent chính rà nguồn, nội dung, hình và file xuất.
+File cuối đã giải mã đầy đủ cả hình/lời; kiểm tra 3.670 timestamp, không có khung
+lặp trong chuyển động, đối chiếu 45 khung native/encode và đồng bộ âm thanh.
+Đã xem các khung mở, hai chí/hai phân, hai bán cầu và kết; viền/điểm neo đúng
+mặt cầu, bị che khi nằm hoàn toàn phía sau. Nguồn địa lý thuộc assets/geography/.
+QC: ../../videos/REP-001/out/review/final-qc.json; receipt: out/final-delivery.json
+trong project. Giới hạn kiểm tra: chưa xem toàn tập ở tốc độ thường hoặc nghe
+chủ quan xuyên suốt; người dùng vẫn cần duyệt hình, nhịp kể và giọng trước đăng.

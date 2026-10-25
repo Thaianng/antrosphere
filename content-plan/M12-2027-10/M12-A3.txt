@@ -1,0 +1,67 @@
+M12-A3 — Bầu trời đêm của tương lai sẽ khác gì hôm nay?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-10 | Nhóm mã gốc: 3
+Chủ đề tháng: Tương lai vũ trụ
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Chuyển động của các ngôi sao, sự tiến hóa thiên hà và thay đổi góc nhìn
+theo thời gian.
+Trọng tâm bản short: Các chòm sao có giữ nguyên hình nếu ta chờ thật lâu? Phạm vi triển khai
+là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Các chòm sao có giữ nguyên hình nếu ta chờ thật lâu?”
+Hình, hành động và nối cảnh: Một hình sao có dữ liệu chuyển động và mốc hiện tại.
+Chữ nhấn trên hình: BẦU TRỜI CÓ ĐỔI?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Các sao chuyển động, chỉ là khoảng cách lớn khiến nhiều thay đổi khó thấy trong
+một đời người.”
+Hình, hành động và nối cảnh: Mũi tên chuyển động riêng có nguồn, không drift ngẫu nhiên.
+Chữ nhấn trên hình: SAO ĐANG CHUYỂN ĐỘNG
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khi mô phỏng trên thang thời gian dài, hình quen thuộc có thể biến dạng.”
+Hình, hành động và nối cảnh: Time slider có năm và giới hạn mô hình, sao giữ danh tính.
+Chữ nhấn trên hình: THANG THỜI GIAN DÀI
+
+Nhịp 4 | 18–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Bầu trời trông ổn định không có nghĩa nó là một bức tranh bất động.”
+Hình, hành động và nối cảnh: Trả về hiện tại, giữ một đường quỹ tích minh họa dễ nhớ.
+Chữ nhấn trên hình: ỔN ĐỊNH KHÔNG PHẢI BẤT ĐỘNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A tò mò, đừng làm chuyển động nghe tức thì; cue tua thời gian một lần, không tic-tac
+đều.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không trộn chuyển động riêng, tự quay Trái Đất và tuế sai thành một hiệu ứng. Ngoại suy xa
+phải có giới hạn độ tin cậy.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- ESA — Gaia data and science; cần chọn catalog/đối tượng cho cảnh cụ thể
+  https://www.esa.int/Science_Exploration/Space_Science/Gaia
+- IAU — Constellations; định nghĩa vùng trời và các hình sao
+  https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: bầu trời theo ngày/vị trí trong src/tonight.ts và src/main.ts. Phải chọn địa điểm,
+thời điểm, múi giờ và kiểm tra độ cao/phương hướng trên bản chạy trước quay. Không viết lời
+mời xem một vật thể chắc chắn thấy được khi chưa kiểm tra điều kiện thực tế.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

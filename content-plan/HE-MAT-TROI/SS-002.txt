@@ -1,0 +1,118 @@
+SS-002 — Vì sao mỗi hành tinh có một năm khác nhau?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP / BẢN ĐÃ DỰNG
+Chương: Một hệ đang chuyển động. Hàng đợi: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Trạng thái: ĐÃ DỰNG V2, CHỜ NGƯỜI DÙNG DUYỆT; CHƯA ĐĂNG.
+Đọc cùng ../01-STYLE-CHUNG.txt.
+
+BẢN XUẤT HIỆN HÀNH
+Master: ../../videos/SS-002-v2/out/SS-002-v2.mp4 — 1080×1920.
+39,0667 giây, 1.172 khung, 30 fps; giữ nguyên giọng George và nhạc.
+Bản SS-002 giữ nguyên để đối chiếu. Các passage/benchmark là tư liệu kiểm
+tra, không phải bản giao đầy đủ.
+Timing/phụ đề chính xác: ../../videos/SS-002-v2/src/timeline.json.
+Lời đọc: ../../videos/SS-002-v2/assets/narration.txt.
+
+1. CÂU HỎI VÀ NỐI MẠCH
+SS-001 tách tự quay và chuyển động quỹ đạo; tập này chỉ đo một vòng quỹ đạo.
+Chọn Trái Đất–Sao Mộc để giữ vật quen và chuẩn bị cặp tương tác ở SS-003.
+Mở độc lập: “Vì sao một năm trên Sao Mộc dài gần mười hai năm Trái Đất?”
+Đáp án cần minh họa: quỹ đạo lớn hơn gắn với chu kỳ dài hơn; các hành tinh
+không chuyển động như các điểm trên cùng một bánh xe cứng.
+Không biến thành bảng đọc tám chu kỳ hoặc giải toàn bộ ba định luật Kepler.
+
+2. CÂU CHUYỆN VÀ KHUNG HÌNH — MỐC TỪ BẢN THU VÀ BẢN DỰNG CUỐI
+00–08,37s | Cùng một đồng hồ.
+Câu hỏi hiện một lần từ khung 0 đến 3,48s; lời đọc bắt đầu ở 0,18s,
+không lặp phụ đề phía dưới câu hỏi. Sao Mộc có các dải mây bản địa, Trái Đất
+và Mặt Trời màu kem xuất hiện từ khung đầu; hai hành tinh tiến trên cùng một
+đồng hồ. Quỹ đạo tròn nhìn nghiêng; bán kính trình bày đã nén và kích thước
+được điều chỉnh để đọc được. Sao Mộc thu nhỏ dần trong sáu giây đầu để lộ
+vệt tiến; không thay danh tính vật thể hoặc tăng tốc riêng từng hành tinh.
+
+08,37–12,87s | Một vòng và một phần vòng.
+Trái Đất qua mốc, đồng hồ dừng ở một năm Trái Đất. Sao Mộc mới đi khoảng
+8,4% vòng, tương ứng khoảng 30,3° trong mô hình này. Máy tiến lại gần đoạn
+ngắn; cung đo ngoài quả cầu và nhãn “Xuất phát”/“Sao Mộc” giữ được hai mốc.
+Giữ đồng hồ và kết quả so vòng qua cảnh cận; không thêm headline lặp lời đọc.
+Có khoảng quan sát sau khi máy ổn định; trạng thái vật thể không reset.
+
+12,87–21,10s | Đường đi dài hơn.
+Lời giới thiệu mô hình tròn dẫn máy lùi về toàn cảnh; biểu đồ chỉ hiện sau
+khi máy ổn định ở 14,67s để tránh chồng nhãn. Hai thanh cùng thang tỷ km:
+Trái Đất khoảng 0,94; Sao Mộc khoảng 4,89. Thanh phát triển theo nhịp lời
+và có thời gian đọc kết quả. Đây là độ dài đường đi tính từ mô hình vật lý,
+không phải chiều dài quỹ đạo đã nén trên màn hình.
+
+21,10–25,47s | Tốc độ quỹ đạo nhỏ hơn.
+Giữ hai hành tinh; đồng hồ và kết quả so vòng đã ẩn sau cảnh cận. Đổi sang
+thang km/s riêng: khoảng 29,8 cho Trái Đất và 13,1 cho Sao Mộc.
+Đây là tốc độ dài trong mô hình tròn,
+phân biệt với số vòng/giây và tốc độ điểm ảnh trên hình. Giữ thanh hoàn chỉnh
+đủ lâu trước nhịp tổng hợp, không cho biểu đồ biến mất ngay khi vừa vẽ xong.
+
+25,47–30,03s | Gộp hai nguyên nhân.
+Đường đi khoảng 5,20 lần, tốc độ khoảng 0,438 lần nên thời gian một vòng
+khoảng 11,86 lần. Nhãn ngắn và cùng màu định danh nối hai phép so; không
+biến thành bảng tám hành tinh hoặc quy nguyên nhân cho khối lượng Sao Mộc.
+
+30,03–39,07s | Trở về hai quỹ đạo và khép đáp án.
+Máy trở về góc toàn; chốt gần 12 năm Trái Đất cho một năm Sao Mộc, rồi nhắc
+một vòng quanh Mặt Trời là một năm của hành tinh. Trạng thái mô phỏng vẫn
+dừng ở mốc quan sát một năm, không giả đã chạy đủ một vòng Sao Mộc. Từ cuối
+ở 36,26s; giữ hai quỹ đạo đến 39,07s, chỉ hiện đáp án ngắn sau phụ đề cuối.
+Không CTA hoặc câu hỏi mới bỏ lửng.
+
+3. NHỊP VÀ ÂM THANH
+Một lượt George, 517 ký tự; không tạo thêm take. Bản MP3 khoảng 31,95s.
+Thêm ba khoảng yên 2s, 1s và 1,4s giữa các câu nguyên vẹn để quan sát đoạn
+Sao Mộc, đọc đường đi và đọc vận tốc. Toàn bộ mẫu tiếng gốc được giữ đúng
+một lần; không tua giọng, ghép từ hay lặp lời. Chi tiết:
+../../videos/SS-002-v2/assets/narration-edit-map.json.
+Caption từ timestamp thật, được dịch theo các khoảng yên và mốc bắt đầu
+0,18s; không chia đều theo số chữ. Nhạc offline chạy xuyên tập, một cue nhẹ
+khi Trái Đất qua mốc; không khởi động lại theo cảnh hoặc lặp tiếng theo vòng.
+Luồng AAC giữ nguyên bản gốc có mức đã đo −16,12 LUFS, đỉnh −1,96 dBTP
+trên stereo 48 kHz; không tạo giọng hay biên tập lại âm thanh.
+
+4. KIỂM CHỨNG VÀ TƯ LIỆU
+Nguồn đã đối chiếu, số liệu và phép suy được lưu tại:
+../../videos/SS-002-v2/assets/science.json.
+JPL dùng cùng quy ước chu kỳ so với sao, đơn vị năm Julian: Trái Đất
+1,0000174 và Sao Mộc 11,862615; tỷ số khoảng 11,8624 năm Trái Đất.
+https://ssd.jpl.nasa.gov/planets/phys_par.html
+https://science.nasa.gov/jupiter/jupiter-facts/
+https://science.nasa.gov/earth/facts/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/
+Mô hình cùng sao chủ có T² tỷ lệ a³ ở xấp xỉ khối lượng hành tinh nhỏ.
+Bán kính tròn tương đương của Sao Mộc được suy từ tỷ số chu kỳ, khoảng
+5,20 AU; độ dài và tốc độ trên thanh là 2πr và 2πr/T theo mô hình ấy.
+Không suy rằng khối lượng hành tinh lớn làm nó quay chậm.
+So quỹ đạo khác nhau không đồng nghĩa đã giải biến thiên tốc độ trên một
+quỹ đạo elip. Phần đó là câu hỏi riêng nếu cần phát triển sau cụm.
+Đây là minh họa tròn đồng phẳng, Mặt Trời làm tâm, phase xuất phát chọn để
+giải thích; không phải ephemeris hoặc cấu hình của một ngày thật. Mỗi hành
+tinh dùng cùng thời gian vật lý; đồng hồ chỉ hiện khi cần so sánh. Chi tiết
+tua nhanh, dừng và tỷ lệ lưu trong hồ sơ nguồn, không đặt dải chú thích.
+Native shader/material/texture/font được thích nghi từ Antrosphere; không
+phải footage quay giao diện app. Thiên thể, đường đi và mốc được ghép trong
+cùng cảnh 3D để ánh sáng/hào quang không che sai quỹ đạo. Credit ngoài khung:
+../../videos/SS-002-v2/assets/CREDITS.txt.
+Nguồn và biến đổi asset: ../../videos/SS-002-v2/assets/provenance.json.
+
+5. KIỂM TRA VÀ TRẠNG THÁI DUYỆT
+Hai file đủ 1.172 khung, H.264/yuv420p/BT.709, faststart, AAC stereo 48 kHz;
+bản nhẹ lấy từ master và giữ nguyên AAC. Ảnh bìa trích khung 0 đã encode.
+CLI kiểm tra typecheck/build, mô hình, tua trực tiếp/ngược/mở mới, glyph
+và điểm nối; toàn bộ 1.172 khung dựng lại native 1080. Người giám sát giải
+mã đủ hai MP4, đối chiếu AAC và PCM khớp bản gốc, xem mẫu qua đồng hồ chung,
+cung tiến, biểu đồ đường đi/vận tốc, tổng hợp và kết từ file encode thật.
+Ảnh bìa khớp trích xuất độc lập khung 0 từng byte. Mô hình, timing ngoài
+phụ đề, các tập trước, mã app và bộ skill được giữ nguyên.
+Hồ sơ: ../../videos/SS-002-v2/review/supervisor-delivery.json.
+Chưa nghe trực tiếp, xem toàn tập ở tốc độ thật, thử overlay trên thiết bị
+thật hoặc đo giữ chân khán giả; chưa có xác nhận người dùng duyệt/đã đăng.
+
+6. ĐIỂM KẾT VÀ TẬP SAU
+Giải xong độ dài năm, giữ Sao Mộc đã nhận diện để SS-003 hỏi về chuyển động
+của chính Mặt Trời. Không gắn câu “Sao Mộc kéo Mặt Trời” vào kết này khi chưa
+chứng minh. SS-003 là tập kế tiếp trong hàng đợi; SS-002 đã khép đáp án riêng.

@@ -1,0 +1,65 @@
+M06-B1 — Vì sao Io đầy núi lửa còn Europa có thể chứa đại dương?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 1
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vai trò của lực thủy triều, nội nhiệt và sự khác biệt giữa các vệ tinh
+Sao Mộc.
+Trọng tâm bản short: Io đầy núi lửa, Europa phủ băng. Cùng quanh Sao Mộc, vì sao khác nhau?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Io đầy núi lửa, Europa phủ băng. Cùng quanh Sao Mộc, vì sao khác nhau?”
+Hình, hành động và nối cảnh: Hai mặt trăng giữ đúng màu ảnh, cùng sơ đồ hệ.
+Chữ nhấn trên hình: CÙNG HỆ, KHÁC THẾ GIỚI
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Lực thủy triều có thể làm vật thể biến dạng và sinh nhiệt bên trong.”
+Hình, hành động và nối cảnh: Sơ đồ co giãn phóng đại có nhãn, không bóp méo ảnh quan sát.
+Chữ nhấn trên hình: NHIỆT TỪ BIẾN DẠNG
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhưng thành phần, cấu trúc và điều kiện quỹ đạo khác nhau tạo kết quả khác.”
+Hình, hành động và nối cảnh: Hai lát cắt riêng dùng cùng ký hiệu nhiệt, không đồng nhất nội
+thất.
+Chữ nhấn trên hình: ĐIỀU KIỆN KHÁC NHAU
+
+Nhịp 4 | 18–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Một cơ chế chung không buộc hai thế giới phải có cùng diện mạo.”
+Hình, hành động và nối cảnh: Trở về núi lửa Io và băng Europa với hai đường giải thích.
+Chữ nhấn trên hình: CƠ CHẾ VÀ ĐIỀU KIỆN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B so sánh rõ; hai texture âm đi cùng một nhịp nền, không tiếng co bóp lặp.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói chỉ khoảng cách quyết định mọi khác biệt; đưa cộng hưởng vào nguồn nghiên cứu, không
+nhét toàn bộ toán vào video.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Io facts
+  https://science.nasa.gov/jupiter/jupiter-moons/io/facts/
+- NASA — Europa facts
+  https://science.nasa.gov/jupiter/jupiter-moons/europa/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

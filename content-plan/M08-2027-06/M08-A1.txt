@@ -1,0 +1,63 @@
+M08-A1 — Dải Ngân Hà có phải toàn bộ vũ trụ?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 1
+Chủ đề tháng: Thiên hà
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi giữ nguyên: Dải Ngân Hà có phải toàn bộ vũ trụ?
+Góc kể: bằng chứng nào cho biết một nguồn sáng nằm ngoài Ngân Hà? B1 tháng
+đầu đã giới thiệu các cấp địa chỉ; không chỉ zoom ra thêm thiên hà lần nữa.
+Chọn một trường hợp có phép đo khoảng cách được công bố; chốt nguồn và sai
+số trước viết lời, không tự điền số vào một chấm sáng ngẫu nhiên.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung nháp bốn nhịp; lập thời lượng theo phép đo được chọn và lời thu.
+
+Nhịp 1 — MỘT ĐỐM SÁNG THUỘC VỀ ĐÂU?
+Lời dẫn nháp: “Nhìn thấy một đốm sáng trên trời, làm sao biết nó ở trong
+hay ngoài Dải Ngân Hà?”
+Hình: ảnh đúng đối tượng có nguồn, điểm chọn bám ảnh; chưa dựng vị trí 3D.
+
+Nhịp 2 — THÊM BẰNG CHỨNG KHOẢNG CÁCH
+Ý lời cần chốt: giới thiệu ngắn phương pháp của trường hợp đã chọn và kết
+quả quan sát. Không chỉ hiện một con số rồi coi là đã giải cách biết.
+Hình: quan sát → dấu hiệu đo → khoảng cách, ghi đơn vị và nguồn ngoài video.
+
+Nhịp 3 — ĐẶT VÀO THANG CỦA NGÂN HÀ
+Ý lời cần chốt: so khoảng cách ấy với kích thước phù hợp của Ngân Hà để
+thấy đối tượng thuộc một hệ ngoài thiên hà của ta.
+Hình: chuyển có nhãn sang sơ đồ; giữ cùng đơn vị, không giả ảnh 2D là bản đồ.
+
+Nhịp 4 — TRẢ LỜI BẰNG TRƯỜNG HỢP ĐÃ KIỂM TRA
+Lời dẫn nháp: “Ngân Hà là thiên hà của chúng ta. Những phép đo cho biết
+bên ngoài nó còn có các thiên hà khác.”
+Hình: trả về đối tượng và bằng chứng, không mở mạng lưới vũ trụ của M10.
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Nhấn “đo” và “ngoài”; cue xuất hiện theo bằng chứng, không mở quy mô chỉ bằng bass.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không công bố tổng số thiên hà như số đếm hoàn chỉnh; không dùng zoom xuyên ảnh deep-field như
+bản đồ vị trí 3D chính xác.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: đổi góc nhìn trong mô-đun thiên hà. Mã nguồn có cấu trúc thiên hà; chưa xác nhận
+trải nghiệm của tập trên bản chạy. Chỉ mời người xem làm một thao tác cụ thể sau khi kiểm tra
+được; gọi rõ đây là mô phỏng. Không dùng cảnh sản phẩm như bằng chứng ảnh chụp từ ngoài thiên
+hà.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

@@ -1,0 +1,70 @@
+M01-C4 — Từ Trái Đất đến toàn cảnh Dải Ngân Hà
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Nhóm mã gốc: 4
+Chủ đề tháng: Rời Trái Đất
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi: Vệt Ngân Hà nhìn từ nhà và hình mô hình thiên hà có liên hệ thế nào?
+Nhiệm vụ là ghép hai góc nhìn của cùng cấu trúc. Giữ dấu Mặt Trời và hướng
+quan sát khi đổi camera. Không diễn lại địa chỉ bốn cấp của B1.
+Không kể quy trình đo để tái dựng của M08-C1; không giải chi tiết độ sáng,
+bụi và các hướng nhìn của M08-A2. Cảnh cuối trở về bầu trời để dẫn sang A4.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Dự kiến 35–50 giây cho animatic, chưa phải timing thu. Chọn góc máy theo
+nhiệm vụ đối chiếu, không ép một chuyến bay liên tục xuyên mọi thang đo.
+
+Nhịp 1 — HAI HÌNH, CÙNG MỘT NƠI?
+Lời dẫn nháp: “Trên trời, Ngân Hà là một vệt sáng. Trong mô hình,
+nó lại có dạng một đĩa. Hai hình này liên hệ thế nào?”
+Khung: một góc bầu trời và một góc mô hình có nhãn riêng; chưa chồng chúng.
+Tự xác lập địa điểm/ngày/hướng nếu dùng ảnh bầu trời thật.
+
+Nhịp 2 — ĐẶT ĐIỂM NHÌN VÀO TRONG
+Lời dẫn nháp: “Hãy đánh dấu Mặt Trời, rồi đặt điểm quan sát vào trong
+mô hình, tại vị trí của chúng ta.”
+Khung: góc nghiêng thấy đĩa; điểm quan sát và một hướng nhìn dùng chung
+phép chiếu. Chuyển camera tới điểm ấy; không kéo Mặt Trời chạy vào tâm.
+
+Nhịp 3 — SO HAI GÓC MÀ KHÔNG ĐỔI CẤU TRÚC
+Lời dẫn nháp: “Từ bên trong, ta nhìn dọc phần đĩa. Đổi góc nhìn ra ngoài,
+cùng cấu trúc ấy hiện ra theo một hình khác.”
+Khung: ghép góc trong/ngoài và đường nhìn đang chọn, giữ liên kết khi camera
+thay đổi. Dùng scene Ngân Hà Antrosphere, ghi “Mô phỏng”; bản đồ ngoài không
+phải ảnh camera thật. Chưa mở bài đo khoảng cách hay cấu trúc các nhánh.
+
+Nhịp 4 — TRỞ LẠI BẦU TRỜI
+Lời dẫn nháp: “Vệt sáng là cách ta nhìn ngôi nhà thiên hà từ bên trong.”
+Khung: trả về hướng trời ban đầu, giữ đủ thời gian thấy phép ghép đã hoàn tất.
+Kết ở đáp án. Vùng tối bên cạnh là cầu hình cho A4; không buộc thêm câu hỏi
+mới vào lời cuối và không làm lại hành trình địa chỉ.
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Có khoảng thở khi so hai góc; nhạc mở một lần rồi khép trên góc nhìn từ nhà.
+Không dùng nhiều whoosh để che thao tác camera khó theo.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khác M01-B1: tập trung phép đổi góc nhìn, không kể lại địa chỉ. Cấu trúc nhìn từ ngoài là mô
+hình, không ảnh thật của Dải Ngân Hà.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: đổi góc nhìn trong mô-đun thiên hà. Mã nguồn có cấu trúc thiên hà; chưa xác nhận
+trải nghiệm của tập trên bản chạy. Chỉ mời người xem làm một thao tác cụ thể sau khi kiểm tra
+được; gọi rõ đây là mô phỏng. Không dùng cảnh sản phẩm như bằng chứng ảnh chụp từ ngoài thiên
+hà.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

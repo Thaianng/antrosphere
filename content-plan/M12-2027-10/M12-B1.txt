@@ -1,0 +1,66 @@
+M12-B1 — Mặt Trời sẽ trở thành sao lùn trắng như thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-10 | Nhóm mã gốc: 1
+Chủ đề tháng: Tương lai vũ trụ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các giai đoạn tiến hóa tương lai của Mặt Trời.
+Trọng tâm bản short: Từ Mặt Trời hôm nay tới một sao lùn trắng, bước chuyển lớn nằm ở đâu?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Từ Mặt Trời hôm nay tới một sao lùn trắng, bước chuyển lớn nằm ở đâu?”
+Hình, hành động và nối cảnh: Timeline hiện tại–khổng lồ đỏ–tàn dư, có thang thời gian nén.
+Chữ nhấn trên hình: MỘT VÒNG ĐỜI
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khi nguồn nhiên liệu trong lõi thay đổi, cấu trúc sao cũng thay đổi.”
+Hình, hành động và nối cảnh: Lát cắt nhấn vùng phản ứng và lớp ngoài, không quả cầu chỉ phóng
+to.
+Chữ nhấn trên hình: CẤU TRÚC THAY ĐỔI
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Sau những giai đoạn tiến hóa, các lớp ngoài bị mất đi, để lại lõi nóng.”
+Hình, hành động và nối cảnh: Vỏ và lõi tách rõ, ghi mô hình chứ không đạn nổ.
+Chữ nhấn trên hình: LÕI CÒN LẠI
+
+Nhịp 4 | 19–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Lõi ấy là sao lùn trắng, dần nguội theo thời gian, không phải một Mặt Trời nhỏ
+vẫn vận hành giống hôm nay.”
+Hình, hành động và nối cảnh: Kết ở tàn dư có nhãn trạng thái năng lượng.
+Chữ nhấn trên hình: SAO LÙN TRẮNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B kể trình tự, nghỉ khi lộ lõi; nhạc giảm lớp khi vỏ rời đi, không reset giữa giai đoạn.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nén hết tiến hóa thành co trực tiếp từ Mặt Trời hiện tại; không nói sao lùn trắng tiếp
+tục nhiệt hạch ổn định như dãy chính.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Star Lifecycle
+  https://science.nasa.gov/mission/webb/star-lifecycle/
+- NASA — Sun facts
+  https://science.nasa.gov/sun/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: timeline tương lai Mặt Trời trong src/sunfuture.ts. Đọc giả định và kiểm tra bản
+chạy trước quay; đối chiếu mốc với nguồn khoa học. CTA phải gọi đây là mô hình, không ngày dự
+báo chính xác cho Trái Đất.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

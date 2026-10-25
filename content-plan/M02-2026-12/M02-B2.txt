@@ -1,0 +1,63 @@
+M02-B2 — Những nguyên tố đầu tiên được tạo ra thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 2
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Sự hình thành chủ yếu của hydro, heli và một lượng nhỏ nguyên tố nhẹ.
+Trọng tâm bản short: Vũ trụ có tạo sẵn vàng và sắt ngay từ đầu không? Phạm vi triển khai là
+câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vũ trụ có tạo sẵn vàng và sắt ngay từ đầu không?”
+Hình, hành động và nối cảnh: Bảng nguyên tố hiện vài ô sáng, nhiều ô còn trống.
+Chữ nhấn trên hình: NGUYÊN LIỆU BAN ĐẦU
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Trong những phút đầu, điều kiện cho phép tạo chủ yếu các hạt nhân nhẹ.”
+Hình, hành động và nối cảnh: Hạt mô phỏng ghép thành hạt nhân, có nhãn thời kỳ.
+Chữ nhấn trên hình: NHỮNG PHÚT ĐẦU
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Hydro và heli chiếm phần lớn; những nguyên tố nặng cần các quá trình về sau.”
+Hình, hành động và nối cảnh: Hai nhóm hạt nổi bật, các ô nặng chưa được bật.
+Chữ nhấn trên hình: CHỦ YẾU HYDRO VÀ HELI
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Vũ trụ không bắt đầu với đầy đủ vật liệu của một hành tinh như Trái Đất.”
+Hình, hành động và nối cảnh: Từ bảng ít ô sáng sang hình Trái Đất, giữ khoảng nối “về sau”.
+Chữ nhấn trên hình: CHƯA ĐỦ VẬT LIỆU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng giải thích sáng rõ; tiếng ghép hạt tiết chế, không biến thành trò chơi bắn bi.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Phân biệt hạt nhân và nguyên tử trung hòa; không nói toàn bộ nguyên tố nhẹ chỉ có một nguồn
+gốc.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Big Bang
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-big-bang/
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

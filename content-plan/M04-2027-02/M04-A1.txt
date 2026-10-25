@@ -1,0 +1,65 @@
+M04-A1 — Tại sao Sao Thủy có thể nóng và lạnh cực đoan?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-02 | Nhóm mã gốc: 1
+Chủ đề tháng: Hệ Mặt Trời và các hành tinh đá
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Tác động của ánh sáng Mặt Trời, chu kỳ ngày đêm và khí quyển cực mỏng.
+Trọng tâm bản short: Ở gần Mặt Trời, Sao Thủy có nóng ở mọi nơi không? Phạm vi triển khai là
+câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 24 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Ở gần Mặt Trời, Sao Thủy có nóng ở mọi nơi không?”
+Hình, hành động và nối cảnh: Cùng một quả cầu, phía ngày và đêm được chia rõ.
+Chữ nhấn trên hình: NGÀY VÀ ĐÊM
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Phía được chiếu sáng nóng lên, còn phía tối có thể lạnh sâu.”
+Hình, hành động và nối cảnh: Ánh sáng và thước nhiệt riêng cho hai phía; không đổi màu địa
+hình.
+Chữ nhấn trên hình: HAI MÔI TRƯỜNG
+
+Nhịp 3 | 11–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Sao Thủy không có khí quyển dày để phân phối và giữ nhiệt như ta thường hình
+dung.”
+Hình, hành động và nối cảnh: Lát cắt so sánh khí quyển, ghi ngoại quyển rất loãng.
+Chữ nhấn trên hình: THIẾU LỚP ĐIỀU HÒA
+
+Nhịp 4 | 18–24s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Gần Mặt Trời không đồng nghĩa nhiệt độ đồng đều trên cả hành tinh.”
+Hình, hành động và nối cảnh: Trả về cùng quả cầu với cả hai phía và câu trả lời.
+Chữ nhấn trên hình: KHÔNG NÓNG ĐỀU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng nhấn đối lập, không cường điệu; hai texture âm tương phản nhẹ, chuyển cùng ranh sáng.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Phân biệt nhiệt độ bề mặt ngày/đêm; nếu thêm số phải cùng điều kiện đo. Không gọi hoàn toàn
+không có khí.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Mercury facts
+  https://science.nasa.gov/mercury/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

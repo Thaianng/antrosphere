@@ -21,6 +21,14 @@ body.planet-exploring #ui, body.planet-exploring #labels { visibility: hidden; }
 .planet-levels { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px; }
 .planet-levels button { padding: 8px 11px; min-height: 44px; text-align: left; font: inherit; font-size: 12px; border: 1px solid #c8dcff47; border-radius: 5px; background: #091321cc; color: #d7e2ed; cursor: pointer; }
 .planet-levels button[aria-pressed=true] { border-color: #7fe3ffb3; color: #d9f7ff; background: #103c4bde; }
+#planet-weather { border-bottom: 1px solid var(--faint); padding-bottom: 18px; margin-bottom: 18px; }
+#planet-weather h4 { font-size: 13px; font-weight: 400; margin: 0 0 10px; color: #d9e9f7; }
+#planet-weather .planet-levels { margin-bottom: 12px; }
+#planet-weather label, #planet-weather-phase { font-size: 12px; color: #d7e2ed; }
+#planet-weather-time { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
+#planet-weather-phase { margin: 0 0 10px; }
+#planet-weather-note { margin-bottom: 0; }
+#planet-weather button:disabled, #planet-weather-time:disabled { opacity: .5; cursor: default; }
 .planet-readings { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; border-bottom: 1px solid var(--faint); padding-bottom: 18px; }
 .planet-readings span { display: block; font: 9px/1.8 var(--mono); letter-spacing: .08em; color: #b8c7d9; }
 .planet-readings strong { display: block; font-size: 25px; font-weight: 400; white-space: nowrap; letter-spacing: -.03em; }

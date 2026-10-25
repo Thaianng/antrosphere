@@ -1,0 +1,62 @@
+M07-B4 — Nằm trong vùng sống được có đồng nghĩa có sự sống?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 4
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Giải thích vùng có thể tồn tại nước lỏng không đủ để xác nhận sự sống.
+Trọng tâm bản short: Nằm trong “vùng sống được” có nghĩa hành tinh đang có sự sống? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Nằm trong “vùng sống được” có nghĩa hành tinh đang có sự sống?”
+Hình, hành động và nối cảnh: Vành quỹ đạo có nhãn điều kiện, dấu hỏi trên một hành tinh.
+Chữ nhấn trên hình: MỘT VÙNG CÓ ĐIỀU KIỆN
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khái niệm này liên quan tới khả năng nước lỏng trên bề mặt trong những điều
+kiện phù hợp.”
+Hình, hành động và nối cảnh: Thêm lớp khí và điều kiện mô hình, không chỉ tô một vòng xanh.
+Chữ nhấn trên hình: NƯỚC LỎNG CÓ THỂ TỒN TẠI
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Khí quyển và lịch sử hành tinh vẫn có thể làm kết quả rất khác nhau.”
+Hình, hành động và nối cảnh: Hai hành tinh giả định cùng vùng nhưng khác khí quyển có nhãn.
+Chữ nhấn trên hình: CÒN PHỤ THUỘC MÔI TRƯỜNG
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Vùng sống được giúp chọn mục tiêu nghiên cứu; nó không phải giấy chứng nhận có
+sự sống.”
+Hình, hành động và nối cảnh: Bỏ dấu tick, giữ nhãn mục tiêu đáng nghiên cứu.
+Chữ nhấn trên hình: CHỌN MỤC TIÊU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B nhấn “điều kiện”, kết gọn; cue chuyển dấu tick sang câu hỏi, không thất vọng hóa.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không phủ nhận sự sống dưới băng ngoài vùng này; ghi rõ phạm vi nước bề mặt và loại mô hình.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Habitable zone; đọc điều kiện áp dụng
+  https://science.nasa.gov/exoplanets/habitable-zone/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

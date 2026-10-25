@@ -1,0 +1,100 @@
+M04-B1 — Trước khi có các hành tinh, ở đây có gì?
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Chương nguồn gốc Hệ Mặt Trời; tiếp mạch SS-004, tự đứng được khi xem riêng.
+Mạch chính: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Quy chuẩn: ../01-STYLE-CHUNG.txt; giọng kể: ../06-GIONG-KE-TRE-VA-DI-DOM.txt.
+
+Trạng thái: ĐÃ DỰNG BẢN HOÀN CHỈNH 60 FPS, CHỜ XEM/NGHE, CHƯA ĐĂNG.
+Timeline đã căn theo George: 44,70 giây, 2.682 khung ở 60 fps native.
+Project: ../../videos/M04-B1-complete-60fps/.
+Đạo diễn theo vibe hùng vĩ/tò mò rồi ấm dần khi lộ sao trẻ;
+trọng tâm là nhìn thấy mây co, lõi rất nhỏ hình thành rồi lớn dần, vật chất
+xung quanh tiếp tục chuyển động và kết thành đĩa ở góc nghiêng dễ đọc.
+Bản hoàn chỉnh có lời George và bản phối xuyên tập đã có; không tạo voice mới.
+Lời đã chốt: ../../videos/M04-B1-complete-60fps/narration.txt.
+Storyboard/nguồn/tư liệu: ../../videos/M04-B1-complete-60fps/production.json.
+Bản đầy đủ: ../../videos/M04-B1-complete-60fps/out/M04-B1-final.mp4
+Các mốc bên dưới là timeline đã căn từ audio và đối chiếu bản encode cuối.
+
+1. CÂU HỎI VÀ PHẠM VI
+Câu mở: “Trước khi có hành tinh, ở đây có gì?”
+Đáp án: khí và bụi giữa các sao; một vùng tập trung dưới hấp dẫn, hình thành
+Mặt Trời trẻ ở tâm và đĩa nguyên liệu xung quanh cho các hành tinh về sau.
+Tập này thiết lập vật liệu và bối cảnh. Cách đĩa hình thành và cách bụi lớn
+lên dành cho các tập sau; không kể lại toàn bộ chương trong một short.
+Big Bang là đề tài riêng. Không chốt nguyên nhân siêu tân tinh, kích thước
+đĩa hoặc số triệu năm của từng giai đoạn khi không có nguồn tương ứng.
+
+2. CÂU CHUYỆN VÀ HÌNH ẢNH ĐANG XUẤT
+00,00–02,76s | Câu hỏi và chủ thể ngay từ khung đầu.
+Mây khí bụi có nếp sáng/tối lớn, còn nguyên vật chất và chưa có sao ở tâm.
+Máy cố định, vật chất bắt đầu chuyển động và co nhẹ; giữ câu hỏi hết câu đọc
+đầu rồi rút đi. Không thêm phụ đề lặp bên dưới.
+
+02,76–14,24s | Định vị quá khứ và nguyên liệu.
+Giới thiệu khoảng 4,6 tỷ năm trước, nói đây là tái dựng, rồi theo vùng khí
+bụi có chiều sâu. Máy tiến nhẹ từ 4,00–10,80s rồi giữ góc nhìn cho nhịp co.
+Câu vui nhẹ: “Chưa có hành tinh nào để đứng ngắm cả.”
+Không dùng hình tinh vân khác làm ảnh nơi Mặt Trời đã ra đời.
+
+14,24–22,56s | Hấp dẫn và sự tập trung vật chất.
+Giữ nguyên camera trong đoạn co chính 14,24–20,80s. Vùng mây nhỏ lại và đặc
+hơn; sau khi điều này đã rõ mới tiến vào tâm từ 20,80–22,56s.
+Đây là minh họa quá trình, không phải kết quả tích phân lịch sử đã kiểm chứng.
+
+22,56–31,20s | Tâm sao trẻ và đĩa xung quanh.
+Giữ nguyên camera để thấy lõi từ rất nhỏ qua nhiều kích thước, màu kem/ấm
+có texture và tối dần ở rìa. Ngôi sao trẻ đã nhìn rõ ở mốc gọi tên khoảng
+25,64s; vẫn tiếp tục lớn dần. Vật chất xung quanh quay và dẹt dần trong lúc
+lõi hình thành, giữ chung tâm và hướng quay. Không vẽ sọc như vòi phun,
+không dùng vật liệu đĩa hố đen hoặc vành Sao Thổ thay thế.
+
+31,18–40,72s | Trả lời trọn câu hỏi.
+Nêu phần vật liệu hình thành Mặt Trời và phần trong đĩa làm nguyên liệu cho
+hành tinh về sau. Từ 31,20–35,30s mở rộng và hạ góc nhìn để thấy đĩa nghiêng,
+rồi giữ camera, duy trì vật chất chuyển động và cho đáp án đọng trước câu nối.
+
+40,72–44,70s | Cầu nối sau đáp án và giữ hình kết.
+“Nhưng vì sao lại thành một chiếc đĩa?” Giữ cùng chủ thể, hạ góc nhìn để
+nhấn hình đĩa; giữ hình 2,22s sau từ cuối. Không CTA hay đoạn logo riêng.
+
+3. GIỌNG, ÂM THANH VÀ CHỮ
+George, ElevenLabs eleven_v4, tiếng Việt; dùng lại một take toàn lời đã có.
+Bản gốc giải mã 39,28s; thêm 3,44s khoảng yên tại ranh giới câu, giữ mọi
+mẫu gốc một lần theo đúng thứ tự, không tăng tốc hoặc cắt ghép từ.
+Chỉ hiện câu hỏi và các nhãn ngắn đúng lúc; không đốt toàn bộ lời đọc lên hình.
+SRT rời căn theo bản giọng thật. Không footer nguồn/mô hình/thang đo;
+chi tiết giản lược và credit để ngoài khung video.
+Nhạc gốc dựng offline chạy theo một đồng hồ xuyên tập, phát triển theo câu
+chuyện; các cue chọn theo sự kiện, không restart/loop theo cảnh.
+SRT giao ở out/M04-B1.srt; bản đồ chỉnh nghỉ và cue nằm trong assets/ của project.
+
+4. TƯ LIỆU VÀ CÁCH DỰNG
+Giữ nhận diện Antrosphere bằng font, kỹ thuật khí bụi và vật liệu từ bản
+motion đã duyệt: trường 256³, tích phân thể tích 128 bước, có hấp thụ bụi.
+Texture lõi dùng độ sáng từ texture Mặt Trời để minh họa, không giả là ảnh
+bề mặt tiền sao đã quan sát. Sự co, dẹt và lớn dần là diễn họa theo frame,
+không phải mô phỏng thủy động lực học hay phép đo lịch sử bán kính tiền sao.
+Không tua bộ quỹ đạo hiện đại về hàng tỷ năm hoặc gán tham số chiều dài thật
+cho các tỷ lệ được chọn để dễ quan sát.
+Nguồn chính đã đối chiếu và lưu trong assets/sources/:
+https://science.nasa.gov/solar-system/solar-system-facts/
+https://www.nasa.gov/core-capability-2-origins-evolution-of-planetary-systems/
+Credit và nguồn/biến đổi cụ thể: ../../videos/M04-B1-complete-60fps/credits.txt
+và production.json. Caption bài đăng ở post-description.txt của project.
+
+5. KIỂM TRA VÀ GIỚI HẠN DUYỆT
+Đã qua type/build, phạm vi lời/nguồn, bố cục/font, tua trực tiếp/ngược và
+bảo toàn giọng gốc. Runtime xác nhận H200, drawing buffer 1080×1920,
+pixel ratio 1; render native 8 luồng mất 252,27s, chưa tính toàn bộ sản xuất.
+Master native 1080×1920 và bản nhẹ 540×960 đủ 2.682 khung ở 60 fps;
+H.264/yuv420p/BT.709/faststart, AAC stereo 48 kHz. Cả hai qua giải mã đầy đủ;
+AAC giống nhau và ảnh bìa khớp trích xuất độc lập khung 0. Đã đối chiếu
+các khung encode ở mở đầu, đoạn co, sao trẻ/đĩa và phần kết.
+Bản phối giữ nguyên payload AAC, đo −16,13 LUFS, −1,97 dBTP. Giám sát kiểm
+tra độc lập đầy đủ AV decode, timestamp, 2.682 hash frame khác nhau mỗi bản,
+các khung kể chuyện và các dải khung liên tiếp ở điểm chuyển camera.
+1.585 file được bảo vệ của bản M04-B1 gốc và motion đã duyệt đều không đổi.
+Chưa nghe trực tiếp, xem toàn tập ở tốc độ thật, thử overlay điện thoại
+hoặc có số liệu khán giả. Không suy hiệu quả giữ người từ các kiểm tra trên.
+Hồ sơ giám sát: /home/annt839/motion_skill/verification/m04-b1-complete-60fps-2026-10-23/.

@@ -1,0 +1,67 @@
+M02-A2 — Trước Big Bang có gì?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 2
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các giả thuyết và lý do khoa học hiện chưa có câu trả lời được xác nhận.
+Trọng tâm bản short: Trước Big Bang có gì? Câu trả lời trung thực là: chúng ta chưa biết. Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Trước Big Bang có gì? Câu trả lời trung thực là: chúng ta chưa biết.”
+Hình, hành động và nối cảnh: Timeline kết thúc ở vùng dữ liệu giới hạn, không đặt hình thần
+bí.
+Chữ nhấn trên hình: CHƯA BIẾT
+
+Nhịp 2 | 05–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Mô hình mô tả tốt một vũ trụ nóng đang giãn nở, nhưng có giới hạn ở thời cực
+sớm.”
+Hình, hành động và nối cảnh: Ranh giới phần có bằng chứng hiện rõ trên timeline.
+Chữ nhấn trên hình: GIỚI HẠN MÔ HÌNH
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Có những ý tưởng về điều xảy ra trước đó; chúng chưa phải câu trả lời được xác
+nhận.”
+Hình, hành động và nối cảnh: Các nhánh giả thuyết hiện bằng nét đứt, không xếp xác suất giả.
+Chữ nhấn trên hình: CÁC GIẢ THUYẾT
+
+Nhịp 4 | 20–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Câu hỏi hay vẫn còn mở. Nói “chưa biết” giúp ta phân biệt khoa học với một câu
+chuyện hấp dẫn.”
+Hình, hành động và nối cảnh: Quay về câu hỏi, giữ vùng trống có nhãn cần bằng chứng.
+Chữ nhấn trên hình: CẦN BẰNG CHỨNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng thẳng thắn, không thì thầm bí hiểm; một khoảng yên sau câu đầu.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không khẳng định thời gian chắc chắn bắt đầu tại Big Bang hoặc có đa vũ trụ. Chỉ nêu giới hạn,
+không liệt kê quá nhiều lý thuyết.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

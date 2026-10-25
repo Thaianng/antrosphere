@@ -1,0 +1,62 @@
+M10-A3 — Có thiên hà rời xa chúng ta nhanh hơn ánh sáng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-08 | Nhóm mã gốc: 3
+Chủ đề tháng: Vật chất tối, năng lượng tối và cấu trúc vũ trụ
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Phân biệt tốc độ tách xa do giãn nở không gian với chuyển động cục bộ
+trong không gian.
+Trọng tâm bản short: Một thiên hà có thể rời xa nhanh hơn ánh sáng mà không phá giới hạn vận
+tốc? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một thiên hà có thể rời xa nhanh hơn ánh sáng mà không phá giới hạn vận tốc?”
+Hình, hành động và nối cảnh: Hai điểm trên lưới giãn nở, một mũi tên chuyển động cục bộ riêng.
+Chữ nhấn trên hình: HAI Ý NGHĨA CỦA VẬN TỐC
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Giới hạn quen thuộc nói về chuyển động cục bộ qua không gian.”
+Hình, hành động và nối cảnh: Mũi tên cục bộ giữ riêng, không gắn vận tốc vào mọi tia xa.
+Chữ nhấn trên hình: CHUYỂN ĐỘNG CỤC BỘ
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Ở quy mô vũ trụ, khoảng cách có thể tăng do sự giãn nở của không gian.”
+Hình, hành động và nối cảnh: Lưới giãn giữa các điểm, thiên hà không phóng tên lửa.
+Chữ nhấn trên hình: KHOẢNG CÁCH TĂNG
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Hai cách mô tả ấy cần phân biệt trước khi kết luận có thứ vượt luật vật lý.”
+Hình, hành động và nối cảnh: Kết bằng hai sơ đồ cạnh nhau, điều kiện nói rõ.
+Chữ nhấn trên hình: PHÂN BIỆT CÁCH ĐO
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A chậm vừa vì ý khó; âm giãn dài một lần, không tiếng tàu vượt tốc.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không dùng khoảng cách chia thời gian nhìn lại để tự suy vận tốc; không nói mọi thiên hà siêu
+quang đều vĩnh viễn không quan sát được.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- Davis & Lineweaver — Expanding Confusion; các loại chân trời và giãn nở siêu quang
+  https://arxiv.org/abs/astro-ph/0310808
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

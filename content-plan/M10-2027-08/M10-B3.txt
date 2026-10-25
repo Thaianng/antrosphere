@@ -1,0 +1,62 @@
+M10-B3 — Dịch chuyển đỏ là gì và vì sao nó quan trọng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-08 | Nhóm mã gốc: 3
+Chủ đề tháng: Vật chất tối, năng lượng tối và cấu trúc vũ trụ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Bước sóng ánh sáng, giãn nở vũ trụ và cách đo thông tin từ thiên hà xa.
+Trọng tâm bản short: Vì sao ánh sáng từ thiên hà xa có thể đến với bước sóng dài hơn lúc phát
+đi? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao ánh sáng từ thiên hà xa có thể đến với bước sóng dài hơn lúc phát đi?”
+Hình, hành động và nối cảnh: Sóng phát và sóng nhận cùng thước, không chỉ tô đỏ ảnh.
+Chữ nhấn trên hình: BƯỚC SÓNG THAY ĐỔI
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Trong vũ trụ giãn nở, ánh sáng đang truyền có thể bị kéo dài bước sóng.”
+Hình, hành động và nối cảnh: Lưới và sóng đổi cùng nhau, ghi mô hình giản lược.
+Chữ nhấn trên hình: DỊCH CHUYỂN ĐỎ VŨ TRỤ
+
+Nhịp 3 | 13–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Ta đo sự thay đổi qua những đặc điểm trên phổ.”
+Hình, hành động và nối cảnh: Vạch mẫu đối chiếu với vạch đo có nguồn, trục bước sóng rõ.
+Chữ nhấn trên hình: ĐO TRÊN PHỔ
+
+Nhịp 4 | 18–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đó là công cụ nghiên cứu lịch sử vũ trụ, không phải quy tắc cứ ảnh đỏ là vật
+thể xa hơn.”
+Hình, hành động và nối cảnh: Trả về phổ và nhãn tránh nhầm màu ảnh.
+Chữ nhấn trên hình: KHÔNG CHỈ MÀU ẢNH
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B rõ “bước sóng”; một âm kéo dài minh họa, ghi không phải âm ánh sáng thật.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Phân biệt đỏ dịch vũ trụ với Doppler và hấp dẫn nếu nhắc tới; không nêu quan hệ khoảng cách
+tuyến tính ở mọi redshift.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Cosmological Redshift
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-cosmological-redshift/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

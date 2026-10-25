@@ -1,0 +1,349 @@
+MỘT CHÚT VŨ TRỤ — QUY CHUẨN VIDEO CHUNG
+Phạm vi: toàn bộ series và các brief trong content-plan. Quy chuẩn hiện hành từ các tập đã dựng;
+chưa có kiểm chứng giữ chân khán giả của cả bộ. Trạng thái từng tập ở checklist.
+
+1. BẢN SẮC
+“Một câu hỏi nhỏ, một cách nhìn mới về vũ trụ.”
+Người dẫn là người đồng hành tò mò, nói rõ điều biết và điều chưa biết.
+Hấp dẫn bằng một quan hệ được nhìn thấy, không bằng liên tiếp tính từ “khủng”,
+“sốc”, “không tưởng”. Một tập giải quyết một câu hỏi trước khi mời khám phá tiếp.
+Không mở đầu bằng logo dài. Khung đầu có thiên thể/bằng chứng và mâu thuẫn cụ thể.
+Thiết kế cùng lúc khung đầu, câu đọc đầu và hành động vài giây tiếp theo.
+Chủ thể đủ lớn, một quan hệ dễ nhận ra; câu hỏi cụ thể xuất hiện ngay trong
+câu đọc đầu. Cho thấy bằng chứng bắt đầu thay đổi, rồi nối cùng chủ thể vào
+phần giải thích; không chỉ thay ảnh bìa mà giữ phần dẫn nhập đứng yên.
+Kiểm tra file encode ở kích thước điện thoại, cả khi tắt tiếng; với vấn đề
+rời xem sau 3 giây, xem riêng khoảng này và điểm nối sang nhịp tiếp theo.
+Không ép cắt đều, bỏ nhãn khoa học cần thiết hoặc rút ngắn phần đáp án.
+
+2. HÌNH ẢNH NHẤT QUÁN
+Kế thừa mã màu và font đọc từ src/style.css của Antrosphere:
+nền #02040A; chữ chính #E8EEF7; chữ phụ #8A97AB; nhấn #7FE3FF.
+Space Grotesk cho tiêu đề/nội dung; IBM Plex Mono cho số liệu và chú thích ngắn.
+Kiểm tra đủ dấu tiếng Việt và quyền dùng font trước xuất file. Chữ phụ phải
+đủ tương phản sau nén video; không bê độ mờ nhỏ của giao diện vào caption.
+Cyan dùng cho đường đo, nhãn theo dõi và thông tin mới. Không phủ cyan toàn
+bộ hành tinh. Màu phụ ấm chỉ dùng nhấn đối chiếu, luôn kèm chữ/ký hiệu.
+
+Một ngôn ngữ thống nhất gồm thiên thể có chiều sâu + sơ đồ giải thích rõ:
+chuyển từ ảnh/3D sang sơ đồ khi cần thấy cơ chế; giữ chủ thể và vị trí neo.
+Antrosphere là nguồn hình chủ đạo và dấu nhận diện xuyên suốt của cả bộ.
+Mỗi tập đổi góc, cỡ cảnh và cách chứng minh theo nội dung nhưng giữ cùng
+ngoại hình thiên thể, không gian, màu và hệ nhãn. Cách chọn tư liệu ở mục 7.
+Không bắt buộc paper/Vox, texture giấy, cutout hay collage cho mọi tập.
+Không thêm tinh vân màu mè vào mọi nền; không gian trống là một phần nội dung.
+
+Từ M04 trở đi: khung chính 1080×1920, 9:16, 60 fps native cho chuyển động
+dựng bằng code. Các tập cũ giữ nguyên cadence đã xuất. Tính chuyển động theo
+giây rồi đổi sang frame ở 60 fps; không nhân đôi frame 30 fps hoặc dùng nội
+suy để gọi là chuyển động native. Tư liệu chụp/quay giữ chi tiết thời gian
+thật của nguồn. Bản thử có thể nhỏ hơn để kiểm tra blocking nhưng vẫn 60 fps;
+không dùng bản phóng to thay master native. Đây là lựa chọn sản xuất, không
+phải quy định nền tảng. Xuất tỷ lệ khác khi cần và dựng lại bố cục cho tỷ lệ đó.
+Vùng làm việc ban đầu: chừa 90 px hai bên, 160 px trên, 300 px dưới cho chữ
+quan trọng; kiểm tra overlay thật trong preview nền tảng trước đăng.
+Không coi các con số này là safe zone chính thức hoặc bảo đảm cho mọi máy.
+Gợi ý ở khung 1080: headline 64–88 px, caption 44–56 px, nhãn 34–42 px.
+Xem lại ở kích thước điện thoại; mỗi thời điểm chỉ một tiêu điểm.
+
+Mật độ chữ: trình bày như slide thuyết trình ít chữ, lấy hình làm trung tâm.
+Lời đọc dẫn câu chuyện; hình và chuyển động cho thấy cơ chế; chữ chỉ nhấn
+ý chính, tên mới hoặc số liệu cần đối chiếu. Mỗi cảnh tập trung một thông điệp.
+Headline nếu cần chỉ là một cụm ngắn, ưu tiên khoảng 3–7 từ; không chép câu
+giải thích dài lên hình. Không bắt buộc cảnh nào cũng có tiêu đề hoặc nhãn.
+Cho chữ xuất hiện đúng lúc cần rồi rút đi khi hết vai trò; giữ nhãn so sánh
+đủ lâu để hiểu quan hệ. Không chồng headline, đoạn giải thích, nhiều nhãn và
+phụ đề cùng lúc. Nếu lời dẫn đã nói và hình đã thể hiện rõ, bỏ lớp chữ lặp ý.
+Giảm chữ bằng mô phỏng, điểm neo, mũi tên và đối chiếu trực quan; không thu
+nhỏ font hoặc cắt cảnh liên tục để nhét đủ chữ. Giữ nhịp dựng và góc nhìn đa
+dạng theo câu chuyện, không biến video thành chuỗi slide tĩnh.
+
+3. MÀU VÀ HÌNH HỌC KHOA HỌC
+Màu vật thể theo ảnh tham chiếu có ghi chế độ chụp, không theo màu thương hiệu.
+Thủy xám đá; Kim trắng kem ở mây, bề mặt phải ghi cách tái dựng; Trái Đất giữ
+biển/mây/đất tự nhiên; Hỏa đất đỏ cam, không đỏ neon; Mộc kem–nâu với bão
+theo ảnh chọn; Thổ vàng nhạt/be, vành băng; Thiên Vương/Hải Vương xanh lục
+lam nhạt tương đối gần nhau; Diêm Vương nhiều vùng sáng tối, không tím tùy ý.
+Các mô tả này là chỉ dẫn chọn tư liệu, không thay bản màu của asset cụ thể.
+Đối chiếu Uranus/Neptune:
+https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0
+
+Phân biệt màu gần tự nhiên, tăng tương phản, và màu gán bước sóng. Không dùng
+màu hồng tím của dữ liệu hồng ngoại như cảnh mắt người chắc chắn nhìn thấy.
+Không hứa “màu thật tuyệt đối” cho mọi ảnh.
+Kích thước và khoảng cách chỉ cùng tỷ lệ khi thực sự dùng cùng thang đo.
+Khi đổi thang, hiện mốc và giữ đối tượng tham chiếu. Cách giải thích việc nén
+khoảng cách hoặc phóng đại theo mục 7. Mọi số liệu phải có đơn vị và nguồn.
+
+Quỹ đạo, vật thể, nhãn, điểm neo phải lấy từ cùng phép biến đổi/toạ độ.
+Kiểm tra cả đầu/cuối cung và các khung trung gian, đặc biệt Hải Vương và
+Diêm Vương. Không ép mọi quỹ đạo vào cùng mặt phẳng để khớp một đường cong đẹp.
+Không mô tả Diêm Vương là hành tinh thứ chín ngang hàng với tám hành tinh.
+Hiệu ứng ánh sáng phải giữ đặc điểm nhận dạng sau render và sau nén.
+Vật liệu ở cỡ cận phải đối chiếu ảnh tham chiếu thật về hình dạng, bề mặt
+và vị trí trong vật chủ. Hạt khoáng trong đá không dùng tạo hình tiểu hành
+tinh có gai/vòng quỹ đạo. Khi ảnh mẫu thật giải thích rõ hơn, dùng ảnh có
+nguồn và đánh dấu đúng vùng được nhận diện; không suy thành phần từ màu
+pixel hoặc biến chú thích ảnh thành một phép đo chưa thực hiện.
+
+4. CÂU CHUYỆN VÀ CHUYỂN CẢNH
+Thứ tự và phạm vi từng cụm: 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Tập mới tự đặt câu hỏi và trả lời trọn vẹn; nối mạch không bắt người xem
+phải xem tập trước. Khi đổi cụm, được mở tình huống mới với một cầu nối ngắn.
+A: nêu một ngộ nhận → kiểm tra bằng hình → giải thích ngắn → đáp án.
+B: đặt một hiện tượng → theo một cơ chế → thấy hệ quả → giới hạn kết luận.
+C: giao một nhiệm vụ quan sát → lần theo dấu vết → phát hiện → đổi cách nhìn.
+Thời lượng theo câu chuyện và thời gian cần để hiểu bằng chứng. Một tập có
+thể dài khoảng 60–90 giây khi một chuỗi nhân quả cần đủ chỗ; đây là định
+hướng biên tập, không phải mức tối thiểu, trần nền tảng hay mục tiêu phải lấp.
+Thống nhất cách nhìn và giọng, không ép các tập cùng thời lượng hoặc cùng
+số lần cắt. Không kéo dài một tập ít ý để đủ phút, cũng không tự chia một
+lời giải thành nhiều tập chỉ vì khó hoặc vì muốn giữ video dưới một phút.
+
+KIỂM TRA ĐỘ ĐỦ CỦA CÂU CHUYỆN TRƯỚC KHI KHÓA KỊCH BẢN
+“Một câu hỏi chính” không có nghĩa là “một mẩu thông tin”. Các câu hỏi phụ,
+bước cơ chế và hệ quả cần để giải cùng một bí ẩn thuộc cùng tập. Trước thu,
+viết rõ điều người xem tưởng ban đầu, những bằng chứng làm họ hiểu khác đi,
+và đáp án/hệ quả nhận được ở cuối. Đây là chức năng kể chuyện, không phải
+quota sự kiện, sự thật, cảnh cắt hoặc hiệu ứng.
+Đọc tập như video độc lập: nếu đáp án đang bị đẩy sang tập sau, gộp các phần
+cần thiết hoặc sửa lời hứa; cầu nối chỉ đến sau khi đã trả lời. Nếu chỉ có
+một nhận xét ngắn rồi toàn cảnh xoay/zoom, lặp ý hoặc kéo nhạc để đủ thời
+gian, phát triển thêm một bằng chứng/hệ quả liên quan, rút gọn, hoặc gộp
+vào câu chuyện bên cạnh. Không thêm thông số rời rạc để tăng lượng chữ.
+So với hai tập gần nhất: bối cảnh có thể nhắc gọn, nhưng phần điều tra và
+phát hiện phải tiến thêm; không dựng lại nguyên đoạn mây co hoặc giới thiệu
+hành tinh rồi mới bắt đầu ý mới. Nhịp quan sát phải cho thấy một quan hệ
+hoặc trạng thái đáng theo dõi; tỷ lệ có giọng/không giọng riêng nó không
+chứng minh video chán hay cuốn.
+Chỉ tách khi mỗi phần có lời hứa, bằng chứng và điểm kết riêng đủ giá trị,
+hoặc việc ghép làm người xem phải theo hai vấn đề độc lập. Đánh giá cả phạm
+vi đề tài và cách thực hiện: nội dung đủ vẫn có thể dẫn nhập dài, nhịp yếu.
+Nhạc và hiệu ứng hỗ trợ diễn biến; không thay phần giải thích còn thiếu.
+Rà kịch bản/storyboard trước sản xuất và nhịp thực tế sau bản dựng; chỉ kết
+luận về giữ chân khi có dữ liệu đúng video/nhóm người xem.
+
+Từ M04: đạo diễn từng shot ngay trong storyboard/production.json hiện có.
+Chốt một cảm xúc chính và đường chuyển cảm xúc theo khám phá của người xem.
+Mỗi shot ghi: câu hỏi/phát hiện → trạng thái trước/hành động/kết quả; chủ
+thể và kích thước trong khung dọc; góc máy/lens/đường đi/điểm nhìn; nguồn
+sáng, vật liệu và màu; thời gian nhận diện, hành động và quan sát; hiệu ứng
+được chọn và khoảng hồi; điểm neo nối shot sau; điều kiện đạt nhìn thấy được.
+Nếu bỏ chuyển động máy mà không mất phát hiện nào, xem lại lý do dùng nó.
+Chọn shot rộng/cận/lát cắt theo bằng chứng cần thấy, không theo quota cắt cảnh.
+
+Dựng đoạn đại diện gồm mở tình huống → cơ chế → kết quả ở 60 fps trước.
+Đánh giá nhịp tăng/giảm tốc, hướng mắt, tương phản, chất liệu, điểm nối và
+khả năng hiểu khi tắt tiếng; sửa lỗi quan sát được trước xuất toàn tập.
+Benchmark vài frame/cụm frame native để chọn concurrency theo 40 CPU thực,
+bộ nhớ và tải hiện tại; ghi renderer GPU/CPU thật thay vì suy từ tên card.
+Ngân sách máy mới ưu tiên chiều sâu cảnh, thể tích mây, vật liệu/bề mặt,
+ánh sáng và che khuất rõ, hạt bụi có lớp không gian khi giúp hiểu cơ chế.
+Đầu tư chi tiết ở nơi máy quay thực sự thấy; giữ nền và lớp phụ phục vụ chủ thể.
+Người dùng cho phép khai thác đầy đủ CPU/GPU hiện có để tính toán và dựng
+cảnh công phu. Bản dựng chính dùng Antrosphere ở chế độ đầy đủ, tắt Lite;
+kiểm tra chế độ thực trong phiên capture, không chỉ dựa vào tên cấu hình.
+Ưu tiên tăng chi tiết không gian, vật liệu, ánh sáng và diễn biến vật lý
+phù hợp cảnh quay; không tự giảm chất lượng để đạt thời gian render ngắn.
+Tính trước chuyển động và render từng frame khi cần; chọn concurrency theo
+benchmark thực. Công suất máy không thay thế kiểm chứng khoa học hoặc
+giúp một hiệu ứng không đúng cơ chế trở thành mô phỏng thực tế.
+QC file encode: đúng fps/timestamp, chuyển động giữa các frame mới, không
+nhảy kích thước, mây/nhãn không biến mất sai nhịp, không khựng do reset easing.
+Giữ điều kiện khoa học và nét Antrosphere; không đổi bằng chứng để làm đẹp.
+Tính liên tục và frame đều chỉ là kiểm tra kỹ thuật; phần cảm nhận khi xem
+tốc độ thật vẫn phải ghi riêng, không quy thành điểm “cuốn” hay retention.
+
+Mốc thời gian trong brief là khung biên tập, chưa phải timing audio đo được.
+Các bản nháp 25 giây không phải trần thời lượng. Trước thu, lập lại thời gian
+theo nhận diện chủ thể → thao tác/bằng chứng → hiểu kết quả; sau đó đo bằng
+giọng thật và preview. Timing của các bản đã dựng nằm trong project tương ứng.
+Lời dẫn nháp cần đọc thử, bỏ câu thừa và đặt lại mốc theo bản thu đã chọn.
+Thời gian ước lượng từ chữ chỉ giúp xếp animatic, không tự quyết định nhịp:
+đoạn so đồ thị cần đủ thời gian nhìn, câu hỏi đơn giản có thể chuyển nhanh.
+Một nhịp có thể chứa nhiều shot nếu cùng một ý; không buộc cắt đều mỗi 2 giây.
+Mỗi nhịp phải đổi trạng thái hiểu biết: có trước → hành động/bằng chứng → có sau.
+Nếu bỏ được một cảnh mà câu trả lời không đổi, cân nhắc bỏ cảnh.
+Ngay khi viết lời, gắn mỗi nhịp với khung hình và phát hiện nhìn thấy: toàn
+cảnh định vị, cận chi tiết, đối chiếu, lát cắt hoặc mô phỏng chuyển động.
+Chọn cách phù hợp cơ chế; không xoay cùng quả cầu rồi thay nhãn suốt tập.
+Đổi góc máy phải giữ đúng vật thể, phép chiếu và vị trí neo; không thêm hiệu
+ứng chỉ để đạt số lần cắt. Kiểm tra một đoạn nối có lời/hình trước dựng toàn tập.
+
+Nối cảnh bằng nguyên nhân, vị trí hoặc cùng đối tượng: vệt sáng thành đường
+đo; ảnh mây giữ điểm neo khi bật sơ đồ gió; pixel đo trở thành đồ thị.
+Hard cut hợp lý tốt hơn morph khiến hai hành tinh bị hiểu là biến thành nhau.
+Không tự thêm whip-pan, glitch, giấy bay hoặc whoosh cho mỗi câu.
+Cảnh mô phỏng bên trong hành tinh phải giới thiệu điểm chuyển từ quan sát
+sang mô hình. Không xuyên vào ảnh thật rồi khiến người xem tưởng đã chụp được.
+Kết thúc trả lời chính câu hỏi mở; CTA chỉ xuất hiện sau đáp án và không bắt buộc.
+
+5. GIỌNG HIỆN HÀNH
+Khi cần giọng trẻ hoặc dí dỏm theo yêu cầu, đọc tham chiếu
+06-GIONG-KE-TRE-VA-DI-DOM.txt; chọn cách nói theo nội dung và khán giả.
+Giọng cho các Short hiện hành: George, ElevenLabs.
+Voice ID: JBFqnCBsd6RMkjVDRZzb. Ngôn ngữ lời đọc: tiếng Việt.
+Phim dài đầu tiên cho Facebook/YouTube dùng Jessica theo mẫu tiếng Việt
+người dùng đã chấp nhận; voice ID, mẫu và cách diễn ở mục 4 của
+10-DANH-GIA-VIDEO-DAI.txt. Các video đã hoàn thành giữ bản thu hiện có.
+Model mặc định cho các lần tạo lời đọc mới: v4 Turbo (eleven_v4_turbo),
+theo lựa chọn của người dùng để tiết kiệm chi phí. Giữ voice đã chọn trong brief;
+ví dụ mặc định eleven_v4 trong skill không ghi đè lựa chọn này.
+Giữ một danh tính giọng xuyên từng video; thay cách diễn theo nội dung, không đổi
+voice ngẫu nhiên hoặc tự chuyển giọng khi dịch vụ báo lỗi.
+Chọn đúng endpoint và tham số v4 Turbo hỗ trợ theo tài liệu/API hiện hành;
+không chỉ đổi model ID trong request cũ hoặc tự chuyển sang model khác khi lỗi.
+Căn cách diễn theo take thật. Khả dụng API, quyền dùng voice và giá phải
+kiểm tra lúc tạo âm thanh. Tái dùng take đã có khi xuất lại video.
+Việc cập nhật lựa chọn này không tạo request TTS trả phí.
+
+Chất giọng đề xuất: gần gũi, có tò mò, rõ phụ âm cuối, câu ngắn; không đọc như
+bản tin hoặc kéo giọng “hùng tráng” suốt video. Hook hỏi tự nhiên; đoạn chứng
+minh chắc và gọn; trước phát hiện nghỉ ngắn; câu kết chậm vừa đủ để hiểu.
+Một nhịp chỉ nhấn 1–2 cụm. A linh hoạt; B bình tĩnh dễ theo; C có khoảng thở.
+Tốc độ xuất phát khoảng 3–4,5 âm tiết/giây, nghe lại để điều chỉnh; đây không
+phải mục tiêu buộc máy đọc. Không tăng tốc audio để cứu lời thoại quá dài.
+Số viết thành cách đọc khi gửi TTS; phụ đề giữ ký hiệu dễ hiểu và đúng đơn vị.
+Kiểm tra riêng Europa, Enceladus, TRAPPIST-1, Betelgeuse, Webb, Hubble,
+Sagittarius A*, tên sứ mệnh và tỷ/triệu. Dùng phát âm nhất quán sau khi nghe,
+không để TTS đọc dấu sao thành một từ lạc nghĩa giữa câu.
+
+6. ÂM THANH VÀ PHỤ ĐỀ
+Từ M04-B1, người dùng chọn nhạc nền Past Lives (Instrumental) và đã cung cấp
+file ../705450__pemexib234__past-lives-instrumental.mp3 để phối trực tiếp.
+Đây là bản thu do người dùng cung cấp; không suy nguồn/nghệ sĩ/quyền sử dụng
+từ tên file. Quy trình và các bản giao nằm trong UPLOAD.txt của từng tập:
+../videos/M04-B1-complete-60fps/ và ../videos/SS-005/.
+Bản phối trực tiếp chỉ giữ George, SFX gốc và một lớp nhạc này, bỏ score cũ.
+Bản đã ghép nhạc không thêm cùng bài lần nữa trong app. Mốc cân nhạc hiện
+hành là hai bản final ở checklist; asset cố định và thông số trong
+final-delivery.json của từng folder tập nêu trên. Giữ nguồn để sửa tiếp, dọn các
+bản thử khi người dùng đã chọn mức phối.
+Chọn đoạn nhạc theo diễn biến, hạ dưới lời; không mặc định lặp cùng đoạn
+cắt ở mọi tập hoặc đổi câu chuyện để khớp beat. Chỉ ghi đã ghép khi có file
+phối thực tế; xuất file không đồng nghĩa đã nghe duyệt hoặc đã đăng.
+
+Một tuyến giọng chạy xuyên video. Nếu chia đoạn để sửa, ghép theo câu/ngữ điệu,
+giữ khoảng thở; không phát lại phần đầu voice ở mỗi scene.
+Nhạc có mở–phát triển–kết theo cả tập, chọn đoạn đủ dài hoặc biên tập có chủ ý.
+Không nối loop lộ đường ghép, không reset beat khi chuyển scene.
+Giọng luôn rõ trên loa điện thoại; nhạc nền cũng phải nghe thấy ở mức phát
+bình thường, có hiện diện và nâng cảm xúc. Hạ nhạc êm dưới lời, nâng vừa
+phải ở khoảng nghỉ có ý nghĩa; không nhấp nhô theo âm tiết/hơi thở hoặc
+tăng vọt ngay khi George dừng. Đoạn giải thích khó có thể giảm nền hoặc
+tạm lắng có chủ ý, không ép gần im lặng cả tập để đạt một ngưỡng tách mức
+âm cố định. Khi người dùng xác nhận mức lời ổn, chỉnh riêng stem nhạc theo
+phản hồi; giữ mức lời đã được xác nhận. Lấy đúng bản người dùng vừa nghe
+làm mốc cho yêu cầu tăng/giảm, kiểm tra mức thực tế sau toàn bộ xử lý.
+Kiểm tra đuôi SFX không che chữ;
+đo loudness/true peak rồi nghe bản encode. Không suy độ dễ nghe hoặc độ
+hiện diện của nhạc chỉ từ số đo và thông số ducking.
+Có thể bắt đầu thử ở khoảng -16 LUFS tích hợp, true peak ≤ -1 dBTP; điều
+chỉnh theo bản mix và nền tảng, không coi đây là chuẩn phân phối bắt buộc.
+
+SFX phải chỉ một sự kiện/cơ chế; không dùng tiếng nổ/gió như âm thanh thực
+truyền trong chân không. Sonification phải ghi “dữ liệu chuyển thành âm thanh”.
+Mỗi brief có ý đồ âm thanh riêng; không dùng cùng một cú bass drop cho mọi tập.
+Các khoảng yên có mục đích tạo chú ý, không phải track bị mất.
+Caption từ audio cuối đã kiểm tra; mỗi lần hiện một cụm ngắn, ưu tiên một
+dòng, chỉ dùng hai dòng khi cần giữ đủ nghĩa. Giữ đúng lời và các từ quyết
+định ý nghĩa, đủ thời gian đọc; không rút thành câu sai hoặc cho chữ nháy
+quá nhanh. Chỉ tô từ quan trọng, không nhảy màu từng âm tiết liên tục.
+Khi có phụ đề, bỏ headline hoặc nhãn giải thích trùng ý theo mục 2.
+
+7. TƯ LIỆU, IMAGE GEN VÀ ANTROSPHERE
+Ưu tiên NASA/ESA/ESO, catalog và bài nghiên cứu gốc cho bằng chứng.
+Các URL trong brief là nguồn nền/điểm tra cứu, chưa thay hồ sơ kiểm chứng
+từng câu. Chọn đúng nghiên cứu hoặc asset cho từng phát biểu; bổ sung nguồn
+cụ thể khi trang tổng quan chưa đủ hỗ trợ. Nguồn thiếu thì sửa hoặc bỏ kết
+luận, không tự tạo dữ liệu cho vừa storyboard.
+Lưu trang nguồn, người/đơn vị credit, ngày dữ liệu, loại màu và quyền dùng
+theo từng asset. Không mặc định mọi asset nằm trên trang NASA đều cùng giấy phép.
+Không đặt footer nguồn/credit trong khung video. Giữ nguồn và attribution trong
+hồ sơ asset, kèm file credit để đưa vào mô tả bài đăng hoặc khi chia sẻ video.
+Các video dựng tiếp không đặt dải chú thích kỹ thuật phía dưới như “Mô hình
+tròn”, “Khoảng cách đã nén”, “Kích thước không theo tỷ lệ”, “Ẩn tự quay” hoặc
+“Tua nhanh”; không chuyển nguyên dải này sang vị trí khác. Giữ phụ đề lời đọc,
+tên thiên thể, số liệu, đơn vị và mốc thời gian khi cần hiểu câu chuyện;
+chọn thời điểm và mật độ chữ theo mục 2, không hiện tất cả đồng thời.
+Giả định ảnh hưởng đến cách hiểu cần được nói gọn trong lời dẫn hoặc thể hiện
+rõ qua cách dựng; không trình bày mô hình như cảnh quan sát thực. Chi tiết về
+tỷ lệ, tốc độ mô phỏng và các giản lược lưu trong hồ sơ nguồn/mô tả bài đăng.
+Image gen được dùng cho ý tưởng mỹ thuật, nền, minh họa giả định hoặc texture
+không chứa bằng chứng khoa học. Nói rõ phần minh họa khi cần. Không tạo ảnh giả
+“Webb vừa chụp”, địa hình đã đo, quỹ đạo, phổ hoặc số liệu rồi gọi là quan sát.
+Mọi cảnh sống trên ngoại hành tinh hay bên dưới băng cần nói rõ phần giả định.
+
+Mã nguồn Antrosphere hiện có các nhánh Hệ Mặt Trời, thiên hà, ngoại hành tinh,
+hố đen, tương lai Mặt Trời và bầu trời theo thời gian/vị trí. Đây mới là bằng
+chứng đọc mã, chưa phải xác nhận tất cả thao tác/cảnh chạy đúng ở bản deploy.
+Với mọi đối tượng, góc nhìn, dữ liệu, mô hình, shader hoặc texture lấy được
+từ Antrosphere và phù hợp câu chuyện, kiểm tra rồi tái sử dụng nguồn đó trước.
+Antrosphere là nền dựng mặc định cho gần như toàn bộ hiệu ứng vũ trụ và
+hành tinh: khí, bụi, mảnh vụn, tụ vật liệu, co lại, va chạm và bề mặt, cũng
+như Hệ Mặt Trời, thiên hà và tinh vân. Dùng shader, hệ hạt, trường mật độ,
+ánh sáng và phép tính phù hợp từ app để tạo cảnh chuyển động có chiều sâu;
+ghi rõ nguồn tái sử dụng và phần mở rộng trong hồ sơ sản xuất. Cơ chế app
+chưa có được bổ sung vào cùng nền dựng và kiểm chứng riêng. Phân biệt hiệu
+ứng minh họa với mô phỏng vật lý đã giải; khung hình đẹp không tự chứng minh
+tính đúng của phép tính. Dựng cảnh trên GPU khi phù hợp, giữ chuyển động
+liên tục và kiểm tra bản encode ở kích thước điện thoại.
+Cảnh co cụm/hình thành cần kiểm tra lúc lõi bắt đầu hiện theo
+../video-skills/references/motion-direction.md, mục Direct the subject.
+Chọn góc máy/cận–toàn theo câu chuyện; nhãn và dấu định vị lấy từ phép chiếu
+của chính mô hình. Giải thích các giản lược theo quy tắc ở trên, không thêm
+dải chú thích kỹ thuật. Ảnh render giữ tư thế có thể tái sử dụng khi
+phù hợp; chỉ gọi là cảnh 3D chuyển động khi thực sự có chuyển động được dựng.
+
+Ảnh quan sát bổ sung chi tiết thực mà mô hình chưa thể hiện rõ, đặc biệt bụi,
+mây khí và tinh vân. Ưu tiên ảnh đúng đối tượng từ NASA/ESA/ESO; giữ cấu trúc,
+màu theo chế độ ảnh và dùng nhãn/đường chỉ để giúp nhìn thấy bằng chứng.
+Không mặc định thay khí/bụi bằng dải màu, khói hoặc hạt trang trí khi có tư
+liệu quan sát phù hợp. Ảnh hồng ngoại/màu gán vẫn là dữ liệu quan sát thật;
+ghi chế độ ảnh, không gọi đó là màu chắc chắn mắt người nhìn thấy.
+
+Mạch hình gợi ý: Antrosphere định vị chủ thể → ảnh quan sát cùng chủ thể →
+cận chi tiết hoặc sơ đồ giải thích → trở lại chủ thể khi câu chuyện cần.
+Giữ font, hệ nhãn và bố cục chung; không ép màu ảnh khoa học theo palette.
+Chỉ nối vùng chọn vào ảnh cận khi xác minh được cùng vùng. Mô hình minh họa
+không tự có ánh xạ chính xác tới ảnh kính thiên văn; khi chưa có đối chiếu,
+cắt rõ sang ảnh quan sát rồi chọn vùng trên chính ảnh đó. Ảnh đối tượng khác
+phải giới thiệu là ví dụ khác, không giả thành vùng phóng to của chủ thể cũ.
+Zoom/crop giúp khám phá cấu trúc; không làm ảnh tĩnh rung/chảy hoặc thêm
+parallax rồi khiến người xem hiểu đó là chuyển động khí/bụi đã quan sát.
+
+Ví dụ tư liệu M31 để chọn khi câu chuyện cần, không bắt buộc dùng mỗi tập:
+- Hubble: nhiều sao và các dải bụi tối trong cùng thiên hà
+  https://science.nasa.gov/missions/hubble/nasas-hubble-traces-hidden-history-of-andromeda-galaxy/
+- Herschel/ảnh quang học: đối chiếu bụi trong ánh sáng nhìn thấy và hồng ngoại;
+  giữ nhãn bước sóng và màu gán, không coi bản đồ bụi là ảnh trực tiếp mọi khí
+  https://www.esa.int/ESA_Multimedia/Images/2011/01/Andromeda_Galaxy_in_visible_and_infrared_light
+Chỉ chèn CTA sau khi kiểm tra được đối tượng và thao tác cụ thể trên bản dùng
+để quay. Không phát minh URL deep-link hay hứa tính năng chưa kiểm tra.
+Footage app phải cho thấy một hành động và kết quả đọc được; không chèn màn
+hình desktop thu nhỏ. Sơ đồ giảng giải có thể dựng ngoài app.
+
+8. KIỂM TRA TRƯỚC KHI COI LÀ SẴN SÀNG
+Khoa học: lời nói/hình có cùng kết luận; giả thuyết có nhãn; số/màu/thang đúng.
+Câu chuyện: người chưa biết chủ đề hiểu câu hỏi và nhắc lại được đáp án.
+Hình: xem đúng tốc độ, đầu/giữa/cuối các handoff, nhãn bám chủ thể và màu đúng.
+Giọng: nghe thật hết video; tên/số đọc đúng, tự nhiên, không gãy câu hoặc lặp.
+Âm thanh: nghe đầu–giữa–cuối và mọi chỗ ghép; không chỉ nhìn waveform.
+Điện thoại: caption không che bằng chứng hoặc bị UI nền tảng che; rà các
+khung nhiều chữ nhất và bỏ lớp chữ không thêm thông tin cần thiết.
+Kỹ thuật: kiểm tra file xuất, frame rate, duration, audio stream, clipping.
+Nguồn: lưu đủ asset credit và cập nhật thông tin thay đổi theo thời gian.
+Nếu chỉ xem khung hình/chỉ đo metadata, ghi đúng giới hạn, không đánh dấu
+đã nghe hoặc đã duyệt nhịp dựng. Kiểm tra kỹ thuật không chứng minh “catchy”.
+Số liệu khán giả phải gắn đúng tập/bản đã đăng, khoảng đo và định nghĩa chỉ số;
+không lấy số liệu tập khác làm mốc của bản chưa đăng. Khi so sánh, xem thêm
+thời gian xem trung bình và tỷ lệ hoàn tất, không chỉ tỷ lệ còn xem giây 3.
+
+QUY TRÌNH NGƯỜI/AGENT
+Người giám sát rà brief, nguồn, kết quả và sửa skill khi phát hiện lỗi hệ thống.
+Khi bắt đầu sản xuất thật, Codex CLI dùng skill hiện hành để dựng và sửa video
+theo brief; người giám sát không tự âm thầm sửa video thay cho vòng thử skill.
+Codex CLI chạy chế độ thường: service_tier=default, fast_mode=false; không
+bật Fast/priority cho các lượt chạy tiếp theo.
+Chạy thử các thể loại A/B/C khác nhau và kiểm tra bản encode thật trước nhân rộng.
+Thay đổi kế hoạch không tự khởi chạy dựng phim, sinh giọng hoặc đăng bài.

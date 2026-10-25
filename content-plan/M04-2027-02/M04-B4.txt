@@ -1,0 +1,64 @@
+M04-B4 — Tại sao Sao Hỏa trở thành thế giới lạnh và khô?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-02 | Nhóm mã gốc: 4
+Chủ đề tháng: Hệ Mặt Trời và các hành tinh đá
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Sự biến đổi khí quyển và khí hậu qua hàng tỷ năm.
+Trọng tâm bản short: Sao Hỏa có dấu nước cổ. Điều gì khiến bề mặt hôm nay khác đến vậy? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Sao Hỏa có dấu nước cổ. Điều gì khiến bề mặt hôm nay khác đến vậy?”
+Hình, hành động và nối cảnh: Ảnh dấu nước cổ đối chiếu bề mặt hiện tại ở cùng địa điểm.
+Chữ nhấn trên hình: TỪ QUÁ KHỨ ĐẾN HIỆN TẠI
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khí quyển và khí hậu đã thay đổi qua lịch sử dài.”
+Hình, hành động và nối cảnh: Lát cắt bầu khí quyển trên timeline, không rút khí tức thì.
+Chữ nhấn trên hình: KHÍ QUYỂN THAY ĐỔI
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Các quá trình thất thoát khí ra không gian là một phần của câu chuyện.”
+Hình, hành động và nối cảnh: Theo hạt khí thoát trong sơ đồ có nguồn MAVEN.
+Chữ nhấn trên hình: MỘT PHẦN CƠ CHẾ
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không có một công tắc duy nhất biến hành tinh thành lạnh và khô; phải ghép
+nhiều bằng chứng.”
+Hình, hành động và nối cảnh: Các đường bằng chứng nối vào timeline, giữ vùng chưa chắc.
+Chữ nhấn trên hình: LỊCH SỬ PHỨC TẠP
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng rõ, tránh “hành tinh chết”; âm mở rộng rồi thưa dần, không gió lặp theo scene.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không quy toàn bộ thay đổi chỉ cho mất từ trường; phân biệt bề mặt khô với không còn nước dưới
+mọi dạng.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Mars facts; surface/atmosphere
+  https://science.nasa.gov/mars/facts/
+- NASA — MAVEN atmospheric sputtering observations
+  https://science.nasa.gov/missions/maven/nasas-maven-makes-first-observation-of-atmospheric-sputtering-at-mars/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

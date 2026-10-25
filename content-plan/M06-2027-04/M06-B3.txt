@@ -1,0 +1,65 @@
+M06-B3 — Liệu sự sống có thể tồn tại dưới lớp băng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 3
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Nước lỏng, nguồn năng lượng, hóa học và các điều kiện cần kiểm chứng.
+Trọng tâm bản short: Có nước dưới băng đã đủ để kết luận có sự sống chưa? Phạm vi triển khai
+là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Có nước dưới băng đã đủ để kết luận có sự sống chưa?”
+Hình, hành động và nối cảnh: Ba ô nước, năng lượng, hóa học; ô sự sống chưa bật.
+Chữ nhấn trên hình: ĐỦ CHƯA?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Nước lỏng là một yếu tố quan trọng trong cách tìm môi trường sống giống điều ta
+biết.”
+Hình, hành động và nối cảnh: Nước nối tới môi trường có điều kiện, không trực tiếp tới sinh
+vật.
+Chữ nhấn trên hình: MỘT YẾU TỐ
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nguồn năng lượng, hóa học và thời gian ổn định cũng cần được nghiên cứu.”
+Hình, hành động và nối cảnh: Các ô còn lại mở với dấu dữ liệu cần tìm.
+Chữ nhấn trên hình: CẦN NHIỀU ĐIỀU KIỆN
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Một nơi có khả năng hỗ trợ sự sống vẫn khác với một nơi đã phát hiện sự sống.”
+Hình, hành động và nối cảnh: Tách hai kết luận thành hai trạng thái rõ ràng.
+Chữ nhấn trên hình: CÓ THỂ ≠ ĐÃ THẤY
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B rõ ranh giới, nhấn hai kết luận; nhạc giảm để đáp án nghe trọn.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không tạo sinh vật alien làm bằng chứng; mọi minh họa sự sống phải là giả định. Không coi danh
+sách là công thức chứng minh.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Ocean Worlds; môi trường có khả năng hỗ trợ sự sống
+  https://science.nasa.gov/solar-system/ocean-worlds/
+- NASA — Habitable zone; đọc điều kiện áp dụng
+  https://science.nasa.gov/exoplanets/habitable-zone/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

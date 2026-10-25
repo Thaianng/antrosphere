@@ -1,0 +1,64 @@
+M07-B2 — Làm sao phát hiện một hành tinh cách xa hàng năm ánh sáng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 2
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Phương pháp quá cảnh và phương pháp vận tốc xuyên tâm.
+Trọng tâm bản short: Hành tinh quá mờ để thấy rõ, làm sao biết nó ở đó? Phạm vi triển khai là
+câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hành tinh quá mờ để thấy rõ, làm sao biết nó ở đó?”
+Hình, hành động và nối cảnh: Một sao sáng che hành tinh trong sơ đồ, bên dưới chừa chỗ dữ
+liệu.
+Chữ nhấn trên hình: KHÔNG THẤY RÕ VẪN ĐO ĐƯỢC
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khi đi qua phía trước sao, hành tinh có thể làm ánh sáng giảm một chút.”
+Hình, hành động và nối cảnh: Chấm hành tinh đi qua, đồ thị giảm sáng khớp đúng thời điểm.
+Chữ nhấn trên hình: ĐI QUA TRƯỚC SAO
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Chuyển động của sao cũng có thể hé lộ lực hấp dẫn của hành tinh.”
+Hình, hành động và nối cảnh: Đổi có nhãn sang khối tâm và dịch phổ, không gọi là cùng phép đo.
+Chữ nhấn trên hình: SAO CŨNG CHUYỂN ĐỘNG
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta tìm những dấu hiệu lặp và kiểm tra chúng, chứ không chỉ đoán từ một chấm
+ảnh.”
+Hình, hành động và nối cảnh: Hai chuỗi bằng chứng có nhãn phương pháp, kết ở hành tinh suy ra.
+Chữ nhấn trên hình: ĐO DẤU HIỆU
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B theo nhịp đo, chậm ở hai tên phương pháp; cue theo sự kiện thật trong sơ đồ, không
+metronome toàn tập.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Đồ thị tự dựng phải ghi sơ đồ; transit cần góc nhìn thích hợp. Phải loại các nguyên nhân giả
+tín hiệu trước xác nhận.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — How we find and characterize exoplanets
+  https://science.nasa.gov/exoplanets/how-we-find-and-characterize/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

@@ -1,0 +1,104 @@
+SS-001 — Trái Đất đang quay theo hai cách nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Chương: Một hệ đang chuyển động. Hàng đợi: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Trạng thái: ĐÃ DỰNG V3, CHỜ DUYỆT; CHƯA ĐĂNG; 49,60 giây, George, 30 fps.
+Đọc cùng ../01-STYLE-CHUNG.txt; nguồn cho quy chuẩn hình/giọng/âm thanh chung.
+Master hiện hành: ../../videos/SS-001-v3/out/SS-001-v3.mp4 — 1080×1920.
+Lời đọc cuối: ../../videos/SS-001-v3/assets/narration-v2.txt.
+Timing chính xác: ../../videos/SS-001-v3/src/timeline.json. Bản SS-001-v2 giữ nguyên để đối chiếu.
+
+1. CÂU HỎI VÀ NỐI MẠCH
+B2 theo đường đi của tâm hành tinh. Tập này chuyển xuống một điểm trên bề
+mặt Trái Đất để phân biệt tự quay và chuyển động quanh Mặt Trời.
+Mở độc lập: “Quay một vòng: một ngày hay một năm?” Headline nêu cùng câu
+hỏi từ khung 0 đến 3,28s, không lặp phụ đề phía dưới; điểm trên bề mặt
+tiến trong lúc tâm vẫn giữ vị trí.
+Đáp án: hai chuyển động khác nhau diễn ra đồng thời. Không giảng mùa,
+Sao Kim quay ngược hoặc mọi chu kỳ của tám hành tinh trong tập này.
+
+2. CÂU CHUYỆN VÀ KHUNG HÌNH — MỐC TỪ GIỌNG ĐỌC THỰC
+00–06,00s | Theo một điểm trên bề mặt.
+Mở bằng Trái Đất Antrosphere cận đủ thấy đất liền, mây và ranh giới sáng tối.
+Bề mặt tiến khoảng 35° trong ba giây đầu; chấm bám cùng vị trí địa lý.
+Câu hỏi đọc từ 0,12s; lời hướng dẫn theo chấm bắt đầu ở khoảng 3,59s.
+Bố cục ổn định từ 3,30s, trước phép chứng minh có camera/hướng sáng cố định.
+Điểm dùng trong mô hình ở khoảng 21,0285°B, 105,8542°Đ; giữ chấm đánh dấu
+bám bề mặt, không thêm nhãn định vị thành phố.
+
+06,00–21,37s | Nhìn thấy cơ chế ngày–đêm.
+Giữ camera và hướng sáng cố định, hiện trục tự quay. Chấm đi từ phía sáng
+sang phía tối, khuất sau quả cầu rồi xuất hiện trở lại ở phía sáng.
+Lời dẫn giải thích: phía sáng vẫn hướng về Mặt Trời; chính bề mặt đi qua
+ranh giới sáng tối. Trục, marker, mây và ánh sáng cùng theo mô hình 3D.
+
+21,37–24,37s | Đổi đối tượng theo dõi.
+Kéo máy từ cận sang toàn theo thay đổi thang liên tục, giữ cùng Trái Đất.
+Lời dẫn chuyển từ chấm trên bề mặt sang tâm quả cầu. Đường quỹ đạo hiện
+khi toàn cảnh đã rõ; bỏ nhãn điểm quan sát/tâm và các đường chỉ lặp ý.
+Mặt Trời đi vào khung theo cảnh 3D, không bật lên theo nhãn.
+
+24,37–34,47s | Đường đi của tâm là quỹ đạo.
+Toàn cảnh quỹ đạo nghiêng chéo, một vòng hoàn tất ở khoảng 34,20s.
+Hướng trục giữ ổn định; ánh sáng lấy từ vị trí Mặt Trời thực trong mô hình.
+Tự quay được ẩn riêng ở góc nhìn này; chi tiết giản lược lưu ngoài khung.
+Một vòng quỹ đạo được giải thích là một năm; không gán một vòng tự quay
+cho một vòng quỹ đạo, không giả cảnh này là mô phỏng đầy đủ cùng một đồng hồ.
+
+34,47–46,79s | Ghép hai cách nhìn và chốt đáp án.
+Mở góc cận tự quay phía trên, giữ quỹ đạo phía dưới; bố cục ổn định ở 35,97s
+rồi chỉ hiện hai nhãn ngắn “Tự quay”/“Quanh Mặt Trời”. Hai cửa sổ dùng
+thang ngày/năm khác nhau; lời đọc giải thích điều này và việc Trái Đất tự
+quay rất nhiều vòng trong một năm.
+Chốt: “Tự quay: ngày và đêm. Quay quanh Mặt Trời: một năm. Hai chuyển động,
+cùng diễn ra.” Không thêm tiêu đề hay dải chú thích kỹ thuật lặp lời đọc.
+
+46,79–49,60s | Giữ đáp án.
+Giữ hai góc nhìn đến 49,60s; sau phụ đề cuối chỉ còn hai nhãn đáp án
+“Tự quay → ngày và đêm” và “Quanh Mặt Trời → một năm”. Chuyển động tiếp tục.
+Không quay lại thẻ mở đầu, không chèn footer nguồn hoặc logo kết.
+
+3. NHỊP VÀ ÂM THANH
+Giữ nguyên toàn bộ AAC của V2, gồm giọng George, khoảng ghép yên và nhạc.
+Không tạo giọng hoặc biên tập lại âm thanh. Phụ đề bám timestamp bản thu,
+hai cue dài được chia theo mốc từ thật; giữ đủ mọi từ và ý nghĩa.
+Nhạc nền tạo offline, phát triển xuyên tập; một cue nhẹ ở nhịp
+chuyển trọng tâm sang tâm hành tinh, không có tiếng xoay lặp mỗi vòng.
+Bản xem nhẹ dùng nguyên luồng AAC của master hiện hành.
+
+4. KIỂM CHỨNG VÀ TƯ LIỆU
+Nguồn đối chiếu định nghĩa và chuyển động:
+https://science.nasa.gov/earth/facts/
+https://science.nasa.gov/learn/basics-of-space-flight/chapter2-1/
+Không gọi chu kỳ tự quay so với sao chính xác là ngày Mặt Trời 24 giờ.
+Nếu dùng số, phải ghi loại chu kỳ và nguồn; bản nháp không cần bảng số.
+Hai cửa sổ có tốc độ thời gian khác nhau, được giải thích trong lời đọc;
+chi tiết lưu trong hồ sơ nguồn, không giả làm đồng bộ thật.
+Hình dùng cảnh Three.js cô lập, thích nghi shader/material/texture Trái Đất
+và Mặt Trời từ Antrosphere; không phải footage quay toàn bộ giao diện app.
+Quỹ đạo tròn là minh họa đơn giản, kích thước/khoảng cách không cùng tỷ lệ;
+Mặt Trời cố định trong mô hình. Trục nghiêng so với pháp tuyến mặt phẳng quỹ
+đạo và không đổi hướng mỗi vòng. Marker khuất đúng phía sau hành tinh.
+Nguồn, biến đổi asset và credit: ../../videos/SS-001-v3/assets/provenance-v2.json
+và ../../videos/SS-001-v3/out/CREDITS.txt;
+credit để ngoài khung video.
+
+5. KIỂM TRA VÀ TRẠNG THÁI DUYỆT
+Hai file xuất đủ 1.488 khung ở 30 fps, H.264/yuv420p/BT.709, faststart;
+AAC stereo 48 kHz khớp V2 từng packet và mẫu PCM. Mức âm của luồng giữ
+nguyên đã đo ở V2: −16,08 LUFS, −1,89 dBTP.
+Toàn bộ 1.488 khung được dựng lại native 1080. Typecheck, mô hình và 109
+kiểm tra khung native đạt, gồm marker/ánh sáng/trục, tua lùi/mở mới và chữ.
+Người giám sát giải mã đủ hai file, xem mẫu mở đầu, ngày–đêm, quỹ đạo,
+so sánh hai góc nhìn và kết từ MP4 thật. Ảnh bìa khớp trích xuất độc lập
+khung 0 từng byte. Các bản trước được giữ nguyên. Hồ sơ:
+../../videos/SS-001-v3/review/supervisor-delivery.json.
+Tập chưa đăng, chưa có mốc giữ chân. Phản hồi rời xem của các tập đã đăng
+khác là bối cảnh cải thiện cách trình bày, chưa chứng minh bản mới tăng giữ chân.
+Chưa đánh giá nghe trực tiếp, nhịp xem toàn tập ở tốc độ thực hoặc overlay
+ứng dụng trên thiết bị thật; chưa có dữ liệu giữ chân hay xác nhận duyệt.
+
+6. ĐIỂM KẾT VÀ TẬP SAU
+Đáp án khép ngay ở hai chuyển động. SS-002 chọn riêng chuyển động quỹ đạo,
+mở câu hỏi vì sao độ dài năm khác nhau giữa các hành tinh; không lặp lại
+định nghĩa tự quay. Bản hiện hành khép đáp án trong tập, không đọc teaser
+thay cho kết luận; SS-002 vẫn là tập tiếp theo trong hàng đợi biên tập.

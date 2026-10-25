@@ -1,0 +1,63 @@
+M08-B1 — Hệ Mặt Trời nằm ở đâu trong Dải Ngân Hà?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-06 | Nhóm mã gốc: 1
+Chủ đề tháng: Thiên hà
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Câu hỏi: Đọc bản đồ Ngân Hà, ta tìm Hệ Mặt Trời bằng những mốc nào?
+B1 tháng đầu đã cho thấy vị trí lệch tâm. Tập này chỉ dùng một cấp bản đồ:
+đĩa, vùng trung tâm và nhánh địa phương. Không kết ở “ta không ở tâm” lần nữa.
+Tên nhánh, vị trí và khoảng cách cần nguồn cụ thể trước thu; mô hình app là
+minh họa, không tự dùng số trong mã nguồn như bằng chứng đo.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung nháp bốn nhịp, bỏ mốc 29 giây nếu chưa đủ đọc bản đồ.
+
+Nhịp 1 — ĐẶT MỘT NHIỆM VỤ TÌM ĐƯỜNG
+Lời dẫn nháp: “Nếu chỉ có bản đồ Ngân Hà, bạn sẽ tìm Hệ Mặt Trời bằng mốc nào?”
+Hình: một mô hình Antrosphere có nhãn mô phỏng, chỉ hiện các mốc cần đọc.
+
+Nhịp 2 — CHỌN VÙNG TRÊN BẢN ĐỒ
+Ý lời cần chốt: vị trí thuộc vùng đĩa và khu vực nhánh địa phương thường
+được gọi là nhánh Orion; dùng cách gọi nhất quán với nguồn cấu trúc đã chọn.
+Hình: toàn đĩa → cận khu vực, giữ dấu Mặt Trời và inset định vị.
+
+Nhịp 3 — KIỂM TRA LẠI BẰNG MỐC THAM CHIẾU
+Ý lời cần chốt: dùng vị trí tương đối với tâm và các nhánh lân cận, kèm
+đường đo chỉ khi đã khóa dữ liệu/định nghĩa. Không coi sơ đồ mọi nhánh là hoàn hảo.
+Hình: góc nghiêng xác nhận thuộc đĩa, rồi trở về góc bản đồ; cùng tọa độ neo.
+Không chuyển sang giải vệt sáng của A2 hay cách đo để tái dựng của C1.
+
+Nhịp 4 — TÌM LẠI ĐÚNG ĐIỂM
+Lời dẫn nháp: “Các mốc ấy giúp ta tìm lại Hệ Mặt Trời trên bản đồ ngôi nhà mình.”
+Hình: tắt phần hướng dẫn, giữ mốc rồi tìm lại dấu Mặt Trời; không chạy chuỗi
+Trái Đất → Nhóm Địa Phương. Kết ở nhiệm vụ tìm đường đã hoàn thành.
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Đọc tên nhánh rõ, giữ khoảng nhìn khi đổi toàn/cận và kiểm tra vị trí.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khác M01-B1: chỉ một cấp địa chỉ. Dùng nguồn vị trí hiện hành, không nói chính xác tuyệt đối
+hoặc nằm ở rìa tận cùng.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Galaxies; cần bổ sung dữ liệu cấu trúc Dải Ngân Hà khi dựng
+  https://science.nasa.gov/universe/galaxies/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: đổi góc nhìn trong mô-đun thiên hà. Mã nguồn có cấu trúc thiên hà; chưa xác nhận
+trải nghiệm của tập trên bản chạy. Chỉ mời người xem làm một thao tác cụ thể sau khi kiểm tra
+được; gọi rõ đây là mô phỏng. Không dùng cảnh sản phẩm như bằng chứng ảnh chụp từ ngoài thiên
+hà.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

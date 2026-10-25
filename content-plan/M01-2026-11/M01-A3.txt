@@ -1,0 +1,72 @@
+M01-A3 — Nếu đáp xuống Sao Thổ, bạn sẽ đứng ở đâu?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Nhóm mã gốc: 3
+Chủ đề tháng: Rời Trái Đất
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+CHỈ ĐẠO NỐI MẠCH
+Giới thiệu rõ chuyển đối tượng từ Sao Mộc sang Sao Thổ, không morph hai
+hành tinh thành một. Trả lời kỳ vọng mặt đất bằng lát cắt minh họa.
+Giữ Sao Thổ để lần khám phá sau chọn vành đai; không kéo câu hỏi vào đáp án.
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Vì sao hành tinh khí khổng lồ không có bề mặt rắn rõ ràng như Trái Đất.
+Trọng tâm bản short: Hạ xuống Sao Thổ, ta sẽ chạm mặt đất ở đâu? Phạm vi triển khai là câu
+chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hạ xuống Sao Thổ, ta sẽ chạm mặt đất ở đâu?”
+Hình, hành động và nối cảnh: Một đường hạ độ cao dừng trước lớp mây; hiện dấu hỏi nơi khán giả
+chờ mặt đất.
+Chữ nhấn trên hình: MẶT ĐẤT Ở ĐÂU?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Lớp ngoài ta thấy là khí quyển, không phải nền đất phủ mây như Trái Đất.”
+Hình, hành động và nối cảnh: Lật từ hình ngoài sang lát cắt được ghi mô hình; giữ cùng trục
+rơi.
+Chữ nhấn trên hình: LỚP MÂY
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Càng sâu, áp suất và nhiệt độ càng lớn. Vật chất chuyển trạng thái trong điều
+kiện cực đoan.”
+Hình, hành động và nối cảnh: Thước sâu tiến cùng vùng tô áp suất; không dựng các vách cứng
+liên tiếp.
+Chữ nhấn trên hình: CÀNG SÂU, CÀNG KHẮC NGHIỆT
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Vì thế không có một mặt đất rõ ràng để tàu đáp xuống như trên Trái Đất.”
+Hình, hành động và nối cảnh: Đường hạ dừng trong mô hình, bỏ biểu tượng chân đáp khỏi tầng
+mây.
+Chữ nhấn trên hình: KHÔNG CÓ BÃI ĐÁP
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng đặt giả định, bình tĩnh khi giải đáp; bass tăng nhẹ theo độ sâu rồi dừng, không âm kinh
+dị.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không khẳng định Sao Thổ hoàn toàn rỗng hay không có lõi; không mô tả con người sống sót trong
+chuyến rơi.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Saturn facts; rings/structure
+  https://science.nasa.gov/saturn/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

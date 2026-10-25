@@ -1,0 +1,68 @@
+M09-C1 — Du hành quanh một hố đen đang bồi tụ vật chất
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 1
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Đĩa khí nóng, ánh sáng bị bẻ cong và hình dạng quan sát được từ các góc
+khác nhau.
+Trọng tâm bản short: Vì sao quanh một hố đen có thể sáng rực, dù hố đen không tự cho ánh sáng
+thoát ra? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–07s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao quanh một hố đen có thể sáng rực, dù hố đen không tự cho ánh sáng thoát
+ra?”
+Hình, hành động và nối cảnh: Đĩa bồi tụ sáng quanh vùng tối, câu hỏi đặt đúng phần phát sáng.
+Chữ nhấn trên hình: ÁNH SÁNG TỪ ĐÂU?
+
+Nhịp 2 | 07–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Vật chất nóng bên ngoài tạo bức xạ mà ta có thể quan sát.”
+Hình, hành động và nối cảnh: Ghim một vùng khí, ghi nó nằm ngoài chân trời.
+Chữ nhấn trên hình: VẬT CHẤT BÊN NGOÀI
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Đường đi ánh sáng bị bẻ cong, khiến hình đĩa nhìn từ xa trở nên khác thường.”
+Hình, hành động và nối cảnh: Hai tia minh họa nối khí tới máy quan sát, không thêm cầu vồng
+tùy ý.
+Chữ nhấn trên hình: ĐƯỜNG ÁNH SÁNG CONG
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Cảnh sáng này kể chuyện vật chất quanh hố đen, không phải một bề mặt đang
+cháy.”
+Hình, hành động và nối cảnh: Kết bằng đĩa, ranh mô hình và người quan sát ở cùng sơ đồ.
+Chữ nhấn trên hình: NHÌN MÔI TRƯỜNG QUANH NÓ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C dẫn đường ánh sáng, cao trào ở hình đĩa bị bẻ; nhạc mở rồi nhường lời kết.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Dùng mô phỏng ray-tracing có nguồn hoặc ghi minh họa; không mọi hố đen đều có đĩa sáng. Không
+vẽ vật chất phun ra từ bên trong chân trời.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA SVS — Black hole visualization; giả định camera và hố đen phải đọc kèm
+  https://svs.gsfc.nasa.gov/14576/
+- NASA — Anatomy of a Black Hole
+  https://science.nasa.gov/universe/black-holes/anatomy/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: mô-đun minh họa hố đen. Cần kiểm tra đúng đối tượng, cấu hình và giới hạn vật lý của
+cảnh trước quay. Không hứa app tái hiện phép đo EHT hoặc quỹ đạo sao chính xác nếu chưa kiểm
+chứng. Chỉ đặt CTA sau lời giải.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

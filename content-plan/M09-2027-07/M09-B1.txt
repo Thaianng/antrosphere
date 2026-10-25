@@ -1,0 +1,67 @@
+M09-B1 — Một hố đen có thể được hình thành như thế nào?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 1
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Sự suy sụp hấp dẫn của sao khối lượng lớn; phân biệt với những câu hỏi về
+nguồn gốc hố đen siêu khối lượng.
+Trọng tâm bản short: Một ngôi sao lớn có thể để lại hố đen như thế nào? Phạm vi triển khai là
+câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một ngôi sao lớn có thể để lại hố đen như thế nào?”
+Hình, hành động và nối cảnh: Sao có lõi được khoanh, không mở bằng đĩa bồi tụ sẵn.
+Chữ nhấn trên hình: TỪ LÕI SAO
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khi không còn đủ cơ chế chống đỡ, lõi có thể sụp đổ dưới trọng lực.”
+Hình, hành động và nối cảnh: Lát cắt co tâm với nhãn giai đoạn, giữ lớp ngoài tách rõ.
+Chữ nhấn trên hình: LÕI SỤP ĐỔ
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Trong những điều kiện phù hợp, kết quả là hố đen khối lượng sao.”
+Hình, hành động và nối cảnh: Ranh chân trời hình thành trên mô hình, không vẽ toàn sao bị hút
+từ ngoài.
+Chữ nhấn trên hình: MỘT LOẠI HỐ ĐEN
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Đó là một con đường; nguồn gốc các hố đen siêu khối lượng còn là câu chuyện
+rộng hơn.”
+Hình, hành động và nối cảnh: Một nhánh khác giữ câu hỏi, không nối bằng tăng kích thước tùy
+tiện.
+Chữ nhấn trên hình: KHÔNG CHỈ MỘT CON ĐƯỜNG
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B chắc, có khoảng nghỉ giữa hai loại; âm nén ngắn, không nổ lặp.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói mọi sao lớn đều để lại hố đen cùng ngưỡng cứng; không coi hố đen siêu khối lượng là
+sao khổng lồ đơn lẻ sụp đổ chắc chắn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Black Holes
+  https://science.nasa.gov/universe/black-holes/
+- NASA Hubble — Stellar Explosions; cơ chế và nguyên tố nặng
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-stellar-explosions/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

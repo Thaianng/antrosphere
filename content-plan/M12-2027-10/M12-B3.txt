@@ -1,0 +1,66 @@
+M12-B3 — Điều gì xảy ra với các thiên hà khi vũ trụ tiếp tục giãn nở?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-10 | Nhóm mã gốc: 3
+Chủ đề tháng: Tương lai vũ trụ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Tương lai các thiên hà liên kết hấp dẫn và sự tách xa của những cấu trúc
+rất xa.
+Trọng tâm bản short: Vũ trụ giãn nở có làm mọi thiên hà và mọi ngôi sao cùng tách xa nhau
+không? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 28 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vũ trụ giãn nở có làm mọi thiên hà và mọi ngôi sao cùng tách xa nhau không?”
+Hình, hành động và nối cảnh: Nhóm thiên hà liên kết nằm trong bản đồ quy mô lớn.
+Chữ nhấn trên hình: MỌI THỨ ĐỀU TÁCH XA?
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Sự giãn nở trên thang lớn khác với động lực của các hệ đã liên kết hấp dẫn.”
+Hình, hành động và nối cảnh: Khung nhóm giữ tương tác nội bộ, khoảng cách ngoài nhóm thay đổi.
+Chữ nhấn trên hình: HỆ LIÊN KẾT
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Trong mô hình giãn nở tăng tốc kéo dài, những hệ xa có thể ngày càng khó quan
+sát.”
+Hình, hành động và nối cảnh: Đường thông tin từ vùng xa thay đổi có nhãn giả định mô hình.
+Chữ nhấn trên hình: MÔ HÌNH TƯƠNG LAI
+
+Nhịp 4 | 20–28s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không thể lấy một câu “vũ trụ giãn nở” rồi kéo giãn mọi cấu trúc như cùng một
+tấm cao su.”
+Hình, hành động và nối cảnh: Kết đối chiếu bên trong nhóm và giữa các hệ xa.
+Chữ nhấn trên hình: PHÂN BIỆT THANG QUY MÔ
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B rõ hai thang, chậm ở giả định; âm xa dần nhưng lời giữ gần, không âm vụn vỡ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói thiên hà đang nhìn thấy biến mất tức thì khi vượt một ranh; không khẳng định tốc độ
+tăng mãi trong mọi mô hình.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Dark Energy
+  https://science.nasa.gov/dark-energy/
+- Davis & Lineweaver — Expanding Confusion; các loại chân trời và giãn nở siêu quang
+  https://arxiv.org/abs/astro-ph/0310808
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

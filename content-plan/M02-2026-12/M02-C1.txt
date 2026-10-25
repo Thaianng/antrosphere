@@ -1,0 +1,64 @@
+M02-C1 — Tua ngược đồng hồ 13,8 tỷ năm
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 1
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Hành trình minh họa từ vũ trụ ngày nay về các thời kỳ đầu tiên.
+Trọng tâm bản short: Tua ngược vũ trụ, điều gì biến mất trước: hành tinh hay ánh sao? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Tua ngược vũ trụ, điều gì biến mất trước: hành tinh hay ánh sao?”
+Hình, hành động và nối cảnh: Một con trượt thời gian lùi từ hiện tại; nhãn tuổi rõ.
+Chữ nhấn trên hình: TUA NGƯỢC
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Hệ hành tinh và các thế hệ sao lần lượt rời khỏi bức tranh minh họa.”
+Hình, hành động và nối cảnh: Camera giữ một vùng mô hình, timeline lùi qua các mốc.
+Chữ nhấn trên hình: CÁC THẾ HỆ
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Lùi xa hơn nữa, ta tới thời chưa có sao và dấu mốc ánh sáng nền.”
+Hình, hành động và nối cảnh: Đổi từ cấu trúc sao sang khí và bản đồ CMB có nhãn.
+Chữ nhấn trên hình: TRƯỚC ÁNH SAO
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta có thể dựng lịch sử từ bằng chứng, nhưng không có cuộn phim hoàn chỉnh tới
+giây đầu.”
+Hình, hành động và nối cảnh: Timeline dừng ở vùng chưa biết, không xuyên vào một vụ nổ.
+Chữ nhấn trên hình: GIỚI HẠN HIỂU BIẾT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng dẫn hành trình, chậm ở điểm dừng; motif đi ngược có chủ ý, không đảo ngược cả lời nói.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Khoảng 13,8 tỷ năm là ước tính theo mô hình; trục thời gian nén phải ghi. Không gộp tái kết
+hợp và Big Bang thành một mốc.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+- NASA Webb — Early Universe
+  https://science.nasa.gov/mission/webb/early-universe/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

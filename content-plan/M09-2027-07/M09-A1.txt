@@ -1,0 +1,67 @@
+M09-A1 — Hố đen có phải một quả cầu siêu đen?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 1
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Hình học không-thời gian, chân trời sự kiện và lý do hố đen không giống
+một hành tinh tối.
+Trọng tâm bản short: Hố đen có phải một quả cầu vật chất được sơn đen tuyệt đối? Phạm vi triển
+khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Hố đen có phải một quả cầu vật chất được sơn đen tuyệt đối?”
+Hình, hành động và nối cảnh: Quả cầu đen minh họa đặt cạnh sơ đồ đường ánh sáng.
+Chữ nhấn trên hình: MỘT QUẢ CẦU ĐEN?
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Điều định nghĩa hố đen liên quan tới vùng mà tín hiệu không thể thoát ra
+ngoài.”
+Hình, hành động và nối cảnh: Hiện ranh chân trời sự kiện trong sơ đồ, không tạo vỏ rắn.
+Chữ nhấn trên hình: CHÂN TRỜI SỰ KIỆN
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Phần tối trên hình ảnh hố đen còn liên quan tới đường đi của ánh sáng quanh
+nó.”
+Hình, hành động và nối cảnh: Tách bóng quan sát và ranh mô hình bằng hai kiểu nét.
+Chữ nhấn trên hình: BÓNG VÀ RANH GIỚI
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Một hình tròn đen có thể gợi ý vị trí, nhưng chưa giải thích vật lý của hố
+đen.”
+Hình, hành động và nối cảnh: Trở về hai lớp nhãn, bỏ quả cầu sơn làm mô hình chính.
+Chữ nhấn trên hình: KHÔNG PHẢI LỚP SƠN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng A tò mò, không kinh dị; cue xuất hiện đường sáng thay tiếng hút.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không đồng nhất bóng EHT với bề mặt rắn hoặc đúng đường kính chân trời. Tránh đưa “điểm kỳ dị”
+như ảnh bên trong đã biết.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Black Holes
+  https://science.nasa.gov/universe/black-holes/
+- NASA — Anatomy of a Black Hole
+  https://science.nasa.gov/universe/black-holes/anatomy/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

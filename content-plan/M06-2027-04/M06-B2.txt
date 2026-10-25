@@ -1,0 +1,62 @@
+M06-B2 — Tại sao Titan có khí quyển dày?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-04 | Nhóm mã gốc: 2
+Chủ đề tháng: Mặt trăng và vùng ngoài Hệ Mặt Trời
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Thành phần khí quyển, nhiệt độ và chu trình methane của vệ tinh này.
+Trọng tâm bản short: Một mặt trăng lại có khí quyển dày. Titan giữ được điều đó thế nào? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Một mặt trăng lại có khí quyển dày. Titan giữ được điều đó thế nào?”
+Hình, hành động và nối cảnh: Titan mờ cam cạnh Mặt Trăng, nhãn khác biệt khí quyển.
+Chữ nhấn trên hình: KHÍ QUYỂN DÀY
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Thành phần khí, nhiệt độ thấp và khả năng giữ khí đều liên quan.”
+Hình, hành động và nối cảnh: Ba yếu tố gắn vào cùng lát cắt, không xếp thành checklist rời.
+Chữ nhấn trên hình: GIỮ KHÍ
+
+Nhịp 3 | 11–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Methane tham gia các quá trình khí hậu; nguồn gốc và sự bổ sung của nó vẫn có
+câu hỏi.”
+Hình, hành động và nối cảnh: Chu trình khí nối vùng “đang nghiên cứu” bằng nét đứt.
+Chữ nhấn trên hình: CÒN CÂU HỎI
+
+Nhịp 4 | 19–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Ta có thể mô tả khí quyển Titan tốt hơn là kể chắc chắn mọi bước đã tạo ra nó.”
+Hình, hành động và nối cảnh: Quay về ảnh cùng phân biệt trạng thái hiện nay và nguồn gốc.
+Chữ nhấn trên hình: HIỆN TRẠNG VÀ NGUỒN GỐC
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B bình tĩnh; motif nhẹ theo chu trình, không restart nhạc khi quay về ảnh.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói chỉ vì xa Mặt Trời nên mọi mặt trăng đều có khí quyển dày; không khẳng định nguồn
+methane đã xác định trọn vẹn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Titan facts
+  https://science.nasa.gov/saturn/moons/titan/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

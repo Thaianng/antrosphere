@@ -1,0 +1,63 @@
+M09-B3 — Tại sao vật thể cực nặng có thể bẻ cong ánh sáng?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-07 | Nhóm mã gốc: 3
+Chủ đề tháng: Hố đen và thiên thể cực đoan
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Độ cong không-thời gian và hiệu ứng thấu kính hấp dẫn.
+Trọng tâm bản short: Vì sao một thiên hà có thể làm ánh sáng từ phía sau thành cung cong? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao một thiên hà có thể làm ánh sáng từ phía sau thành cung cong?”
+Hình, hành động và nối cảnh: Ảnh thấu kính thật với cung được khoanh, không vẽ thêm cung.
+Chữ nhấn trên hình: CUNG SÁNG TỪ ĐÂU?
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khối lượng ảnh hưởng hình học không-thời gian, làm đường truyền ánh sáng khác
+đi.”
+Hình, hành động và nối cảnh: Ảnh nối sang sơ đồ nguồn–thấu kính–người quan sát.
+Chữ nhấn trên hình: ĐƯỜNG TRUYỀN THAY ĐỔI
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Tùy cách xếp hàng, hình của nguồn phía sau có thể méo hoặc xuất hiện nhiều
+ảnh.”
+Hình, hành động và nối cảnh: Thay góc trong cùng sơ đồ, điểm nguồn vẫn một.
+Chữ nhấn trên hình: MỘT NGUỒN, NHIỀU HÌNH
+
+Nhịp 4 | 19–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Những hình méo không chỉ đẹp; chúng giúp nghiên cứu khối lượng ở phía trước.”
+Hình, hành động và nối cảnh: Quay về cung thật với nhãn khối lượng được suy ra.
+Chữ nhấn trên hình: DÙNG ÁNH SÁNG ĐỂ ĐO
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B theo đường tia, từ ngữ gọn; âm uốn nhẹ tại đường tia, không liên tục rung méo lời.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói photon có khối lượng nghỉ nên bị kéo; tấm cao su chỉ là ẩn dụ nếu dùng. Không mọi
+thấu kính đều tạo vòng tròn hoàn chỉnh.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Hubble — Gravitational Lensing
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-gravitational-lenses/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

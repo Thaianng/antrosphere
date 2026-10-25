@@ -1,0 +1,69 @@
+M12-C1 — Trái Đất sẽ thế nào khi Mặt Trời già đi?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-10 | Nhóm mã gốc: 1
+Chủ đề tháng: Tương lai vũ trụ
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Những biến đổi dài hạn có thể xảy ra với nhiệt độ, đại dương và điều kiện
+sống.
+Trọng tâm bản short: Trước khi Mặt Trời trở thành sao lùn trắng, Trái Đất có còn giống hôm
+nay? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 30 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Trước khi Mặt Trời trở thành sao lùn trắng, Trái Đất có còn giống hôm nay?”
+Hình, hành động và nối cảnh: Trái Đất hiện tại và timeline tương lai có nhãn mô hình.
+Chữ nhấn trên hình: TRÁI ĐẤT CỦA TƯƠNG LAI
+
+Nhịp 2 | 06–14s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Sự thay đổi độ sáng của Mặt Trời đã ảnh hưởng điều kiện Trái Đất trước giai
+đoạn khổng lồ đỏ.”
+Hình, hành động và nối cảnh: Theo dòng năng lượng tới hành tinh, không nhảy thẳng sang bị
+nuốt.
+Chữ nhấn trên hình: ĐIỀU KIỆN THAY ĐỔI TRƯỚC
+
+Nhịp 3 | 14–22s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Đến giai đoạn muộn, quỹ đạo và sự tương tác với sao làm số phận hành tinh phức
+tạp hơn.”
+Hình, hành động và nối cảnh: Mở các yếu tố mô hình, không vẽ một mốc nuốt chắc chắn.
+Chữ nhấn trên hình: TƯƠNG LAI CÓ ĐIỀU KIỆN
+
+Nhịp 4 | 22–30s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Chuyến đi này giúp hiểu tiến hóa sao và giới hạn môi trường sống, không dự báo
+thảm họa ngày mai.”
+Hình, hành động và nối cảnh: Trả về hiện tại với thang thời gian dài được nhấn rõ.
+Chữ nhấn trên hình: THANG THỜI GIAN RẤT DÀI
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C suy ngẫm, không giọng tận thế; nhạc chậm chuyển sắc rồi trở ấm ở hiện tại.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không khẳng định chắc số phận bị nuốt hoặc ngày biển cạn; nếu dùng app phải đối chiếu giả định
+mô hình hiện có với nguồn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA Webb — Star Lifecycle; cần đối chiếu mô hình Mặt Trời và nghiên cứu số phận Trái Đất riêng
+  https://science.nasa.gov/mission/webb/star-lifecycle/
+- NASA Webb — Star Lifecycle
+  https://science.nasa.gov/mission/webb/star-lifecycle/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: timeline tương lai Mặt Trời trong src/sunfuture.ts. Đọc giả định và kiểm tra bản
+chạy trước quay; đối chiếu mốc với nguồn khoa học. CTA phải gọi đây là mô hình, không ngày dự
+báo chính xác cho Trái Đất.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

@@ -1,0 +1,74 @@
+M01-C2 — Sao Mộc: Hành tinh của những cơn bão
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Nhóm mã gốc: 2
+Chủ đề tháng: Rời Trái Đất
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+CHỈ ĐẠO NỐI MẠCH
+Mở toàn cảnh định vị Sao Mộc rồi cận đúng vùng mây đang theo dõi.
+Đáp án chỉ là dấu hiệu chuyển động của khí quyển; cơ chế các dải và tuổi thọ
+bão dành M05. Chuyển từ mây tới câu hỏi bề mặt hành tinh khổng lồ ở cụm này.
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Quan sát những dải mây, hệ thống khí quyển và Vết Đỏ Lớn.
+Trọng tâm bản short: Những sọc trên Sao Mộc là hoa văn cố định, hay thứ đang chuyển động? Phạm
+vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Những sọc trên Sao Mộc là hoa văn cố định, hay thứ đang chuyển động?”
+Hình, hành động và nối cảnh: Cận dải mây từ ảnh có nguồn; một chi tiết được đánh dấu để theo
+dõi.
+Chữ nhấn trên hình: NHỮNG DẢI MÂY
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Đây là khí quyển. Các dải mây cho ta thấy một thế giới luôn vận động.”
+Hình, hành động và nối cảnh: Giữ điểm neo ảnh khi chồng sơ đồ dòng khí; ghi minh họa chuyển
+động.
+Chữ nhấn trên hình: KHÍ QUYỂN
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Vết Đỏ Lớn nổi bật giữa hệ thống ấy, như một dấu mốc để ta bắt đầu quan sát.”
+Hình, hành động và nối cảnh: Lần theo một dải tới cơn bão; không nhảy sang một quả cầu khác.
+Chữ nhấn trên hình: VẾT ĐỎ LỚN
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Nhìn lại toàn cảnh, Sao Mộc không còn là quả bóng có vân: ta đang nhìn thời
+tiết.”
+Hình, hành động và nối cảnh: Rút các mũi tên, trả về ảnh gốc cùng hai vùng vừa khám phá.
+Chữ nhấn trên hình: MỘT THẾ GIỚI THỜI TIẾT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng tò mò đến nhận ra; nhạc có chuyển động nhẹ, một cue ở điểm tìm thấy bão, không tiếng sấm
+giả.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Tập nhận diện, không giải thích đầy đủ tuổi bão. Timelapse phải có thời gian thật; không dựng
+xoáy giả trên ảnh rồi gọi là quan sát.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Jupiter facts
+  https://science.nasa.gov/jupiter/jupiter-facts/
+- NASA — Juno science and mission resources
+  https://science.nasa.gov/mission/juno/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

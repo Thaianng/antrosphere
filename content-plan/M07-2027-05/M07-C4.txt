@@ -1,0 +1,67 @@
+M07-C4 — Nếu đặt chân lên một siêu Trái Đất thì sao?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 4
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Khám phá giả định về trọng lực, khí quyển và điều kiện trên một ngoại
+hành tinh.
+Trọng tâm bản short: “Siêu Trái Đất” có phải Trái Đất lớn hơn, với mọi thứ đều quen thuộc?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: ““Siêu Trái Đất” có phải Trái Đất lớn hơn, với mọi thứ đều quen thuộc?”
+Hình, hành động và nối cảnh: Tên nhóm hiện cạnh hành tinh để trống cảnh bề mặt.
+Chữ nhấn trên hình: TÊN GỌI DỄ GÂY HIỂU LẦM
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Tên gọi chủ yếu nói tới một khoảng kích thước hoặc khối lượng trong cách phân
+loại.”
+Hình, hành động và nối cảnh: Hai thước bán kính/khối lượng được tách nhãn rõ.
+Chữ nhấn trên hình: KÍCH THƯỚC VÀ KHỐI LƯỢNG
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Chỉ khi có thêm dữ liệu, ta mới đặt giả định hợp lý về trọng lực và môi
+trường.”
+Hình, hành động và nối cảnh: Một cảnh bước chân minh họa hiện sau các điều kiện được khai báo.
+Chữ nhấn trên hình: GIẢ ĐỊNH CÓ ĐIỀU KIỆN
+
+Nhịp 4 | 19–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Chuyến đi tưởng tượng hay nhất bắt đầu bằng việc nói rõ điều đã biết và điều
+đang giả sử.”
+Hình, hành động và nối cảnh: Kết ở hồ sơ hành tinh, không một phong cảnh được gọi là thật.
+Chữ nhấn trên hình: BIẾT GÌ, GIẢ SỬ GÌ?
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng C kể giả định, nhẹ ở chữ “nếu”; bước chân chỉ trong cảnh giả định có môi trường, không
+ghi là âm thật.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không nói mọi super-Earth có mặt đất hoặc trọng lực mạnh theo cùng tỷ lệ; không dùng tên nhóm
+làm bằng chứng ở được.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Super-Earth planets
+  https://science.nasa.gov/exoplanets/super-earth/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: tìm hệ hoặc hành tinh trong catalog ngoại hành tinh. Mã nguồn có nhánh tải catalog;
+cần kiểm tra bản dữ liệu đang dùng và mục tiêu của tập có thật trong bản chạy. Bề mặt dựng là
+minh họa. CTA sau đáp án, không hứa người xem sẽ nhìn ảnh bề mặt đã được quan sát.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

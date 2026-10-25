@@ -1,0 +1,68 @@
+M03-C4 — Sau khi một ngôi sao chết, điều gì còn lại?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-01 | Nhóm mã gốc: 4
+Chủ đề tháng: Ngôi sao
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Tinh vân tàn dư, sao lùn trắng, sao neutron hoặc hố đen tùy quá trình
+tiến hóa.
+Trọng tâm bản short: Khi một ngôi sao kết thúc giai đoạn sống chính, điều gì có thể còn lại?
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Khi một ngôi sao kết thúc giai đoạn sống chính, điều gì có thể còn lại?”
+Hình, hành động và nối cảnh: Một ngôi sao được đặt trước ba nhánh tiến hóa có nhãn.
+Chữ nhấn trên hình: ĐIỀU CÒN LẠI
+
+Nhịp 2 | 06–13s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Sao giống Mặt Trời có thể để lại sao lùn trắng sau khi mất các lớp ngoài.”
+Hình, hành động và nối cảnh: Theo nhánh sao khối lượng thấp tới tàn dư, không chèn siêu tân
+tinh.
+Chữ nhấn trên hình: SAO LÙN TRẮNG
+
+Nhịp 3 | 13–20s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Một số sao lớn để lại sao neutron hoặc hố đen, tùy quá trình tiến hóa.”
+Hình, hành động và nối cảnh: Hai nhánh khác hiện, mỗi nhánh có trạng thái điều kiện.
+Chữ nhấn trên hình: HAI KẾT CỤC KHÁC
+
+Nhịp 4 | 20–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không có một cái kết chung cho mọi ngôi sao. Lịch sử của sao quyết định phần
+còn lại.”
+Hình, hành động và nối cảnh: Toàn cây tiến hóa gọn, giữ khác biệt các nhánh.
+Chữ nhấn trên hình: KHÔNG CHUNG MỘT KẾT CỤC
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng kết chương, ấm nhưng không bi lụy; nhạc có điểm kết thật, không ba lần cao trào.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Phân biệt nhánh mất lớp ngoài với nhánh siêu tân tinh; không dựng mọi sao đều nổ. Không gán
+ngưỡng khối lượng cứng thiếu nguồn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Stars; các giai đoạn và cơ chế
+  https://science.nasa.gov/universe/stars/
+- NASA — Types of Stars
+  https://science.nasa.gov/universe/stars/types/
+- NASA — Black Holes
+  https://science.nasa.gov/universe/black-holes/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

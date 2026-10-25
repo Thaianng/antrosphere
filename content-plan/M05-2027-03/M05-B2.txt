@@ -1,0 +1,65 @@
+M05-B2 — Tại sao Sao Mộc có những dải mây nhiều màu?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-03 | Nhóm mã gốc: 2
+Chủ đề tháng: Những hành tinh khổng lồ
+Tuyến: Giải mã vũ trụ — theo cơ chế và bằng chứng
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Chuyển động khí quyển, thành phần mây và các dòng khí mạnh.
+Trọng tâm bản short: Vì sao mây Sao Mộc xếp thành những dải, thay vì một lớp màu đều? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 25 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Vì sao mây Sao Mộc xếp thành những dải, thay vì một lớp màu đều?”
+Hình, hành động và nối cảnh: Dải mây thật có nguồn, chọn hai dải liền nhau.
+Chữ nhấn trên hình: NHỮNG DẢI MÂY
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Khí quyển quay và những dòng gió tổ chức mây thành cấu trúc quy mô lớn.”
+Hình, hành động và nối cảnh: Mũi tên gió bám đúng vĩ độ, không xoay độc lập với cầu.
+Chữ nhấn trên hình: DÒNG GIÓ
+
+Nhịp 3 | 12–18s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Độ cao mây và thành phần cũng góp vào khác biệt sáng tối, màu sắc.”
+Hình, hành động và nối cảnh: Lát cắt minh họa nối đúng hai dải đã chọn.
+Chữ nhấn trên hình: CẤU TRÚC MÂY
+
+Nhịp 4 | 18–25s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Những sọc ta thấy là dấu hiệu của cả chuyển động lẫn vật chất trong khí quyển.”
+Hình, hành động và nối cảnh: Gỡ lát cắt, giữ ảnh và hai lớp giải thích ngắn.
+Chữ nhấn trên hình: MÀU CÓ NGUYÊN NHÂN
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng B có nhịp, nhấn “chuyển động” và “vật chất”; âm luồng khí mang tính thiết kế, nhỏ dưới
+lời.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không gán mọi màu cho một hóa chất chắc chắn; phân biệt minh họa gió với dữ liệu theo dõi mây.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Jupiter facts
+  https://science.nasa.gov/jupiter/jupiter-facts/
+- NASA — Juno science and mission resources
+  https://science.nasa.gov/mission/juno/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

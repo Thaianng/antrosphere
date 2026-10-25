@@ -1,13 +1,83 @@
 import { expect, test } from '@playwright/test'
+import type { WeatherState } from '../src/planet-weather-events'
 
 declare global {
   interface Window {
     atlas: {
       go(id: string): void
-      state(): { flying: boolean; environment: { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean } | null; gpu: { geometries: number; textures: number } }
+      state(): { flying: boolean; weather: WeatherState | null; environment: { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean } | null; gpu: { geometries: number; textures: number } }
     }
   }
 }
+
+test('weather events can be selected, scrubbed, paused and carried back to orbit', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|environment/i.test(message.text())) errors.push(message.text()) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#earth')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  for (const [planet, event] of [['earth', 'thunderstorm'], ['mars', 'dust-storm'], ['jupiter', 'thunderstorm']] as const) {
+    await page.evaluate(id => window.atlas.go(id), planet)
+    await page.locator('#info-environment').click()
+    await expect(page.locator('#planet-weather')).toBeVisible({ timeout: 5000 })
+    await page.locator(`#planet-weather-${event}`).click()
+    await expect(page.locator(`#planet-weather-${event}`)).toHaveAttribute('aria-pressed', 'true')
+    const timeline = page.locator('#planet-weather-time')
+    await timeline.evaluate(input => {
+      if (!(input instanceof HTMLInputElement)) throw new TypeError('Weather time must be a range input.')
+      input.value = '45'; input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await expect(page.locator('#planet-weather-phase')).toHaveAttribute('data-phase', 'peak')
+    await expect(page.locator('#planet-pause')).toHaveAttribute('aria-pressed', 'true')
+    const frame = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(frame + 26)
+    await page.screenshot({ path: `/tmp/atlas-weather-${planet}.png` })
+    const peak = await page.screenshot({ clip: { x: 0, y: 230, width: 540, height: 230 } })
+    if (planet !== 'mars') {
+      await timeline.evaluate(input => {
+        if (!(input instanceof HTMLInputElement)) throw new TypeError('Weather time must be a range input.')
+        input.value = '46'; input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const flashFrame = await page.evaluate(() => window.atlas.state().environment!.frames)
+      await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(flashFrame + 26)
+      await page.screenshot({ path: `/tmp/atlas-weather-${planet}-lightning.png` })
+      expect(peak.equals(await page.screenshot({ clip: { x: 0, y: 230, width: 540, height: 230 } }))).toBe(false)
+      await timeline.evaluate(input => {
+        if (!(input instanceof HTMLInputElement)) throw new TypeError('Weather time must be a range input.')
+        input.value = '45'; input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    }
+    await page.locator('#planet-exit').click()
+    const orbitWeather = await page.evaluate(() => window.atlas.state().weather)
+    expect(orbitWeather).toMatchObject({ event, seconds: 45, paused: true, intensity: 1 })
+    await expect(page.locator('#environment-status')).toBeVisible()
+    await page.locator('#info-environment').click()
+    await expect(page.locator(`#planet-weather-${event}`)).toHaveAttribute('aria-pressed', 'true')
+    await expect(timeline).toHaveValue('45')
+    await timeline.focus(); await page.keyboard.press('End')
+    await expect(page.locator('#planet-weather-phase')).toHaveAttribute('data-phase', 'ended')
+    const ending = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames), { timeout: 90_000 }).toBeGreaterThan(ending + 26)
+    const calm = await page.screenshot({ clip: { x: 0, y: 230, width: 540, height: 230 } })
+    expect(peak.equals(calm)).toBe(false)
+    await page.locator('#planet-weather-replay').click()
+    await expect(timeline).toHaveValue('0')
+    await expect(page.locator('#planet-weather-phase')).toHaveAttribute('data-phase', 'forming')
+    await page.locator('#planet-pause').click()
+    await expect.poll(() => timeline.inputValue()).not.toBe('0')
+    await page.locator('#planet-pause').click()
+    const paused = await timeline.inputValue(), afterPause = await page.evaluate(() => window.atlas.state().environment!.frames)
+    await expect.poll(() => page.evaluate(() => window.atlas.state().environment!.frames)).toBeGreaterThan(afterPause + 3)
+    await expect(timeline).toHaveValue(paused)
+    await page.keyboard.press('Escape')
+  }
+  await page.evaluate(() => window.atlas.go('mercury'))
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#planet-weather')).toBeHidden()
+  await page.keyboard.press('Escape')
+  expect(errors).toEqual([])
+})
 
 test('loads only on demand, visits all planets, and disposes each experience', async ({ page }) => {
   const fetched: string[] = [], errors: string[] = []
@@ -48,7 +118,7 @@ test('loads only on demand, visits all planets, and disposes each experience', a
       button.click()
       return { before, after: window.atlas.state().gpu }
     })
-    expect(released.before.geometries - released.after.geometries).toBe(id === 'mars' ? 2 : 1)
+    expect(released.before.geometries - released.after.geometries).toBe(['earth', 'mars'].includes(id) ? 2 : 1)
     expect(released.before.textures - released.after.textures).toBe(3)
     await expect(page.locator('#planet-experience')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => window.atlas.state().environment)).toBeNull()
@@ -156,6 +226,26 @@ test('an environment stays open after stopping the guided tour', async ({ page }
 
 test.describe('Vietnamese phone', () => {
 test.use({ locale: 'vi-VN', storageState: { cookies: [], origins: [] } })
+test('weather controls fit a small phone and remain keyboard accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#earth')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#planet-report')).toBeHidden()
+  await page.locator('#planet-info-toggle').click()
+  await page.locator('#planet-weather-rain').focus(); await page.keyboard.press('Enter')
+  await expect(page.locator('#planet-weather-rain')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#planet-weather-time').focus(); await page.keyboard.press('End')
+  await expect(page.locator('#planet-weather-phase')).toHaveAttribute('data-phase', 'ended')
+  await page.locator('#planet-weather-replay').focus(); await page.keyboard.press('Enter')
+  await expect(page.locator('#planet-weather-time')).toHaveValue('0')
+  const dimensions = await page.locator('#planet-report').evaluate(element => ({ scroll: element.scrollWidth, client: element.clientWidth }))
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client)
+  await page.screenshot({ path: '/tmp/atlas-weather-mobile-vi.png' })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#info-environment')).toBeFocused()
+})
 test('works with reduced motion and keyboard controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

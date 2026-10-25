@@ -1,0 +1,67 @@
+M05-A4 — Vì sao Sao Thiên Vương quay gần như nằm ngang?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-03 | Nhóm mã gốc: 4
+Chủ đề tháng: Những hành tinh khổng lồ
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Độ nghiêng trục quay cực lớn và những giả thuyết về nguồn gốc.
+Trọng tâm bản short: Sao Thiên Vương gần như quay nằm ngang. Nó đã nghiêng thế nào? Phạm vi
+triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 26 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Sao Thiên Vương gần như quay nằm ngang. Nó đã nghiêng thế nào?”
+Hình, hành động và nối cảnh: Trục Trái Đất và Thiên Vương cùng mặt phẳng tham chiếu.
+Chữ nhấn trên hình: TRỤC QUAY KHÁC THƯỜNG
+
+Nhịp 2 | 05–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta biết độ nghiêng từ quan sát, nhưng nguyên nhân hình thành cần mô hình để
+giải thích.”
+Hình, hành động và nối cảnh: Tách cột quan sát khỏi cột giả thuyết, giữ trục nghiêng.
+Chữ nhấn trên hình: ĐIỀU ĐO ĐƯỢC
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Va chạm lớn là một hướng giải thích được nghiên cứu, không phải đoạn phim đã
+được chứng kiến.”
+Hình, hành động và nối cảnh: Một nhánh va chạm nét đứt có nhãn mô phỏng.
+Chữ nhấn trên hình: MỘT HƯỚNG GIẢI THÍCH
+
+Nhịp 4 | 19–26s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Điểm chắc là tư thế quay rất khác thường; câu chuyện tạo ra nó vẫn cần bằng
+chứng.”
+Hình, hành động và nối cảnh: Trở về hành tinh hiện tại, phần giả thuyết nằm riêng.
+Chữ nhấn trên hình: QUAN SÁT VÀ GIẢI THÍCH
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng tò mò, giữ nhẹ từ “có thể”; một cue khi nghiêng trục, không dựng tiếng va chạm như chứng
+cứ.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không tuyên bố chắc chắn bị một hành tinh cụ thể đâm. Trục quay, mặt phẳng quỹ đạo và góc
+camera không được trộn.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Uranus facts
+  https://science.nasa.gov/uranus/facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Ứng viên: khám phá đối tượng trong mô-đun Hệ Mặt Trời. Mã nguồn có thiên thể, quỹ đạo và
+camera; chưa xác nhận cảnh/thao tác của tập này trên bản chạy. Kiểm tra đúng đối tượng, tỷ lệ
+và thao tác trước khi viết lời mời hoặc quay màn hình. CTA nằm sau đáp án, có thể chỉ ở
+caption bài đăng.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

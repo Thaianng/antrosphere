@@ -1,0 +1,89 @@
+MỘT CHÚT VŨ TRỤ — ĐÁNH GIÁ VÀ CÁCH DÙNG KẾ HOẠCH
+Nguồn: ../Pipeline.txt, các brief và trạng thái sản xuất trong checklist.
+
+KẾT LUẬN
+Từ M01-B2, phát triển theo chương khám phá Hệ Mặt Trời. Sáu tập đã dựng
+và thứ tự mở đầu được giữ nguyên. 144 đề tài gốc là kho dự trữ; A/B/C là
+cách kể có thể dùng, không phải ba tuyến cần chia đều theo tháng.
+Mạch và hàng đợi hiện hành chỉ nằm ở 04-MACH-KE-VA-LICH-PHAT-HANH.txt;
+chỉ chi tiết hóa 3–5 tập gần nhất. Không chốt số tập hoặc lịch năm để buộc
+câu chuyện đi theo danh mục. Mã cũ giữ nguyên; SS-xxx dùng cho đề tài mới.
+Rà soát biên tập không xác nhận đã kiểm chứng mọi phát biểu hoặc hiệu quả
+người xem. Brief được chọn phải cập nhật nguồn, asset và nhịp trước sản xuất.
+
+Các file trong thư mục tháng là brief biên tập: có lời dẫn nháp, hành động
+hình ảnh, cách nối cảnh, chỉ đạo giọng và âm thanh. Chúng chưa phải bản thu,
+storyboard đã render, hay bằng chứng video sẽ giữ chân người xem. Nguồn trong
+từng brief là điểm tra cứu cần đối chiếu trước khi khóa lời thoại và asset.
+Không tự lấy brief làm nguồn khoa học cho brief khác.
+
+ĐIỂM CẦN ĐIỀU CHỈNH
+1. Mã và nhóm tháng chỉ dùng tra cứu. Chọn tập theo câu hỏi còn mở và vai
+   trò trong chương ở file 04; không lấy mục tiếp theo trong kho làm lịch.
+2. Nhịp đăng theo năng lực sản xuất và phản hồi; chưa khóa ngày, số tập mỗi
+   tuần hoặc chỉ tiêu năm. Giữ khoảng trống để phát triển câu chuyện đủ rõ.
+3. Nhiều tiêu đề còn quá rộng. Mỗi brief giới hạn một câu hỏi có thể trả lời
+   bằng hình ảnh. Không ép toàn bộ lịch sử thiên hà vào một phút.
+4. Tuyến C cần một nhiệm vụ khám phá: tìm chi tiết, đổi góc nhìn để giải
+   thích, hoặc lần theo bằng chứng. Chuyến bay chỉ là phương tiện kể chuyện.
+5. Cần thêm các bước sản xuất và kiểm tra giữa Brief và Publish:
+   Ý tưởng → tra nguồn → khóa câu hỏi/đáp án → lời dẫn + storyboard →
+   tư liệu/giọng → animatic → dựng → kiểm tra khoa học/hình/tiếng →
+   xuất bản → học từ phản hồi. Chỉ chuyển bước khi đầu vào đủ dùng.
+6. Tách thiên văn dựa trên bằng chứng khỏi các chức năng chiêm tinh khác
+   trong sản phẩm. Không dùng giao diện sản phẩm để chứng minh một mệnh đề
+   khoa học. Antrosphere là nơi khám phá minh họa khi tính năng phù hợp.
+
+NHỮNG CHỦ ĐỀ DỄ TRÙNG
+Khi chọn một cụm từ kho, kiểm tra nguy cơ lặp đáp án dù đổi thiên thể hoặc góc máy: địa chỉ/Ngân Hà, độ trễ ánh sáng, hành tinh
+khí, bão, vành đai, CMB, tàn dư sao, giới hạn quan sát và điều kiện sự sống.
+Các tập trở lại cùng chủ thể phải có phép đo, cơ chế hoặc câu hỏi mới.
+
+CÁC CHỖ CẦN GIỮ CHÍNH XÁC
+- M06-A4 đổi tiêu đề đề xuất thành “Vì sao Sao Diêm Vương được xếp là hành
+  tinh lùn?”. Tránh khiến người xem tưởng thiên thể đã biến mất hoặc “giả”.
+- M08-C3 chuẩn hóa Sagittarius A*, sửa dấu * bị lệch trong bảng gốc.
+- M08-C4 không khẳng định Dải Ngân Hà–Andromeda chắc chắn va chạm theo một
+  ngày cố định. Nghiên cứu cho kết quả phụ thuộc dữ liệu và giả định:
+  NASA, 2025:
+  https://science.nasa.gov/missions/hubble/apocalypse-when-hubble-casts-doubt-on-certainty-of-galactic-collision/
+  Một nghiên cứu tiền ấn bản năm 2026 cho kết quả khác:
+  https://arxiv.org/abs/2603.22863
+  Phải đọc phương pháp, tình trạng công bố và cập nhật lúc sản xuất; không
+  chọn một tỷ lệ chỉ vì gây sốc.
+- M05-C4: hai hành tinh băng có màu gần nhau hơn nhiều ảnh phổ biến.
+  Nguồn đối chiếu màu:
+  https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0
+- Webb, Betelgeuse, Vết Đỏ Lớn, catalog ngoại hành tinh, Voyager, năng lượng
+  tối và bầu trời đêm cần kiểm tra dữ liệu theo ngày sản xuất. Không dùng
+  số lượng/“kỷ lục mới nhất” từ bản kế hoạch làm số liệu phát hành năm sau.
+- Giữ nhãn gần hình: quan sát / sơ đồ / mô phỏng / giả thuyết. Hành trình
+  camera không phải thời gian di chuyển thật; màu gán không phải màu mắt thấy.
+
+TRÌNH TỰ TRIỂN KHAI
+Theo lịch file 04 và tiến độ file 03. Không dùng danh sách thử nghiệm cũ để
+bỏ qua các tập đã hoàn thiện. Mỗi cụm cần xem/nghe bản thật trước nhân rộng.
+
+Ngoài hàng đợi ở file 04, các brief còn lại chưa có lịch. Khi chọn lại một
+đề tài, xác định điều mới so với tập đã dựng, rồi cập nhật phạm vi trước thu.
+Hai phim mở đầu thương hiệu đã đăng không tính vào 144 đề tài gốc và chưa
+được đánh giá lại chất lượng trong lần soạn này.
+
+ĐÁNH GIÁ HIỆU QUẢ SAU ĐĂNG
+Ghi ngày đăng, độ dài, kiểu mở bài, chủ đề, dữ liệu tiếp cận, thời gian xem,
+hoàn thành, lưu/chia sẻ và câu hỏi thật trong bình luận nếu nền tảng cung cấp.
+So sánh các tập có độ dài và điều kiện phân phối tương tự; không kết luận
+chỉ từ tổng view. Dùng mốc xem lại 48 giờ và 7 ngày như lịch vận hành đề xuất.
+Mỗi vòng chỉ thử một thay đổi chính (câu mở hoặc cách minh họa), ghi giả thuyết
+trước khi xem kết quả. Lượng mẫu nhỏ chỉ cho tín hiệu, không chứng minh nhân quả.
+Nếu bỏ xem ở đoạn giải thích, kiểm tra độ rõ của hình/lời trước khi thêm hiệu ứng.
+Nếu người xem hiểu sai, sửa cách kể và thông tin trước khi tối ưu lượt xem.
+
+CÁCH ĐỌC BỘ FILE
+01-STYLE-CHUNG.txt: nguồn duy nhất cho quy chuẩn chung.
+02-DANH-MUC.txt: mã, đường dẫn và tiêu đề của kho gốc cùng các đề tài mới.
+03-CHECKLIST-SAN-XUAT.txt: trạng thái sản xuất/duyệt; tách hàng đợi và kho dự trữ.
+04-MACH-KE-VA-LICH-PHAT-HANH.txt: bản đồ chương, hàng đợi và vai trò từng tập.
+Mxx-yyyy-mm/*.txt và HE-MAT-TROI/SS-xxx.txt: brief riêng, đọc cùng style chung.
+Các nguồn và rủi ro riêng nằm trong từng brief để người dựng kiểm tra đúng tập.
+Pipeline.txt: khung nội dung và danh mục; hướng dẫn lịch phải trỏ về file 04.

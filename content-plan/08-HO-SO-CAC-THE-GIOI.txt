@@ -1,0 +1,305 @@
+MỘT CHÚT VŨ TRỤ — HỒ SƠ CÂU CHUYỆN CÁC THẾ GIỚI
+Trạng thái: BRAINSTORM, CHƯA PHẢI KỊCH BẢN ĐÃ KHÓA HAY LỊCH SẢN XUẤT.
+Khung phát triển theo yêu cầu khám phá lịch sử, bản chất và đặc điểm từng
+hành tinh. Nền khoa học đối chiếu nguồn chính ngày 23/10/2026.
+Hàng đợi duy nhất: 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Phạm vi bốn tập nguồn gốc đã dựng sau M04-B1: 07-BRAINSTORM-CHUONG-NGUON-GOC.txt, mục 02–05.
+Hình/giọng/60 fps: 01-STYLE-CHUNG.txt; văn phong: 06-GIONG-KE-TRE-VA-DI-DOM.txt.
+
+1. LỜI HỨA CỦA SERIES
+Cùng một đĩa khí bụi, vì sao hôm nay lại có những thế giới khác nhau đến vậy?
+Theo dấu một đặc điểm nhìn thấy hôm nay để tìm lại quá khứ và cơ chế tạo
+ra nó. Lịch sử chung nằm trong mạch chính; lịch sử riêng được mở tại từng
+hành tinh. “Đầy đủ” là dần nối được bức tranh, không phải gom mọi kiến thức
+vào một video hoặc khóa trước một tổng số tập.
+
+Người xem dự kiến: người Việt tò mò về thiên văn, gặp một Reel bất kỳ vẫn
+hiểu câu hỏi và đáp án. Mỗi tập có một phát hiện nhìn thấy được và kết trọn.
+Giọng gần gũi, dí dỏm theo tình huống; đổi cảm xúc theo thế giới nhưng giữ
+nhận diện Antrosphere. Các câu mở dưới đây là ứng viên, chưa là lời thu.
+
+Các cách tổ chức đã cân nhắc:
+- Dòng thời gian xuyên suốt: giữ nhân quả tốt, nhưng dễ lặp cảnh tái dựng
+  và khiến người mới phải chờ lâu mới gặp hành tinh quen thuộc.
+- Hành trình từ gần ra xa: dễ định vị, nhưng dễ thành tám hồ sơ thông số.
+- Điều tra một bí ẩn ở mỗi nơi: mở mạnh, nhưng cần một đường dây để không rời rạc.
+Hướng chọn: lịch sử chung mở đường → đi từ Mặt Trời ra ngoài → tại mỗi nơi
+dùng dấu vết hiện tại để kể lịch sử riêng. Vệ tinh đi cùng câu chuyện hành
+tinh chủ. Tương lai toàn hệ khép hành trình sau khi người xem đã biết các nơi.
+
+2. NHỮNG THẾ GIỚI CẦN PHÁT TRIỂN
+Mỗi mục là một kho câu hỏi, không phải danh sách đã chốt mỗi gạch đầu dòng
+là một video. Gộp các bước cùng giải một lời hứa; chỉ tách khi có lời giải
+và bằng chứng độc lập theo tiêu chí ở 01-STYLE-CHUNG.txt, mục 4. Không bắt
+buộc làm hết các câu hoặc ép mọi hành tinh cùng số tập. Mã được chọn khi
+vào hàng đợi; đối chiếu 02-DANH-MUC.txt trước để tái dùng brief đúng đề tài.
+
+MẶT TRỜI — NGÔI SAO Ở GIỮA ĐÃ LÀM GÌ CHO CẢ HỆ?
+Vibe: hùng vĩ, rồi mở được thứ tưởng đã quá quen.
+Cửa vào: “Mặt Trời đang cháy giống một đống lửa à?”
+Các câu chuyện ứng viên:
+- Nguồn năng lượng: từ bề mặt quen thuộc vào sơ đồ lõi, giải nhiệt hạch.
+- Vết đen và vùng hoạt động: vì sao có vùng trông tối trên một ngôi sao sáng?
+- Từ gió Mặt Trời tới Trái Đất: vật gì thực sự đi qua không gian?
+Hình chủ đạo: Sun Antrosphere giữ texture/limb → lát cắt minh họa → trở ra
+ngôi sao. Ảnh quan sát hoạt động phải phân biệt ánh sáng khả kiến và UV.
+Đáp án tập nguồn năng lượng phải phân biệt phản ứng hạt nhân với cháy hóa
+học; không dùng hình ngọn lửa để làm cơ chế. Tiến hóa cuối đời để cụm kết. [N03]
+Nối ra ngoài: ngôi sao này tạo điều kiện khác nhau cho các thế giới quanh nó.
+
+SAO THỦY — THẾ GIỚI NHỎ CÓ ĐỒNG HỒ RẤT LẠ
+Vibe: lạ lẫm, sắc nét, có chút hài từ việc đếm ngày.
+Cửa vào: “Ở Sao Thủy, hết một năm rồi mà vẫn chưa hết một ngày?”
+Các câu chuyện ứng viên:
+- Đếm một vòng quỹ đạo và một lần Mặt Trời trở lại cùng hướng trên bầu trời.
+- Băng có thể được giữ ở đâu trên hành tinh rất gần Mặt Trời?
+- Vì sao bề mặt có những vách giống vết nhăn khi bên trong nguội/co lại?
+- Lõi kim loại lớn cho biết gì; các khả năng hình thành còn phải nghiên cứu?
+Hình chủ đạo: giữ một địa điểm trên bề mặt, vừa quay quanh vừa tự quay;
+đổi sang POV chân trời để chứng minh ngày Mặt Trời. Tập băng theo tia sáng
+vào hố cực có bóng vĩnh viễn; tập vách dùng ảnh địa hình rồi lát cắt.
+Mốc khoa học: phân biệt ngày Mặt Trời với chu kỳ tự quay so với sao. Sao Thủy
+không phải hành tinh nóng nhất; nguyên nhân lõi lớn không chốt một vụ va chạm. [N04]
+Nối Sao Kim: khoảng cách tới Mặt Trời chưa giải hết nhiệt độ của một thế giới.
+
+SAO KIM — TRÔNG HIỀN TỪ XA, ĐIỀU KIỆN BÊN DƯỚI LẠI KHÁC
+Vibe: ngột ngạt tăng dần, lấy đối chiếu để người xem hiểu.
+Cửa vào: “Gần bằng Trái Đất, sao Sao Kim lại nóng đến thế?”
+Các câu chuyện ứng viên:
+- Khí quyển dày và hiệu ứng nhà kính: nhiệt vào, ra và cân bằng thế nào?
+- Một vòng tự quay lâu hơn một năm nghĩa là gì; vì sao cách gọi “ngày” dễ sai?
+- Dưới màn mây có gì, và radar giúp mình biết ra sao?
+- Sao Kim từng có đại dương chưa: bằng chứng nào có, điều gì chưa chốt?
+Hình chủ đạo: hai hành tinh cùng thang kích thước → cận lớp khí quyển →
+sơ đồ dòng năng lượng → bề mặt radar/tái dựng có ngữ cảnh. Đừng cho mây
+trắng kem bỗng biến thành biển dung nham toàn cầu chỉ để tạo cảm giác địa ngục.
+Mốc khoa học: chu kỳ tự quay, ngày Mặt Trời và năm là ba thứ cần tách rõ;
+khí hậu hiện tại và lịch sử đại dương là các mức chắc chắn khác nhau. [N05]
+Nối Trái Đất: kích thước gần nhau chưa đủ để hai hành tinh đi cùng số phận.
+
+TRÁI ĐẤT VÀ MẶT TRĂNG — NGÔI NHÀ NÀY ĐÃ QUA NHỮNG GÌ?
+Vibe: từ dữ dội thời trẻ sang cảm giác thân thuộc; không mặc định bi lụy.
+Cửa vào: “Trái Đất hồi mới hình thành có chỗ nào để đứng chưa?”
+Các câu chuyện ứng viên:
+- Bồi tụ, nóng lên, phân lớp: vì sao kim loại và đá không trộn đều mãi?
+- Nước từ đâu: những nguồn vật liệu và bằng chứng nào đang được cân nhắc?
+- Mặt Trăng hình thành thế nào theo giả thuyết va chạm lớn?
+- Vì sao bản đồ lục địa hiện nay không phải bản đồ của quá khứ?
+Nhánh lịch sử môi trường: khí quyển có nhiều oxy từ đâu; sự sống đã làm
+đổi môi trường thế nào? Nối các bằng chứng địa chất với quá trình tích lũy
+oxy, không dựng việc có oxy hay nguồn gốc sự sống như một khoảnh khắc đã biết. [N20]
+Nhánh Mặt Trăng: khóa thủy triều không có nghĩa không tự quay; các hố va
+chạm giữ dấu vết nào mà Trái Đất đã xóa? Chọn sau khi cụm chính đủ rõ.
+Hình chủ đạo: Earth hiện nay từ Antrosphere → tái dựng theo từng giai đoạn
+→ mặt cắt phân lớp; đá/mẫu thật xuất hiện khi nói tới bằng chứng. Với Mặt
+Trăng, giữ khối vật chất/đường đi xuyên va chạm và quá trình tạo vệ tinh.
+Mốc khoa học: không kể Theia như cảnh đã được quay lại; các chi tiết va chạm,
+nguồn nước và tuổi từng giai đoạn cần nguồn riêng khi khóa lời. Không dùng
+một bản morph địa hình tùy ý làm lịch sử kiến tạo. [N06, N12]
+Nối Sao Hỏa: mình vừa thấy một thế giới còn thay đổi mạnh; nơi khác giữ lại
+những dấu tích gì của điều kiện cũ?
+
+SAO HỎA — ĐỌC MỘT THẾ GIỚI QUA NHỮNG DẤU VẾT CÒN LẠI
+Vibe: điều tra, tò mò; để vật chứng bẻ suy nghĩ “chỉ có đất đỏ”.
+Cửa vào: “Không còn con sông ấy, sao mình biết nước từng chảy qua đây?”
+Các câu chuyện ứng viên:
+- Dấu tích sông/hồ cổ: ảnh địa hình, trầm tích và khoáng vật nói được gì?
+- Khí quyển mất đi đâu; MAVEN đã đo được quá trình thoát khí nào?
+- Vì sao Sao Hỏa đỏ, trong khi đứng gần lại thấy nhiều màu khác?
+- Núi lửa Olympus Mons lớn thế nào và vì sao cách chọn mốc đo quan trọng?
+Nhánh Phobos để mở sau: vật nhỏ đang tiến gần Sao Hỏa có thể dẫn đến kịch
+bản va chạm/vỡ trong tương lai; nghiên cứu cụ thể trước khi chọn làm tập.
+Hình chủ đạo: đánh dấu địa điểm trên globe → ảnh địa hình thật cùng điểm
+neo → lần theo lòng sông/châu thổ → mô hình có nước ở đúng vùng đó.
+Mốc khoa học: có nước trong quá khứ không chứng minh đã có sự sống; thoát
+khí có nhiều quá trình, không gói mọi thay đổi vào một câu “mất từ trường”.
+Chiều cao núi phải cùng mốc so sánh; không trộn độ cao theo mốc hành tinh
+và độ cao từ chân núi để làm con số ấn tượng. [N07, N13]
+Nối ra ngoài: từ thế giới đá sang vùng vật thể nhỏ, rồi các hành tinh khổng lồ.
+
+SAO MỘC — MỘT THẾ GIỚI KHÔNG CÓ “MẶT ĐẤT” NHƯ MÌNH QUEN
+Vibe: choáng ngợp về chiều sâu, rồi phát hiện một hệ vệ tinh phong phú.
+Cửa vào: “Cứ đi xuống Sao Mộc, đến bao giờ mới chạm đất?”
+Các câu chuyện ứng viên:
+- Mây, khí và chất lưu phía dưới: vì sao không có bề mặt để hạ cánh như Trái Đất?
+- Vì sao các dải mây và bão tồn tại; cần nhìn gì ngoài quả cầu đang tự quay?
+- “Lõi mờ” nghĩa là gì, và Juno suy ra bên trong bằng cách nào?
+Nhánh theo cơ chế: Io và nguồn nhiệt thủy triều; Europa và bằng chứng đại
+dương dưới băng. Từng vệ tinh có câu hỏi riêng, không gom vào bảng đếm trăng.
+Hình chủ đạo: globe đặt cạnh Earth làm chuẩn → bám một vùng mây → mặt cắt
+minh họa áp suất/chất lưu; chuyển ra vệ tinh với cùng Sao Mộc làm neo.
+Mốc khoa học: không vẽ một lõi đá rắn có ranh giới sắc như điều đã đo trực
+tiếp; chuyến rơi giả định không được khiến vật thể sống sót qua mọi áp suất.
+Bằng chứng môi trường có thể ở được trên Europa chưa là phát hiện sự sống. [N08, N16]
+Nối Sao Thổ: ra khỏi mây để nhìn các cấu trúc vật chất đang chuyển động quanh hành tinh.
+
+SAO THỔ — NHỮNG THỨ TRÔNG LIỀN MẠCH NHƯNG KHÔNG PHẢI MỘT KHỐI
+Vibe: thanh, rộng và đẹp; vào gần thì thành khám phá cơ học.
+Cửa vào: “Vành Sao Thổ có quay như một chiếc đĩa cứng không?”
+Các câu chuyện ứng viên:
+- Từ dải vành nhìn liền tới các hạt băng/đá quay với tốc độ khác nhau.
+- Hình lục giác ở cực bắc là gì; hình học có thể đến từ dòng khí ra sao?
+- Titan có hồ và mưa: đó là chất gì trong điều kiện của Titan?
+- Enceladus phun vật chất ra ngoài: làm sao tìm hiểu đại dương mà chưa khoan xuống?
+Hình chủ đạo: cùng một vành từ góc rộng → mép nghiêng → cận các quỹ đạo
+hạt riêng; tiếp tục dòng vật chất sang Enceladus/E-ring khi đúng câu chuyện.
+Mốc khoa học: tuổi và nguồn gốc vành không chốt một con số hay một vụ vỡ
+duy nhất. Titan không có chu trình mưa nước giống Trái Đất ở bề mặt; nước,
+chất hữu cơ và nguồn nhiệt ở Enceladus chưa xác nhận sự sống. [N09, N17, N19]
+Nối Thiên Vương: thay đổi góc nhìn từ vành/hành tinh để nhận ra một trục quay rất khác.
+
+THIÊN VƯƠNG — CÁI TRỤC GẦN NHƯ NẰM NGANG KỂ CHUYỆN GÌ?
+Vibe: ngạc nhiên nhẹ rồi quan sát chậm để hiểu hình học.
+Cửa vào: “Nếu Trái Đất nghiêng như Thiên Vương, mình sẽ thấy mùa ra sao?”
+Các câu chuyện ứng viên:
+- Trục quay nghiêng và các vùng sáng/tối theo mùa; bắt đầu từ hình thật của Thiên Vương.
+- Điều gì có thể đã làm trục quay nghiêng mạnh: quan sát khác với các giả thuyết nguyên nhân.
+- “Hành tinh băng” có phải một quả cầu nước đá đông cứng không?
+- Vì sao ảnh Thiên Vương/Hải Vương thường trông khác màu hơn kết quả xử lý lại?
+Hình chủ đạo: camera giữ phương tham chiếu; trục, địa điểm và tia sáng cùng
+phép chiếu; tua một chu kỳ mùa có đồng hồ dễ đọc, rồi về góc nghiêng toàn cảnh.
+Mốc khoa học: không đổi độ nghiêng trục thành độ nghiêng quỹ đạo. Nếu dùng
+đối chiếu Trái Đất ở câu mở, phải nói rõ giả định trước khi đổi trục của nó.
+Va chạm lớn là một khả năng cần đánh giá, không phải bản ghi lịch sử duy nhất.
+Màu theo chế độ ảnh; không ép Hải Vương thành xanh điện để tạo tương phản. [N10, N18]
+Nối Hải Vương: những sai khác trong chuyển động của một thế giới đã giúp tìm thế giới kế bên.
+
+HẢI VƯƠNG — THẾ GIỚI TỪNG ĐƯỢC LẦN RA BẰNG TOÁN
+Vibe: điều tra và khám phá; phần thời tiết giữ cảm giác xa, rộng, dữ dội.
+Cửa vào: “Chưa nhìn thấy hành tinh, làm sao biết nên chĩa kính về đâu?”
+Các câu chuyện ứng viên:
+- Từ sai khác trong quỹ đạo Thiên Vương tới dự đoán và quan sát Hải Vương.
+- Xa Mặt Trời như vậy, vì sao vẫn có những cơn gió rất mạnh?
+- Triton quay ngược chiều hành tinh: dấu hiệu nào gợi khả năng từng bị bắt giữ?
+Hình chủ đạo: sai lệch nhỏ trên sơ đồ được tích lũy với đơn vị/tham chiếu
+→ vùng tìm kiếm → hành tinh xuất hiện; một tập khác theo mây để nhìn gió.
+Mốc khoa học: phát hiện bằng toán vẫn cần quan sát xác nhận. Động lực thời
+tiết và lịch sử bắt giữ cần nêu phần chưa rõ; không bịa một nguyên nhân gọn
+cho gió hoặc dựng một quỹ đạo bắt giữ như đường đi đã biết. [N11]
+Nối vùng ngoài: vượt hành tinh cuối vẫn còn vật thể và dấu vết lịch sử để đọc.
+
+3. CÁC NHÁNH GIỮ CHO BỨC TRANH ĐẦY ĐỦ
+Đây là ý tưởng xa, chưa vào hàng đợi sản xuất.
+
+Tuổi thơ toàn hệ:
+- Khí trong đĩa sơ khai biến mất bằng cách nào? ĐỂ DÀNH, CHƯA XẾP LỊCH.
+  SS-007 đã nêu đĩa khí sẽ tan và thời hạn thu khí, chưa giải thích cơ chế.
+  Chỉ chọn khi có một lời giải mới về sự phân tán khí và bằng chứng tương
+  ứng; không kể lại co mây, tạo đĩa hoặc gom vật liệu thành hành tinh.
+  Khi triển khai phải chốt cơ chế và thời gian từ nguồn về đĩa, không để
+  toàn bộ đĩa hóa thành tám quả cầu.
+- “Cứ va là nhập lại?” ĐÃ ĐƯỢC XỬ LÝ TRONG SS-006, KHÔNG LÀ TẬP MỚI.
+  Lời dẫn đã bao gồm bật/vỡ, lớn lên và va chạm làm mất vật liệu ở mầm lớn.
+  Va chạm lớn trở lại trong một câu chuyện có kết quả riêng, chẳng hạn
+  nguồn gốc Mặt Trăng; không tái dùng câu hỏi/đáp án tổng quan của SS-006.
+- Vì sao các hành tinh có thể phân thành lõi, lớp phủ và vỏ? Dùng một mẫu
+  minh họa có tên rõ; lịch sử cụ thể của Earth/Mercury để cụm riêng.
+- Các hành tinh có sinh ra đúng chỗ hôm nay? CÒN MỚI, CHƯA XẾP LỊCH.
+  SS-004 minh họa nhiễu động trong thí nghiệm hiện tại, SS-005 giải thích
+  mặt phẳng quỹ đạo, còn SS-007 chưa giải thích lịch sử di cư. Tập này phải
+  thêm bằng chứng về nơi hình thành và sự thay đổi quỹ đạo, không lặp lại
+  phép so có/không có Sao Mộc. Xem di cư như cách giải dữ liệu/mô hình,
+  có nhiều kịch bản; không tua quỹ đạo Antrosphere hiện đại
+  về hàng tỷ năm. Grand Tack là mô hình được đề xuất, không phải toàn bộ
+  lịch sử đã được chốt. Không mặc định một đợt Late Heavy Bombardment duy
+  nhất ở một thời điểm cố định cho mọi thế giới. [N01, N02, N14, N15]
+
+Những vật nhỏ và rìa hệ:
+- Khoảng giữa các tiểu hành tinh trông có giống cảnh tàu né đá trong phim?
+  Cần dữ liệu quần thể/mật độ phù hợp, không rải đá tùy ý để quay đẹp.
+- Vì sao Pluto là hành tinh lùn, và quỹ đạo của nó liên hệ Hải Vương thế nào?
+- Vành đai Kuiper giữ những dấu vết gì; sao chổi cho biết vật liệu cổ ra sao?
+- Ra khỏi vùng ảnh hưởng gió Mặt Trời đã là ra khỏi toàn bộ Hệ Mặt Trời chưa?
+  Phân biệt heliopause và phạm vi hấp dẫn; Oort là cấu trúc suy luận, không
+  một bức tường đã được chụp. Chọn một định nghĩa ranh giới cho từng tập. [N14]
+
+Tương lai:
+- Mặt Trời thay đổi độ sáng và tiến hóa: các hành tinh sẽ nhận năng lượng khác ra sao?
+- Khi thành sao khổng lồ đỏ, số phận các thế giới có giống nhau không?
+- Một sao lùn trắng ở giữa để lại kiểu hệ hành tinh nào?
+Đây là dự đoán từ mô hình. Không mô tả Mặt Trời kết thúc bằng siêu tân tinh;
+không chốt chắc số phận bị nuốt của Trái Đất hoặc suy từ một phép phóng to
+quả cầu. Khí hậu có thể đổi trước giai đoạn sao khổng lồ đỏ; cần nguồn mô
+hình riêng cho từng mốc tương lai. [N03]
+
+4. PHÁT TRIỂN Ý TƯỞNG THÀNH TẬP
+Với mỗi câu được chọn, bổ sung ngay vào brief của tập:
+- Người xem cần hiểu đúng điều gì sau một lần nghe?
+- Khung đầu và câu đọc đầu hứa cùng một phát hiện nào?
+- Ba trạng thái bằng chứng: nhận diện → thay đổi/cơ chế → kết quả.
+- Vibe chuyển thế nào; cỡ cảnh/góc máy/ánh sáng/âm thanh thể hiện nó ra sao?
+- Một câu có duyên ở đâu; bỏ nó có làm lời dễ hiểu hơn không?
+- Dữ liệu/ảnh nào có thật, đâu là tái dựng, phần nào chưa có câu trả lời chắc?
+- Sau đáp án còn câu hỏi nào tự nhiên; nếu chưa có thì kết trọn tại đó.
+Không chuyển cả hồ sơ một hành tinh thành một short. Không chốt timing từ
+số chữ; chọn thời lượng theo cơ chế và take George/v4 Turbo thật ở lần dựng.
+
+Khả năng dựng đã xem từ workspace: Antrosphere có texture tám hành tinh,
+Moon và nhiều vệ tinh, gồm Europa, Io, Titan, Enceladus, Triton; có vành
+Sao Thổ, pole/orbit và các địa điểm bề mặt. M04-B1 cung cấp hình thể tích
+khí/bụi đã duyệt. Đây là nguồn nhận diện và vật liệu, không phải bằng chứng
+lịch sử hay một bộ mô phỏng va chạm/kiến tạo/khí quyển đã hoàn thiện.
+Ảnh địa hình/ảnh tàu dùng cho đúng đối tượng; phần bên trong cần dữ liệu
+và hình minh họa riêng. Image Gen có thể hỗ trợ minh họa theo scope, không
+thay ảnh/mẫu vật dùng làm chứng cứ. Quy trình cụ thể theo style chung.
+
+Giả định cần kiểm chứng khi đăng:
+- Câu hỏi đơn lẻ và bằng chứng nhìn thấy giúp người mới hiểu hơn: xem bình
+  luận có diễn đạt lại đúng quan hệ không, không chỉ đếm lượt thích.
+- Pha dí dỏm vừa đủ hợp giọng George: phải nghe take thật; chưa suy từ chữ.
+- Mạch dài giữ được người quay lại: cần dữ liệu từng cut đã đăng, retention
+  đầu video, thời gian xem và tỷ lệ hoàn thành; chưa có kết quả cho các ý này.
+Sau mỗi cụm gần, điều chỉnh câu tiếp theo theo hiểu lầm/câu hỏi thật. Không
+biến độ phủ kiến thức thành áp lực phải sản xuất hết kho hoặc ép ngày đăng.
+
+5. NGUỒN NỀN ĐÃ ĐỌC VÀ PHẠM VI
+Các nguồn này hỗ trợ định hướng câu hỏi; số liệu cụ thể, cơ chế chi tiết,
+asset/màu, mô hình và tình trạng nhiệm vụ phải tra lại khi khóa từng tập.
+
+[N01] NASA, Solar System Facts, Formation — nguồn gốc chung khí/bụi.
+https://science.nasa.gov/solar-system/solar-system-facts/
+[N02] NASA, How Do Planets Form? — bồi tụ, va chạm, khí đĩa; không dùng một
+thang tăng trưởng trơn tru để coi như đã giải mọi giai đoạn.
+https://science.nasa.gov/exoplanets/how-do-planets-form/
+[N03] NASA, Sun Facts — nguồn năng lượng, cấu trúc, tiến hóa tổng quát.
+https://science.nasa.gov/sun/facts/
+[N04] NASA, Mercury Facts — rotation, ngày Mặt Trời, vách co và băng cực.
+https://science.nasa.gov/mercury/facts/
+[N05] NASA, Venus Facts — khí quyển, rotation, điều kiện; lịch sử phải nghiên
+cứu riêng, không lấy một đoạn phổ thông làm bằng chứng đại dương đã chắc.
+https://science.nasa.gov/venus/venus-facts/
+[N06] NASA, Facts About Earth — cấu trúc, kiến tạo, khí quyển.
+https://science.nasa.gov/earth/facts/
+[N07] NASA, Mars Facts — dấu vết nước cổ và đặc điểm bề mặt; số đo cần
+chọn mốc, không lấy các mô tả nước hiện tại cũ làm kết luận mới.
+https://science.nasa.gov/mars/facts/
+[N08] NASA, Jupiter Facts — chất lưu, mây, lõi mờ từ dữ liệu Juno.
+https://science.nasa.gov/jupiter/jupiter-facts/
+[N09] NASA, Saturn Facts — vành hạt, khí quyển và hệ vệ tinh.
+https://science.nasa.gov/saturn/facts/
+[N10] NASA, Uranus Facts — trục, mùa, ice giant; nguyên nhân nghiêng là giả thuyết.
+https://science.nasa.gov/uranus/facts/
+[N11] NASA, Neptune Facts — phát hiện, gió, Triton, liên hệ Pluto.
+https://science.nasa.gov/neptune/neptune-facts/
+[N12] NASA, Moon Formation — dữ liệu và giả thuyết va chạm lớn.
+https://science.nasa.gov/moon/formation/
+[N13] NASA, MAVEN Atmospheric Sputtering, 29/05/2025 — một quá trình thoát
+khí được đo; không dùng như lời giải duy nhất cho toàn bộ lịch sử nước.
+https://science.nasa.gov/missions/maven/nasas-maven-makes-first-observation-of-atmospheric-sputtering-at-mars/
+[N14] NASA, Kuiper Belt Facts — quần thể vùng ngoài và dấu vết di cư.
+https://science.nasa.gov/solar-system/kuiper-belt/facts/
+[N15] Walsh và cộng sự, A low mass for Mars from Jupiter's early gas-driven
+migration — đã đọc mô hình Grand Tack lịch sử; không coi là đồng thuận duy
+nhất hiện hành hoặc nhập cả giả định bombardment của bài vào series.
+https://arxiv.org/abs/1201.5177
+[N16] NASA, Europa — bằng chứng đại dương dưới băng, chưa xác nhận sự sống.
+https://science.nasa.gov/jupiter/jupiter-moons/europa/
+[N17] NASA, Enceladus — plume, suy luận đại dương và vật liệu phun ra.
+https://science.nasa.gov/saturn/moons/enceladus/
+[N18] Oxford, 05/01/2024 — xử lý lại màu Uranus/Neptune và nguồn bài nghiên cứu.
+https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0
+[N19] NASA, Titan Facts — khí quyển và chu trình hydrocarbon.
+https://science.nasa.gov/saturn/moons/titan/facts/
+[N20] NASA Astrobiology, Clues to Oxygen on Earth before the Great Oxidation
+Event — oxy trong lịch sử; cần đọc nghiên cứu cụ thể trước khi chốt thời gian.
+https://astrobiology.nasa.gov/news/clues-to-oxygen-on-earth-before-the-great-oxidation-event/

@@ -1,0 +1,120 @@
+M01-B4 — Tại sao nhìn ra không gian là nhìn về quá khứ?
+MỘT CHÚT VŨ TRỤ | BRIEF SẢN XUẤT
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-11 | Tuyến B: Giải mã vũ trụ
+Trạng thái: ĐÃ DỰNG, CHỜ NGƯỜI DÙNG DUYỆT.
+Bản đầy đủ: ../../videos/M01-B4/out/M01-B4.mp4
+Hình: 1080×1920, 30 fps, 1224 frame, 40,80 giây; container 40,811 giây.
+Giọng: George, một take 37,642449 giây, phát từ giây 0,3, không tăng tốc.
+Quy chuẩn: ../01-STYLE-CHUNG.txt. Trạng thái duyệt: ../03-CHECKLIST-SAN-XUAT.txt.
+QC kỹ thuật: ../../videos/M01-B4/review/final-technical-qc.json
+Kiểm tra giám sát: ../../videos/M01-B4/review/supervisor-delivery.json
+
+1. CÂU HỎI VÀ PHẠM VI
+Khi nhìn ra vũ trụ, ta nhận thông tin từ thời điểm nào?
+Dùng một ví dụ cụ thể: ánh sáng Mặt Trời tới Trái Đất cần khoảng tám phút.
+Theo một phần ánh sáng được đánh dấu để phân biệt lúc phát, lúc đang truyền
+và lúc người quan sát nhận được thông tin. Kết ở ý ánh sáng vừa nhận mang
+thông tin từ lúc phát; sau đó áp dụng cùng cách hiểu cho nguồn xa.
+B1 đã xác định địa chỉ; tập này giữ Trái Đất và đổi sang câu hỏi thời điểm.
+Không lặp định nghĩa năm ánh sáng của A2 hoặc địa chỉ bốn cấp của B1.
+
+2. LỜI ĐỌC VÀ CÁCH XÂY DỰNG CÂU CHUYỆN
+Lời đã thu: ../../videos/M01-B4/assets/narration.txt
+Timing và caption thật: ../../videos/M01-B4/src/timeline.json
+Dữ liệu căn giọng: ../../videos/M01-B4/assets/voice-alignment.json
+Storyboard đầy đủ: ../../videos/M01-B4/review/storyboard.json
+Các khoảng dưới đây tính theo thời gian tuyệt đối, không phải thời gian thật
+của hành trình ánh sáng. Mỗi khoảng có thể chứa nhiều nhịp hình.
+
+0–2,47s — NỐI CHỦ THỂ TỪ B1
+Giữ hình Trái Đất cuối B1; câu hỏi thời điểm xuất hiện ngay trên khung đầu.
+Bỏ bảng địa chỉ, không phát lại đoạn kể B1 hoặc mở bằng logo.
+
+2,47–6,23s — ĐẶT NGƯỜI QUAN SÁT
+Cắt có chủ ý sang góc Trái Đất từ Antrosphere, ghi rõ đổi góc nhìn.
+Chọn điểm quan sát trên phía nhận ánh sáng; không làm lục địa trôi trong
+một phép hòa ảnh đứng yên. Giữ điểm nhận khi chuyển sang sơ đồ.
+
+6,23–9,67s — THIẾT LẬP ĐƯỜNG TRUYỀN
+Trái Đất thu nhỏ, Mặt Trời hiện vào bố cục chéo. Nhãn người quan sát tạm
+ẩn trong lúc thu khung để không đi qua Mặt Trời; vòng định vị vẫn giữ.
+Hiện mốc xấp xỉ tám phút. Hai vật thể, đầu đường truyền và nhãn cùng hình học.
+
+9,67–11,83s — CHUẨN BỊ ĐÁNH DẤU
+Chọn dấu theo dõi A ở vị trí phát. Nêu rõ đây là phần ánh sáng được đánh dấu
+để theo dõi trong mô phỏng, không phải Mặt Trời bật/tắt hoặc một vụ bùng nổ.
+
+11,83–21,27s — PHÁT VÀ THEO TÍN HIỆU
+Dấu A rời nguồn ở frame 355, theo đường tới Trái Đất. Đồng hồ tăng cùng
+pha di chuyển, khung có thể cận hơn nhưng giữ toàn tuyến định hướng.
+Trạng thái “chưa tới” được giữ tới trước frame 638. Trái Đất vẫn nhận ánh
+sáng phát từ trước; Mặt Trời vẫn sáng. Nhãn thời gian nén sát cảnh.
+
+21,27–24,97s — NHẬN ĐƯỢC
+Frame 638: dấu tới điểm nhận, trạng thái đổi một lần, cue nhận phát đúng mốc.
+Đồng hồ chốt khoảng tám phút; lời giải thích thông tin của lúc phát có
+khoảng quan sát. Không cho tín hiệu xuất hiện ở người nhận trước khi tới.
+
+24,97–28,97s — ĐỐI CHIẾU HAI MỐC
+Thẻ hình vừa nhận đặt cạnh cùng người quan sát. So “Lúc phát” và “Lúc nhận”
+qua khoảng thời gian đã theo dõi, không chỉ ném thêm một con số.
+Hình Mặt Trời trong thẻ là minh họa thông tin nhận được, không phải một
+nguồn trực tiếp hiển thị trạng thái Mặt Trời ở hiện tại từ xa.
+
+28,97–34,70s — MỞ RỘNG CÙNG CÁCH HIỂU
+Đổi có chủ ý sang ngôi sao xa và mô hình M31; giữ nguyên Trái Đất/điểm nhận.
+Thêm đường ánh sáng từ nguồn xa, bỏ đồng hồ tám phút của ví dụ Mặt Trời.
+Giữ nhãn mô phỏng, không theo tỷ lệ, thời gian đã nén. Không gán thời gian
+truyền cụ thể cho các nguồn xa hoặc mở lại các cấp địa chỉ của B1.
+
+34,70–40,80s — TRẢ LỜI VÀ GIỮ KẾT
+“Ánh sáng vừa nhận. Thông tin từ lúc phát.” Cùng điểm quan sát hoàn tất
+câu hỏi mở đầu, không thêm CTA/câu hỏi mới. Sau lời cuối ở khoảng 37,98s,
+giữ khoảng 2,8 giây để đọc kết quả.
+
+3. NGUỒN HÌNH, GIỌNG VÀ ÂM THANH
+Mặt Trời, Trái Đất và M31 trong các cảnh giải thích lấy từ scene, shader,
+texture của Antrosphere qua adapter riêng trong project B4. Khung nối B1
+ban đầu dùng lại ảnh Trái Đất của B1, không gọi đó là ảnh app mới chụp.
+Các tư thế nguồn được giữ có chủ ý; đường truyền, dấu theo dõi, đồng hồ và
+trạng thái nhận được dựng theo frame. Đây không phải đoạn camera 3D quay
+liên tục. Mặt Trời giữ màu kem và chi tiết nguồn; xử lý mép quầng ngoài khi
+ghép hình, không tô lại bề mặt. Website và các video trước được giữ nguyên.
+
+George theo mục 5 style chung. Một lần tạo giọng có receipt, tái dùng qua
+các lần sửa. Caption theo alignment thực, không chia đều lời theo độ dài.
+Nhạc/cue tổng hợp offline riêng cho tập; một timeline âm thanh xuyên suốt,
+không loop lời, không reset nhạc theo scene. Cue phát và nhận cùng motif,
+nhấn đúng hai sự kiện; nhạc hạ dưới lời và khép ở cuối.
+Loudness bản encode: khoảng −16,04 LUFS, true peak −1,99 dBTP.
+
+4. RANH GIỚI VÀ TRẠNG THÁI KIỂM TRA
+Tỷ lệ vật thể/khoảng cách và tốc độ trình bày là sơ đồ. Dấu A phục vụ theo
+dõi thông tin, không phải hạt ánh sáng lớn thực tế. Mốc tám phút là xấp xỉ.
+Không hướng dẫn nhìn trực tiếp Mặt Trời; không cho kính thiên văn chọn tùy
+ý mọi thời điểm, không nhầm độ trễ truyền với giãn thời gian hấp dẫn.
+Không lấy khoảng cách hiện tại chia thời gian nhìn lại ở thang vũ trụ.
+
+Đã kiểm tra kỹ thuật cả hai file, giải mã toàn bộ, hình học/seek, khung phát,
+nhận, các đoạn nối và kết; trạng thái nhận chỉ đổi một lần. Người giám sát
+đã xem khung decode độc lập và bố cục điện thoại. Chưa nghe trực tiếp toàn
+bộ hoặc xem toàn bộ ở tốc độ thường; chưa kiểm tra overlay nền tảng trên
+thiết bị, chưa có dữ liệu giữ chân khán giả. Chờ người dùng xem/nghe và duyệt.
+
+5. NGUỒN KHOA HỌC VÀ QUYỀN TƯ LIỆU
+- NASA — Time Travel: Observing Cosmic History, phần Light Travel / 8 minutes
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/time-travel-observing-cosmic-history/
+- NASA — Cosmic Distances, phần light-time và thông tin lúc ánh sáng rời nguồn
+  https://science.nasa.gov/solar-system/cosmic-distances/
+- NASA — What is a light-year? (nguồn nền)
+  https://science.nasa.gov/exoplanets/what-is-a-light-year/
+- NASA — Universe overview (nguồn nền)
+  https://science.nasa.gov/universe/overview/
+Hồ sơ asset/claim trong project, credit phát hành:
+../../videos/M01-B4/out/CREDITS.txt. Không đặt footer nguồn trong khung hình.
+
+6. KẾT THÚC VÀ LIÊN KẾT MẠCH
+B4 hoàn tất cụm vị trí–ánh sáng. Cụm tiếp chuyển sang nguồn ánh sáng và bản
+chất thiên thể ở M01-B3; video hiện tại kết trọn ý, không buộc xem B3 để hiểu.

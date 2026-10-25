@@ -1,0 +1,63 @@
+M04-C2 — Một chuyến bay xuyên khí quyển Sao Kim
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-02 | Nhóm mã gốc: 2
+Chủ đề tháng: Hệ Mặt Trời và các hành tinh đá
+Tuyến: Trạm khám phá — dẫn quan sát để tìm một phát hiện
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Có thể đổi thứ tự theo
+kết quả các tập đầu.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Các lớp mây, áp suất, nhiệt độ và bề mặt được nghiên cứu bằng tàu thăm
+dò.
+Trọng tâm bản short: Mây Sao Kim che giấu một thế giới mà ta không thể đọc bằng ảnh bên ngoài.
+Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 27 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–06s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Mây Sao Kim che giấu một thế giới mà ta không thể đọc bằng ảnh bên ngoài.”
+Hình, hành động và nối cảnh: Ảnh mây kem trắng có nguồn, một đường đi xuống được vẽ.
+Chữ nhấn trên hình: BÊN DƯỚI MÂY
+
+Nhịp 2 | 06–12s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta theo một chuyến hạ xuống được tái dựng từ dữ liệu thăm dò.”
+Hình, hành động và nối cảnh: Chuyển có nhãn sang mô phỏng, thước độ cao giữ liên tục.
+Chữ nhấn trên hình: TÁI DỰNG TỪ DỮ LIỆU
+
+Nhịp 3 | 12–19s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Càng xuống, áp suất và nhiệt độ đặt ra thử thách khắc nghiệt cho thiết bị.”
+Hình, hành động và nối cảnh: Hai thước đo tăng theo dữ liệu, không bịa màn HUD chính xác.
+Chữ nhấn trên hình: ÁP SUẤT VÀ NHIỆT
+
+Nhịp 4 | 19–27s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Những gì biết về bề mặt đến từ quan sát và tàu thăm dò, không từ màu mây nhìn
+ngoài.”
+Hình, hành động và nối cảnh: Kết bằng ảnh bề mặt hoặc radar có chú giải nguồn.
+Chữ nhấn trên hình: BẰNG CHỨNG BỀ MẶT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng hành trình có sức nặng; âm máy đo là thiết kế, không giả bản ghi hạ cánh.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Không dựng mưa axit tới đất như điều chắc chắn; phân biệt ảnh quang học, radar và cảnh tái
+dựng.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Venus facts
+  https://science.nasa.gov/venus/venus-facts/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

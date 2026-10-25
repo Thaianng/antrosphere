@@ -1,0 +1,351 @@
+MỘT CHÚT VŨ TRỤ — DANH MỤC BRIEF VÀ KHO Ý TƯỞNG
+
+Đọc trước: 00-DANH-GIA-PIPELINE.txt và 01-STYLE-CHUNG.txt.
+Đường dẫn bên dưới tính từ thư mục content-plan.
+ID và nhóm tra cứu A/B/C giữ theo danh mục Pipeline.txt; không phải lịch đăng.
+Tiến độ: 03-CHECKLIST-SAN-XUAT.txt.
+Thứ tự phát hành và vai trò từng tập: 04-MACH-KE-VA-LICH-PHAT-HANH.txt.
+Nhóm tháng là nhãn lưu trữ của 144 đề tài gốc; không còn là lịch phải hoàn thành.
+Đây là danh mục brief; xem checklist để biết video nào đã dựng và được duyệt.
+
+HE-MAT-TROI — brief mới, tra hàng đợi ở file 04
+
+HE-MAT-TROI/SS-001.txt
+  Trái Đất đang quay theo hai cách nào?
+HE-MAT-TROI/SS-002.txt
+  Vì sao mỗi hành tinh có một năm khác nhau?
+HE-MAT-TROI/SS-003.txt
+  Mặt Trời có thật sự đứng yên?
+
+HE-MAT-TROI/SS-004.txt
+  Các hành tinh có kéo lệch đường đi của nhau không?
+
+HE-MAT-TROI/SS-005.txt
+  Sao các hành tinh gần như cùng một mặt phẳng?
+
+KHO 144 ĐỀ TÀI GỐC — gồm cả các tập đã dựng và M01-B2 đang ưu tiên
+Các brief chưa chọn là bản nháp dự trữ; không có thứ tự sản xuất ngầm.
+
+M01-2026-11 — Rời Trái Đất
+
+M01-2026-11/M01-A1.txt
+  Trái Đất thực sự nhỏ bé đến mức nào?
+M01-2026-11/M01-B1.txt
+  Địa chỉ của chúng ta trong vũ trụ
+M01-2026-11/M01-C1.txt
+  Rời Trái Đất: Chuyến bay đầu tiên
+M01-2026-11/M01-A2.txt
+  Một năm ánh sáng là bao xa?
+M01-2026-11/M01-B2.txt
+  Tại sao các hành tinh không rơi vào Mặt Trời?
+M01-2026-11/M01-C2.txt
+  Sao Mộc: Hành tinh của những cơn bão
+M01-2026-11/M01-A3.txt
+  Nếu đáp xuống Sao Thổ, bạn sẽ đứng ở đâu?
+M01-2026-11/M01-B3.txt
+  Hành tinh, ngôi sao và thiên hà khác nhau thế nào?
+M01-2026-11/M01-C3.txt
+  Đi dạo quanh vành đai Sao Thổ
+M01-2026-11/M01-A4.txt
+  Vũ trụ đầy sao, sao bầu trời vẫn tối?
+M01-2026-11/M01-B4.txt
+  Tại sao nhìn ra không gian là nhìn về quá khứ?
+M01-2026-11/M01-C4.txt
+  Từ Trái Đất đến toàn cảnh Dải Ngân Hà
+
+M02-2026-12 — Vũ trụ sơ khai
+
+M02-2026-12/M02-A1.txt
+  Big Bang có phải một vụ nổ giữa không gian?
+M02-2026-12/M02-B1.txt
+  Chúng ta biết gì về vũ trụ sơ khai?
+M02-2026-12/M02-C1.txt
+  Tua ngược đồng hồ 13,8 tỷ năm
+M02-2026-12/M02-A2.txt
+  Trước Big Bang có gì?
+M02-2026-12/M02-B2.txt
+  Những nguyên tố đầu tiên được tạo ra thế nào?
+M02-2026-12/M02-C2.txt
+  Một vũ trụ chưa có hành tinh sẽ trông ra sao?
+M02-2026-12/M02-A3.txt
+  Làm sao chúng ta nhìn thấy ánh sáng từ vũ trụ sơ khai?
+M02-2026-12/M02-B3.txt
+  Chuyện gì xảy ra sau khoảng 380.000 năm?
+M02-2026-12/M02-C3.txt
+  Giải mã bức ảnh “thuở bé” của vũ trụ
+M02-2026-12/M02-A4.txt
+  Vũ trụ từng không có một ngôi sao nào?
+M02-2026-12/M02-B4.txt
+  Ngôi sao đầu tiên xuất hiện như thế nào?
+M02-2026-12/M02-C4.txt
+  Đi tìm những thiên hà sơ khai
+
+M03-2027-01 — Ngôi sao
+
+M03-2027-01/M03-A1.txt
+  Mặt Trời có phải quả cầu lửa khổng lồ?
+M03-2027-01/M03-B1.txt
+  Một ngôi sao được sinh ra như thế nào?
+M03-2027-01/M03-C1.txt
+  Tinh vân Orion: Nơi những ngôi sao ra đời
+M03-2027-01/M03-A2.txt
+  Sao xanh hay sao đỏ nóng hơn?
+M03-2027-01/M03-B2.txt
+  Điều gì giữ cho một ngôi sao không sụp đổ?
+M03-2027-01/M03-C2.txt
+  Pillars of Creation: Những cột bụi giữa vũ trụ
+M03-2027-01/M03-A3.txt
+  Có ngôi sao nào nhỏ hơn Trái Đất không?
+M03-2027-01/M03-B3.txt
+  Một ngôi sao có thể sống bao lâu?
+M03-2027-01/M03-C3.txt
+  Betelgeuse: Một ngôi sao khổng lồ đang già đi
+M03-2027-01/M03-A4.txt
+  Vàng trên Trái Đất được tạo ra ở đâu?
+M03-2027-01/M03-B4.txt
+  Siêu tân tinh thực sự là gì?
+M03-2027-01/M03-C4.txt
+  Sau khi một ngôi sao chết, điều gì còn lại?
+
+M04-2027-02 — Hệ Mặt Trời và các hành tinh đá
+
+M04-2027-02/M04-A1.txt
+  Tại sao Sao Thủy có thể nóng và lạnh cực đoan?
+M04-2027-02/M04-B1.txt
+  Hệ Mặt Trời ra đời từ một đám mây khí bụi?
+M04-2027-02/M04-C1.txt
+  Bốn thế giới đá: Sao Thủy, Sao Kim, Trái Đất, Sao Hỏa
+M04-2027-02/M04-A2.txt
+  Vì sao Sao Kim còn nóng hơn Sao Thủy?
+M04-2027-02/M04-B2.txt
+  Điều gì khiến Trái Đất trở nên đặc biệt?
+M04-2027-02/M04-C2.txt
+  Một chuyến bay xuyên khí quyển Sao Kim
+M04-2027-02/M04-A3.txt
+  Nếu Trái Đất không có Mặt Trăng?
+M04-2027-02/M04-B3.txt
+  Mặt Trăng được hình thành như thế nào?
+M04-2027-02/M04-C3.txt
+  Một ngày trên Mặt Trăng sẽ như thế nào?
+M04-2027-02/M04-A4.txt
+  Sao Hỏa từng có sông hồ?
+M04-2027-02/M04-B4.txt
+  Tại sao Sao Hỏa trở thành thế giới lạnh và khô?
+M04-2027-02/M04-C4.txt
+  Khám phá núi lửa Olympus Mons và thung lũng Valles Marineris
+
+M05-2027-03 — Những hành tinh khổng lồ
+
+M05-2027-03/M05-A1.txt
+  Nếu rơi vào Sao Mộc, điều gì sẽ xảy ra?
+M05-2027-03/M05-B1.txt
+  Hành tinh khí và hành tinh băng khác nhau thế nào?
+M05-2027-03/M05-C1.txt
+  Tiến gần Vết Đỏ Lớn của Sao Mộc
+M05-2027-03/M05-A2.txt
+  Một cơn bão có thể tồn tại hàng trăm năm?
+M05-2027-03/M05-B2.txt
+  Tại sao Sao Mộc có những dải mây nhiều màu?
+M05-2027-03/M05-C2.txt
+  Cực quang trên Sao Mộc khác Trái Đất ra sao?
+M05-2027-03/M05-A3.txt
+  Vành đai Sao Thổ có phải một chiếc đĩa khổng lồ?
+M05-2027-03/M05-B3.txt
+  Vì sao vành đai Sao Thổ mỏng đến vậy?
+M05-2027-03/M05-C3.txt
+  Bay qua những khoảng trống trong vành đai Sao Thổ
+M05-2027-03/M05-A4.txt
+  Vì sao Sao Thiên Vương quay gần như nằm ngang?
+M05-2027-03/M05-B4.txt
+  Những cơn gió dữ dội trên Sao Hải Vương
+M05-2027-03/M05-C4.txt
+  Chuyến bay đến hai hành tinh băng
+
+M06-2027-04 — Mặt trăng và vùng ngoài Hệ Mặt Trời
+
+M06-2027-04/M06-A1.txt
+  Europa có một đại dương bên dưới lớp băng?
+M06-2027-04/M06-B1.txt
+  Vì sao Io đầy núi lửa còn Europa có thể chứa đại dương?
+M06-2027-04/M06-C1.txt
+  Europa: Một thế giới đại dương trong bóng tối
+M06-2027-04/M06-A2.txt
+  Có nơi nào ngoài Trái Đất tồn tại sông hồ?
+M06-2027-04/M06-B2.txt
+  Tại sao Titan có khí quyển dày?
+M06-2027-04/M06-C2.txt
+  Một chuyến hạ cánh xuống Titan
+M06-2027-04/M06-A3.txt
+  Một mặt trăng có thể phun nước ra vũ trụ?
+M06-2027-04/M06-B3.txt
+  Liệu sự sống có thể tồn tại dưới lớp băng?
+M06-2027-04/M06-C3.txt
+  Bay ngang những cột phun của Enceladus
+M06-2027-04/M06-A4.txt
+  Vì sao Sao Diêm Vương được xếp là hành tinh lùn?
+M06-2027-04/M06-B4.txt
+  Ngoài Sao Hải Vương còn những gì?
+M06-2027-04/M06-C4.txt
+  Theo chân New Horizons đến Sao Diêm Vương
+
+M07-2027-05 — Ngoại hành tinh
+
+M07-2027-05/M07-A1.txt
+  Có hành tinh nào nhìn thấy hai Mặt Trời không?
+M07-2027-05/M07-B1.txt
+  Ngoại hành tinh là gì?
+M07-2027-05/M07-C1.txt
+  TRAPPIST-1: Một hệ sao với bảy hành tinh
+M07-2027-05/M07-A2.txt
+  Chúng ta đã tìm thấy Trái Đất thứ hai chưa?
+M07-2027-05/M07-B2.txt
+  Làm sao phát hiện một hành tinh cách xa hàng năm ánh sáng?
+M07-2027-05/M07-C2.txt
+  Proxima Centauri b: Một người hàng xóm xa xôi
+M07-2027-05/M07-A3.txt
+  Có hành tinh nào nóng đến mức kim loại hóa hơi?
+M07-2027-05/M07-B3.txt
+  Làm sao biết khí quyển của một hành tinh rất xa chứa gì?
+M07-2027-05/M07-C3.txt
+  Sao Mộc nóng: Những hành tinh ở sát ngôi sao chủ
+M07-2027-05/M07-A4.txt
+  Làm sao biết nơi nào có thể tồn tại sự sống?
+M07-2027-05/M07-B4.txt
+  Nằm trong vùng sống được có đồng nghĩa có sự sống?
+M07-2027-05/M07-C4.txt
+  Nếu đặt chân lên một siêu Trái Đất thì sao?
+
+M08-2027-06 — Thiên hà
+
+M08-2027-06/M08-A1.txt
+  Dải Ngân Hà có phải toàn bộ vũ trụ?
+M08-2027-06/M08-B1.txt
+  Hệ Mặt Trời nằm ở đâu trong Dải Ngân Hà?
+M08-2027-06/M08-C1.txt
+  Bay ra ngoài để ngắm toàn cảnh Dải Ngân Hà
+M08-2027-06/M08-A2.txt
+  Vì sao Dải Ngân Hà trông như một vệt sáng trên trời?
+M08-2027-06/M08-B2.txt
+  Thiên hà xoắn ốc, elip và bất quy tắc khác nhau thế nào?
+M08-2027-06/M08-C2.txt
+  Andromeda: Khám phá thiên hà láng giềng
+M08-2027-06/M08-A3.txt
+  Hố đen ở trung tâm có hút cả thiên hà quay quanh không?
+M08-2027-06/M08-B3.txt
+  Điều gì giữ hàng tỷ ngôi sao trong cùng một thiên hà?
+M08-2027-06/M08-C3.txt
+  Sagittarius A*: Tiến gần trung tâm Dải Ngân Hà
+M08-2027-06/M08-A4.txt
+  Khi hai thiên hà va chạm, các ngôi sao có đâm vào nhau?
+M08-2027-06/M08-B4.txt
+  Một thiên hà hình thành và tiến hóa như thế nào?
+M08-2027-06/M08-C4.txt
+  Tương lai Dải Ngân Hà và Andromeda
+
+M09-2027-07 — Hố đen và thiên thể cực đoan
+
+M09-2027-07/M09-A1.txt
+  Hố đen có phải một quả cầu siêu đen?
+M09-2027-07/M09-B1.txt
+  Một hố đen có thể được hình thành như thế nào?
+M09-2027-07/M09-C1.txt
+  Du hành quanh một hố đen đang bồi tụ vật chất
+M09-2027-07/M09-A2.txt
+  Hố đen có hút mọi thứ xung quanh?
+M09-2027-07/M09-B2.txt
+  Chân trời sự kiện thực sự là gì?
+M09-2027-07/M09-C2.txt
+  Một hố đen không có vòng sáng sẽ trông như thế nào?
+M09-2027-07/M09-A3.txt
+  Thời gian có thực sự chậm lại gần hố đen?
+M09-2027-07/M09-B3.txt
+  Tại sao vật thể cực nặng có thể bẻ cong ánh sáng?
+M09-2027-07/M09-C3.txt
+  Sao neutron và hố đen: Hai số phận sau khi ngôi sao chết
+M09-2027-07/M09-A4.txt
+  Hố đen có thể biến mất không?
+M09-2027-07/M09-B4.txt
+  Con người đã chụp ảnh hố đen bằng cách nào?
+M09-2027-07/M09-C4.txt
+  Nếu tiến tới chân trời sự kiện, bạn sẽ nhìn thấy gì?
+
+M10-2027-08 — Vật chất tối, năng lượng tối và cấu trúc vũ trụ
+
+M10-2027-08/M10-A1.txt
+  Vì sao vật chất quen thuộc chỉ chiếm một phần rất nhỏ vũ trụ?
+M10-2027-08/M10-B1.txt
+  Làm sao biết vật chất tối tồn tại nếu không nhìn thấy nó?
+M10-2027-08/M10-C1.txt
+  Lập bản đồ thứ không thể chụp ảnh trực tiếp
+M10-2027-08/M10-A2.txt
+  Năng lượng tối thực chất là gì?
+M10-2027-08/M10-B2.txt
+  Tại sao sự giãn nở của vũ trụ đang tăng tốc?
+M10-2027-08/M10-C2.txt
+  Mạng lưới vũ trụ: Cấu trúc giống mạng nhện khổng lồ
+M10-2027-08/M10-A3.txt
+  Có thiên hà rời xa chúng ta nhanh hơn ánh sáng?
+M10-2027-08/M10-B3.txt
+  Dịch chuyển đỏ là gì và vì sao nó quan trọng?
+M10-2027-08/M10-C3.txt
+  Hành trình ngược thời gian qua những thiên hà xa
+M10-2027-08/M10-A4.txt
+  Vũ trụ có rìa không?
+M10-2027-08/M10-B4.txt
+  Vũ trụ quan sát được khác toàn bộ vũ trụ thế nào?
+M10-2027-08/M10-C4.txt
+  Một chuyến bay đến giới hạn quan sát của chúng ta
+
+M11-2027-09 — Quan sát và thám hiểm
+
+M11-2027-09/M11-A1.txt
+  James Webb có thể nhìn thấy tận thời điểm Big Bang?
+M11-2027-09/M11-B1.txt
+  Hubble và James Webb khác nhau ở đâu?
+M11-2027-09/M11-C1.txt
+  Cùng một thiên hà, nhìn qua những loại ánh sáng khác nhau
+M11-2027-09/M11-A2.txt
+  Ảnh vũ trụ của NASA có phải màu thật?
+M11-2027-09/M11-B2.txt
+  Từ vài photon đến một bức ảnh thiên văn
+M11-2027-09/M11-C2.txt
+  Pillars of Creation qua những thế hệ kính thiên văn
+M11-2027-09/M11-A3.txt
+  Tại sao tín hiệu từ Sao Hỏa không truyền về ngay lập tức?
+M11-2027-09/M11-B3.txt
+  Tại sao tàu vũ trụ phải bay theo quỹ đạo phức tạp?
+M11-2027-09/M11-C3.txt
+  Voyager: Hành trình từ các hành tinh đến không gian liên sao
+M11-2027-09/M11-A4.txt
+  Tại sao ở thành phố chúng ta ít nhìn thấy sao?
+M11-2027-09/M11-B4.txt
+  Tại sao các chòm sao chỉ có hình dạng như vậy khi nhìn từ Trái Đất?
+M11-2027-09/M11-C4.txt
+  Một chuyến khám phá bầu trời đêm
+
+M12-2027-10 — Tương lai vũ trụ
+
+M12-2027-10/M12-A1.txt
+  Mặt Trời có thể phát nổ thành siêu tân tinh?
+M12-2027-10/M12-B1.txt
+  Mặt Trời sẽ trở thành sao lùn trắng như thế nào?
+M12-2027-10/M12-C1.txt
+  Trái Đất sẽ thế nào khi Mặt Trời già đi?
+M12-2027-10/M12-A2.txt
+  Con người có thể sống trên Sao Hỏa?
+M12-2027-10/M12-B2.txt
+  Tại sao du hành giữa các ngôi sao lại khó đến vậy?
+M12-2027-10/M12-C2.txt
+  Nếu phải chọn một thế giới ngoài Trái Đất để sinh sống?
+M12-2027-10/M12-A3.txt
+  Bầu trời đêm của tương lai sẽ khác gì hôm nay?
+M12-2027-10/M12-B3.txt
+  Điều gì xảy ra với các thiên hà khi vũ trụ tiếp tục giãn nở?
+M12-2027-10/M12-C3.txt
+  Du hành đến một vũ trụ của tương lai xa
+M12-2027-10/M12-A4.txt
+  Vũ trụ có thể kết thúc không?
+M12-2027-10/M12-B4.txt
+  Big Freeze, Big Rip, Big Crunch: Kịch bản nào có cơ sở hơn?
+M12-2027-10/M12-C4.txt
+  Một năm khám phá vũ trụ: Chúng ta đã đi xa đến đâu?

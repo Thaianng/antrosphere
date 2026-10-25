@@ -1,0 +1,261 @@
+NHẬN XÉT BIÊN TẬP — CỤM NGUỒN GỐC VÀ HỒ SƠ CÁC THẾ GIỚI
+Ngày kiểm tra: 23/10/2026. Khuyến nghị để parent cân nhắc, không sửa kế hoạch live.
+
+KẾT LUẬN
+Chưa có lý do tốt để gộp M04-B1 với SS-005 hoặc gộp cả năm câu hỏi nguồn gốc.
+Hai tập đã dựng đều có đáp án và biến đổi riêng. Ba đề tài tiếp theo cũng đủ
+chất liệu cho tập độc lập NẾU dựng được phát hiện cụ thể dưới đây. Không nên
+tách nhỏ thêm các bước bám dính, bật/vỡ, tập trung vật liệu, điều kiện nóng/lạnh,
+lớn lõi và bắt khí thành một chuỗi tập chỉ chờ tập sau mới hiểu được đáp án.
+
+Điểm yếu đáng xem lại trước hết là cách triển khai: M04-B1 dành nhiều thời
+gian đầu cho bối cảnh trên một đám mây; SS-005 lại đi qua mây quay/co trước khi
+đến bằng chứng cận cảnh mới. Có thể thấy lặp dù câu hỏi của hai tập khác nhau.
+Nhạc có thể tạo cảm xúc, nhưng không bổ sung lý do để xem một đoạn chưa có
+phát hiện mới. Giữ nguyên hai phim đã duyệt/dựng hiện nay; nhận xét này không
+phải lệnh cắt lại hình, thu lại George hoặc sửa master.
+
+Một câu hỏi duy nhất hay đủ số chữ chưa bảo đảm một tập đáng xem. Tôi xét:
+người mới nhận ra vấn đề gì, được thấy quan hệ/trở ngại nào mới, và cuối cùng
+hiểu điều gì mà đầu tập chưa hiểu. Các bước phụ phải cùng làm nên đáp án ấy.
+Không dùng quota ba dữ kiện, ba cú cắt hay thêm hiệu ứng để quyết định tách tập.
+
+PHẠM VI BẰNG CHỨNG
+Đã đọc lời dẫn, SRT/alignment, edit map, production và mã timing của hai phim;
+đã xem các khung lấy từ MP4 giao thực tế ở đầu, cuối và các mốc phát triển.
+Chuỗi frame M04-B1: 0; 3; 8,967; 14,233; 20,8; 22,567; 25,633; 31,2;
+38; 40,717; 44,683 giây. SS-005: 0; 3; 13,9; 19,983; 25,7; 28,5;
+31,333; 32,5; 37,5; 39; 43,8; 49,7; 53,717; 58,867 giây.
+Đối chiếu packet H.264 và timestamp cho thấy hình của bản giao mới bằng bản
+gốc; các khung này có thể dùng để đánh giá dàn cảnh của chính phim đã dựng.
+
+Chưa nghe hoặc xem toàn bộ phim ở tốc độ thật. Đọc lời, đo khoảng nghỉ và xem
+frame không chứng minh George nghe tự nhiên, chuyển cảnh êm hay người xem có
+thấy chán. Các ý về nguy cơ chậm/lặp bên dưới là nhận định biên tập có căn cứ,
+không phải kết luận từ nghe trực tiếp hoặc dữ liệu giữ chân. Ba đề tài chưa
+dựng chỉ được đánh giá về tiềm năng câu chuyện, chưa được chứng nhận thực thi.
+
+SS-005 có take gốc 41,52 giây, chèn 15,65 giây nghỉ quan sát và đuôi 1,7133
+giây, tổng 58,8833 giây. Take gốc vẫn chứa hơi thở và khoảng lặng tự nhiên;
+41,52 không có nghĩa là nói liên tục từng giây. 15,65 giây cũng không tự động
+là thời gian chết: phải đối chiếu xem hình đang cho nhận ra điều gì mới.
+
+Thông tin người dùng nói khoảng 700 lượt rời ở giây 3 trên khoảng 2.000 lượt
+xem thuộc các tập cũ B1/B3/B4. Không gán những số đó cho M04-B1 hay SS-005
+chưa đăng. Chưa có định nghĩa chỉ số/nhóm người xem và đồ thị để suy nguyên
+nhân; không tính một tỷ lệ giữ chân dự đoán cho các phim mới từ các số này.
+
+M04-B1 — GIỮ TẬP, CÂU HỎI ĐỦ; LƯU Ý MẬT ĐỘ PHÁT HIỆN Ở ĐẦU VÀ CUỐI
+Quan sát được: 44,7 giây, 2.682 frame, 60 fps. Câu hỏi mở là trước hành tinh
+có gì. Đường trả lời không chỉ gọi tên khí/bụi: mây được tập trung, vùng giữa
+gom vật chất/nóng lên thành sao trẻ, vật chất xung quanh thành đĩa nguyên liệu.
+Hai nơi đến của cùng vật liệu là kết quả mới, đủ làm một mini-story nhập môn.
+
+0–2,76: chủ thể mây và câu hỏi có ngay. Frame 0/3 cho thấy cùng hình mây,
+không phải mở logo. Chuyển động ban đầu khá tinh tế trong các mẫu; chưa thể
+khẳng định người lướt sẽ nhận ra biến đổi ở tốc độ thật.
+2,76–8,96: mốc 4,6 tỷ năm và giải thích đây là tái dựng. Điều kiện trung thực
+cần giữ, nhưng hai câu định vị kéo dài trên cùng chủ thể.
+8,96–14,24: gọi tên khí/bụi và câu đùa chưa có hành tinh để đứng ngắm. Có chức
+năng nhận diện, song ý chính đã khá rõ từ hình mở; phần bối cảnh/nhận diện
+chiếm gần 14 giây trước đoạn giải hấp dẫn chính. Đây là ứng viên nghe lại về
+nhịp và mức lặp, không phải bằng chứng đề tài quá mỏng.
+14,24–22,56: co/tập trung có thay đổi nhìn thấy. Các mẫu 14,233/20,8 cho
+vùng vật liệu nhỏ hơn, rồi 22,567 tiến gần trung tâm; không chỉ đổi nhãn.
+22,56–31,2: lõi nhỏ xuất hiện và lớn lên, vùng quanh trải thành đĩa. Khung
+25,633 so với 31,2 cho kết quả mới rõ ràng. Đây là lý do giữ câu chuyện riêng.
+31,18–38,40: lời kết nhắc khí/bụi nhưng còn phân biệt phần tạo sao và phần
+làm nguyên liệu hành tinh. Không nên coi toàn bộ đoạn này là recap vô ích.
+Sau khoảng 38,4 đến cầu nối 40,72, rồi đuôi đến 44,7, quan hệ sao–đĩa vẫn
+được giữ. Có thể cần để đáp án đọng lại; cũng có nguy cơ đã hiểu mà vẫn phải
+đợi câu kế. Mốc từ cuối có từ vựng được ghi trong edit map là 42,48; stem
+giọng thực tế hết ở 42,72. Chưa nghe nên không gọi cả đoạn này là “dư”.
+
+Không tách “hấp dẫn làm co”, “trung tâm nóng” và “sao trẻ có đĩa” thành ba
+tập kế tiếp cùng một mây. Chúng là các bước cần cho đáp án hiện tại. Nếu sau
+này sửa nhịp, ưu tiên nghe lại bối cảnh/recap, giữ biến đổi vật liệu và kết
+quả; không mặc định giảm thời lượng hoặc tăng tốc George.
+
+SS-005 — GIỮ TẬP, KHÁM PHÁ MỚI CÓ THẬT; KHÔNG CHỈ LẶP M04-B1
+Quan sát được: 58,8833 giây, 3.533 frame. Mở bằng hình học quỹ đạo hiện nay,
+camera từ góc chéo hạ xuống gần mép trong 0,25–3 giây. Hai frame 0/3 thực sự
+cho hai góc nhìn khác nhau của cùng hệ; câu hỏi tự đứng được với người mới.
+Đáp án không dừng ở “vì sinh trong đĩa”: phần giữa theo hai luồng khí có
+chuyển động lên/xuống khác nhau, gặp nhau, giảm dao động, năng lượng sang
+nhiệt/bức xạ, vẫn còn quay; sau đó nối về đĩa và các quỹ đạo gần đồng phẳng.
+
+Đây là giá trị độc lập với tập vật liệu ban đầu. Phần cận 25,7/28,5/31,333/
+32,5 giây có hai luồng, đường đi và trạng thái sau gặp nhau, thay vì chỉ làm
+một đám mây dẹt đi bằng hiệu ứng. Mô hình là minh họa cục bộ, không phải
+quan sát lịch sử hay mô phỏng đầy đủ khí động học của Hệ Mặt Trời.
+
+Chỗ có nguy cơ lặp: 8,18–13,8925 chuyển về đĩa/mây và hỏi đĩa từ đâu;
+13,8925–25,0975 thiết lập mây vừa quay vừa lộn xộn, co lại và tiếp cận cặp
+khí. So với M04-B1, cảm giác thị giác quay lại khí bụi/co là có cơ sở trong
+frame 13,9 và 19,983. Nhưng phân biệt “cùng quay” với “lên/xuống ngẫu nhiên”
+là baseline cần cho thí nghiệm mới. Nếu sau này chỉnh, gom/siết việc dựng
+lại baseline này trong cùng tập; không xóa điều kiện để rồi phép giải thiếu
+nguyên nhân, cũng không tách một tập chỉ định nghĩa chuyển động lộn xộn.
+
+Các nghỉ CHÈN theo alignment-global.json, không đồng nhất với mọi đoạn vắng
+tiếng nói. Những giây dưới đây cùng dùng đồng hồ phim, không dùng giây model:
+
+Khoảng giây          Mục đích có căn cứ / điều cần nghe-xem lại
+2,5900–4,3900        Sau câu hỏi, quan sát góc mép/quỹ đạo gần đồng phẳng.
+                    Góc mép đã hiện ở giây 3; có thể là landing hữu ích.
+7,6300–8,1800        Cầu ngắn từ câu đùa sang nơi sinh; chưa thấy lý do cắt riêng.
+12,6925–13,8925      Chuyển từ câu hỏi đĩa sang mây. Dễ thành setup lặp nếu
+                    người xem đã nhận ra mây/đĩa trước khi khoảng này bắt đầu.
+18,1775–19,9775      Cho thấy quay/lộn xộn trước cơ chế; đáng giữ khi còn nhận
+                    ra hướng khác nhau, dễ chậm nếu chỉ thấy mây chung chung.
+23,0975–25,0975      Camera tiếp cận cặp cục bộ; làm rõ vật nào sẽ gặp nhau,
+                    có chức năng dẫn sự chú ý chứ không phải nền trang trí.
+28,8575–31,3575      Cặp tiếp cận trước tiếp xúc ở 31,6. Đây là chuẩn bị cho
+                    bằng chứng trước/sau, không tự động bỏ vì nghỉ dài nhất.
+34,9475–36,0475      Quan sát giảm lên/xuống sau tương tác, trước giải năng lượng.
+39,1400–40,5400      Cho dấu nhiệt/bức xạ hoàn thành trước kéo camera trở ra.
+45,5575–47,6575      Nhìn đĩa toàn cục sau các tương tác. Hữu ích để nối cấp
+                    cục bộ–toàn hệ; có thể dư nếu kết quả đã đọc xong rất sớm.
+52,5175–53,7175      Đáp án “gần chung, không trùng khít” có chỗ đọng trước cầu nối.
+57,1700–58,8833      Đuôi sau take đã biên tập, không thuộc 15,65 giây chèn.
+                    Câu tiếp còn trên hình; cần nghe/xem để xét độ chờ cuối.
+
+Khung 37,5/39 cho thấy tín hiệu năng lượng/nhãn và cặp vật liệu vẫn còn.
+Tia bức xạ khá mảnh khi thu ảnh xuống 270 px ngang; cần xem điện thoại để
+biết người xem theo được năng lượng ra ngoài hay chỉ nghe lời giải. Đây là
+rủi ro cách biểu đạt, không chứng minh cơ chế không đáng làm thành tập.
+40,54–47,6575 nối về đĩa, 47,6575–53,7175 trở về quỹ đạo hiện nay để trả
+đúng lời hứa. Giữ câu “không trùng khít”; không lấy độ nghiêng trục thay
+cho độ nghiêng quỹ đạo. Các cue là dấu biên tập, không mô tả âm truyền trong
+chân không. Không dùng âm nhạc để thay việc nhìn thấy tương tác và kết quả.
+
+Không khuyến nghị gộp M04-B1 + SS-005 chỉ vì chung đĩa khí bụi. Gộp nguyên
+hai cut sẽ lặp setup và kéo dài mà không tự sửa lời. Một phiên bản sau này
+chỉ đáng gộp nếu được viết lại thành một lời hứa xuyên suốt, đồng thời vẫn
+đủ chỗ cho bằng chứng cục bộ; đó là phương án sản xuất mới, không phải bản
+giao âm thanh lần này. Hiện tại chủ đề SS-005 đủ; ưu tiên đánh giá thực thi.
+
+HÀNG ĐỢI GẦN — CÁC MINI-STORY TRỌN, KHÔNG GÁN THÊM MÃ/LỊCH
+1. M04-B1 hiện có → SS-005 hiện có: giữ hai bản để parent xem/nghe; không
+   mở thêm phim chỉ kể co mây, quay, tiêu tán hay bức xạ riêng rẽ.
+
+2. Bụi lớn thành hành tinh, có phải cứ va là dính? GIỮ MỘT TẬP.
+   Hứa hẹn: phân biệt tăng trưởng có điều kiện với quả cầu hút hết mọi bụi.
+   Mở cận hai kết quả tiếp xúc: bật/vỡ và bám thành cụm, cho thấy điều kiện
+   khác nhau thay vì dùng hai kết quả như ngẫu nhiên. Đi từ bám dính bề mặt
+   tới trở ngại tăng trưởng, tập trung vật liệu và vai trò hấp dẫn ở vật
+   thể lớn hơn. Khung kết cho một đường tăng trưởng có điều kiện, có bước
+   trung gian được nói rõ, không phải thang bụi→sỏi→Trái Đất trơn tru.
+   Bám dính, bật/vỡ, tập trung và chuyển cấp là các ý phụ CÙNG TẬP. Đừng
+   kết một tập ở “có thể dính” rồi bắt chờ tập sau để biết vì sao chưa đủ.
+   Các bước trung gian còn được nghiên cứu phải hiện đúng mức chắc chắn;
+   không biến một mô hình chọn để minh họa thành lịch sử đã được quan sát.
+   Điểm học mới: biết tại sao va chạm không bảo đảm lớn lên và điều gì cho
+   phép một số vật thể đi tiếp. Cần chốt mô hình trước lời, không chỉ xoay
+   vài viên sỏi rồi đọc tên các cỡ. Nếu thực thi chỉ được danh sách cỡ thì
+   chưa đủ đáp án, phải phát triển cơ chế trong cùng câu chuyện trước.
+
+3. Cùng một đĩa, sao Trái Đất và Sao Mộc lớn lên khác nhau? GIỮ MỘT TẬP.
+   Mở đối chiếu hai thế giới cùng thang kích thước; đặt chúng trong các
+   điều kiện hình thành khác nhau của mô hình, không khẳng định sinh đúng
+   vị trí hôm nay. Vùng nóng/lạnh → loại/lượng vật liệu rắn có thể tồn tại
+   → tăng trưởng lõi → khả năng thu nhiều khí khi đĩa khí còn tồn tại →
+   trở về cặp kết quả ban đầu. Các mũi nối phải được giải bằng lời/hình.
+   Nhiệt độ, băng/vật liệu, lớn lõi, bắt khí và thời điểm là CÁC ĐIỀU KIỆN
+   CỦA CÙNG ĐÁP ÁN, không năm tập kế tiếp. Không kết ở “ngoài lạnh hơn”
+   rồi coi như đã giải kích thước; cũng không hứa cứ xa Mặt Trời là to.
+   Điểm học mới: chung nguyên liệu không đồng nghĩa chung điều kiện phát
+   triển. Hình đối chiếu phải cho kết quả khác nhau từ các điều kiện đó,
+   không chỉ thêm áo khí vào một quả cầu tùy ý. Dùng khung bồi tụ lõi có
+   giới hạn; không vẽ lõi Sao Mộc hiện nay như vật rắn có ranh giới đã đo.
+
+4. Không có camera, làm sao biết tuổi Hệ Mặt Trời? GIỮ TẬP BẰNG CHỨNG RIÊNG.
+   Mở một mẫu thiên thạch/khoáng vật có nguồn thật. Nối cái thực sự đo
+   (tỷ lệ đồng vị của hệ cụ thể) với quy luật phân rã và tuổi hình thành
+   khoáng vật; đặt các vật liệu cổ vào mốc khoảng 4,6 tỷ năm. Đáp án phải
+   giải vì sao phép đo hiện nay suy được thời gian, không chỉ nói “dùng
+   đồng vị” rồi hiện con số. Mẫu → phép đo → ý nghĩa đồng hồ → kết luận
+   cùng một tập. Chưa chọn mẫu/hệ đồng vị thì chưa khóa script; không
+   bịa tỷ lệ để hoạt họa, không dùng carbon-14 cho hàng tỷ năm, không
+   suy mọi thiên thạch đều cùng tuổi hoặc tuổi này là ngày sinh mọi hạt.
+   Điểm học mới: phân biệt một cảnh tái dựng quá khứ với căn cứ để biết.
+   Đổi từ hình khí bụi sang vật chứng/phép suy luận là tiến triển về cách
+   biết, đủ đáng xem riêng dù chỉ xoay quanh một mốc tuổi.
+
+Độ dài của ba tập này chưa khóa. Cho phép 60–90 giây nếu một đường nhân quả
+liền cần đủ thời gian nhận diện, làm phép so sánh và hiểu kết quả. Không ép
+George đọc nhanh để vừa dự định 50–65 giây, không tự tách chỉ vì khó giải.
+Ngược lại, dài hơn chỉ để giữ quả cầu quay/đọc lại ý không làm chuyện đầy hơn.
+Không có khẳng định giới hạn tối đa chung của mọi nền tảng ở nhận xét này.
+Ba đề tài không nên bị gộp hết thành một short “lịch sử mọi hành tinh”.
+
+RÀ VÀI HỒ SƠ XA — CHỖ DỄ TÁCH QUÁ VỤN
+Sao Thủy: tự quay, đi hết quỹ đạo và Mặt Trời trở lại cùng hướng là các
+thành phần của cùng câu chuyện “ngày khác năm”. Không biến từng con số
+chu kỳ thành một tập trivia. Theo một địa điểm và một đồng hồ tới kết quả.
+Băng ở hố cực có câu hỏi và bằng chứng ánh sáng/bóng riêng nên có thể riêng.
+
+Sao Kim: khí quyển dày, năng lượng vào/ra và nhiệt độ thuộc một lời giải
+“vì sao nóng”; không tách “có CO2” khỏi tác động cần giải. Radar thấy gì dưới
+mây là câu hỏi về bằng chứng khác, đáng riêng khi thật sự đọc được dữ liệu.
+Đại dương quá khứ cần căn cứ và phần chưa biết, không thêm một tập chỉ vì
+có thể viết một câu hỏi giật tò mò. Chưa gộp toàn bộ lịch sử Kim vào một phim.
+
+Trái Đất: bồi tụ, nóng lên, kim loại/đá phân bố khác nhau có thể cùng giải
+một câu hỏi “vì sao có các lớp”. Không nhất thiết mỗi bước một tập. Nguồn
+nước và nguồn gốc Mặt Trăng có vật chứng/cơ chế riêng nên là ứng viên khác;
+không ép cả ba vào một hồ sơ ngắn rồi chỉ liệt kê tên giai đoạn.
+
+Sao Mộc: mây → khí/chất lưu theo chiều sâu cần ở trong lời giải “khi nào
+chạm đất”, không mỗi lớp một tập. “Juno suy bên trong bằng cách nào?” chỉ
+đáng tách khi có phép suy luận từ quan sát thực sự được trình bày; một nhãn
+“lõi mờ” chưa đủ làm phim độc lập. Đây khác câu hỏi nguồn gốc Earth–Jupiter.
+
+Sao Thổ: dải vành trông liền → hạt riêng → quay khác tốc độ cùng trả lời
+“có phải đĩa cứng”. Không ba tập lần lượt phủ định/định nghĩa/đếm tốc độ.
+Titan và Enceladus có thể riêng khi mỗi nơi có quan hệ/vật chứng trọn vẹn,
+không theo quy tắc mỗi vệ tinh phải có một tập giới thiệu thông số.
+
+Thiên Vương: trục nghiêng và sáng/tối theo mùa nên đi cùng phép theo dõi
+địa điểm/tia sáng. Nguyên nhân trục nghiêng là câu hỏi giả thuyết khác, chỉ
+tách khi có điều để so sánh và nêu giới hạn; không thay mô tả bằng khẳng định
+một va chạm chắc chắn. Không nhầm trục tự quay với mặt phẳng quỹ đạo SS-005.
+
+Tương lai toàn hệ: sáng lên và hệ quả môi trường có thể là một chuyện liền;
+không tách mỗi bước nóng/dần thay đổi thành tập riêng chỉ vì có tên gọi.
+Giai đoạn sao khổng lồ đỏ có điều kiện và hậu quả đủ khác để cân nhắc một
+chuyện mới. “Còn gì sau đó?” có thể chứa cả kết sao lùn trắng nếu phần ấy
+chưa có bằng chứng/so sánh đủ riêng, không bắt buộc dành một tập chỉ hiện
+một quả cầu trắng. Giữ sự phân biệt dự đoán mô hình và quan sát hệ khác;
+không kể Mặt Trời thành siêu tân tinh hoặc chốt chắc số phận Trái Đất.
+Đây là biên tập phạm vi từ storymap, chưa nghiên cứu để khóa lời khoa học.
+
+VIỆC PARENT CẦN ĐÁNH GIÁ TIẾP
+Nghe/xem hai bản đầy đủ ở tốc độ thật: người mới có nhận ra trước/sau của
+cặp khí, đường năng lượng và kết quả không; lúc nào hình đã giải xong mà
+lời/hold vẫn chờ. Xem lại các cửa sổ đã chỉ ra trước khi quyết định cắt.
+Khi có bản đăng, ghi đúng cut, khoảng quan sát, nguồn lượt xem và định nghĩa
+metric rồi đọc đồ thị thật. Không dựng điểm “engagement” hay dự báo giữ chân.
+Ưu tiên làm câu chuyện bụi kế tiếp có tiếp xúc/kết quả cụ thể, thay vì quay
+lại toàn cảnh mây lần nữa. Nội dung hiện có đủ; khâu cần xác nhận là nhịp,
+khả năng đọc bằng chứng trên điện thoại và nghe hiểu, chưa phải số tập.
+
+NGUỒN CỤ THỂ ĐÃ DÙNG
+Bằng chứng rà ban đầu: /home/annt839/motion_skill/verification/music-story-review-2026-10-23/.
+Bản giao và asset âm thanh hiện hành:
+- ../videos/M04-B1-complete-60fps/final-delivery.json
+- ../videos/SS-005/final-delivery.json
+- ../videos/M04-B1-complete-60fps/narration.txt, production.json, assets/captions.srt,
+  assets/narration-edit-map.json; MP4 master và các stem gốc.
+- ../videos/SS-005/narration.txt, production.json, src/timing.ts,
+  out/voice/alignment-global.json, scripts/align-audio.ts, scripts/score.ts;
+  MP4 master và George-timed-48k.pcm.
+- Bản đóng băng tại /home/annt839/motion_skill/verification/
+  music-story-review-2026-10-23/inputs/: 03-CHECKLIST-SAN-XUAT.txt,
+  04-MACH-KE-VA-LICH-PHAT-HANH.txt, 07-BRAINSTORM-CHUONG-NGUON-GOC.txt
+  (đặc biệt mục 03–05), 08-HO-SO-CAC-THE-GIOI.txt (hồ sơ và tương lai).
+- Hướng kiểm tra canonical video-skills 0.1.9 tại
+  /home/annt839/antrosphere/video-skills/references/short-form.md và
+  editorial-continuity.md, phần Script clarity before production.
+Những đường dẫn kế hoạch live được nhắc bên trong bản đóng băng không được
+đọc/đóng băng lại làm đầu vào bất biến. Chưa cập nhật checklist/storymap live.

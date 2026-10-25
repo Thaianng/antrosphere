@@ -1,0 +1,66 @@
+M07-A4 — Làm sao biết nơi nào có thể tồn tại sự sống?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2027-05 | Nhóm mã gốc: 4
+Chủ đề tháng: Ngoại hành tinh
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Định hướng dài hạn;
+cập nhật nguồn và nhu cầu trước sản xuất.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Những dấu hiệu môi trường có khả năng hỗ trợ sự sống và giới hạn quan
+sát.
+Trọng tâm bản short: Muốn tìm sự sống, nên tìm một bức ảnh người ngoài hành tinh hay những dấu
+hiệu có thể kiểm tra? Phạm vi triển khai là câu chuyện dưới đây, không ôm mọi ý của đề mục
+gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 30 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–07s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Muốn tìm sự sống, nên tìm một bức ảnh người ngoài hành tinh hay những dấu hiệu
+có thể kiểm tra?”
+Hình, hành động và nối cảnh: Icon sinh vật giả tắt, mở hồ sơ tín hiệu quan sát.
+Chữ nhấn trên hình: TÌM DẤU HIỆU
+
+Nhịp 2 | 07–15s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta nghiên cứu môi trường, hóa học và những dấu hiệu có thể liên quan tới hoạt
+động sinh học.”
+Hình, hành động và nối cảnh: Mỗi dấu hiệu gắn dữ liệu, không dựng dấu tick chứng minh.
+Chữ nhấn trên hình: CÓ THỂ LIÊN QUAN
+
+Nhịp 3 | 15–22s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Nhưng quá trình không có sự sống cũng có thể tạo một số tín hiệu tương tự.”
+Hình, hành động và nối cảnh: Hai nhánh nguyên nhân đi vào cùng tín hiệu, giữ nhãn rõ.
+Chữ nhấn trên hình: NGUYÊN NHÂN KHÁC?
+
+Nhịp 4 | 22–30s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Câu hỏi tiếp theo luôn là: còn cách giải thích nào khác và có phép đo nào kiểm
+tra được?”
+Hình, hành động và nối cảnh: Hồ sơ kết bằng bước đo tiếp theo, không lộ alien làm payoff.
+Chữ nhấn trên hình: KIỂM TRA CÁCH GIẢI THÍCH
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng điều tra rõ ràng; nhạc có tò mò nhưng không âm UFO giật gân.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Tập nói phương pháp tìm bằng chứng, khác M07-B4 về vị trí quỹ đạo. Không hứa một phân tử là
+bằng chứng đủ.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — The Search for Life; chọn nghiên cứu dấu sinh học phù hợp
+  https://science.nasa.gov/exoplanets/search-for-life/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.

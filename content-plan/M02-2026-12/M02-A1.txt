@@ -1,0 +1,64 @@
+M02-A1 — Big Bang có phải một vụ nổ giữa không gian?
+MỘT CHÚT VŨ TRỤ | BRIEF BIÊN TẬP
+Thứ tự và vai trò trong cụm: ../04-MACH-KE-VA-LICH-PHAT-HANH.txt (tra mã tập).
+
+Tháng kế hoạch: 2026-12 | Nhóm mã gốc: 1
+Chủ đề tháng: Vũ trụ sơ khai
+Tuyến: Vũ trụ lạ lùng — kiểm tra một trực giác/ngộ nhận
+Trạng thái: lời dẫn và storyboard nháp, chưa khóa khoa học/asset/audio. Ưu tiên nghiên cứu/sản
+xuất đầu tiên.
+Quy chuẩn bắt buộc đọc kèm: ../01-STYLE-CHUNG.txt
+Danh mục chủ đề: ../../Pipeline.txt
+
+1. NỘI DUNG VÀ PHẠM VI
+Ý gốc trong roadmap: Giải thích rằng Big Bang không phải một quả bom nổ từ một điểm trong
+không gian có sẵn.
+Trọng tâm bản short: Big Bang nổ ở chỗ nào? Câu hỏi này đang giấu một giả định. Phạm vi triển
+khai là câu chuyện dưới đây, không ôm mọi ý của đề mục gốc.
+
+2. CÂU CHUYỆN, LỜI DẪN VÀ HÌNH ẢNH
+Khung dựng ước tính: khoảng 23 giây, chưa gồm CTA. Đây là mốc animatic từ độ dài lời và khoảng
+quan sát hình, chưa đo bằng bản thu. Căn lại theo voice thật; cách nối và nhịp dựng theo mục 4
+của style chung. Mỗi nhịp có thể gồm nhiều shot.
+
+Nhịp 1 | 00–05s (ước tính) | ĐẶT CÂU HỎI / MỞ TÌNH HUỐNG
+Lời dẫn nháp: “Big Bang nổ ở chỗ nào? Câu hỏi này đang giấu một giả định.”
+Hình, hành động và nối cảnh: Một chấm nổ giữa nền đen bị đóng dấu “cách hình dung dễ sai”.
+Chữ nhấn trên hình: NỔ Ở ĐÂU?
+
+Nhịp 2 | 05–11s (ước tính) | BẰNG CHỨNG HOẶC BƯỚC GIẢI THÍCH ĐẦU
+Lời dẫn nháp: “Ta thường tưởng vật chất bay vào một khoảng trống đã có sẵn.”
+Hình, hành động và nối cảnh: Mảnh vật chất bay ra trong ô giả định, không dùng làm cảnh chính.
+Chữ nhấn trên hình: KHOẢNG TRỐNG CÓ SẴN?
+
+Nhịp 3 | 11–17s (ước tính) | PHÁT HIỆN / BƯỚC GIẢI THÍCH QUYẾT ĐỊNH
+Lời dẫn nháp: “Mô hình Big Bang nóng mô tả vũ trụ từng nóng, đặc rồi giãn nở.”
+Hình, hành động và nối cảnh: Thay bằng lưới có nhiều điểm; khoảng cách tăng khắp vùng.
+Chữ nhấn trên hình: KHÔNG GIAN GIÃN NỞ
+
+Nhịp 4 | 17–23s (ước tính) | TRẢ LỜI / ĐỔI CÁCH NHÌN
+Lời dẫn nháp: “Không có một tâm vụ nổ đặc biệt để chỉ lên bầu trời.”
+Hình, hành động và nối cảnh: Chọn hai điểm quan sát, cả hai thấy các khoảng cách xa tăng.
+Chữ nhấn trên hình: KHÔNG CÓ TÂM ĐẶC BIỆT
+
+3. GIỌNG, NHẠC VÀ ĐIỂM NHẤN
+Giọng: theo danh tính hiện hành ở mục 5 của ../01-STYLE-CHUNG.txt.
+Giọng sửa hiểu lầm nhẹ nhàng; bỏ tiếng bom, dùng âm mở rộng khi lưới giãn.
+
+4. RANH GIỚI KHOA HỌC VÀ TIÊU CHÍ RIÊNG CỦA TẬP
+Lưới là sơ đồ, không vật liệu thật; không kéo giãn các hệ liên kết như nguyên tử. Không tuyên
+bố biết nguồn gốc tuyệt đối.
+
+5. NGUỒN VÀ TƯ LIỆU CẦN CHỐT
+Nguồn nền/điểm tra cứu dưới đây cần đối chiếu với từng phát biểu và asset trước sản xuất, theo
+mục 7 của style chung.
+- NASA — Universe overview
+  https://science.nasa.gov/universe/overview/
+- NASA Hubble — Big Bang
+  https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/hubble-big-bang/
+
+6. KẾT THÚC VÀ LIÊN KẾT ANTROSPHERE
+Không đặt CTA sản phẩm trong lời dẫn của tập này. Kết ở đáp án của nhịp 4. Nếu cần câu hỏi
+bình luận, hỏi lại đúng điều vừa khám phá, không mở một câu chuyện mới chưa giải thích.
+
+Kiểm tra bản dựng: mục 8 của ../01-STYLE-CHUNG.txt và tiêu chí riêng ở mục 4 trên.
