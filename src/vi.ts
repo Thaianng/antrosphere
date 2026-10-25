@@ -1,5 +1,10 @@
 // Vietnamese strings. Keys are the English text as it appears in the app; missing keys fall back to English.
 export const VI: Record<string, string> = {
+  'Impact laboratory': 'Trình giả lập va chạm', 'NASA/JPL physical parameters ↗': 'Thông số vật lý NASA/JPL ↗',
+  'Orbital speed (Sun frame)': 'Tốc độ quỹ đạo (hệ Mặt Trời)',
+  'Mean orbital speed (Sun frame)': 'Tốc độ quỹ đạo TB quanh Mặt Trời',
+  'Mean orbital speed (Earth frame)': 'Tốc độ quỹ đạo TB quanh Trái Đất',
+  'Sidereal rotation period': 'Chu kỳ tự quay theo sao',
   // ── Landing ──
   'Antrosphere home': 'Trang chủ Antrosphere',
   'Try a browser with WebGL 2, or explore the calendar below.': 'Hãy dùng trình duyệt hỗ trợ WebGL 2, hoặc khám phá Calendar bên dưới.',

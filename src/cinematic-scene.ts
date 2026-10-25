@@ -6,8 +6,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { createCinematicGrade } from './graphics-grade'
 import type { GraphicsProfile } from './graphics-quality'
-import { IMPACT_CONTACT, type ImpactFrame } from './cinematic-impact'
+import { IMPACT_CONTACT, IMPACT_MARKER_RADIUS, type ImpactFrame } from './cinematic-impact'
 import * as S from './cinematic-shaders'
+import { PHYSICAL_BODIES } from './body-physics'
+import { sampleEncounter, type Encounter } from './impact-physics'
 
 export type ImpactPalette = 'molten' | 'ocean' | 'ice'
 export type ImpactScene = ReturnType<typeof createImpactScene>
@@ -16,13 +18,28 @@ const PALETTES: Record<ImpactPalette, number> = { molten: 0, ocean: 1, ice: 2 }
 /** One renderer, one render loop; every resource belongs to this scene's lifetime. */
 export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, graphics: GraphicsProfile) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180)
+  let encounter: Encounter | null = null
   const controls = new OrbitControls(camera, interaction)
   controls.enableDamping = true; controls.dampingFactor = 0.075; controls.enablePan = false
-  controls.minDistance = 6.2; controls.maxDistance = 42; controls.rotateSpeed = 0.45
+  controls.minDistance = 6.2; controls.maxDistance = 80; controls.rotateSpeed = 0.45
   controls.zoomSpeed = 0.8
   const reset = (): void => {
-    const distance = innerWidth < 600 ? Math.max(20, 12 / (innerWidth / innerHeight)) : 15.4
-    controls.target.set(0.1, 0, 0); camera.position.set(0.8, 1.1, distance); controls.update(); controls.saveState()
+    let distance = innerWidth < 600 ? Math.max(20, 12 / (innerWidth / innerHeight)) : 15.4
+    controls.target.set(0.1, 0, 0)
+    if (encounter) {
+      const box = new THREE.Box3().setFromCenterAndSize(primaryPosition, new THREE.Vector3(5.8, 5.8, 5.8))
+      const point = new THREE.Vector3(), scale = 2.8 / PHYSICAL_BODIES[encounter.input.target].radiusKm
+      for (const p of encounter.points) box.expandByPoint(point.copy(primaryPosition).addScaledVector(direction, p.x * scale).addScaledVector(approachTangent, p.y * scale))
+      const size = box.getSize(new THREE.Vector3()), halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      box.getCenter(controls.target)
+      const availableWidth = innerWidth > 820 ? .65 : .9, availableHeight = innerWidth < 600 ? .4 : .7
+      distance = Math.max(18, Math.max(size.x / (halfFov * innerWidth / innerHeight * availableWidth), size.y / (halfFov * availableHeight)) * .58 + size.z * .5)
+    }
+    if (encounter && innerWidth > 820) camera.setViewOffset(innerWidth, innerHeight, innerWidth * .14, 0, innerWidth, innerHeight)
+    else camera.clearViewOffset()
+    camera.position.set(.8, 1.1, distance)
+    if (encounter) camera.position.add(controls.target)
+    controls.update(); controls.saveState()
   }
   reset()
   const direction = new THREE.Vector3(0.77, -0.24, 0.59).normalize()
@@ -30,7 +47,10 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   const impactPosition = primaryPosition.clone().addScaledVector(direction, 2.72)
   const tangent = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize()
   const bitangent = new THREE.Vector3().crossVectors(direction, tangent).normalize()
+  const approachTangent = tangent.clone(), projectilePosition = new THREE.Vector3()
   const heat = { value: 0 }, fracture = { value: 0 }, impactLight = { value: 0 }, palette = { value: 0 }
+  const projectileHeat = { value: 0 }, projectilePalette = { value: 0 }, effectHeat = { value: 0 }
+  const useReference = { value: 0 }, reliefAmount = { value: 1 }
   const resources: { dispose(): void }[] = []
   const keep = <T extends { dispose(): void }>(resource: T): T => { resources.push(resource); return resource }
   let texturesVersion = 0
@@ -39,6 +59,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   const oceanMap = keep(textureLoader.load('/textures/earth/06.webp', () => { texturesVersion++ }))
   surfaceMap.colorSpace = oceanMap.colorSpace = THREE.SRGBColorSpace
   surfaceMap.anisotropy = oceanMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  const referenceMap: THREE.IUniform<THREE.Texture> = { value: surfaceMap }
+  const targetMaps = new Map<string, THREE.Texture>()
   let randomSeed = 87291
   const random = (): number => { randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0; return randomSeed / 4294967296 }
   const noiseBytes = new Uint8Array(64 ** 3)
@@ -56,7 +78,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   for (let i = 0; i < 2; i++) {
     const radius = i === 0 ? 2.8 : 1.38
     const material = keep(new THREE.ShaderMaterial({ vertexShader: S.PLANET_VERTEX, fragmentShader: S.PLANET_FRAGMENT,
-      uniforms: { seed: { value: 7.1 + i * 19.3 }, bodyIndex: { value: i }, craters: { value: craters() }, heat, fracture, palette, surfaceMap: { value: surfaceMap }, oceanMap: { value: oceanMap }, noiseMap: { value: noiseMap },
+      uniforms: { seed: { value: 7.1 + i * 19.3 }, bodyIndex: { value: i }, craters: { value: craters() }, heat: i === 0 ? heat : projectileHeat, fracture, palette: i === 0 ? palette : projectilePalette, reliefAmount: i === 0 ? reliefAmount : { value: 1 },
+        useReference: i === 0 ? useReference : { value: 0 }, referenceMap, surfaceMap: { value: surfaceMap }, oceanMap: { value: oceanMap }, noiseMap: { value: noiseMap },
         hitDirection: { value: direction.clone().multiplyScalar(i === 0 ? 1 : -1) }, impactPosition: { value: impactPosition }, impactLight } }))
     const mesh = new THREE.Mesh(sphere, material)
     mesh.position.copy(primaryPosition); mesh.scale.setScalar(radius); scene.add(mesh)
@@ -64,7 +87,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       uniforms: { palette, heat }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
     const shell = new THREE.Mesh(sphere, shellMaterial); shell.scale.setScalar(1.018); mesh.add(shell)
     if (i === 1) {
-      const coreMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.ATMOSPHERE_VERTEX, fragmentShader: S.CORE_FRAGMENT, uniforms: { heat, noiseMap: { value: noiseMap } } }))
+      const coreMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.ATMOSPHERE_VERTEX, fragmentShader: S.CORE_FRAGMENT, uniforms: { heat: projectileHeat, noiseMap: { value: noiseMap } } }))
       const core = new THREE.Mesh(sphere, coreMaterial); core.scale.setScalar(.84); mesh.add(core)
     }
     bodies.push({ mesh, shell, radius })
@@ -78,7 +101,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   }
   rockGeometry.computeVertexNormals()
   const rockMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.DEBRIS_VERTEX, fragmentShader: S.DEBRIS_FRAGMENT,
-    uniforms: { impactPosition: { value: impactPosition }, heat, noiseMap: { value: noiseMap } } }))
+    uniforms: { impactPosition: { value: impactPosition }, heat: effectHeat, noiseMap: { value: noiseMap } } }))
   const rocks = keep(new THREE.InstancedMesh(rockGeometry, rockMaterial, graphics.debrisCount))
   rocks.frustumCulled = false; scene.add(rocks)
   const fragments = Array.from({ length: graphics.debrisCount }, (_, i) => {
@@ -94,7 +117,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1)); geometry.setAttribute('warmth', new THREE.BufferAttribute(warmth, 1))
     const material = keep(new THREE.ShaderMaterial({ vertexShader: S.PARTICLE_VERTEX, fragmentShader: S.PARTICLE_FRAGMENT,
-      uniforms: { opacity: { value: 0 }, heat, smoke: { value: smoke }, pixelScale: { value: 100 } },
+      uniforms: { opacity: { value: 0 }, heat: effectHeat, smoke: { value: smoke }, pixelScale: { value: 100 } },
       transparent: true, depthWrite: false, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending }))
     const points = new THREE.Points(geometry, material); points.frustumCulled = false; points.renderOrder = smoke ? 2 : 3; scene.add(points)
     const seeds = Array.from({ length: count }, () => ({ angle: random() * Math.PI * 2, speed: 0.03 + random() * 0.3, spread: random(), delay: random() * 6 }))
@@ -108,6 +131,10 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     uniforms: { opacity: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }))
   const ring = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), ringMaterial)
   ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction); ring.position.copy(impactPosition); scene.add(ring)
+  const pathGeometry = keep(new THREE.BufferGeometry()), pathPositions = new Float32Array(12000 * 3)
+  pathGeometry.setAttribute('position', new THREE.BufferAttribute(pathPositions, 3)); pathGeometry.setDrawRange(0, 0)
+  const pathMaterial = keep(new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(.18,.72,.9,.65);}', transparent: true, depthWrite: false }))
+  const path = new THREE.Line(pathGeometry, pathMaterial); path.frustumCulled = false; path.visible = false; scene.add(path)
   const starsGeometry = keep(new THREE.BufferGeometry()), starPositions = new Float32Array(1400 * 3)
   for (let i = 0; i < starPositions.length; i += 3) { const p = unit().multiplyScalar(65); starPositions.set([p.x, p.y, p.z], i) }
   starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
@@ -133,6 +160,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     const w = innerWidth, h = innerHeight
     if (width !== w || height !== h) {
       width = w; height = h; camera.aspect = w / h; camera.updateProjectionMatrix()
+      if (encounter && w > 820) camera.setViewOffset(w, h, w * .14, 0, w, h)
+      else camera.clearViewOffset()
       const pixelRatio = Math.min(renderer.getPixelRatio(), Math.sqrt(graphics.impactPixels / (w * h)))
       composer.setPixelRatio(pixelRatio)
       composer.setSize(w, h)
@@ -144,16 +173,32 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     if (lastSeconds === frame.seconds && lastPalette === palette.value && lastTextures === texturesVersion
       && renderedWidth === w && renderedHeight === h && lastCamera.distanceToSquared(camera.position) < 1e-12
       && lastQuaternion.angleTo(camera.quaternion) < 1e-7) return
-    heat.value = frame.heat; fracture.value = frame.fracture; impactLight.value = frame.heat * 0.8 + frame.flash * 0.7
-    bodies[1].mesh.position.copy(primaryPosition).addScaledVector(direction, frame.separation)
-    bodies[1].mesh.scale.setScalar(bodies[1].radius * (1 - frame.fracture * 0.1))
+    const physical = encounter ? PHYSICAL_BODIES[encounter.input.target] : null
+    const effectScale = encounter ? THREE.MathUtils.clamp(Math.pow(encounter.summary.energyJ / 1e23, .23) * .25, .025, .7) : 1
+    const globalDamage = encounter ? THREE.MathUtils.clamp(encounter.summary.energyJ / encounter.summary.bindingEnergyJ * 10, 0, 1) : 1
+    heat.value = frame.heat * globalDamage; fracture.value = physical?.surface === 'fluid' ? 0 : frame.fracture * globalDamage
+    effectHeat.value = frame.heat; projectileHeat.value = frame.heat
+    impactLight.value = (frame.heat * 0.8 + frame.flash * 0.7) * (encounter ? effectScale : 1)
+    if (encounter && physical) {
+      const point = sampleEncounter(encounter, Math.min(1, frame.seconds / IMPACT_CONTACT)), unitScale = 2.8 / physical.radiusKm
+      projectilePosition.copy(primaryPosition).addScaledVector(direction, point.x * unitScale).addScaledVector(approachTangent, point.y * unitScale)
+      const physicalRadius = encounter.summary.projectileRadiusKm * unitScale, radius = Math.max(IMPACT_MARKER_RADIUS, physicalRadius)
+      bodies[1].mesh.position.copy(projectilePosition).addScaledVector(direction, radius - physicalRadius)
+      bodies[1].mesh.scale.setScalar(radius * Math.max(0, 1 - Math.max(0, frame.seconds - IMPACT_CONTACT) / 1.2))
+      bodies[1].mesh.visible = frame.seconds < IMPACT_CONTACT + 1.2
+    } else {
+      bodies[1].mesh.visible = true
+      bodies[1].mesh.position.copy(primaryPosition).addScaledVector(direction, frame.separation)
+      bodies[1].mesh.scale.setScalar(bodies[1].radius * (1 - frame.fracture * 0.1))
+    }
     const elapsed = Math.max(0, frame.seconds - IMPACT_CONTACT)
     for (let i = 0; i < fragments.length; i++) {
       const fragment = fragments[i], age = Math.max(0, elapsed - fragment.delay)
-      position.copy(impactPosition).addScaledVector(fragment.direction, age * fragment.speed)
-      position.addScaledVector(tangent, Math.sin(age * 0.11 + fragment.spin) * age * 0.018)
+      position.copy(impactPosition).addScaledVector(fragment.direction, age * fragment.speed * effectScale)
+      position.addScaledVector(tangent, Math.sin(age * 0.11 + fragment.spin) * age * 0.018 * effectScale)
+      if (encounter) position.addScaledVector(approachTangent, age * .12 * Math.cos(encounter.input.angleDeg * Math.PI / 180) * effectScale)
       dummy.position.copy(position); dummy.rotation.set(age * .04 + fragment.spin, age * .08, fragment.spin)
-      const size = age > 0 ? fragment.size * Math.min(1, age / 2) : 0
+      const size = age > 0 ? fragment.size * Math.min(1, age / 2) * effectScale : 0
       dummy.scale.set(size, size * fragment.stretch, size * .8); dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix)
     }
     rocks.instanceMatrix.needsUpdate = true
@@ -161,7 +206,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       const smoky = particles === smoke
       for (let i = 0; i < particles.seeds.length; i++) {
         const seed = particles.seeds[i], age = Math.max(0, elapsed - seed.delay)
-        const distance = age * seed.speed * (smoky ? 1.3 : 1.5)
+        const distance = age * seed.speed * (smoky ? 1.3 : 1.5) * effectScale
         position.copy(impactPosition).addScaledVector(direction, distance * (0.3 + seed.spread))
           .addScaledVector(tangent, Math.cos(seed.angle + age * .018) * distance * 1.3)
           .addScaledVector(bitangent, Math.sin(seed.angle + age * .018) * distance * 1.3)
@@ -170,8 +215,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       particles.geometry.getAttribute('position').needsUpdate = true
       particles.material.uniforms.opacity.value = frame.ejecta * (smoky ? .12 : .62) * (1 - Math.max(0, frame.seconds - 45) / 30)
     }
-    glow.quaternion.copy(camera.quaternion); glowMaterial.uniforms.heat.value = frame.heat * .045 + frame.flash * .22
-    ring.scale.setScalar(2 + elapsed * .65); ringMaterial.uniforms.opacity.value = frame.ejecta * Math.exp(-elapsed * .15) * .055
+    glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(effectScale); glowMaterial.uniforms.heat.value = frame.heat * .045 + frame.flash * .22
+    ring.scale.setScalar((2 + elapsed * .65) * effectScale); ringMaterial.uniforms.opacity.value = frame.ejecta * Math.exp(-elapsed * .15) * .055
     composer.render(dt)
     lastSeconds = frame.seconds; lastPalette = palette.value; lastTextures = texturesVersion
     renderedWidth = w; renderedHeight = h; lastCamera.copy(camera.position); lastQuaternion.copy(camera.quaternion)
@@ -183,12 +228,40 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   finally { renderer.debug.onShaderError = previousShaderError }
   return {
     render, reset, dispose,
-    setPalette: (value: ImpactPalette): void => { palette.value = PALETTES[value] },
+    setPalette: (value: ImpactPalette): void => { palette.value = projectilePalette.value = PALETTES[value] },
+    setEncounter(value: Encounter | null): void {
+      encounter = value; lastSeconds = NaN; path.visible = value !== null; useReference.value = value ? 1 : 0
+      controls.minDistance = value ? .5 : 6.2
+      if (value) {
+        const body = PHYSICAL_BODIES[value.input.target]
+        if (!targetMaps.has(value.input.target)) {
+          const map = keep(textureLoader.load(body.texture, () => { texturesVersion++ }))
+          map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = surfaceMap.anisotropy; targetMaps.set(value.input.target, map)
+        }
+        referenceMap.value = targetMaps.get(value.input.target)!
+        reliefAmount.value = body.surface === 'fluid' ? 0 : value.input.target === 'earth' || value.input.target === 'venus' ? .2 : 1
+        palette.value = value.input.target === 'earth' ? 1 : body.surface === 'fluid' ? 2 : 0
+        projectilePalette.value = value.input.kind === 'comet' ? 2 : 0
+        approachTangent.copy(tangent).applyAxisAngle(direction, value.input.azimuthDeg * Math.PI / 180)
+        impactPosition.copy(primaryPosition).addScaledVector(direction, 2.8)
+        for (let i = 0; i < value.points.length; i++) {
+          const point = value.points[i], scale = 2.8 / body.radiusKm
+          position.copy(primaryPosition).addScaledVector(direction, point.x * scale).addScaledVector(approachTangent, point.y * scale)
+          pathPositions.set([position.x, position.y, position.z], i * 3)
+        }
+        pathGeometry.setDrawRange(0, value.points.length); pathGeometry.getAttribute('position').needsUpdate = true
+      } else { reliefAmount.value = 1; impactPosition.copy(primaryPosition).addScaledVector(direction, 2.72) }
+      glow.position.copy(impactPosition); ring.position.copy(impactPosition); reset()
+    },
+    focusImpact(): void {
+      controls.target.copy(impactPosition); camera.position.copy(impactPosition).addScaledVector(direction, 4.2).addScaledVector(approachTangent, 1.8).addScaledVector(bitangent, .8); controls.update()
+    },
     orbit: (horizontal: number, vertical: number): void => {
       const offset = camera.position.clone().sub(controls.target), spherical = new THREE.Spherical().setFromVector3(offset)
       spherical.theta += horizontal; spherical.phi = THREE.MathUtils.clamp(spherical.phi + vertical, .12, Math.PI - .12)
       camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical)); controls.update()
     },
-    state: () => ({ frames, camera: camera.position.toArray(), palette: Object.keys(PALETTES)[palette.value] }),
+    state: () => ({ frames, camera: camera.position.toArray(), palette: Object.keys(PALETTES)[palette.value], projectile: projectilePosition.toArray(),
+      experiment: encounter ? { input: encounter.input, results: encounter.summary, durationSeconds: encounter.durationSeconds, markerScale: Math.max(1, IMPACT_MARKER_RADIUS / (encounter.summary.projectileRadiusKm * 2.8 / PHYSICAL_BODIES[encounter.input.target].radiusKm)) } : null }),
   }
 }

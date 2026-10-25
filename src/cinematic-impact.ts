@@ -1,5 +1,7 @@
 export const IMPACT_DURATION = 60
 export const IMPACT_CONTACT = 16
+/** Minimum radius of the enlarged projectile marker in the laboratory's scene units. */
+export const IMPACT_MARKER_RADIUS = .18
 export type ImpactPhase = 'approach' | 'contact' | 'ejection' | 'aftermath'
 export type ImpactFrame = Readonly<{
   seconds: number; phase: ImpactPhase; separation: number; heat: number

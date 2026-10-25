@@ -138,7 +138,7 @@ export const ENVIRONMENTS: Readonly<Record<PlanetId, PlanetEnvironment>> = {
     sources: [{ title: 'NASA · Saturn', url: 'https://science.nasa.gov/saturn/facts/' }, { title: 'NASA · Fact Sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html' }],
   },
   uranus: {
-    world: 6, name: ['Uranus', 'Sao Thiên Vương'], title: ['The quiet face of deep cold', 'Vẻ yên ả của giá lạnh sâu'],
+    world: 6, name: ['Uranus', 'Sao Thiên Vương'], title: ['Outer atmosphere · not the deep interior', 'Khí quyển ngoài · phía trên các lớp sâu'],
     composition: ['H₂ and He · methane absorbs red light', 'H₂ và He · methane hấp thụ ánh sáng đỏ'],
     wind: ['Observed winds up to ~900 km/h', 'Gió quan sát được tới ~900 km/h'],
     nature: ['Ice giant · fluids, not an icy floor', 'Băng khổng lồ · chất lưu, không phải sàn băng'],
@@ -154,7 +154,7 @@ export const ENVIRONMENTS: Readonly<Record<PlanetId, PlanetEnvironment>> = {
     sources: [{ title: 'NASA · Uranus', url: 'https://science.nasa.gov/uranus/facts/' }, { title: 'NASA · Fact Sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html' }, { title: 'NASA · Haze and colour', url: 'https://science.nasa.gov/solar-system/why-uranus-and-neptune-are-different-colors/' }],
   },
   neptune: {
-    world: 7, name: ['Neptune', 'Sao Hải Vương'], title: ['Winds at the edge of the planets', 'Gió ở rìa các hành tinh'],
+    world: 7, name: ['Neptune', 'Sao Hải Vương'], title: ['Outer atmosphere · winds above the deep fluids', 'Khí quyển ngoài · gió phía trên chất lưu sâu'],
     composition: ['Mostly H₂ and He · bright methane-ice clouds', 'Chủ yếu H₂ và He · mây băng methane sáng'],
     wind: ['Fastest planetary winds · over 2,000 km/h', 'Gió hành tinh nhanh nhất · hơn 2.000 km/h'],
     nature: ['Ice giant · no solid landing surface', 'Băng khổng lồ · không có mặt đất rắn để hạ cánh'],

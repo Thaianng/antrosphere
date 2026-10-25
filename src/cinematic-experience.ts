@@ -3,11 +3,12 @@ import type { GraphicsProfile } from './graphics-quality'
 import { createImpactScene, type ImpactScene } from './cinematic-scene'
 import { advanceImpact, IMPACT_DURATION, sampleImpact, type ImpactPhase } from './cinematic-impact'
 import './cinematic.css'
+import { initImpactLab } from './impact-lab-controls'
 
-type Context = { renderer: THREE.WebGLRenderer; graphics: GraphicsProfile; language: 'en' | 'vi'; onClose(): void }
+type Context = { renderer: THREE.WebGLRenderer; graphics: GraphicsProfile; language: 'en' | 'vi'; initialTarget?: string; onClose(): void }
 export type CinematicExperience = ReturnType<typeof openCinematicExperience>
 
-export function openCinematicExperience({ renderer, graphics, language, onClose }: Context) {
+export function openCinematicExperience({ renderer, graphics, language, initialTarget, onClose }: Context) {
   const say = (en: string, vi: string): string => language === 'vi' ? vi : en
   const dialog = document.createElement('dialog')
   dialog.id = 'cinematic-experience'; dialog.setAttribute('aria-labelledby', 'cinematic-title')
@@ -16,7 +17,7 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
     <div id="cinematic-look" tabindex="0" role="group" aria-label="${say('Orbit the planets with drag or arrow keys; pinch to zoom', 'Kéo hoặc dùng phím mũi tên để xoay quanh hành tinh; chụm để thu phóng')}"></div>
     <header class="cinematic-header">
       <span class="cinematic-brand"><svg aria-hidden="true"><use href="#i-orbit"/></svg> ANTROSPHERE <b>/ CINEMATIC</b></span>
-      <div><button id="cinematic-clean" class="cinematic-button" aria-expanded="true" aria-controls="cinematic-chrome">${say('Hide controls', 'Ẩn bảng')}</button>
+      <div><button id="cinematic-lab-mode" class="cinematic-button" aria-pressed="false">${say('Lab', 'Giả lập')}</button><button id="cinematic-clean" class="cinematic-button" aria-expanded="true" aria-controls="cinematic-chrome">${say('Hide controls', 'Ẩn bảng')}</button>
       <button id="cinematic-exit" class="cinematic-button" autofocus>${say('Back to Atlas', 'Về Atlas')} <span aria-hidden="true">×</span></button></div>
     </header>
     <div id="cinematic-chrome">
@@ -24,6 +25,7 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
         <h2 id="cinematic-title">${say('Worlds collide.', 'Khi thế giới va chạm.')}</h2>
         <p>${say('Rock. Fire. The beginning of something new.', 'Đá. Lửa. Khởi đầu của một thế giới mới.')}</p>
       </div>
+      <section id="impact-lab-root" hidden aria-label="${say('Impact experiment', 'Thí nghiệm va chạm')}"></section>
       <footer class="cinematic-console">
         <div class="cinematic-toolbar">
           <div class="cinematic-palettes" role="group" aria-label="${say('Planet material', 'Vật liệu hành tinh')}">
@@ -65,11 +67,11 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
     approach: say('Approach', 'Tiếp cận'), contact: say('First contact', 'Tiếp xúc đầu tiên'),
     ejection: say('Molten material & ejecta', 'Vật chất nóng chảy & mảnh vỡ'), aftermath: say('A glowing aftermath', 'Tàn dư còn rực nóng'),
   }
-  let scene: ImpactScene, disposed = false, currentPhase: ImpactPhase | null = null
+  let scene: ImpactScene, disposed = false, currentPhase: ImpactPhase | null = null, labMode = false
   const display = (): void => {
     const frame = sampleImpact(playback.seconds)
     if (frame.phase !== currentPhase) {
-      currentPhase = frame.phase; phase.textContent = phases[frame.phase]
+      currentPhase = frame.phase; phase.textContent = labMode && frame.phase === 'ejection' ? say('Illustrative impact plume', 'Luồng vật chất · minh họa') : phases[frame.phase]
       for (const [i, button] of [...dialog.querySelectorAll<HTMLButtonElement>('[data-impact-time]')].entries()) {
         if (i === ['approach', 'contact', 'ejection', 'aftermath'].indexOf(frame.phase)) button.setAttribute('aria-current', 'step')
         else button.removeAttribute('aria-current')
@@ -106,7 +108,7 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
   reduced.addEventListener('change', () => { if (reduced.matches) { playback.paused = true; display() } }, { signal })
   dialog.addEventListener('keydown', e => {
     e.stopPropagation()
-    if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); togglePlay() }
+    if (e.code === 'Space' && e.target === element('cinematic-look')) { e.preventDefault(); togglePlay() }
     if (e.target !== element('cinematic-look')) return
     const offset: Record<string, [number, number]> = { ArrowLeft: [-.09, 0], ArrowRight: [.09, 0], ArrowUp: [0, -.07], ArrowDown: [0, .07] }
     if (offset[e.key]) { e.preventDefault(); scene.orbit(...offset[e.key]) }
@@ -122,8 +124,34 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
   dialog.addEventListener('close', dispose, { signal })
   try { scene = createImpactScene(renderer, element('cinematic-look'), graphics) }
   catch (error) { events.abort(); throw error }
+  const lab = initImpactLab({ root: element('impact-lab-root'), language, signal, apply: (encounter, launch) => {
+    playback.seconds = 0; playback.paused = !launch; currentPhase = null
+    scene.setEncounter(encounter); display()
+  } })
+  lab.focusButton.addEventListener('click', scene.focusImpact, { signal })
+  const setLab = (target: string | null): void => {
+    labMode = target !== null
+    element('impact-lab-root').hidden = !labMode
+    dialog.classList.toggle('impact-lab-open', labMode)
+    element('cinematic-lab-mode').setAttribute('aria-pressed', String(labMode))
+    element('cinematic-lab-mode').textContent = labMode ? say('Film', 'Điện ảnh') : say('Lab', 'Giả lập')
+    dialog.querySelector<HTMLElement>('.cinematic-palettes')!.hidden = labMode
+    element('cinematic-title').textContent = labMode ? say('Impact laboratory.', 'Thí nghiệm va chạm.') : say('Worlds collide.', 'Khi thế giới va chạm.')
+    dialog.querySelector<HTMLElement>('.cinematic-eyebrow')!.textContent = labMode ? say('TRAJECTORY / ENERGY / CONTACT', 'QUỸ ĐẠO / NĂNG LƯỢNG / TIẾP XÚC') : say('A WORLD IN THE MAKING', 'KHI MỘT THẾ GIỚI THÀNH HÌNH')
+    dialog.querySelector<HTMLElement>('.cinematic-heading > p:last-child')!.textContent = labMode ? say('Set the mass, speed and direction. Follow gravity.', 'Chọn khối lượng, tốc độ và hướng. Quan sát hấp dẫn.') : say('Rock. Fire. The beginning of something new.', 'Đá. Lửa. Khởi đầu của một thế giới mới.')
+    element('cinematic-notice').textContent = labMode ? say('Newtonian trajectory · no atmospheric drag · illustrative effects', 'Quỹ đạo Newton · chưa tính cản khí quyển · hiệu ứng minh họa') : say('Artistic illustration · not a calibrated impact simulation', 'Minh họa nghệ thuật · không phải mô phỏng va chạm đã hiệu chuẩn')
+    chrome.hidden = false; clean.setAttribute('aria-expanded', 'true'); clean.textContent = say('Hide controls', 'Ẩn bảng')
+    if (target) lab.setTarget(target)
+    else {
+      scene.setEncounter(null); scene.setPalette('molten'); playback.seconds = 24; playback.paused = true
+      for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-impact-palette]')) button.setAttribute('aria-pressed', String(button.dataset.impactPalette === 'molten'))
+      currentPhase = null; display()
+    }
+  }
+  element('cinematic-lab-mode').addEventListener('click', () => setLab(labMode ? null : 'earth'), { signal })
   try { document.body.append(dialog); dialog.showModal(); document.body.classList.add('cinematic-open'); display() }
   catch (error) { dispose(); throw error }
+  if (initialTarget) setLab(initialTarget)
   return {
     render: (dt: number): void => {
       if (document.hidden) return
@@ -131,7 +159,7 @@ export function openCinematicExperience({ renderer, graphics, language, onClose 
       if (playback.seconds >= IMPACT_DURATION) playback.paused = true
       display(); scene.render(sampleImpact(playback.seconds), dt)
     },
-    state: () => ({ ...scene.state(), seconds: playback.seconds, paused: playback.paused, phase: sampleImpact(playback.seconds).phase }),
-    dispose,
+    state: () => ({ ...scene.state(), seconds: playback.seconds, paused: playback.paused, phase: sampleImpact(playback.seconds).phase, mode: labMode ? 'lab' : 'cinematic' }),
+    dispose, setLab,
   }
 }

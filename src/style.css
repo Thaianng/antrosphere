@@ -11,6 +11,9 @@
   color-scheme: dark;
 }
 #info-environment[hidden] { display: none; }
+#info-interior[hidden], #info-impact[hidden], .physics-source[hidden] { display: none; }
+#info-interior, #info-impact { margin-top: 7px; margin-right: 5px; }
+.physics-source { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 11px; text-underline-offset: 3px; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 300 14px/1.4 'Space Grotesk', system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }

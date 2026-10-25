@@ -11,7 +11,7 @@ float fbm(vec3 p){return noise3(p)*.57+noise3(p*2.03+7.1)*.28+noise3(p*4.07+3.7)
 `
 
 export const PLANET_VERTEX = /* glsl */ `
-uniform vec4 craters[28]; uniform float seed; uniform vec3 hitDirection; uniform float fracture;
+uniform vec4 craters[28]; uniform float seed; uniform vec3 hitDirection; uniform float fracture; uniform float reliefAmount;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${VERTEX_NOISE}
 void main(){
@@ -24,7 +24,7 @@ void main(){
  float dent=exp((dot(p,hitDirection)-1.)*17.)*fracture;
  height-=dent*.115;
  height+=dent*(noise3(p*24.+seed)-.35)*.09;
- vLocal=p; vec3 sculpted=p*(1.+height);
+ vLocal=p; vec3 sculpted=p*(1.+height*reliefAmount);
  vec4 world=modelMatrix*vec4(sculpted,1.); vWorld=world.xyz;
  vNormal=normalize(mat3(modelMatrix)*p);
  gl_Position=projectionMatrix*viewMatrix*world;
@@ -34,6 +34,7 @@ export const PLANET_FRAGMENT = /* glsl */ `
 uniform float seed; uniform float heat; uniform float fracture; uniform int palette; uniform float bodyIndex;
 uniform vec3 hitDirection; uniform vec3 impactPosition; uniform float impactLight;
 uniform sampler2D surfaceMap; uniform sampler2D oceanMap;
+uniform sampler2D referenceMap; uniform float useReference; uniform float reliefAmount;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${NOISE}
 void main(){
@@ -44,7 +45,7 @@ void main(){
  }
  vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
  vec3 crustMap=texture2D(surfaceMap,vUv).rgb;
- float detail=fbm(p*135.+seed)*.012+noise3(p*610.+seed)*.0015+crustMap.r*.035;
+ float detail=(fbm(p*135.+seed)*.012+noise3(p*610.+seed)*.0015+crustMap.r*.035)*reliefAmount;
  vec3 surfaceGradient=cross(dy,N)*dFdx(detail)+cross(N,dx)*dFdy(detail);
  float determinant=dot(dx,cross(dy,N));
  N=normalize(abs(determinant)*N-sign(determinant)*surfaceGradient);
@@ -70,7 +71,8 @@ void main(){
    albedo=mix(vec3(.035,.17,.22),vec3(.6,.78,.82),smoothstep(.28,.7,mineral));
    albedo=mix(albedo,vec3(.014,.11,.17),channels*.55);
  }
- albedo*=.78+grain*.43;
+ if(useReference>.5)albedo=texture2D(referenceMap,vUv).rgb;
+ albedo*=mix(1.,.78+grain*.43,reliefAmount);
  albedo=mix(albedo,basalt,min(1.,cap*fracture*.9));
  vec3 L=normalize(vec3(-.65,.6,.8)); float diffuse=max(dot(N,L),0.);
  float rim=pow(1.-max(dot(N,V),0.),3.);

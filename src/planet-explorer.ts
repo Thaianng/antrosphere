@@ -63,6 +63,7 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
       view?.dispose()
       if (body.kind === 'exoplanet' && !body.exoplanet) throw new TypeError(`Exoplanet ${body.id} is missing its NASA catalogue reference.`)
       selected = ['planet', 'dwarf', 'exoplanet'].includes(body.kind) ? { id: body.id, name: body.name, radiusKm: body.radius, exoplanet: body.exoplanet ?? null } : null
+      button.textContent = body.id === 'uranus' || body.id === 'neptune' ? language === 'vi' ? 'Khám phá khí quyển ngoài' : 'Explore the outer atmosphere' : label
       button.hidden = !selected; button.dataset.planet = selected?.id ?? ''
       button.disabled = false; button.removeAttribute('aria-busy'); showWeather()
     },
@@ -79,7 +80,7 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
       }
     },
     state: () => view?.state() ?? null,
-    close: () => view?.dispose(),
+    close: () => { generation++; view?.dispose(); button.disabled = false; button.removeAttribute('aria-busy') },
     weather: id => { const playback = weather.get(id); return playback ? sampleWeather(playback) : null },
   }
 }

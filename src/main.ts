@@ -32,6 +32,8 @@ import { kelvinToRgb } from './star-color'
 import { GRAPHICS_PROFILES, resolveGraphicsQuality, type GraphicsQuality } from './graphics-quality'
 import { createCinematicGrade } from './graphics-grade'
 import { initCinematicExplorer } from './cinematic-explorer'
+import { initInteriorExplorer } from './body-interior-explorer'
+import { PHYSICAL_BODIES } from './body-physics'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -84,8 +86,9 @@ const DPR = Math.min(devicePixelRatio, GRAPHICS.maxDpr)
 renderer.setPixelRatio(DPR)
 G.setNebulaRenderer(renderer)
 renderer.setSize(innerWidth, innerHeight, false)
-const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: stopTour, reload: () => { saveResume('planet'); location.reload() } })
-const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
+const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: () => { interiorExplorer.close(); stopTour() }, reload: () => { saveResume('planet'); location.reload() } })
+const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { interiorExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
+const interiorExplorer = initInteriorExplorer({ renderer, language: LANG, onOpen: () => { planetExplorer.close(); cinematicExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away
@@ -2162,6 +2165,7 @@ function liveDistance(n: Node) {
 }
 function select(n: Node) {
   planetExplorer.select(n.b)
+  interiorExplorer.select(n.b.id)
   if (sky) skyPick = n
   $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
@@ -2170,7 +2174,19 @@ function select(n: Node) {
   const fb = $('sun-future')
   fb.hidden = n !== sun
   fb.lastChild!.textContent = t(future ? 'Back to now' : "See the Sun's future")
-  $('info-facts').innerHTML = n.b.facts.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
+  const physical = PHYSICAL_BODIES[n.b.id]
+  const facts = n.b.facts.map(([key, value]): [string, string] => [key, physical && key === 'Mass' ? `${physical.massKg.toExponential(5)} kg` : physical && key === 'Radius' ? `${physical.radiusKm.toLocaleString('en')} km` : value])
+  if (physical) {
+    if (physical.orbitalKmS !== null) facts.push([physical.orbitalAround === 'earth' ? 'Mean orbital speed (Earth frame)' : 'Mean orbital speed (Sun frame)', `${physical.orbitalKmS} km/s`])
+    facts.push(['Sidereal rotation period', `${physical.rotationHours.toFixed(3)} h`])
+  }
+  $('info-facts').innerHTML = facts.map(([k, v]) => `<dt>${t(k)}</dt><dd>${tv(v)}</dd>`).join('')
+  const sourceLink = $<HTMLAnchorElement>('info-physics-source')
+  sourceLink.hidden = !physical
+  if (physical) sourceLink.href = physical.source
+  const impactButton = $<HTMLButtonElement>('info-impact')
+  impactButton.hidden = !physical; impactButton.dataset.target = physical ? n.b.id : ''
+  impactButton.onclick = () => { if (physical) void cinematicExplorer.openLab(n.b.id) }
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {
@@ -2185,17 +2201,23 @@ function updateLive() {
   const n = flight?.node ?? (sky && skyPick) ?? focus
   if ($('info').hidden) return
   const rows: [string, string][] = []
+  const physical = PHYSICAL_BODIES[n.b.id]
   const km = n.phys.length() * UNIT
   if (n.b.kind === 'satellite' && n.sat) {
     rows.push(['Altitude', `${Math.round(n.rel.length() * UNIT - 6371).toLocaleString('en')} km`], ['Speed', `${n.sat.vel.toFixed(2)} km/s`])
   } else if (n !== sun) {
     rows.push(['Distance from Sun', fmtKm(km)])
+    if (n.b.el) {
+      const a = planetPos(n.b.el, jd - .001), b = planetPos(n.b.el, jd + .001)
+      rows.push(['Orbital speed (Sun frame)', `${(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * AU / (.002 * 86400)).toFixed(2)} km/s`])
+    }
     if (n.parent) rows.push([`Distance from ${n.parent.b.name}`, fmtKm(n.rel.length() * UNIT)])
   }
   if (n !== earth && n.parent !== earth && !swallowed(earth)) {
     const e = vA.subVectors(n.phys, earth.phys).length() * UNIT
     rows.push(['Distance from Earth', fmtKm(e)], ['Light time', lightTime(e)])
   }
+  if (physical) rows.push(['Mass', `${physical.massKg.toExponential(4)} kg`])
   const caster = eclipsedBy(n)
   if (caster) rows.push(['Sunlight', `Eclipsed by ${caster.b.name}`])
   if (n === earth) rows.push(['Clouds', earth.mat!.uniforms.cloudMap.value === liveClouds && liveClouds ? `Live satellite · ${Math.round((Date.now() - liveCloudsAt) / 60000)} min ago` : 'Typical (not live)'])
@@ -3866,6 +3888,7 @@ renderer.setAnimationLoop((now) => {
   lastFrame = now
   timer.update()
   const dt = Math.min(timer.getDelta(), 0.1)
+  if (interiorExplorer.render(dt)) return
   if (cinematicExplorer.render(dt)) return
   if (planetExplorer.render(dt)) return
   realT += dt
@@ -3913,4 +3936,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), quality: QUALITY, cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), quality: QUALITY, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
