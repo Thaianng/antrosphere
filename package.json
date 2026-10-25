@@ -14,7 +14,7 @@
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
     "check:planet-weather": "node scripts/planet-weather.check.ts",
     "check:cinematic": "node scripts/graphics-quality.check.ts && node scripts/cinematic-impact.check.ts",
-    "check:physics": "node scripts/impact-physics.check.ts && node scripts/body-interiors.check.ts",
+    "check:physics": "node scripts/impact-physics.check.ts && node scripts/body-interiors.check.ts && node scripts/projectile-presets.check.ts",
     "test:cinematic": "playwright test -c playwright.cinematic.config.ts",
     "check:planets": "npm run check:planet-catalogue && npm run check:planet-weather && playwright test -c playwright.planets.config.ts",
     "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
