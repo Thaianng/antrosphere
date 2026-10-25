@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 type State = {
   interior: null | { id: string; selected: string; frames: number; paused: boolean }
   cinematic: null | { frames: number; seconds: number; paused: boolean; mode: string; projectile: number[]; experiment: null | {
-    input: { target: string; massKg: number; speedKmS: number; angleDeg: number; azimuthDeg: number }
+    input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number }
     results: { energyJ: number; contactSpeedKmS: number; contactAngleDeg: number; surface: string }
   } }
   gpu: { geometries: number; textures: number }
@@ -107,6 +107,43 @@ test('laboratory inputs change the physical encounter and launch a seekable flig
   expect(errors).toEqual([])
 })
 
+test('famous projectiles fill reference properties, preserve the flight and detach on manual edits', async ({ page }) => {
+  const errors = captureErrors(page)
+  await page.goto('/#earth')
+  await page.locator('#info-impact').click()
+  await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await expect(page.locator('#impact-projectile')).toBeVisible({ timeout: 3000 })
+  await expect(page.locator('#impact-projectile option')).toHaveCount(11)
+  await page.locator('#impact-speed').fill('37')
+  await page.locator('#impact-angle').focus(); await page.keyboard.press('End')
+  await page.locator('#impact-projectile').selectOption('67p')
+  let input = (await state(page)).cinematic!.experiment!.input
+  expect(input).toMatchObject({ kind: 'comet', massKg: 9.982e12, densityKgM3: 533, target: 'earth', speedKmS: 37, angleDeg: 90 })
+  await expect(page.locator('#impact-projectile-source')).toHaveAttribute('href', /esa.int/)
+  await page.locator('#impact-projectile').selectOption('apophis')
+  await expect(page.locator('#impact-projectile-note')).toContainText('giả định mật độ')
+  await expect(page.locator('#impact-projectile-source')).toHaveAttribute('href', /apophis-facts/)
+  await page.locator('#impact-projectile').selectOption('tunguska')
+  await expect(page.locator('#impact-projectile-note')).toContainText('50–80 m')
+  await page.locator('#impact-projectile').selectOption('meteor-crater')
+  expect((await state(page)).cinematic!.experiment!.input).toMatchObject({ kind: 'iron', densityKgM3: 7800 })
+  await page.locator('#impact-density').fill('7000')
+  await expect(page.locator('#impact-projectile')).toHaveValue('custom')
+  await expect(page.locator('#impact-projectile-source')).toBeHidden()
+  expect((await state(page)).cinematic!.experiment!.input.densityKgM3).toBe(7000)
+  await page.locator('#impact-projectile').selectOption('bennu')
+  await page.locator('#impact-target').selectOption('neptune')
+  await expect(page.locator('#impact-projectile')).toHaveValue('bennu')
+  input = (await state(page)).cinematic!.experiment!.input
+  expect(input).toMatchObject({ target: 'neptune', massKg: 7.329e10, densityKgM3: 1190, speedKmS: 37, angleDeg: 90 })
+  await page.screenshot({ path: '/tmp/antrosphere-famous-projectiles.png' })
+  await page.locator('#impact-launch').click()
+  await expect.poll(async () => (await state(page)).cinematic?.seconds ?? 0).toBeGreaterThan(0)
+  await page.locator('#cinematic-play').click()
+  await page.keyboard.press('Escape')
+  expect(errors).toEqual([])
+})
+
 test('phone cutaway and lab controls remain accessible at 320px', async ({ page }) => {
   const errors = captureErrors(page)
   await page.setViewportSize({ width: 320, height: 720 })
@@ -121,6 +158,8 @@ test('phone cutaway and lab controls remain accessible at 320px', async ({ page 
   await expect(page.locator('#impact-lab-root')).toBeVisible()
   const box = await page.locator('#impact-lab-root').boundingBox()
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+  await page.locator('#impact-projectile').selectOption('chelyabinsk')
+  expect((await state(page)).cinematic!.experiment!.input.massKg).toBe(1.2e7)
   await page.locator('#impact-speed').fill('30')
   await page.locator('#impact-launch').click()
   await expect(page.locator('#impact-lab-panel')).not.toHaveAttribute('open')

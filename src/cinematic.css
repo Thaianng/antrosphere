@@ -57,6 +57,8 @@ body.cinematic-open #ui, body.cinematic-open #labels { visibility: hidden; }
 .impact-data { display: grid; grid-template-columns: 1fr 1.1fr; gap: 6px 10px; margin: 10px 0; font-size: 10px; }
 .impact-data dt { color: #95a9bb; }.impact-data dd { margin: 0; color: #d9e9f6; text-align: right; overflow-wrap: anywhere; font: 10px/1.6 var(--mono); }
 .impact-help { color: #95a9bb; font-size: 10px; line-height: 1.6; margin: 5px 0 12px; }
+.impact-projectile-source { display: inline-flex; align-items: center; min-height: 32px; color: #9bdff3; font-size: 10px; }
+.impact-projectile-source[hidden] { display: none; }
 .impact-model-note { font-size: 10px; color: #b9bdc6; border-top: 1px solid #a7c4de33; padding-top: 12px; }
 .impact-actions { display: flex; gap: 7px; margin-top: 13px; }.impact-actions button { min-height: 44px; flex: 1; border: 1px solid #e5b58377; border-radius: 5px; background: #4b3420; color: #ffe2c0; font-size: 11px; padding: 8px; }
 .impact-actions button:last-child { background: #101f2d; color: #c5e5f8; border-color: #90c7e666; }

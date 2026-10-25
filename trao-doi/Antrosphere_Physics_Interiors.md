@@ -40,3 +40,10 @@ Follow existing two-space TypeScript, named exports and native accessible contro
 - https://nssdc.gsfc.nasa.gov/planetary/factsheet/
 - https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Inside_Rosetta_s_comet
 - https://impact.ese.ic.ac.uk/ImpactEffects (angle convention only; this feature does not implement its damage calculator).
+
+## Famous projectile selection
+Add ten source-linked reference presets: Bennu, Ryugu, Apophis, Itokawa, Halley, 67P, Chelyabinsk, Tunguska, Meteor Crater/Canyon Diablo and Chicxulub. Group the native select into asteroids, comets and historical impactors. Selecting a reference fills material, mass and bulk density while preserving target, target-relative approach speed, contact angle and azimuth. Editing any reference physical property returns the selector to Custom and clears its source attribution; editing the flight or target keeps the selected reference.
+
+Mission-based masses and densities come from NASA PDS, JAXA and Rosetta. Apophis mass assumes a sphere with NASA's mean 340 m diameter and 3,000 kg/m³ density. Halley assumes a 15 × 8 × 8 km ellipsoid and 600 kg/m³; its third axis and density are simulation assumptions. Tunguska (60 m, 3,000 kg/m³), Meteor Crater (50 m, 7,800 kg/m³) and Chicxulub (12 km, 2,600 kg/m³) are explicitly labelled scenarios within published size ranges. Chelyabinsk uses an estimated pre-entry mass of 12,000 metric tonnes and a bulk density consistent with ~19 m. Historical airbursts and extinction effects are outside this model. The references are hypothetical launch objects, not predictions of their real orbits.
+
+Verification: `npm run check:physics` also checks every reference against all eleven targets, SI conversions, equivalent diameters, source metadata, input immutability and preservation of user flight settings. Browser tests cover comet/asteroid/iron selection, source notes, custom edits, target changes, launch and the 320 px layout.

@@ -1,6 +1,7 @@
 import { PHYSICAL_BODIES, ORBITAL_SOURCE } from './body-physics'
 import { createEncounter, DEFAULT_IMPACT, G, type Encounter, type ImpactInput, type ProjectileKind } from './impact-physics'
 import { IMPACT_MARKER_RADIUS } from './cinematic-impact'
+import { PROJECTILE_PRESETS, applyProjectilePreset } from './projectile-presets'
 
 /** Native form controls keep editable assumptions separate from NASA/JPL reference values. */
 export function initImpactLab({ root, language, signal, apply }: {
@@ -11,6 +12,9 @@ export function initImpactLab({ root, language, signal, apply }: {
     <form id="impact-lab-form">
       <label for="impact-target">${say('Target · NASA/JPL', 'Thiên thể đích · NASA/JPL')}</label><select id="impact-target"></select>
       <dl id="impact-target-facts" class="impact-data"></dl>
+      <label for="impact-projectile">${say('Object to launch', 'Vật thể để thử va chạm')}</label>
+      <select id="impact-projectile" aria-describedby="impact-projectile-note"><option value="custom">${say('Custom properties', 'Tự nhập thông số')}</option></select>
+      <p id="impact-projectile-note" class="impact-help"></p><a id="impact-projectile-source" class="impact-projectile-source" target="_blank" rel="noopener" hidden>${say('Object reference ↗', 'Nguồn thông số vật thể ↗')}</a>
       <label for="impact-kind">${say('Projectile material', 'Vật liệu vật thể')}</label>
       <select id="impact-kind"><option value="comet">${say('Comet · porous ice', 'Sao chổi · băng xốp')}</option><option value="rock">${say('Rocky asteroid', 'Tiểu hành tinh đá')}</option><option value="iron">${say('Iron asteroid', 'Tiểu hành tinh sắt')}</option></select>
       <div class="impact-input-grid"><label for="impact-mass">${say('Mass (kg)', 'Khối lượng (kg)')}<input id="impact-mass" type="number" min="1000" step="any" value="1e13" required /></label>
@@ -33,6 +37,7 @@ export function initImpactLab({ root, language, signal, apply }: {
     return found
   }
   const form = element<HTMLFormElement>('impact-lab-form'), target = element<HTMLSelectElement>('impact-target'), kind = element<HTMLSelectElement>('impact-kind')
+  const projectile = element<HTMLSelectElement>('impact-projectile'), projectileNote = element('impact-projectile-note'), projectileSource = element<HTMLAnchorElement>('impact-projectile-source')
   const mass = element<HTMLInputElement>('impact-mass'), density = element<HTMLInputElement>('impact-density'), speed = element<HTMLInputElement>('impact-speed')
   const angle = element<HTMLInputElement>('impact-angle'), azimuth = element<HTMLInputElement>('impact-azimuth'), error = element('impact-validation')
   const locale = vi ? 'vi-VN' : 'en-US'
@@ -45,6 +50,24 @@ export function initImpactLab({ root, language, signal, apply }: {
   }
   for (const [id, body] of Object.entries(PHYSICAL_BODIES)) { const option = document.createElement('option'); option.value = id; option.textContent = body.name[vi ? 1 : 0]; target.append(option) }
   target.value = DEFAULT_IMPACT.target
+  const categories = { asteroid: say('Asteroids', 'Tiểu hành tinh'), comet: say('Comets', 'Sao chổi'), impactor: say('Historical impactors · reference scenarios', 'Vật thể va chạm lịch sử · kịch bản tham khảo') }
+  for (const category of ['asteroid', 'comet', 'impactor'] as const) {
+    const group = document.createElement('optgroup'); group.label = categories[category]
+    for (const preset of PROJECTILE_PRESETS.filter(preset => preset.category === category)) {
+      const option = document.createElement('option'); option.value = preset.id; option.textContent = preset.name; group.append(option)
+    }
+    projectile.append(group)
+  }
+  const showReference = (): void => {
+    const preset = PROJECTILE_PRESETS.find(preset => preset.id === projectile.value)
+    projectileNote.textContent = preset ? `${preset.note[vi ? 1 : 0]} ${say('Speed and direction are your experiment settings.', 'Tốc độ và hướng bay do bạn đặt cho thí nghiệm.')}`
+      : say('Choose a known object to fill its mass and bulk density, or enter your own values. Speed and direction remain editable.', 'Chọn vật thể nổi tiếng để điền khối lượng và mật độ toàn khối, hoặc tự nhập. Tốc độ và hướng bay vẫn chỉnh được.')
+    projectileSource.hidden = !preset
+    if (preset) projectileSource.href = preset.source
+    else projectileSource.removeAttribute('href')
+  }
+  const useCustom = (): void => { projectile.value = 'custom'; showReference() }
+  showReference()
   let encounter = createEncounter(DEFAULT_IMPACT)
   const read = (): ImpactInput => ({ target: target.value, kind: kind.value as ProjectileKind, massKg: mass.valueAsNumber, densityKgM3: density.valueAsNumber,
     speedKmS: speed.valueAsNumber, angleDeg: angle.valueAsNumber, azimuthDeg: azimuth.valueAsNumber })
@@ -84,8 +107,18 @@ export function initImpactLab({ root, language, signal, apply }: {
       return false
     }
   }
-  kind.addEventListener('change', () => { density.value = String({ comet: 533, rock: 3000, iron: 7800 }[kind.value as ProjectileKind]); update(false) }, { signal })
-  for (const input of [target, mass, density, speed, angle, azimuth]) input.addEventListener('input', () => { update(false) }, { signal })
+  projectile.addEventListener('change', () => {
+    if (projectile.value !== 'custom') {
+      const selected = applyProjectilePreset(read(), projectile.value)
+      kind.value = selected.kind; mass.value = String(selected.massKg); density.value = String(selected.densityKgM3)
+    }
+    showReference(); update(false)
+  }, { signal })
+  kind.addEventListener('change', () => { density.value = String({ comet: 533, rock: 3000, iron: 7800 }[kind.value as ProjectileKind]); useCustom(); update(false) }, { signal })
+  for (const input of [target, mass, density, speed, angle, azimuth]) input.addEventListener('input', () => {
+    if (input === mass || input === density) useCustom()
+    update(false)
+  }, { signal })
   form.addEventListener('submit', event => { event.preventDefault(); update(true) }, { signal })
   return {
     setTarget(id: string): void { target.value = Object.hasOwn(PHYSICAL_BODIES, id) ? id : 'earth'; update(false) },
