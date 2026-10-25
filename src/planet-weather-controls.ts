@@ -2,17 +2,17 @@ import type { Text } from './planet-environments'
 import { sampleWeather, WEATHER_DURATION, type WeatherEvent, type WeatherPlayback, type WeatherState } from './planet-weather-events'
 
 export type WeatherStore = { read(): WeatherPlayback | null; write(playback: WeatherPlayback): void }
-type Context = { root: HTMLElement; choices: readonly WeatherEvent[]; store: WeatherStore; language: 'en' | 'vi'; signal: AbortSignal }
+type Context = { root: HTMLElement; choices: readonly WeatherEvent[]; store: WeatherStore; language: 'en' | 'vi'; initialPaused: boolean; signal: AbortSignal }
 
 /** Native controls share one playback state with the orbit renderer; listeners belong to the open dialog. */
-export function initWeatherControls({ root, choices, store, language, signal }: Context): {
+export function initWeatherControls({ root, choices, store, language, initialPaused, signal }: Context): {
   render(): WeatherState
   state(): WeatherState
   setPaused(paused: boolean): void
 } {
   const say = ([en, vi]: Text): string => language === 'vi' ? vi : en
   if (!choices.length) throw new RangeError('Weather controls require at least one event.')
-  if (store.read() === null) store.write({ event: choices[0], seconds: 0, paused: false })
+  if (store.read() === null) store.write({ event: choices[0], seconds: 0, paused: initialPaused })
   const playback = (): WeatherPlayback => {
     const value = store.read()
     if (value === null) throw new Error('The active planet has lost its weather playback state.')

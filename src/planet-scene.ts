@@ -199,7 +199,7 @@ vec3 groundColor(vec3 origin, vec3 ray, float distance) {
     ambient = 0.48; haze = 0.019;
   #else
     albedo = linearColor(mix(vec3(0.37, 0.24, 0.16), vec3(0.67, 0.48, 0.32), grain));
-    ambient = 0.24; haze = 0.014 + dustAmount * 0.055;
+    ambient = 0.24; haze = 0.014;
   #endif
   float shadow = groundShadow(p + normal * 0.02);
   #if WORLD == 1
@@ -360,15 +360,13 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
   #endif
   float nearT = 0.0, farT = min(limit, 140.0);
   #if WORLD == 3
-    if (dustAmount < 0.5) {
-      // Spend samples inside the dust column, rather than stepping over it across the full landscape.
-      vec3 entry = (vec3(-9.0, 0.0, -23.0) - origin) / ray;
-      vec3 exit = (vec3(-1.0, 14.0, -15.0) - origin) / ray;
-      vec3 low = min(entry, exit), high = max(entry, exit);
-      nearT = max(0.0, max(low.x, max(low.y, low.z)));
-      farT = min(farT, min(high.x, min(high.y, high.z)));
-      if (farT <= nearT) return vec4(0.0, 0.0, 0.0, 1.0);
-    }
+    // Spend samples inside the dust column, rather than stepping over it across the full landscape.
+    vec3 entry = (vec3(-9.0, 0.0, -23.0) - origin) / ray;
+    vec3 exit = (vec3(-1.0, 14.0, -15.0) - origin) / ray;
+    vec3 low = min(entry, exit), high = max(entry, exit);
+    nearT = max(0.0, max(low.x, max(low.y, low.z)));
+    farT = min(farT, min(high.x, min(high.y, high.z)));
+    if (farT <= nearT) return vec4(0.0, 0.0, 0.0, 1.0);
   #else
     float a = (2.0 - origin.y) / ray.y, b = (17.0 - origin.y) / ray.y;
     nearT = max(0.0, min(a, b)); farT = min(farT, max(a, b));
@@ -384,7 +382,7 @@ vec4 atmosphere(vec3 origin, vec3 ray, float limit) {
     float distance = nearT + (float(i) + jitter) * stride;
     vec3 p = origin + ray * distance;
     #if WORLD == 3
-      float density = dustDensity(p) + dustAmount * 0.028 * exp(-max(p.y, 0.0) * 0.08);
+      float density = dustDensity(p);
       float shadow = dustDensity(p + SUN * 0.6) * 0.8 + dustDensity(p + SUN * 1.8);
       vec3 lit = linearColor(vec3(0.73, 0.52, 0.33)) * (0.23 + exp(-shadow) * (0.65 + phase));
       float extinction = density * stride;
@@ -477,6 +475,11 @@ void main() {
     vec4 volume = atmosphere(origin, ray, limit);
   #endif
   color = volume.rgb + color * volume.a;
+  #if WORLD == 3
+    // Broad aerosol extinction is analytic, so the event fades smoothly without changing the sampling bounds.
+    float visibility = exp(-min(limit, 140.0) * dustAmount * 0.028);
+    color = mix(linearColor(vec3(0.64, 0.43, 0.27)) * (0.65 + max(ray.y, 0.0) * 0.2), color, visibility);
+  #endif
   #if WORLD == 2
     if (lightningFlash > 0.0 && ray.z < -0.1) {
       vec3 point = origin * 0.01 + ray * ((-18.0 - origin.z * 0.01) / ray.z);

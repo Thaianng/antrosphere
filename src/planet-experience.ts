@@ -95,11 +95,11 @@ export function openPlanetExperience({ renderer, target, language, steps, weathe
   let scene: PlanetScene
   const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const choices = target.exoplanet === null ? WEATHER_EVENTS.get(id) : undefined
-  const weatherControls = choices ? initWeatherControls({ root: element('planet-weather'), choices, store: weather, language, signal: events.signal }) : null
+  const weatherControls = choices ? initWeatherControls({ root: element('planet-weather'), choices, store: weather, language, initialPaused: reduced.matches, signal: events.signal }) : null
   const clouds = [4, 5, 6, 7].includes(planet.world)
   const initialYaw = clouds ? 0.24 : 0
   const initialPitch = clouds ? 0.8 : planet.world === 11 ? 0 : planet.world === 2 ? 0.08 : 0.12
-  let activeLevel = 0, yaw = initialYaw, pitch = initialPitch, paused = reduced.matches || weatherControls?.state().paused === true, disposed = false
+  let activeLevel = 0, yaw = initialYaw, pitch = initialPitch, paused = weatherControls ? weatherControls.state().paused : reduced.matches, disposed = false
   const locale = vi ? 'vi-VN' : 'en-US'
   const setLevel = (index: number): void => {
     const level = planet.levels[index]

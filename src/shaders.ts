@@ -152,7 +152,6 @@ void main(){
     float arms = 0.5 + 0.5 * sin(atan(storm.y, storm.x) * 4.0 + length(storm) * 250.0 - wT * 3.0);
     albedo = mix(albedo, vec3(0.89, 0.79, 0.65), eventCloud * eventRegion * 0.55);
     albedo *= 1.0 - eventVortex * eventRegion * (0.1 + arms * 0.18);
-    albedo += vec3(0.6, 0.7, 1.0) * eventFlash * eventRegion;
   #endif
 
 #ifdef BODY_SATURN
@@ -223,6 +222,9 @@ void main(){
       if (u > 0.0 && u < 1.0) shadow *= 1.0 - 0.92 * texture2D(ringMap, vec2(u, 0.5)).a; } } }
 #endif
   vec3 col = albedo * diff * shadow + albedo * diff * (1.0 - shadow) * occRed * vec3(0.32, 0.09, 0.025);
+  #ifdef BODY_JUPITER
+    col += vec3(0.6, 0.7, 1.0) * eventFlash * eventRegion;
+  #endif
 #ifdef EARTH
   float clouds = cloudFade > 0.001 ? smoothstep(cloudCurve.x, cloudCurve.y, flowTex(cloudMap, vUv).r) * cloudFade : 0.0; // skip the flow noise near the ground
   clouds = max(clouds, eventCloud * eventRegion * cloudFade * 0.95);

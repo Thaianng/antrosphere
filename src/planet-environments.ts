@@ -119,7 +119,7 @@ export const ENVIRONMENTS: Readonly<Record<PlanetId, PlanetEnvironment>> = {
         reference: ['NASA temperature at the 1-bar level', 'Nhiệt độ NASA tại mốc 1 bar'],
         description: ['One bar is a level in the atmosphere, not ground. The planet continues into increasingly hot, compressed fluids far beneath these clouds.', 'Một bar là một tầng khí quyển, không phải mặt đất. Phía dưới còn những vùng chất lưu ngày càng nóng và bị nén mạnh.'] },
     ],
-    sources: [{ title: 'NASA · Jupiter', url: 'https://science.nasa.gov/jupiter/jupiter-facts/' }, { title: 'NASA · Fact Sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html' }],
+    sources: [{ title: 'NASA · Jupiter', url: 'https://science.nasa.gov/jupiter/jupiter-facts/' }, { title: 'NASA · Fact Sheet', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html' }, { title: 'NASA/JPL · Lightning', url: 'https://www.jpl.nasa.gov/news/shallow-lightning-and-mushballs-reveal-ammonia-to-nasas-juno-scientists/' }],
   },
   saturn: {
     world: 5, name: ['Saturn', 'Sao Thổ'], title: ['Golden haze, racing winds', 'Màn sương vàng, dòng gió nhanh'],
