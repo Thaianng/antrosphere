@@ -220,7 +220,8 @@ void main(){
   vec3 gradient = (cross(qy, on) * dFdx(grain) + cross(on, qx) * dFdy(grain)) / (sign(determinant) * max(abs(determinant), 1e-8) + 1e-12);
   vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), on) + vec3(1e-6, 0.0, 0.0));
   vec3 bitangent = cross(on, tangent);
-  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * airless * 0.0007);
+  float detailFade = (1.0 - smoothstep(0.003, 0.018, max(length(qx), length(qy)))) * smoothstep(0.0, 0.25, dot(N, L));
+  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * airless * 0.0002 * detailFade);
 #endif
   float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
   float lambert = max(dot(Nb, L) + wrap, 0.0) / (1.0 + wrap);
