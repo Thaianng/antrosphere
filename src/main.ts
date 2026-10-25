@@ -2200,6 +2200,7 @@ function select(n: Node) {
   const impactButton = $<HTMLButtonElement>('info-impact')
   impactButton.hidden = !physical; impactButton.dataset.target = physical ? n.b.id : ''
   impactButton.onclick = () => { if (physical) void cinematicExplorer.openLab(n.b.id) }
+  $('info-explore').hidden = ![fb, impactButton, $('info-environment'), $('info-interior')].some(button => !button.hidden)
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {

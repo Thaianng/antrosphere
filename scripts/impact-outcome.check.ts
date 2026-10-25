@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { DEFAULT_IMPACT, createEncounter } from '../src/impact-physics.ts'
 import { applyProjectilePreset, PROJECTILE_PRESETS } from '../src/projectile-presets.ts'
 import { calculateOutcome } from '../src/impact-outcome.ts'
-import { createProjectileGeometry } from '../src/projectile-shape.ts'
+import { impactDisplay } from '../src/impact-display.ts'
+import { createProjectileGeometry, projectileContactVertex } from '../src/projectile-shape.ts'
 
 const solve = (target: string, preset: string) => calculateOutcome(createEncounter({ ...applyProjectilePreset(DEFAULT_IMPACT, preset), target }), target === 'earth' ? 'rock' : target === 'jupiter' || target === 'uranus' ? 'atmosphere' : 'rock')
 const small = solve('earth', 'chelyabinsk'), large = solve('earth', 'chicxulub'), lunar = solve('moon', 'chicxulub')
@@ -34,6 +35,15 @@ for (const { id, kind } of [...PROJECTILE_PRESETS, ...(['comet', 'rock', 'iron']
   assert(aspectRatio > 1.1, `${id} must retain its non-spherical silhouette`)
   const pos = geometry.getAttribute('position'), center = geometry.getAttribute('fragmentCenter')
   assert.equal(pos.count, center.count)
+  for (const normal of [new THREE.Vector3(1,0,0), new THREE.Vector3(.3,.4,-.5).normalize(), new THREE.Vector3(0,1,0)]) {
+    const vertex = projectileContactVertex(geometry, normal), radius = .18
+    const origin = normal.clone().multiplyScalar(2.8).addScaledVector(vertex, -radius)
+    assert(origin.clone().addScaledVector(vertex, radius).distanceTo(normal.clone().multiplyScalar(2.8)) < 1e-12)
+    for (let i = 0; i < pos.count; i++) {
+      const world = new THREE.Vector3().fromBufferAttribute(pos, i).multiplyScalar(radius).add(origin)
+      assert(world.length() >= 2.8 - 1e-7, 'No enlarged body vertex may enter the planet before the selected first contact')
+    }
+  }
   let measuredVolume = 0
   const measuredMoment = new THREE.Vector3()
   for (let i = 0; i < pos.count; i += 3) {
@@ -47,6 +57,11 @@ for (const { id, kind } of [...PROJECTILE_PRESETS, ...(['comet', 'rock', 'iron']
   assert(Array.from(center.array).every(Number.isFinite))
   geometry.dispose()
 }
+const nominal = createEncounter(DEFAULT_IMPACT), physicalBefore = JSON.stringify(nominal.summary)
+const display = impactDisplay(nominal, calculateOutcome(nominal, 'rock'), 1.7)
+assert(display.craterRadius >= display.footprint * 2, 'The enlarged projectile must not cover the entire illustrative crater')
+assert(display.effectScale >= display.footprint, 'The contact pulse must extend beyond the enlarged body')
+assert.equal(JSON.stringify(nominal.summary), physicalBefore, 'Display exaggeration must not change numerical outcomes')
 const longBody = createProjectileGeometry('halley', 'comet'), topBody = createProjectileGeometry('bennu', 'rock')
 assert(longBody.aspectRatio > topBody.aspectRatio); longBody.geometry.dispose(); topBody.geometry.dispose()
 console.log('PASS: atmospheric airburst vs ground cratering, three planet families, energy budget, applicability limits and volume-preserving non-spherical nuclei.')

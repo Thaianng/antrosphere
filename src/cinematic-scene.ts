@@ -13,7 +13,8 @@ import { sampleEncounter, type Encounter } from './impact-physics'
 import { siteBasis, type ImpactSurface } from './impact-site'
 import { sampleLabContact } from './impact-contact'
 import { calculateOutcome, type ImpactOutcome } from './impact-outcome'
-import { createProjectileGeometry } from './projectile-shape'
+import { impactDisplay } from './impact-display'
+import { createProjectileGeometry, projectileContactVertex } from './projectile-shape'
 import { createImpactSitePicker } from './impact-site-picker'
 
 export type ImpactPalette = 'molten' | 'ocean' | 'ice'
@@ -62,6 +63,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   const scarKind = { value: 0 }, scarGrowth = { value: 0 }, scarRadius = { value: .08 }, scarAge = { value: 0 }, scarHeat = { value: 0 }, scarStretch = { value: 1 }
   let siteSurface: ImpactSurface = 'rock', contact = sampleLabContact(0)
   let contactSupport = 1
+  const contactVertex = new THREE.Vector3()
+  let displayModel: ReturnType<typeof impactDisplay> | null = null
   let outcome: ImpactOutcome | null = null, projectileShape: ReturnType<typeof createProjectileGeometry> | null = null, shapeKey = ''
   let pickHandler: ((latitude: number, longitude: number) => void) | null = null
   const resources: { dispose(): void }[] = []
@@ -148,6 +151,11 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   const glowMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.QUAD_VERTEX, fragmentShader: S.GLOW_FRAGMENT, uniforms: { heat: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
   const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(4.2, 4.2)), glowMaterial)
   glow.position.copy(impactPosition); glow.renderOrder = 1; scene.add(glow)
+  const contactMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.ATMOSPHERE_VERTEX, fragmentShader: S.CONTACT_FRAGMENT,
+    uniforms: { strength: { value: 0 }, age: { value: 0 }, vapor, noiseMap: { value: noiseMap } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+  const contactCloud = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 48, 24)), contactMaterial)
+  contactCloud.visible = false; contactCloud.renderOrder = 1; scene.add(contactCloud)
   const ringColor = new THREE.Color(1.7, .55, .1)
   const ringMaterial = keep(new THREE.ShaderMaterial({ vertexShader: S.QUAD_VERTEX, fragmentShader: `uniform float opacity;uniform vec3 ringColor;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float a=exp(-pow((r-.74)*37.,2.));gl_FragColor=vec4(ringColor,a*opacity);}`,
     uniforms: { opacity: { value: 0 }, ringColor: { value: ringColor } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }))
@@ -209,9 +217,10 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       impactPosition.copy(primaryPosition).addScaledVector(direction, 2.8 + altitude)
       glow.position.copy(impactPosition); ring.position.copy(impactPosition)
     }
+    displayModel = encounter && outcome && projectileShape ? impactDisplay(encounter, outcome, projectileShape.support) : null
     rocks.visible = !encounter || siteSurface === 'rock' && outcome?.regime === 'crater'
     contact = sampleLabContact(frame.seconds, outcome ?? undefined)
-    const effectScale = encounter ? THREE.MathUtils.clamp(Math.pow(encounter.summary.energyJ / 1e23, .23) * .25, .025, .7) : 1
+    const effectScale = displayModel?.effectScale ?? 1
     const hasAftermath = !encounter || outcome?.regime !== 'outside-model' && outcome?.regime !== 'low-speed'
     const contactHeat = hasAftermath ? encounter ? contact.heat : frame.heat : 0
     const contactFlash = hasAftermath ? encounter ? contact.flash : frame.flash : 0
@@ -221,7 +230,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     fragmentSpread.value = encounter ? contact.breakup * (outcome?.regime === 'airburst' ? 2.5 : 1.4) : frame.fracture * .45
     scarKind.value = encounter && outcome?.regime !== 'outside-model' && outcome?.regime !== 'low-speed' && outcome?.regime !== 'airburst' ? siteSurface === 'rock' ? 1 : siteSurface === 'atmosphere' ? 2 : 3 : 0
     scarGrowth.value = encounter && scarKind.value > 0 ? contact.growth : 0; scarHeat.value = encounter ? contactHeat * Math.exp(-contact.age / 9) : 0; scarAge.value = contact.age
-    scarRadius.value = encounter && physical && outcome?.transientCraterKm ? Math.max(.045, outcome.transientCraterKm / (2 * physical.radiusKm)) : .04 + effectScale * .3
+    scarRadius.value = displayModel ? displayModel.craterRadius / 2.8 : .04 + effectScale * .3
     scarStretch.value = encounter ? 1 + Math.max(0, (15 - encounter.input.angleDeg) / 10) * .9 : 1
     vapor.value = encounter ? siteSurface === 'water' ? 1 : siteSurface === 'atmosphere' ? .25 : 0 : 0
     aim.visible = !!encounter && frame.seconds < IMPACT_CONTACT
@@ -231,11 +240,11 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     if (encounter && physical) {
       const point = sampleEncounter(encounter, Math.min(1, frame.seconds / IMPACT_CONTACT)), unitScale = 2.8 / physical.radiusKm
       projectilePosition.copy(primaryPosition).addScaledVector(direction, point.x * unitScale).addScaledVector(approachTangent, point.y * unitScale)
-      const physicalRadius = encounter.summary.projectileRadiusKm * unitScale, radius = Math.max(IMPACT_MARKER_RADIUS, physicalRadius)
+      const physicalRadius = encounter.summary.projectileRadiusKm * unitScale, radius = displayModel!.radius
       const bounds = contactSupport
       const eventHeight = outcome?.eventAltitudeKm ?? 0
-      const displayedAltitude = outcome?.regime === 'airburst' ? Math.max(.13, eventHeight * unitScale) : eventHeight * unitScale
-      bodies[1].mesh.position.copy(projectilePosition).addScaledVector(direction, radius * bounds - physicalRadius + displayedAltitude * Math.min(1, frame.seconds / IMPACT_CONTACT) ** 8)
+      const displayedAltitude = outcome?.regime === 'airburst' ? Math.max(.13, eventHeight * unitScale) : 0
+      bodies[1].mesh.position.copy(projectilePosition).addScaledVector(contactVertex, -radius).addScaledVector(direction, -physicalRadius + displayedAltitude * Math.min(1, frame.seconds / IMPACT_CONTACT) ** 8)
       const descent = outcome?.regime === 'airburst' ? Math.max(contact.penetration, contact.age / (4 + Math.sqrt(2 * Math.max(0, outcome.eventAltitudeKm) * 1000 / encounter.summary.gravityMS2) / 15)) : contact.penetration
       const entryDistance = Math.min(2.8, radius * (bounds * 2 + 2.5) * (outcome?.regime === 'outside-model' ? 0 : descent)), angle = encounter.input.angleDeg * Math.PI / 180
       bodies[1].mesh.position.addScaledVector(direction, -entryDistance * Math.sin(angle)).addScaledVector(approachTangent, entryDistance * Math.cos(angle))
@@ -247,6 +256,15 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       bodies[1].mesh.scale.setScalar(bodies[1].radius)
     }
     const elapsed = Math.max(0, frame.seconds - IMPACT_CONTACT)
+    contactCloud.visible = !!encounter && hasAftermath && contact.active && elapsed < 12
+    if (displayModel) {
+      contactCloud.position.copy(impactPosition).addScaledVector(direction, displayModel.footprint * .12)
+      const progress = THREE.MathUtils.smoothstep(elapsed, 0, .8)
+      contactCloud.scale.setScalar(displayModel.footprint * (.35 + 2.4 * progress + elapsed * .07))
+      contactMaterial.uniforms.strength.value = contactFlash * .85
+      contactMaterial.uniforms.age.value = elapsed
+      glow.position.copy(impactPosition).addScaledVector(direction, displayModel.footprint * .3)
+    }
     // Ejecta velocities scale with sqrt(g D). Use the same local length exaggeration and excavation clock.
     const craterDiameterM = (outcome?.transientCraterKm ?? 0) * 1000
     const localLengthScale = craterDiameterM > 0 ? scarRadius.value * 2.8 / (craterDiameterM / 2) : 0
@@ -271,7 +289,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       const smoky = particles === smoke
       for (let i = 0; i < particles.seeds.length; i++) {
         const seed = particles.seeds[i], age = Math.max(0, elapsed - seed.delay * (encounter ? .12 : 1))
-        const distance = age * seed.speed * (smoky ? 1.3 : 1.5) * effectScale
+        const distance = (age + (encounter && contact.active ? .15 : 0)) * seed.speed * (smoky ? 1.3 : 1.5) * effectScale
         position.copy(impactPosition).addScaledVector(direction, distance * (0.3 + seed.spread))
           .addScaledVector(tangent, Math.cos(seed.angle + age * .018) * distance * 1.3)
           .addScaledVector(bitangent, Math.sin(seed.angle + age * .018) * distance * 1.3)
@@ -280,7 +298,7 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
       particles.geometry.getAttribute('position').needsUpdate = true
       particles.material.uniforms.opacity.value = encounter ? (hasAftermath ? contact.plume : 0) * (smoky ? .38 : .85) : frame.ejecta * (smoky ? .12 : .62) * (1 - Math.max(0, frame.seconds - 45) / 30)
     }
-    glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(effectScale); glowMaterial.uniforms.heat.value = contactHeat * .045 + contactFlash * (encounter ? .5 : .22)
+    glow.quaternion.copy(camera.quaternion); glow.scale.setScalar(effectScale); glowMaterial.uniforms.heat.value = contactHeat * (encounter ? .18 : .045) + contactFlash * (encounter ? .8 : .22)
     ring.scale.setScalar((2 + elapsed * .65) * effectScale); ringMaterial.uniforms.opacity.value = (hasAftermath ? encounter ? contact.plume : frame.ejecta : 0) * Math.exp(-elapsed * .15) * (encounter ? .2 : .055)
     composer.render(dt)
     lastSeconds = frame.seconds; lastPalette = palette.value; lastTextures = texturesVersion
@@ -288,13 +306,15 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
   }
   // Force the actual material paths to link before exposing a successful dialog.
   renderer.debug.onShaderError = (gl, program, vertex, fragment): void => { shaderErrors.push(`${gl.getProgramInfoLog(program)} ${gl.getShaderInfoLog(vertex)} ${gl.getShaderInfoLog(fragment)}`) }
+  contactCloud.visible = true // Compile the first-contact material before playback reaches the event.
   try { renderer.compile(scene, camera); if (shaderErrors.length) throw new Error(`Cinematic shader failed: ${shaderErrors[0]}`) }
   catch (error) { dispose(); throw error }
-  finally { renderer.debug.onShaderError = previousShaderError }
+  finally { contactCloud.visible = false; renderer.debug.onShaderError = previousShaderError }
   return {
     render, reset, dispose,
     surface: (): ImpactSurface => siteSurface,
     outcome: (): ImpactOutcome | null => outcome,
+    display: () => displayModel,
     setPickHandler(handler: (latitude: number, longitude: number) => void): void { pickHandler = handler },
     setPalette: (value: ImpactPalette): void => { palette.value = projectilePalette.value = PALETTES[value] },
     setEncounter(value: Encounter | null): void {
@@ -324,9 +344,8 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
         projectilePalette.value = value.input.kind === 'comet' ? 2 : 0
         const basis = siteBasis(value.input.latitudeDeg, value.input.longitudeDeg, value.input.azimuthDeg)
         direction.fromArray(basis.normal); approachTangent.fromArray(basis.tangent)
-        contactSupport = 0
-        const vertices = projectileShape!.geometry.getAttribute('position')
-        for (let i = 0; i < vertices.count; i++) contactSupport = Math.max(contactSupport, -position.fromBufferAttribute(vertices, i).dot(direction))
+        contactVertex.copy(projectileContactVertex(projectileShape!.geometry, direction))
+        contactSupport = -contactVertex.dot(direction)
         tangent.copy(approachTangent); bitangent.fromArray(basis.bitangent)
         projectileHit.copy(direction).negate(); fragmentRotation.setFromUnitVectors(CLASSIC_DIRECTION, direction)
         siteSurface = sitePicker.surface(value.input); outcome = calculateOutcome(value, siteSurface)
@@ -367,9 +386,10 @@ export function createImpactScene(renderer: THREE.WebGLRenderer, interaction: HT
     state: () => {
       const screen = primaryPosition.clone().project(camera)
       return { frames, renderedSeconds: lastSeconds, camera: camera.position.toArray(), palette: Object.keys(PALETTES)[palette.value], projectile: projectilePosition.toArray(),
-        marker: { position: bodies[1].mesh.position.toArray(), radius: bodies[1].mesh.scale.x, visible: bodies[1].mesh.visible },
+        marker: { supportVertex: contactVertex.toArray(), position: bodies[1].mesh.position.toArray(), radius: bodies[1].mesh.scale.x, visible: bodies[1].mesh.visible },
         target: { radius: bodies[0].mesh.scale.x, visible: bodies[0].mesh.visible },
         morphology: projectileShape ? { id: encounter?.input.projectileId ?? 'custom', profile: projectileShape.profile, aspectRatio: projectileShape.aspectRatio, fragments: projectileShape.fragments, support: projectileShape.support } : null,
+        feedback: encounter ? { visible: contactCloud.visible, strength: contactMaterial.uniforms.strength.value, radius: contactCloud.scale.x, point: impactPosition.toArray(), depthTest: contactMaterial.depthTest, display: displayModel } : null,
         contact: encounter ? { ...contact, outcome, surface: siteSurface, scarGrowth: scarGrowth.value, scarRadius: scarRadius.value } : null,
         targetScreen: { x: (screen.x + 1) * innerWidth / 2, y: (1 - screen.y) * innerHeight / 2, radius: 2.8 * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(primaryPosition)) },
         site: encounter ? { normal: direction.toArray(), point: primaryPosition.clone().addScaledVector(direction, 2.8).toArray(), latitude: encounter.input.latitudeDeg, longitude: encounter.input.longitudeDeg } : null,

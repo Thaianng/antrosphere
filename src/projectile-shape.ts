@@ -1,6 +1,18 @@
 import * as THREE from 'three'
 import type { ProjectileKind } from './impact-physics.ts'
 
+/** Place this supporting vertex on the selected surface point, so the enlarged shape touches there. */
+export function projectileContactVertex(geometry: THREE.BufferGeometry, normal: THREE.Vector3): THREE.Vector3 {
+  const positions = geometry.getAttribute('position'), contact = new THREE.Vector3(), point = new THREE.Vector3()
+  let minimum = Infinity
+  for (let i = 0; i < positions.count; i++) {
+    point.fromBufferAttribute(positions, i)
+    const projection = point.dot(normal)
+    if (projection < minimum) { minimum = projection; contact.copy(point) }
+  }
+  return contact
+}
+
 /** Recognizable procedural silhouettes, not spacecraft shape reconstructions. Unit equivalent volume. */
 export function createProjectileGeometry(id: string, kind: ProjectileKind) {
   const source = new THREE.IcosahedronGeometry(1, 7), attribute = source.getAttribute('position')

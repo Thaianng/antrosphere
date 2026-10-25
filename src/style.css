@@ -12,7 +12,6 @@
 }
 #info-environment[hidden] { display: none; }
 #info-interior[hidden], #info-impact[hidden], .physics-source[hidden] { display: none; }
-#info-interior, #info-impact { margin-top: 7px; margin-right: 5px; }
 .physics-source { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 11px; text-underline-offset: 3px; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 300 14px/1.4 'Space Grotesk', system-ui, sans-serif; }
@@ -446,3 +445,13 @@ body.sky .zoom, body.sky #crumbs { display: none; }
 .pass-ic:hover, .pass-ic:focus-visible { color: var(--accent); background: rgba(127, 227, 255, 0.1); }
 .pass-ic.on { color: #04121a; background: var(--accent); }
 .label.city.obs { font-size: 10px; color: #9fe8ff; }
+
+/* Scientific views and experiments share one place in the selected body's card. */
+#info-explore[hidden], .info-explore-row:has(> button[hidden]) { display: none; }
+#info-explore { padding-top: 16px; }
+.info-explore-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 12px; align-items: center; gap: 10px; margin-top: 8px; padding: 0 12px; border: 1px solid #9dcadd25; border-radius: 7px; background: #10213066; }
+.info-explore-row:hover, .info-explore-row:focus-within { background: #16354a99; border-color: #8ed9f36b; }
+.info-explore-row > svg { width: 18px; height: 18px; fill: none; stroke: #94ccdf; stroke-width: 1.4; }
+.info-explore-row > span { color: #7398ae; font-size: 14px; }
+.info-explore-row .ev-go { min-height: 44px; width: 100%; margin: 0; padding: 10px 0; border: 0; background: transparent; color: #cbe9f5; font-size: 12px; text-align: left; justify-content: flex-start; }
+.info-explore-row #sun-future svg { display: none; }

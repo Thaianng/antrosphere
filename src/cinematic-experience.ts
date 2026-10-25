@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { GraphicsProfile } from './graphics-quality'
 import { createImpactScene, type ImpactScene } from './cinematic-scene'
 import { advanceImpact, IMPACT_DURATION, sampleImpact, type ImpactPhase } from './cinematic-impact'
+import { sampleLabContact } from './impact-contact'
 import './cinematic.css'
 import { initImpactLab } from './impact-lab-controls'
 
@@ -17,7 +18,8 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     <div id="cinematic-look" tabindex="0" role="group" aria-label="${say('Orbit the planets with drag or arrow keys; pinch to zoom', 'Kéo hoặc dùng phím mũi tên để xoay quanh hành tinh; chụm để thu phóng')}"></div>
     <header class="cinematic-header">
       <span class="cinematic-brand"><svg aria-hidden="true"><use href="#i-orbit"/></svg> ANTROSPHERE <b>/ IMPACT</b></span>
-      <div><button id="cinematic-lab-mode" class="cinematic-button" aria-pressed="false">${say('Lab', 'Giả lập')}</button><button id="cinematic-clean" class="cinematic-button" aria-expanded="true" aria-controls="cinematic-chrome">${say('Hide controls', 'Ẩn bảng')}</button>
+      <div class="cinematic-modes" role="group" aria-label="${say('Experience mode', 'Chế độ khám phá')}"><button id="cinematic-lab-mode" aria-pressed="false">${say('Laboratory', 'Thí nghiệm')}</button><button id="cinematic-film-mode" aria-pressed="true">${say('Illustrated scene', 'Cảnh minh họa')}</button></div>
+      <div class="cinematic-header-actions"><button id="cinematic-clean" class="cinematic-button" aria-expanded="true" aria-controls="cinematic-chrome">${say('Hide controls', 'Ẩn bảng')}</button>
       <button id="cinematic-exit" class="cinematic-button" autofocus>${say('Back to Atlas', 'Về Atlas')} <span aria-hidden="true">×</span></button></div>
     </header>
     <div id="cinematic-chrome">
@@ -32,6 +34,9 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
             <button data-impact-palette="molten" aria-pressed="true"><i class="palette-molten"></i>${say('Molten', 'Dung nham')}</button>
             <button data-impact-palette="ocean" aria-pressed="false"><i class="palette-ocean"></i>${say('Ocean', 'Đại dương')}</button>
             <button data-impact-palette="ice" aria-pressed="false"><i class="palette-ice"></i>${say('Ice', 'Băng')}</button>
+          </div>
+          <div id="impact-views" class="impact-views" role="group" aria-label="${say('Camera view', 'Góc nhìn')}" hidden>
+            <button id="impact-overview" type="button">${say('Overview', 'Toàn cảnh')}</button><button id="impact-focus" type="button">${say('Impact site', 'Điểm rơi')}</button><button id="impact-inspect" type="button">${say('Projectile', 'Vật thể')}</button>
           </div>
           <button id="cinematic-reset" class="cinematic-button">${say('Reset camera', 'Góc nhìn đầu')}</button>
         </div>
@@ -67,18 +72,18 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     approach: say('Approach', 'Tiếp cận'), contact: say('First contact', 'Tiếp xúc đầu tiên'),
     ejection: say('Molten material & ejecta', 'Vật chất nóng chảy & mảnh vỡ'), aftermath: say('A glowing aftermath', 'Tàn dư còn rực nóng'),
   }
-  let scene: ImpactScene, disposed = false, currentPhase: ImpactPhase | null = null, labMode = false
+  let scene: ImpactScene, disposed = false, currentPhase: string | null = null, labMode = false
   const display = (): void => {
-    const frame = sampleImpact(playback.seconds)
+    const frame = labMode ? sampleLabContact(playback.seconds, scene.outcome() ?? undefined) : sampleImpact(playback.seconds)
     if (frame.phase !== currentPhase) {
-      currentPhase = frame.phase; phase.textContent = labMode && scene.outcome()?.regime === 'outside-model' ? say('Global aftermath is outside this model', 'Chưa tính hậu quả va chạm toàn cầu') : labMode && frame.phase === 'ejection' ? say('Illustrative impact plume', 'Luồng vật chất · minh họa') : labMode && frame.phase === 'aftermath' ? say('Impact mark and disturbance', 'Dấu va chạm và vùng xáo trộn') : phases[frame.phase]
+      currentPhase = frame.phase; phase.textContent = labMode && scene.outcome()?.regime === 'outside-model' ? say('Global aftermath is outside this model', 'Chưa tính hậu quả va chạm toàn cầu') : labMode && frame.phase === 'ejection' ? say('Illustrative impact plume', 'Luồng vật chất · minh họa') : labMode && frame.phase === 'aftermath' ? say('Impact mark and disturbance', 'Dấu va chạm và vùng xáo trộn') : phases[frame.phase as ImpactPhase]
       for (const [i, button] of [...dialog.querySelectorAll<HTMLButtonElement>('[data-impact-time]')].entries()) {
         if (i === ['approach', 'contact', 'ejection', 'aftermath'].indexOf(frame.phase)) button.setAttribute('aria-current', 'step')
         else button.removeAttribute('aria-current')
       }
     }
     timeline.value = String(Math.round(playback.seconds * 10) / 10)
-    timeline.setAttribute('aria-valuetext', `${Math.round(playback.seconds)} / 60 · ${phases[frame.phase]}`)
+    timeline.setAttribute('aria-valuetext', `${Math.round(playback.seconds)} / 60 · ${phase.textContent}`)
     timeline.style.setProperty('--progress', `${playback.seconds / IMPACT_DURATION * 100}%`)
     const wholeSeconds = Math.floor(playback.seconds)
     clock.textContent = `${Math.floor(wholeSeconds / 60).toString().padStart(2, '0')}:${String(wholeSeconds % 60).padStart(2, '0')} / 01:00`
@@ -128,15 +133,18 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     playback.seconds = 0; playback.paused = !launch; currentPhase = null
     scene.setEncounter(encounter); display()
   } })
-  lab.focusButton.addEventListener('click', scene.focusImpact, { signal })
-  lab.inspectButton.addEventListener('click', () => { playback.seconds = 0; playback.paused = true; display(); scene.render(sampleImpact(0), 0); scene.focusProjectile() }, { signal })
+  element('impact-overview').addEventListener('click', scene.reset, { signal })
+  element('impact-focus').addEventListener('click', scene.focusImpact, { signal })
+  element('impact-inspect').addEventListener('click', () => { playback.seconds = 0; playback.paused = true; display(); scene.render(sampleImpact(0), 0); scene.focusProjectile() }, { signal })
   scene.setPickHandler(lab.setSite)
   const setLab = (target: string | null): void => {
     labMode = target !== null
     element('impact-lab-root').hidden = !labMode
     dialog.classList.toggle('impact-lab-open', labMode)
     element('cinematic-lab-mode').setAttribute('aria-pressed', String(labMode))
-    element('cinematic-lab-mode').textContent = labMode ? say('Giant impact', 'Va chạm lớn') : say('Lab', 'Giả lập')
+    element('cinematic-film-mode').setAttribute('aria-pressed', String(!labMode))
+    element('impact-views').hidden = !labMode
+    element('cinematic-reset').hidden = labMode
     dialog.querySelector<HTMLElement>('.cinematic-palettes')!.hidden = labMode
     element('cinematic-title').textContent = labMode ? say('Impact laboratory.', 'Thí nghiệm va chạm.') : say('Worlds collide.', 'Khi thế giới va chạm.')
     dialog.querySelector<HTMLElement>('.cinematic-eyebrow')!.textContent = labMode ? say('TRAJECTORY / ENERGY / CONTACT', 'QUỸ ĐẠO / NĂNG LƯỢNG / TIẾP XÚC') : say('A WORLD IN THE MAKING', 'KHI MỘT THẾ GIỚI THÀNH HÌNH')
@@ -150,7 +158,8 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
       currentPhase = null; display()
     }
   }
-  element('cinematic-lab-mode').addEventListener('click', () => setLab(labMode ? null : 'earth'), { signal })
+  element('cinematic-lab-mode').addEventListener('click', () => { if (!labMode) setLab(lab.state().input.target) }, { signal })
+  element('cinematic-film-mode').addEventListener('click', () => { if (labMode) setLab(null) }, { signal })
   try { document.body.append(dialog); dialog.showModal(); document.body.classList.add('cinematic-open'); display() }
   catch (error) { dispose(); throw error }
   if (initialTarget) setLab(initialTarget)
@@ -160,9 +169,9 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
       playback.seconds = advanceImpact(playback, dt)
       if (playback.seconds >= IMPACT_DURATION) playback.paused = true
       display(); scene.render(sampleImpact(playback.seconds), dt)
-      if (labMode) lab.showSurface(scene.surface())
+      if (labMode) lab.showSurface(scene.surface(), scene.display())
     },
-    state: () => ({ ...scene.state(), seconds: playback.seconds, paused: playback.paused, phase: sampleImpact(playback.seconds).phase, mode: labMode ? 'lab' : 'cinematic' }),
+    state: () => ({ ...scene.state(), seconds: playback.seconds, paused: playback.paused, phase: labMode ? sampleLabContact(playback.seconds, scene.outcome() ?? undefined).phase : sampleImpact(playback.seconds).phase, mode: labMode ? 'lab' : 'cinematic' }),
     dispose, setLab,
   }
 }
