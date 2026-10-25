@@ -10,6 +10,7 @@ assert.equal(new Set(PROJECTILE_PRESETS.map(p => p.id)).size, 10)
 assert.deepEqual(new Set(PROJECTILE_PRESETS.map(p => p.category)), new Set(['asteroid', 'comet', 'impactor']))
 for (const preset of PROJECTILE_PRESETS) {
   const selected = applyProjectilePreset(input, preset.id)
+  assert.equal(selected.projectileId, preset.id, 'The named shape must reach the scene with its physical properties')
   assert.equal(selected.target, 'mars', 'A projectile must not change the chosen target')
   assert.equal(selected.speedKmS, 37, 'A comet orbital speed is not a target-relative encounter speed')
   assert.equal(selected.angleDeg, 23)

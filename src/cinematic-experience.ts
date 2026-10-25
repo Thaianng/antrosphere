@@ -71,7 +71,7 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
   const display = (): void => {
     const frame = sampleImpact(playback.seconds)
     if (frame.phase !== currentPhase) {
-      currentPhase = frame.phase; phase.textContent = labMode && frame.phase === 'ejection' ? say('Illustrative impact plume', 'Luồng vật chất · minh họa') : labMode && frame.phase === 'aftermath' ? say('Impact mark and disturbance', 'Dấu va chạm và vùng xáo trộn') : phases[frame.phase]
+      currentPhase = frame.phase; phase.textContent = labMode && scene.outcome()?.regime === 'outside-model' ? say('Global aftermath is outside this model', 'Chưa tính hậu quả va chạm toàn cầu') : labMode && frame.phase === 'ejection' ? say('Illustrative impact plume', 'Luồng vật chất · minh họa') : labMode && frame.phase === 'aftermath' ? say('Impact mark and disturbance', 'Dấu va chạm và vùng xáo trộn') : phases[frame.phase]
       for (const [i, button] of [...dialog.querySelectorAll<HTMLButtonElement>('[data-impact-time]')].entries()) {
         if (i === ['approach', 'contact', 'ejection', 'aftermath'].indexOf(frame.phase)) button.setAttribute('aria-current', 'step')
         else button.removeAttribute('aria-current')
@@ -129,6 +129,7 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     scene.setEncounter(encounter); display()
   } })
   lab.focusButton.addEventListener('click', scene.focusImpact, { signal })
+  lab.inspectButton.addEventListener('click', () => { playback.seconds = 0; playback.paused = true; display(); scene.render(sampleImpact(0), 0); scene.focusProjectile() }, { signal })
   scene.setPickHandler(lab.setSite)
   const setLab = (target: string | null): void => {
     labMode = target !== null
@@ -140,7 +141,7 @@ export function openCinematicExperience({ renderer, graphics, language, initialT
     element('cinematic-title').textContent = labMode ? say('Impact laboratory.', 'Thí nghiệm va chạm.') : say('Worlds collide.', 'Khi thế giới va chạm.')
     dialog.querySelector<HTMLElement>('.cinematic-eyebrow')!.textContent = labMode ? say('TRAJECTORY / ENERGY / CONTACT', 'QUỸ ĐẠO / NĂNG LƯỢNG / TIẾP XÚC') : say('A WORLD IN THE MAKING', 'KHI MỘT THẾ GIỚI THÀNH HÌNH')
     dialog.querySelector<HTMLElement>('.cinematic-heading > p:last-child')!.textContent = labMode ? say('Tap the planet to choose the impact site.', 'Bấm hành tinh để chọn điểm rơi.') : say('Rock. Fire. The beginning of something new.', 'Đá. Lửa. Khởi đầu của một thế giới mới.')
-    element('cinematic-notice').textContent = labMode ? say('Newtonian trajectory · no atmospheric drag · illustrative effects', 'Quỹ đạo Newton · chưa tính cản khí quyển · hiệu ứng minh họa') : say('Artistic illustration · not a calibrated impact simulation', 'Minh họa nghệ thuật · không phải mô phỏng va chạm đã hiệu chuẩn')
+    element('cinematic-notice').textContent = labMode ? say('Vacuum approach · estimated aftermath · illustrative visuals', 'Quỹ đạo chân không · hậu quả ước tính · hình ảnh minh họa') : say('Artistic illustration · not a calibrated impact simulation', 'Minh họa nghệ thuật · không phải mô phỏng va chạm đã hiệu chuẩn')
     chrome.hidden = false; clean.setAttribute('aria-expanded', 'true'); clean.textContent = say('Hide controls', 'Ẩn bảng')
     if (target) lab.setTarget(target)
     else {

@@ -25,13 +25,13 @@ export const PROJECTILE_PRESETS: readonly ProjectilePreset[] = [
     note: ['Model based on NASA’s ~15 × 8 km nucleus: assume an 8 km third axis and 600 kg/m³ density. Mass is inferred from this ellipsoid, not directly measured.', 'Mô hình từ nhân ~15 × 8 km theo NASA: giả định trục thứ ba 8 km và mật độ 600 kg/m³. Khối lượng suy từ khối ellipsoid này, không phải số đo trực tiếp.'],
     source: 'https://science.nasa.gov/solar-system/comets/1p-halley/' },
   { id: '67p', name: '67P/Churyumov–Gerasimenko', category: 'comet', kind: 'comet', massKg: 9.982e12, densityKgM3: 533,
-    note: ['Rosetta reference: mass ~9.982 × 10¹² kg and bulk density 533 kg/m³. The irregular two-lobed nucleus is represented by an equivalent sphere.', 'Tham chiếu Rosetta: khối lượng ~9,982 × 10¹² kg, mật độ toàn khối 533 kg/m³. Nhân hai thùy không đều được quy đổi thành quả cầu tương đương.'],
+    note: ['Rosetta reference: mass ~9.982 × 10¹² kg and bulk density 533 kg/m³. The displayed nucleus approximates its two-lobed silhouette; diameter is volume-equivalent.', 'Tham chiếu Rosetta: khối lượng ~9,982 × 10¹² kg, mật độ toàn khối 533 kg/m³. Hình hiển thị xấp xỉ nhân hai thùy; đường kính là giá trị tương đương thể tích.'],
     source: 'https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Inside_Rosetta_s_comet' },
   { id: 'chelyabinsk', name: 'Chelyabinsk · 2013', category: 'impactor', kind: 'rock', massKg: 1.2e7, densityKgM3: 3340,
-    note: ['Estimated incoming body: ~12,000 metric tonnes and ~19 m; density ~3,340 kg/m³ inferred from those values. The actual atmospheric airburst is not reproduced.', 'Vật thể trước khi vào khí quyển được ước tính ~12.000 tấn, ~19 m; suy ra mật độ ~3.340 kg/m³. Cảnh hiện tại chưa tái hiện vụ nổ thực tế trong khí quyển.'],
+    note: ['Estimated incoming body: ~12,000 metric tonnes and ~19 m; density ~3,340 kg/m³ inferred from those values. Atmospheric breakup is estimated separately; this is not a reconstruction of the historical event.', 'Vật thể trước khi vào khí quyển được ước tính ~12.000 tấn, ~19 m; suy ra mật độ ~3.340 kg/m³. Vỡ trong khí quyển được ước tính riêng; không tái dựng chính xác sự kiện lịch sử.'],
     source: 'https://doi.org/10.1017/S1743921316002982' },
   { id: 'tunguska', name: 'Tunguska · 1908', category: 'impactor', kind: 'rock', massKg: sphereMass(60, 3000), densityKgM3: 3000,
-    note: ['Scenario: a 60 m rocky body with assumed density 3,000 kg/m³, within published 50–80 m size estimates. The historical airburst and composition remain model-dependent.', 'Kịch bản: vật thể đá 60 m, giả định mật độ 3.000 kg/m³, trong khoảng ước tính 50–80 m. Thành phần và vụ nổ trên không phụ thuộc mô hình; cảnh này chưa mô phỏng khí quyển.'],
+    note: ['Scenario: a 60 m rocky body with assumed density 3,000 kg/m³, within published 50–80 m size estimates. The historical airburst and composition remain model-dependent.', 'Kịch bản: vật thể đá 60 m, giả định mật độ 3.000 kg/m³, trong khoảng ước tính 50–80 m. Thành phần và vụ nổ trên không phụ thuộc mô hình; mô hình này chỉ ước tính khí quyển.'],
     source: 'https://ntrs.nasa.gov/citations/20190002844' },
   { id: 'meteor-crater', name: 'Meteor Crater / Canyon Diablo', category: 'impactor', kind: 'iron', massKg: sphereMass(50, 7800), densityKgM3: 7800,
     note: ['Scenario for the original Meteor Crater impactor: choose 50 m from NASA’s ~40–50 m estimate and assume iron-nickel density 7,800 kg/m³. Not a recovered fragment.', 'Kịch bản vật thể ban đầu tạo Meteor Crater: chọn 50 m trong khoảng ~40–50 m của NASA, giả định mật độ sắt–nickel 7.800 kg/m³. Đây không phải một mảnh thiên thạch nhặt được.'],
@@ -45,5 +45,5 @@ export const PROJECTILE_PRESETS: readonly ProjectilePreset[] = [
 export function applyProjectilePreset(input: ImpactInput, id: string): ImpactInput {
   const preset = PROJECTILE_PRESETS.find(preset => preset.id === id)
   if (!preset) throw new RangeError('Unknown projectile preset.')
-  return { ...input, kind: preset.kind, massKg: preset.massKg, densityKgM3: preset.densityKgM3 }
+  return { ...input, projectileId: preset.id, kind: preset.kind, massKg: preset.massKg, densityKgM3: preset.densityKgM3 }
 }

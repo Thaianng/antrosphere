@@ -38,11 +38,12 @@ float scarRelief(vec3 p){
 
 export const PLANET_VERTEX = /* glsl */ `
 uniform vec4 craters[28]; uniform float seed; uniform vec3 hitDirection; uniform float fracture; uniform float reliefAmount;
+uniform float fragmentSpread; attribute vec3 fragmentCenter;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${VERTEX_NOISE}
 ${SCAR}
 void main(){
- vec3 p=normalize(position); vUv=uv;
+ vec3 p=length(position)>0.00001?normalize(position):normalize(fragmentCenter); vUv=uv;
  float height=(fbm(p*9.+seed)-.5)*.028+(noise3(p*94.+seed)-.5)*.003;
  for(int i=0;i<28;i++){
    float r=sqrt(max(0.,2.-2.*dot(p,craters[i].xyz)))/craters[i].w;
@@ -51,9 +52,16 @@ void main(){
  float dent=exp((dot(p,hitDirection)-1.)*17.)*fracture;
  height-=dent*.115;
  height+=dent*(noise3(p*24.+seed)-.35)*.09;
- vLocal=p; vec3 sculpted=p*(1.+height*reliefAmount+scarRelief(p));
+ vLocal=p; vec3 sculpted=position*(1.+height*reliefAmount)+p*scarRelief(p)+fragmentCenter*fragmentSpread;
+ vec3 geoNormal=normal;
+ if(fragmentSpread>.001){
+   vec3 axis=normalize(fragmentCenter+vec3(.17,.36,.73)); float a=fragmentSpread*.6;
+   vec3 q=sculpted-fragmentCenter*(1.+fragmentSpread);
+   sculpted=fragmentCenter*(1.+fragmentSpread)+q*cos(a)+cross(axis,q)*sin(a)+axis*dot(axis,q)*(1.-cos(a));
+   geoNormal=normal*cos(a)+cross(axis,normal)*sin(a)+axis*dot(axis,normal)*(1.-cos(a));
+ }
  vec4 world=modelMatrix*vec4(sculpted,1.); vWorld=world.xyz;
- vNormal=normalize(mat3(modelMatrix)*p);
+ vNormal=normalize(mat3(modelMatrix)*geoNormal);
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
 
@@ -62,21 +70,18 @@ uniform float seed; uniform float heat; uniform float fracture; uniform int pale
 uniform vec3 hitDirection; uniform vec3 impactPosition; uniform float impactLight;
 uniform sampler2D surfaceMap; uniform sampler2D oceanMap;
 uniform sampler2D referenceMap; uniform float useReference; uniform float reliefAmount;
-uniform float labBreakup;
+uniform float projectileMaterial;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${NOISE}
 ${SCAR}
 void main(){
  vec3 p=normalize(vLocal),N=normalize(vNormal),V=normalize(cameraPosition-vWorld);
- if(bodyIndex>.5){
-   float integrity=.15+noise3(p*16.+seed)*.55+(1.-max(dot(p,hitDirection),0.))*.2;
-   if(labBreakup>integrity)discard;
-   float broken=noise3(p*5.+seed)*smoothstep(-.65,.45,dot(p,hitDirection));
-   if(broken>mix(1.1,.3,fracture))discard;
- }
  vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
  vec3 crustMap=texture2D(surfaceMap,vUv).rgb;
- float detail=(fbm(p*135.+seed)*.012+noise3(p*610.+seed)*.0015+crustMap.r*.035)*reliefAmount+scarRelief(p)*2.8;
+ float footprint=max(length(dFdx(p)),length(dFdy(p)));
+ float medium=1.-smoothstep(.25,.75,footprint*135.);
+ float micro=1.-smoothstep(.25,.75,footprint*610.);
+ float detail=(fbm(p*135.+seed)*.012*medium+noise3(p*610.+seed)*.0015*micro+crustMap.r*.035)*reliefAmount+scarRelief(p)*2.8;
  vec3 surfaceGradient=cross(dy,N)*dFdx(detail)+cross(N,dx)*dFdy(detail);
  float determinant=dot(dx,cross(dy,N));
  N=normalize(abs(determinant)*N-sign(determinant)*surfaceGradient);
@@ -101,6 +106,10 @@ void main(){
  }else if(palette==2){
    albedo=mix(vec3(.035,.17,.22),vec3(.6,.78,.82),smoothstep(.28,.7,mineral));
    albedo=mix(albedo,vec3(.014,.11,.17),channels*.55);
+ }
+ if(projectileMaterial>.5){
+   albedo=projectileMaterial<1.5?mix(vec3(.055,.045,.038),vec3(.15,.13,.11),mineral):
+     projectileMaterial<2.5?mix(vec3(.13,.11,.085),vec3(.35,.31,.25),mineral):mix(vec3(.12,.13,.14),vec3(.4,.36,.3),mineral);
  }
  if(useReference>.5)albedo=texture2D(referenceMap,vUv).rgb;
  albedo*=mix(1.,.78+grain*.43,reliefAmount);
@@ -147,9 +156,9 @@ void main(){
 }`
 
 export const CORE_FRAGMENT = /* glsl */ `
-uniform float heat;uniform float labBreakup;varying vec3 vWorld;varying vec3 vNormal;
+uniform float heat;varying vec3 vWorld;varying vec3 vNormal;
 ${NOISE}
-void main(){if(labBreakup>.12+noise3(normalize(vNormal)*16.)*.8)discard;
+void main(){
  float flow=fbm(normalize(vNormal)*18.+vec3(1.,2.,3.));
  vec3 lava=mix(vec3(.45,.025,.003),vec3(4.5,1.2,.09),smoothstep(.3,.75,flow));
  float crust=smoothstep(.62,.72,noise3(normalize(vNormal)*38.));

@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 type State = {
   interior: null | { id: string; selected: string; frames: number; paused: boolean }
   cinematic: null | { frames: number; renderedSeconds: number; seconds: number; paused: boolean; mode: string; camera: number[]; projectile: number[];
-    marker: { position: number[]; radius: number; visible: boolean }; targetScreen: { x: number; y: number; radius: number };
-    contact: { age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
+    target: { radius: number; visible: boolean }; morphology: { id: string; profile: string; aspectRatio: number }; marker: { position: number[]; radius: number; visible: boolean }; targetScreen: { x: number; y: number; radius: number };
+    contact: { outcome: { regime: string; family: string; transientCraterKm: number | null }; age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
     site: { normal: number[]; latitude: number; longitude: number }; experiment: null | {
     input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number; latitudeDeg: number; longitudeDeg: number }
     results: { energyJ: number; contactSpeedKmS: number; contactAngleDeg: number; surface: string }
@@ -152,10 +152,16 @@ test('famous projectiles fill reference properties, preserve the flight and deta
   expect(errors).toEqual([])
 })
 
-test('laboratory contact breaks up without shrinking and leaves a reversible cooling crater', async ({ page }) => {
+test('laboratory bodies keep their size and geometry; fragments occlude naturally and the crater persists', async ({ page }) => {
   const errors = captureErrors(page)
   await page.goto('/#moon'); await page.locator('#info-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await page.locator('#impact-projectile').selectOption('67p')
+  await page.locator('#impact-inspect').click()
+  await page.screenshot({ path: '/tmp/antrosphere-nucleus-67p.png' })
+  expect((await state(page)).cinematic!.morphology.id).toBe('67p')
+  expect((await state(page)).cinematic!.morphology.profile).toBe('bilobed')
+  expect((await state(page)).cinematic!.morphology.aspectRatio).toBeGreaterThan(1.5)
   await page.locator('#impact-focus').click()
   await seek(page, 15.9)
   const before = (await state(page)).cinematic!.marker
@@ -170,7 +176,10 @@ test('laboratory contact breaks up without shrinking and leaves a reversible coo
   await page.screenshot({ path: '/tmp/antrosphere-lab-contact-breakup.png' })
   await seek(page, 60)
   const late = (await state(page)).cinematic!
-  expect(late.marker.visible).toBe(false)
+  expect(late.marker.visible).toBe(true)
+  expect(late.marker.radius).toBe(before.radius)
+  expect(late.target).toEqual({ radius: 2.8, visible: true })
+  expect(late.targetScreen.radius).toBeCloseTo(during.targetScreen.radius, 8)
   expect(late.contact.scarGrowth).toBe(1); expect(late.contact.surface).toBe('rock')
   expect(late.contact.heat).toBeLessThan(during.contact.heat)
   await page.screenshot({ path: '/tmp/antrosphere-lab-cooled-crater.png' })
@@ -183,6 +192,16 @@ test('laboratory contact breaks up without shrinking and leaves a reversible coo
   expect((await state(page)).cinematic!.contact.surface).toBe('atmosphere')
   await expect(page.locator('#impact-site-state')).toContainText('vệt mây tối')
   await page.screenshot({ path: '/tmp/antrosphere-lab-atmospheric-scar.png' })
+  await page.locator('#impact-target').selectOption('uranus')
+  await page.locator('#impact-focus').click(); await seek(page, 60)
+  await expect(page.locator('#impact-site-state')).toContainText('Băng khổng lồ')
+  await page.screenshot({ path: '/tmp/antrosphere-lab-ice-giant-aftermath.png' })
+  for (const id of ['bennu', 'itokawa', 'halley']) {
+    await page.locator('#impact-projectile').selectOption(id)
+    await page.locator('#impact-inspect').click(); await seek(page, 0)
+    expect((await state(page)).cinematic!.morphology.id).toBe(id)
+    await page.screenshot({ path: `/tmp/antrosphere-nucleus-${id}.png` })
+  }
   await page.keyboard.press('Escape'); expect(errors).toEqual([])
 })
 
@@ -245,7 +264,38 @@ test('phone cutaway and lab controls remain accessible at 320px', async ({ page 
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x - 25, y: point.y }, { x: point.x + 25, y: point.y }] })
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   expect((await state(page)).cinematic!.site).toEqual(tapped)
+  const camera = (await state(page)).cinematic!.camera
+  await page.setViewportSize({ width: 320, height: 670 })
+  await page.waitForFunction(() => innerHeight === 670)
+  const resizedCamera = (await state(page)).cinematic!.camera
+  for (const axis of [0, 1, 2]) expect(resizedCamera[axis]).toBeCloseTo(camera[axis], 10)
   await expect(page.locator('#cinematic-exit')).toBeInViewport()
   await page.keyboard.press('Escape')
   expect(errors).toEqual([])
+})
+
+
+test('airbursts have no ground scar and global collisions are explicitly beyond the aftermath model', async ({ page }) => {
+  const errors = captureErrors(page)
+  await page.goto('/#earth'); await page.locator('#info-impact').click()
+  await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await page.locator('#impact-projectile').selectOption('chelyabinsk')
+  await expect(page.locator('#impact-regime')).toContainText('Nổ trong khí quyển')
+  await page.locator('#impact-focus').click(); await seek(page, 24)
+  const burst = (await state(page)).cinematic!
+  expect(burst.contact.outcome.regime).toBe('airburst')
+  expect(burst.contact.outcome.transientCraterKm).toBeNull()
+  expect(burst.contact.scarGrowth).toBe(0)
+  await page.screenshot({ path: '/tmp/antrosphere-lab-airburst.png' })
+  await seek(page, 60)
+  expect((await state(page)).cinematic!.target).toEqual(burst.target)
+  await page.locator('#impact-target').selectOption('ceres')
+  await page.locator('#impact-mass').fill('1e18'); await page.locator('#impact-speed').fill('120')
+  await expect(page.locator('#impact-regime')).toContainText('Vượt phạm vi')
+  await seek(page, 60)
+  const beyond = (await state(page)).cinematic!
+  expect(beyond.contact.outcome.regime).toBe('outside-model')
+  expect(beyond.contact.scarGrowth).toBe(0)
+  await expect(page.locator('#cinematic-phase')).toHaveText('Chưa tính hậu quả va chạm toàn cầu')
+  await page.keyboard.press('Escape'); expect(errors).toEqual([])
 })

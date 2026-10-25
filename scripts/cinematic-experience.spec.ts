@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 type AtlasState = {
   quality: string; focus: string; simMs: number; flying: boolean; dist: number; view: { camera: number[]; target: number[] }; gpu: { geometries: number; textures: number }
-  cinematic: null | { frames: number; seconds: number; paused: boolean; phase: string; camera: number[]; palette: string }
+  cinematic: null | { frames: number; renderedSeconds: number; marker: { radius: number; visible: boolean }; target: { radius: number; visible: boolean }; seconds: number; paused: boolean; phase: string; camera: number[]; palette: string }
 }
 const state = (page: Page): Promise<AtlasState> => page.evaluate(() => (window as unknown as { atlas: { state(): AtlasState } }).atlas.state())
 const errors = (page: Page): string[] => {
@@ -30,11 +30,18 @@ test('impact loads on request, supports seeking and orbit, and releases its reso
   await page.screenshot({ path: '/tmp/antrosphere-cinematic-desktop.png' })
   const timeline = page.locator('#cinematic-time')
   await timeline.focus(); await page.keyboard.press('Home')
-  await expect.poll(async () => (await state(page)).cinematic?.seconds).toBe(0)
+  await expect.poll(async () => (await state(page)).cinematic?.renderedSeconds).toBe(0)
+  const intactBodies = (await state(page)).cinematic!
+  expect(intactBodies.marker.radius).toBe(1.38); expect(intactBodies.target.radius).toBe(2.8)
   await expect(page.locator('[data-impact-time="0"]')).toHaveAttribute('aria-current', 'step')
   await timeline.focus(); await page.keyboard.press('End')
   await expect(page.locator('#cinematic-clock')).toHaveText('01:00 / 01:00')
-  expect((await state(page)).cinematic?.phase).toBe('aftermath')
+  await expect.poll(async () => (await state(page)).cinematic?.renderedSeconds).toBe(60)
+  const lateBodies = (await state(page)).cinematic!
+  expect(lateBodies.marker.radius).toBe(intactBodies.marker.radius)
+  expect(lateBodies.marker.visible).toBe(true)
+  expect(lateBodies.target).toEqual(intactBodies.target)
+  expect(lateBodies.phase).toBe('aftermath')
   await page.locator('[data-impact-time="18"]').click()
   expect((await state(page)).cinematic?.phase).toBe('contact')
   await page.locator('[data-impact-time="26"]').click()
@@ -127,13 +134,18 @@ test('Cinematic graphics enhances free exploration and preserves the Atlas camer
   await page.evaluate(() => (window as unknown as { atlas: { pause(): void } }).atlas.pause())
   await page.locator('#info-close').click()
   await page.mouse.move(320, 330); await page.mouse.down(); await page.mouse.move(380, 360, { steps: 6 }); await page.mouse.up()
-  // Let OrbitControls damping settle before saving this freely chosen angle.
-  await expect.poll(async () => {
-    const a = (await state(page)).view.camera
-    await page.waitForTimeout(150)
-    const b = (await state(page)).view.camera
-    return Math.hypot(...a.map((x, i) => x - b[i]))
-  }).toBeLessThan(.00001)
+  // Count actual animation frames: two wall-clock samples can be identical while the GPU is compiling.
+  await page.evaluate(async () => {
+    const read = () => (window as unknown as { atlas: { state(): AtlasState } }).atlas.state().view.camera
+    let previous = read(), stable = 0
+    for (let frame = 0; frame < 360; frame++) {
+      await new Promise(requestAnimationFrame)
+      const next = read(), distance = Math.hypot(...previous.map((x, i) => x - next[i]))
+      stable = distance < .00001 ? stable + 1 : 0; previous = next
+      if (stable >= 8) return
+    }
+    throw new Error('The freely chosen camera did not settle before the graphics reload.')
+  })
   const before = await state(page)
   await page.screenshot({ path: '/tmp/antrosphere-earth-lite-comparison.png' })
   await Promise.all([page.waitForEvent('domcontentloaded'), page.locator('#btn-cinematic').click()])

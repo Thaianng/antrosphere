@@ -3,7 +3,7 @@ import { PHYSICAL_BODIES } from './body-physics.ts'
 export const G = 6.67430e-11
 export type ProjectileKind = 'comet' | 'rock' | 'iron'
 export type ImpactInput = Readonly<{
-  target: string; kind: ProjectileKind; massKg: number; densityKgM3: number
+  target: string; kind: ProjectileKind; projectileId?: string; massKg: number; densityKgM3: number
   speedKmS: number; angleDeg: number; azimuthDeg: number
   latitudeDeg: number; longitudeDeg: number
 }>
