@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import { normalAtSite, siteAtNormal, siteBasis, sampleWaterMask } from '../src/impact-site.ts'
+import { sampleLabContact } from '../src/impact-contact.ts'
+
+const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0)
+for (const latitude of [-90, -45, 0, 65, 90]) for (const longitude of [-180, -70, 0, 90, 180]) {
+  const normal = normalAtSite(latitude, longitude), site = siteAtNormal(normal)
+  assert(Math.abs(dot(normal, normal) - 1) < 1e-12)
+  assert(Math.abs(site.latitudeDeg - latitude) < 1e-8)
+  if (Math.abs(latitude) < 90) assert(Math.abs(Math.sin((site.longitudeDeg - longitude) * Math.PI / 180)) < 1e-12)
+  const { tangent, bitangent } = siteBasis(latitude, longitude, 72)
+  assert(Math.abs(dot(normal, tangent)) < 1e-12)
+  assert(Math.abs(dot(normal, bitangent)) < 1e-12)
+  assert(Math.abs(dot(tangent, bitangent)) < 1e-12)
+  assert(Math.abs(dot(tangent, tangent) - 1) < 1e-12)
+}
+assert.throws(() => normalAtSite(91, 0), RangeError)
+assert.throws(() => siteAtNormal([0, 0, 0]), RangeError)
+assert.throws(() => siteAtNormal([NaN, 0, 1]), RangeError)
+const mask = { width: 2, height: 2, data: new Uint8ClampedArray([255,0,0,255, 0,0,0,255, 0,0,0,255, 255,0,0,255]) }
+assert.equal(sampleWaterMask(mask, 45, -90), true, 'Map north and longitude must use the texture UV convention')
+assert.equal(sampleWaterMask(mask, 45, 90), false)
+assert.equal(sampleWaterMask(mask, -45, 90), true)
+const before = sampleLabContact(15.999), at = sampleLabContact(16), during = sampleLabContact(17), late = sampleLabContact(60)
+assert.equal(before.breakup, 0); assert.equal(before.growth, 0); assert.equal(before.penetration, 0)
+assert.equal(at.breakup, 0); assert.equal(at.penetration, 0)
+assert(during.breakup > 0 && during.breakup < 1 && during.visible)
+assert(during.flash > 0 && during.heat > 0 && during.plume > 0)
+assert.equal(late.growth, 1, 'A cooled rock scar must remain after the transient flash')
+assert.equal(late.breakup, 1); assert.equal(late.visible, false)
+assert(late.heat < during.heat)
+assert.deepEqual(sampleLabContact(17), during, 'Reverse seeking reproduces the same contact')
+for (const seconds of [15.999, 16, 16.001, 16.3, 17, 18.5, 30, 60]) {
+  const frame = sampleLabContact(seconds)
+  for (const key of ['breakup', 'penetration', 'growth', 'heat', 'flash', 'plume'] as const) assert(frame[key] >= 0 && frame[key] <= 1)
+}
+assert.throws(() => sampleLabContact(NaN), RangeError)
+console.log('PASS: geographic picking, polar encounter bases, ocean-mask UVs, continuous contact, persistent scars and reversible seeking.')
