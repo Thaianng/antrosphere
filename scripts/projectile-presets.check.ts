@@ -14,6 +14,8 @@ for (const preset of PROJECTILE_PRESETS) {
   assert.equal(selected.speedKmS, 37, 'A comet orbital speed is not a target-relative encounter speed')
   assert.equal(selected.angleDeg, 23)
   assert.equal(selected.azimuthDeg, -72)
+  assert.equal(selected.latitudeDeg, input.latitudeDeg)
+  assert.equal(selected.longitudeDeg, input.longitudeDeg)
   assert(preset.note.every(note => note.length > 35), 'Each preset explains its reference values and assumptions')
   assert(new URL(preset.source).protocol === 'https:')
   for (const target of Object.keys(PHYSICAL_BODIES)) createEncounter({ ...selected, target })

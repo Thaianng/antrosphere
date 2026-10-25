@@ -2,8 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 
 type State = {
   interior: null | { id: string; selected: string; frames: number; paused: boolean }
-  cinematic: null | { frames: number; seconds: number; paused: boolean; mode: string; projectile: number[]; experiment: null | {
-    input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number }
+  cinematic: null | { frames: number; renderedSeconds: number; seconds: number; paused: boolean; mode: string; camera: number[]; projectile: number[];
+    marker: { position: number[]; radius: number; visible: boolean }; targetScreen: { x: number; y: number; radius: number };
+    contact: { age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
+    site: { normal: number[]; latitude: number; longitude: number }; experiment: null | {
+    input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number; latitudeDeg: number; longitudeDeg: number }
     results: { energyJ: number; contactSpeedKmS: number; contactAngleDeg: number; surface: string }
   } }
   gpu: { geometries: number; textures: number }
@@ -14,6 +17,11 @@ const captureErrors = (page: Page): string[] => {
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|Interior|Cinematic/i.test(message.text())) errors.push(message.text()) })
   return errors
+}
+const seek = async (page: Page, seconds: number): Promise<void> => {
+  await page.locator('#cinematic-time').evaluate((input: HTMLInputElement, time) => { input.value = String(time); input.dispatchEvent(new Event('input', { bubbles: true })) }, seconds)
+  await expect.poll(async () => (await state(page)).cinematic?.renderedSeconds).toBe(seconds)
+  expect((await state(page)).cinematic!.seconds).toBe(seconds)
 }
 
 test('Sun cutaway has inspectable plasma layers and frees the GPU resources', async ({ page }) => {
@@ -144,6 +152,68 @@ test('famous projectiles fill reference properties, preserve the flight and deta
   expect(errors).toEqual([])
 })
 
+test('laboratory contact breaks up without shrinking and leaves a reversible cooling crater', async ({ page }) => {
+  const errors = captureErrors(page)
+  await page.goto('/#moon'); await page.locator('#info-impact').click()
+  await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await page.locator('#impact-focus').click()
+  await seek(page, 15.9)
+  const before = (await state(page)).cinematic!.marker
+  await seek(page, 16)
+  const touching = (await state(page)).cinematic!.marker
+  expect(Math.hypot(...touching.position.map((x, i) => x - before.position[i]))).toBeLessThan(.15)
+  await seek(page, 17)
+  const during = (await state(page)).cinematic!
+  expect(during.marker.radius).toBe(before.radius)
+  expect(during.marker.visible).toBe(true)
+  expect(during.contact.breakup).toBeGreaterThan(0); expect(during.contact.breakup).toBeLessThan(1)
+  await page.screenshot({ path: '/tmp/antrosphere-lab-contact-breakup.png' })
+  await seek(page, 60)
+  const late = (await state(page)).cinematic!
+  expect(late.marker.visible).toBe(false)
+  expect(late.contact.scarGrowth).toBe(1); expect(late.contact.surface).toBe('rock')
+  expect(late.contact.heat).toBeLessThan(during.contact.heat)
+  await page.screenshot({ path: '/tmp/antrosphere-lab-cooled-crater.png' })
+  await seek(page, 17)
+  expect((await state(page)).cinematic!.marker).toEqual(during.marker)
+  await seek(page, 0)
+  expect((await state(page)).cinematic!.contact.scarGrowth).toBe(0)
+  await page.locator('#impact-target').selectOption('jupiter')
+  await page.locator('#impact-focus').click(); await seek(page, 60)
+  expect((await state(page)).cinematic!.contact.surface).toBe('atmosphere')
+  await expect(page.locator('#impact-site-state')).toContainText('vệt mây tối')
+  await page.screenshot({ path: '/tmp/antrosphere-lab-atmospheric-scar.png' })
+  await page.keyboard.press('Escape'); expect(errors).toEqual([])
+})
+
+test('clicking a planet chooses the site, orbit drags keep it, and oceans have water effects', async ({ page }) => {
+  const errors = captureErrors(page)
+  await page.goto('/#earth'); await page.locator('#info-impact').click()
+  await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await page.locator('#impact-latitude').fill('0'); await page.locator('#impact-longitude').fill('-140')
+  await expect.poll(async () => (await state(page)).cinematic!.contact.surface).toBe('water')
+  await expect(page.locator('#impact-site-state')).toContainText('Đại dương')
+  await page.locator('#impact-focus').click(); await seek(page, 22)
+  await page.screenshot({ path: '/tmp/antrosphere-lab-ocean-impact.png' })
+  await page.locator('#cinematic-reset').click(); await seek(page, 0)
+  const initial = (await state(page)).cinematic!, p = initial.targetScreen
+  await page.mouse.click(p.x + p.radius * .15, p.y - p.radius * .15)
+  await expect.poll(async () => (await state(page)).cinematic!.site.longitude).not.toBe(-140)
+  const picked = (await state(page)).cinematic!
+  expect(picked.site.normal).not.toEqual(initial.site.normal)
+  expect(picked.camera).toEqual(initial.camera)
+  await expect(page.locator('#impact-latitude')).toHaveValue(picked.site.latitude.toFixed(3))
+  const q = picked.targetScreen
+  await page.mouse.move(q.x, q.y); await page.mouse.down(); await page.mouse.move(q.x + 70, q.y + 15, { steps: 5 }); await page.mouse.up()
+  expect((await state(page)).cinematic!.site).toEqual(picked.site)
+  expect((await state(page)).cinematic!.camera).not.toEqual(picked.camera)
+  await page.locator('#impact-latitude').fill('40'); await page.locator('#impact-longitude').fill('-100')
+  await expect.poll(async () => (await state(page)).cinematic!.contact.surface).toBe('rock')
+  await page.locator('#impact-latitude').fill('91')
+  await expect(page.locator('#impact-launch')).toBeDisabled()
+  await page.keyboard.press('Escape'); expect(errors).toEqual([])
+})
+
 test('phone cutaway and lab controls remain accessible at 320px', async ({ page }) => {
   const errors = captureErrors(page)
   await page.setViewportSize({ width: 320, height: 720 })
@@ -165,6 +235,16 @@ test('phone cutaway and lab controls remain accessible at 320px', async ({ page 
   await expect(page.locator('#impact-lab-panel')).not.toHaveAttribute('open')
   await page.locator('#cinematic-play').click()
   await page.screenshot({ path: '/tmp/antrosphere-impact-lab-phone.png' })
+  const before = (await state(page)).cinematic!, point = before.targetScreen
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x, y: point.y }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(async () => (await state(page)).cinematic!.site.normal.join(',')).not.toBe(before.site.normal.join(','))
+  const tapped = (await state(page)).cinematic!.site
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x - 15, y: point.y }, { x: point.x + 15, y: point.y }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x - 25, y: point.y }, { x: point.x + 25, y: point.y }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  expect((await state(page)).cinematic!.site).toEqual(tapped)
   await expect(page.locator('#cinematic-exit')).toBeInViewport()
   await page.keyboard.press('Escape')
   expect(errors).toEqual([])

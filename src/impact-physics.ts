@@ -5,8 +5,9 @@ export type ProjectileKind = 'comet' | 'rock' | 'iron'
 export type ImpactInput = Readonly<{
   target: string; kind: ProjectileKind; massKg: number; densityKgM3: number
   speedKmS: number; angleDeg: number; azimuthDeg: number
+  latitudeDeg: number; longitudeDeg: number
 }>
-export const DEFAULT_IMPACT: ImpactInput = { target: 'earth', kind: 'comet', massKg: 1e13, densityKgM3: 533, speedKmS: 20, angleDeg: 45, azimuthDeg: 0 }
+export const DEFAULT_IMPACT: ImpactInput = { target: 'earth', kind: 'comet', massKg: 1e13, densityKgM3: 533, speedKmS: 20, angleDeg: 45, azimuthDeg: 0, latitudeDeg: 40, longitudeDeg: -100 }
 export type EncounterPoint = Readonly<{ x: number; y: number; vx: number; vy: number; seconds: number }>
 export type Encounter = Readonly<{ input: ImpactInput; summary: ReturnType<typeof impactSummary>; points: readonly EncounterPoint[]; durationSeconds: number }>
 
@@ -14,7 +15,7 @@ export function validateImpact(input: ImpactInput): void {
   const target = PHYSICAL_BODIES[input.target]
   if (!Object.hasOwn(PHYSICAL_BODIES, input.target) || !target) throw new RangeError('Unknown impact target.')
   if (!['comet', 'rock', 'iron'].includes(input.kind)) throw new RangeError('Unknown projectile material.')
-  const ranges = { massKg: [1e3, target.massKg * .01], densityKgM3: [100, 10000], speedKmS: [.1, 120], angleDeg: [5, 90], azimuthDeg: [-180, 180] } as const
+  const ranges = { massKg: [1e3, target.massKg * .01], densityKgM3: [100, 10000], speedKmS: [.1, 120], angleDeg: [5, 90], azimuthDeg: [-180, 180], latitudeDeg: [-90, 90], longitudeDeg: [-180, 180] } as const
   for (const key of Object.keys(ranges) as (keyof typeof ranges)[]) {
     const [minimum, maximum] = ranges[key]
     if (!Number.isFinite(input[key]) || input[key] < minimum || input[key] > maximum) throw new RangeError(`${key}: ${minimum}–${maximum}`)

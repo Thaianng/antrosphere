@@ -46,13 +46,15 @@ for (const [target, body] of Object.entries(PHYSICAL_BODIES)) for (const speedKm
     assert(Math.abs(p.x * p.vy - p.y * p.vx - momentum) / momentumScale < 1e-7, `${target}: angular momentum at limits`)
   }
 }
-for (const field of ['massKg', 'densityKgM3', 'speedKmS', 'angleDeg', 'azimuthDeg']) {
+for (const field of ['massKg', 'densityKgM3', 'speedKmS', 'angleDeg', 'azimuthDeg', 'latitudeDeg', 'longitudeDeg']) {
   assert.throws(() => createEncounter({ ...input, [field]: NaN }), RangeError)
 }
 assert.throws(() => createEncounter({ ...input, target: 'invented' }), RangeError)
 assert.throws(() => createEncounter({ ...input, target: 'toString' }), RangeError)
 assert.throws(() => createEncounter({ ...input, target: '__proto__' }), RangeError)
 assert.throws(() => createEncounter({ ...input, angleDeg: 0 }), RangeError)
+assert.throws(() => createEncounter({ ...input, latitudeDeg: 91 }), RangeError)
+assert.throws(() => createEncounter({ ...input, longitudeDeg: 181 }), RangeError)
 assert.throws(() => createEncounter({ ...input, massKg: earth.massKg }), RangeError)
 assert.throws(() => sampleEncounter(flight, 1.1), RangeError)
 assert.equal(Object.keys(PHYSICAL_BODIES).length, 11)

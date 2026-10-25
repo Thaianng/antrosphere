@@ -2,6 +2,7 @@ import { PHYSICAL_BODIES, ORBITAL_SOURCE } from './body-physics'
 import { createEncounter, DEFAULT_IMPACT, G, type Encounter, type ImpactInput, type ProjectileKind } from './impact-physics'
 import { IMPACT_MARKER_RADIUS } from './cinematic-impact'
 import { PROJECTILE_PRESETS, applyProjectilePreset } from './projectile-presets'
+import type { ImpactSurface } from './impact-site'
 
 /** Native form controls keep editable assumptions separate from NASA/JPL reference values. */
 export function initImpactLab({ root, language, signal, apply }: {
@@ -12,6 +13,10 @@ export function initImpactLab({ root, language, signal, apply }: {
     <form id="impact-lab-form">
       <label for="impact-target">${say('Target · NASA/JPL', 'Thiên thể đích · NASA/JPL')}</label><select id="impact-target"></select>
       <dl id="impact-target-facts" class="impact-data"></dl>
+      <p class="impact-help">${say('Click or tap the planet to choose the contact point. Drag to orbit. You can also enter coordinates below.', 'Bấm vào hành tinh để chọn điểm rơi. Kéo để xoay góc nhìn. Bạn cũng có thể nhập tọa độ bên dưới.')}</p>
+      <div class="impact-input-grid"><label for="impact-latitude">${say('Latitude (° north)', 'Vĩ độ (° bắc)')}<input id="impact-latitude" type="number" min="-90" max="90" step="any" value="${DEFAULT_IMPACT.latitudeDeg}" required /></label>
+        <label for="impact-longitude">${say('Longitude (° east)', 'Kinh độ (° đông)')}<input id="impact-longitude" type="number" min="-180" max="180" step="any" value="${DEFAULT_IMPACT.longitudeDeg}" required /></label></div>
+      <p id="impact-site-state" class="impact-help" role="status"></p>
       <label for="impact-projectile">${say('Object to launch', 'Vật thể để thử va chạm')}</label>
       <select id="impact-projectile" aria-describedby="impact-projectile-note"><option value="custom">${say('Custom properties', 'Tự nhập thông số')}</option></select>
       <p id="impact-projectile-note" class="impact-help"></p><a id="impact-projectile-source" class="impact-projectile-source" target="_blank" rel="noopener" hidden>${say('Object reference ↗', 'Nguồn thông số vật thể ↗')}</a>
@@ -28,7 +33,7 @@ export function initImpactLab({ root, language, signal, apply }: {
       <div class="impact-actions"><button id="impact-launch" type="submit">${say('Launch projectile', 'Ném vật thể')}</button><button id="impact-focus" type="button">${say('Focus contact point', 'Xem gần điểm rơi')}</button></div>
       <h3>${say('Calculated encounter', 'Kết quả tính toán')}</h3><dl id="impact-results" class="impact-data"></dl>
       <p id="impact-scale" class="impact-help"></p>
-      <p class="impact-model-note">${say('Newtonian gravity around a fixed spherical target. No atmospheric drag, ablation or breakup. Effects illustrate the encounter; they are not a calibrated damage prediction. Projectile mass is limited to 1% of target mass.', 'Hấp dẫn Newton quanh thiên thể cầu cố định. Chưa tính cản khí quyển, bốc hơi hay phân mảnh. Hiệu ứng minh họa diễn biến, không dự báo thiệt hại đã hiệu chuẩn. Khối lượng vật thể tối đa 1% thiên thể đích.')}</p>
+      <p class="impact-model-note">${say('Newtonian gravity around a fixed spherical target. No atmospheric-drag or material-strength solver. Breakup, craters, waves and plumes are enlarged visual illustrations, not calibrated damage predictions. Projectile mass is limited to 1% of target mass.', 'Hấp dẫn Newton quanh thiên thể cầu cố định. Chưa tính lực cản khí quyển hay độ bền vật liệu. Hình vỡ, hố, sóng và luồng khí là minh họa phóng đại, không dự báo thiệt hại đã hiệu chuẩn. Khối lượng vật thể tối đa 1% thiên thể đích.')}</p>
       <nav class="impact-sources"><a id="impact-target-source" target="_blank" rel="noopener">NASA/JPL ↗</a><a href="${ORBITAL_SOURCE}" target="_blank" rel="noopener">${say('NASA orbital speed ↗', 'Tốc độ quỹ đạo NASA ↗')}</a><a href="https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Inside_Rosetta_s_comet" target="_blank" rel="noopener">${say('Comet density reference: ESA/67P ↗', 'Mật độ sao chổi tham chiếu: ESA/67P ↗')}</a></nav>
     </form></details>`
   const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -40,6 +45,7 @@ export function initImpactLab({ root, language, signal, apply }: {
   const projectile = element<HTMLSelectElement>('impact-projectile'), projectileNote = element('impact-projectile-note'), projectileSource = element<HTMLAnchorElement>('impact-projectile-source')
   const mass = element<HTMLInputElement>('impact-mass'), density = element<HTMLInputElement>('impact-density'), speed = element<HTMLInputElement>('impact-speed')
   const angle = element<HTMLInputElement>('impact-angle'), azimuth = element<HTMLInputElement>('impact-azimuth'), error = element('impact-validation')
+  const latitude = element<HTMLInputElement>('impact-latitude'), longitude = element<HTMLInputElement>('impact-longitude')
   const locale = vi ? 'vi-VN' : 'en-US'
   const number = (value: number, digits = 2): string => value.toLocaleString(locale, { maximumFractionDigits: digits })
   const scientific = (value: number): string => value.toExponential(3).replace('e+', ' × 10^').replace('e-', ' × 10^-')
@@ -70,7 +76,7 @@ export function initImpactLab({ root, language, signal, apply }: {
   showReference()
   let encounter = createEncounter(DEFAULT_IMPACT)
   const read = (): ImpactInput => ({ target: target.value, kind: kind.value as ProjectileKind, massKg: mass.valueAsNumber, densityKgM3: density.valueAsNumber,
-    speedKmS: speed.valueAsNumber, angleDeg: angle.valueAsNumber, azimuthDeg: azimuth.valueAsNumber })
+    speedKmS: speed.valueAsNumber, angleDeg: angle.valueAsNumber, azimuthDeg: azimuth.valueAsNumber, latitudeDeg: latitude.valueAsNumber, longitudeDeg: longitude.valueAsNumber })
   const update = (launch: boolean): boolean => {
     const body = PHYSICAL_BODIES[target.value]
     if (!body) return false
@@ -98,12 +104,13 @@ export function initImpactLab({ root, language, signal, apply }: {
       const factor = Math.max(1, IMPACT_MARKER_RADIUS / (result.projectileRadiusKm * 2.8 / body.radiusKm))
       element('impact-scale').textContent = `${say('Projectile marker enlarged', 'Ký hiệu vật thể được phóng đại')} ×${number(factor, 1)}. ${body.surface === 'fluid' ? say('Entry at a reference radius; no solid-ground crater.', 'Đi vào bán kính tham chiếu; không có hố trên mặt đất rắn.') : say('Plume and crater effects are illustrative, not a crater-size calculation.', 'Hiệu ứng điểm rơi mang tính minh họa, không phải kết quả tính kích thước hố.')}`
       element('impact-scale').textContent += say(' The physical flight duration above is mapped to 16 approach seconds on the timeline.', ' Thời gian bay vật lý ở trên được quy đổi thành 16 giây tiếp cận trên thanh thời gian.')
+      element('impact-scale').textContent += say(' The impact mark is also enlarged for visibility; its size is illustrative.', ' Dấu va chạm cũng được phóng đại để dễ quan sát; kích thước dấu là minh họa.')
       apply(encounter, launch)
       if (launch && matchMedia('(max-width: 820px)').matches) element<HTMLDetailsElement>('impact-lab-panel').open = false
       return true
     } catch {
       error.hidden = false; element<HTMLButtonElement>('impact-launch').disabled = true
-      error.textContent = say('Invalid scenario. Mass ≥ 1,000 kg and ≤ 1% of target mass; density 100–10,000; speed 0.1–120; angle 5–90°.', 'Thông số chưa hợp lệ. Khối lượng từ 1.000 kg đến 1% khối lượng đích; mật độ 100–10.000; tốc độ 0,1–120; góc 5–90°.')
+      error.textContent = say('Invalid scenario. Check mass, density, speed and angle; latitude must be −90…90°, longitude −180…180°.', 'Thông số chưa hợp lệ. Kiểm tra khối lượng, mật độ, tốc độ và góc; vĩ độ trong −90…90°, kinh độ trong −180…180°.')
       return false
     }
   }
@@ -115,14 +122,27 @@ export function initImpactLab({ root, language, signal, apply }: {
     showReference(); update(false)
   }, { signal })
   kind.addEventListener('change', () => { density.value = String({ comet: 533, rock: 3000, iron: 7800 }[kind.value as ProjectileKind]); useCustom(); update(false) }, { signal })
-  for (const input of [target, mass, density, speed, angle, azimuth]) input.addEventListener('input', () => {
+  for (const input of [target, mass, density, speed, angle, azimuth, latitude, longitude]) input.addEventListener('input', () => {
     if (input === mass || input === density) useCustom()
     update(false)
   }, { signal })
   form.addEventListener('submit', event => { event.preventDefault(); update(true) }, { signal })
+  let lastSurface: ImpactSurface | null = null
   return {
     setTarget(id: string): void { target.value = Object.hasOwn(PHYSICAL_BODIES, id) ? id : 'earth'; update(false) },
     state: () => encounter,
     focusButton: element('impact-focus'),
+    setSite(latitudeDeg: number, longitudeDeg: number): void {
+      latitude.value = latitudeDeg.toFixed(3); longitude.value = longitudeDeg.toFixed(3); update(false)
+    },
+    showSurface(surface: ImpactSurface): void {
+      if (surface === lastSurface) return
+      lastSurface = surface
+      element('impact-site-state').textContent = surface === 'rock'
+        ? say('Rock: a local crater, ejecta and cooling scar. Aftermath size is illustrative.', 'Nền đá: hố cục bộ, vật chất văng ra và dấu nguội dần. Kích thước hậu quả là minh họa.')
+        : surface === 'water'
+          ? say('Ocean: temporary water cavity, waves and vapor. No permanent crater on the water surface.', 'Đại dương: lõm nước tạm thời, sóng và hơi nước. Không tạo hố cố định trên mặt biển.')
+          : say('Atmosphere: entry, a plume and dark cloud debris, rather than a solid-ground crater.', 'Khí quyển: vật thể đi vào, tạo luồng khí và vệt mây tối, không có hố trên mặt đất rắn.')
+    },
   }
 }

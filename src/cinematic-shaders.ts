@@ -10,10 +10,37 @@ float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(m
 float fbm(vec3 p){return noise3(p)*.57+noise3(p*2.03+7.1)*.28+noise3(p*4.07+3.7)*.15;}
 `
 
+// Local aftermath is enlarged for inspection; it is independent of whole-planet binding energy.
+const SCAR = /* glsl */ `
+uniform float scarKind; uniform float scarGrowth; uniform float scarRadius;
+uniform float scarAge; uniform float scarHeat; uniform float scarStretch;
+uniform vec3 scarTangent;
+float scarDistance(vec3 p){
+ vec3 d=p-hitDirection;
+ d-=scarTangent*dot(d,scarTangent)*(1.-1./max(1.,scarStretch));
+ return length(d)/max(.0001,scarRadius*max(.08,sqrt(scarGrowth)));
+}
+float scarRelief(vec3 p){
+ if(scarKind<.5||scarGrowth<=0.)return 0.;
+ float r=scarDistance(p);
+ if(scarKind<1.5){
+   float bowl=pow(1.-smoothstep(0.,.88,r),1.4);
+   float rim=exp(-pow((r-.96)*11.,2.));
+   return scarGrowth*scarRadius*(-.16*bowl+.045*rim);
+ }
+ if(scarKind>2.5){
+   float cavity=-.025*exp(-r*r*4.)*exp(-scarAge/8.);
+   float waves=.004*sin(r*18.-scarAge*3.)*exp(-r*.8-scarAge/24.);
+   return scarGrowth*scarRadius*(cavity+waves);
+ }
+ return 0.;
+}`
+
 export const PLANET_VERTEX = /* glsl */ `
 uniform vec4 craters[28]; uniform float seed; uniform vec3 hitDirection; uniform float fracture; uniform float reliefAmount;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${VERTEX_NOISE}
+${SCAR}
 void main(){
  vec3 p=normalize(position); vUv=uv;
  float height=(fbm(p*9.+seed)-.5)*.028+(noise3(p*94.+seed)-.5)*.003;
@@ -24,7 +51,7 @@ void main(){
  float dent=exp((dot(p,hitDirection)-1.)*17.)*fracture;
  height-=dent*.115;
  height+=dent*(noise3(p*24.+seed)-.35)*.09;
- vLocal=p; vec3 sculpted=p*(1.+height*reliefAmount);
+ vLocal=p; vec3 sculpted=p*(1.+height*reliefAmount+scarRelief(p));
  vec4 world=modelMatrix*vec4(sculpted,1.); vWorld=world.xyz;
  vNormal=normalize(mat3(modelMatrix)*p);
  gl_Position=projectionMatrix*viewMatrix*world;
@@ -35,17 +62,21 @@ uniform float seed; uniform float heat; uniform float fracture; uniform int pale
 uniform vec3 hitDirection; uniform vec3 impactPosition; uniform float impactLight;
 uniform sampler2D surfaceMap; uniform sampler2D oceanMap;
 uniform sampler2D referenceMap; uniform float useReference; uniform float reliefAmount;
+uniform float labBreakup;
 varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; varying vec2 vUv;
 ${NOISE}
+${SCAR}
 void main(){
  vec3 p=normalize(vLocal),N=normalize(vNormal),V=normalize(cameraPosition-vWorld);
  if(bodyIndex>.5){
+   float integrity=.15+noise3(p*16.+seed)*.55+(1.-max(dot(p,hitDirection),0.))*.2;
+   if(labBreakup>integrity)discard;
    float broken=noise3(p*5.+seed)*smoothstep(-.65,.45,dot(p,hitDirection));
    if(broken>mix(1.1,.3,fracture))discard;
  }
  vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
  vec3 crustMap=texture2D(surfaceMap,vUv).rgb;
- float detail=(fbm(p*135.+seed)*.012+noise3(p*610.+seed)*.0015+crustMap.r*.035)*reliefAmount;
+ float detail=(fbm(p*135.+seed)*.012+noise3(p*610.+seed)*.0015+crustMap.r*.035)*reliefAmount+scarRelief(p)*2.8;
  vec3 surfaceGradient=cross(dy,N)*dFdx(detail)+cross(N,dx)*dFdy(detail);
  float determinant=dot(dx,cross(dy,N));
  N=normalize(abs(determinant)*N-sign(determinant)*surfaceGradient);
@@ -74,9 +105,29 @@ void main(){
  if(useReference>.5)albedo=texture2D(referenceMap,vUv).rgb;
  albedo*=mix(1.,.78+grain*.43,reliefAmount);
  albedo=mix(albedo,basalt,min(1.,cap*fracture*.9));
+ float localScar=scarDistance(p), scarMask=0.;
+ if(bodyIndex<.5&&scarKind>.5){
+   float uneven=.9+noise3(p*145.+seed)*.2;
+   scarMask=(1.-smoothstep(.65,1.55,localScar*uneven))*scarGrowth;
+   if(scarKind<1.5){
+     float rays=pow(noise3(p*225.+seed),3.);
+     vec3 exposed=mix(vec3(.025,.028,.031),vec3(.14,.14,.135),fbm(p*160.+seed));
+     albedo=mix(albedo,exposed,scarMask*.94);
+     albedo=mix(albedo,vec3(.36,.36,.34),exp(-pow((localScar-.97)*12.,2.))*scarGrowth*.65);
+     albedo*=1.-rays*(1.-smoothstep(1.,2.7,localScar))*scarGrowth*.3;
+   }else if(scarKind<2.5){
+     albedo=mix(albedo,vec3(.025,.018,.014),scarMask*(.75+.2*noise3(p*80.)));
+   }else{
+     float fade=exp(-scarAge/22.);
+     albedo=mix(albedo,vec3(.008,.028,.06),scarMask*fade*.7);
+     float wave=pow(.5+.5*sin(localScar*11.-scarAge*3.),7.);
+     albedo+=vec3(.025,.07,.085)*wave*exp(-localScar*1.3)*scarGrowth*fade*(1.-smoothstep(2.,3.,localScar));
+   }
+ }
  vec3 L=normalize(vec3(-.65,.6,.8)); float diffuse=max(dot(N,L),0.);
  float rim=pow(1.-max(dot(N,V),0.),3.);
  vec3 color=albedo*(vec3(.018,.024,.036)+vec3(1.3,1.12,.92)*diffuse);
+ if(scarKind>.5&&scarKind<1.5)color*=1.-scarMask*.32*(1.-smoothstep(.15,.8,localScar));
  float oceanSpec=palette==1?pow(max(dot(N,normalize(L+V)),0.),150.)*.42:0.;
  color+=vec3(.85,.94,1.)*oceanSpec;
  vec3 toImpact=impactPosition-vWorld; float distance2=dot(toImpact,toImpact);
@@ -88,13 +139,18 @@ void main(){
  color+=vec3(1.8,.32,.035)*heat*cap*.055;
  float hotRim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(-.3,.65,dot(p,hitDirection))*heat;
  color+=vec3(3.5,.65,.055)*hotRim*.75;
+ if(bodyIndex<.5&&scarKind>.5){
+   vec3 hot=scarKind>2.5?vec3(.1,.25,.35):vec3(4.,.75,.075);
+   color+=hot*scarHeat*scarMask*(.25+.75*noise3(p*180.+seed));
+ }
  gl_FragColor=vec4(color,1.);
 }`
 
 export const CORE_FRAGMENT = /* glsl */ `
-uniform float heat;varying vec3 vWorld;varying vec3 vNormal;
+uniform float heat;uniform float labBreakup;varying vec3 vWorld;varying vec3 vNormal;
 ${NOISE}
-void main(){float flow=fbm(normalize(vNormal)*18.+vec3(1.,2.,3.));
+void main(){if(labBreakup>.12+noise3(normalize(vNormal)*16.)*.8)discard;
+ float flow=fbm(normalize(vNormal)*18.+vec3(1.,2.,3.));
  vec3 lava=mix(vec3(.45,.025,.003),vec3(4.5,1.2,.09),smoothstep(.3,.75,flow));
  float crust=smoothstep(.62,.72,noise3(normalize(vNormal)*38.));
  gl_FragColor=vec4(mix(lava,vec3(.035,.012,.006),crust)*heat,1.);}`
@@ -127,11 +183,12 @@ attribute float size; attribute float warmth; uniform float pixelScale;
 varying float vWarmth;
 void main(){vWarmth=warmth;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(110.,size*pixelScale/max(.5,-p.z));}`
 export const PARTICLE_FRAGMENT = /* glsl */ `
-uniform float opacity; uniform float heat; uniform bool smoke; varying float vWarmth;
+uniform float opacity; uniform float heat; uniform float vapor; uniform bool smoke; varying float vWarmth;
 void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;
  float a=pow(1.-r*r,smoke?2.:3.);vec3 color;
  if(smoke){float lobes=.7+.3*sin(p.x*18.+vWarmth*8.)*cos(p.y*21.);a*=lobes;color=mix(vec3(.035,.04,.05),vec3(.3,.1,.025),vWarmth*heat);}
  else{color=mix(vec3(1.2,.18,.012),vec3(5.,2.3,.65),vWarmth)*(.4+heat);}
+ color=mix(color,smoke?vec3(.4,.49,.54):vec3(.6,.8,1.1),vapor);
  gl_FragColor=vec4(color,a*opacity);}`
 
 export const GLOW_FRAGMENT = /* glsl */ `
@@ -139,3 +196,4 @@ uniform float heat; varying vec2 vUv;
 void main(){float r=length(vUv-.5)*2.;float center=exp(-r*r*18.);float halo=exp(-r*r*4.);
  gl_FragColor=vec4(vec3(6.,1.9,.24)*center+vec3(.7,.12,.012)*halo,(center+halo*.2)*heat);}`
 export const QUAD_VERTEX = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
+export const TARGET_FRAGMENT = 'varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p);float ring=1.-smoothstep(.01,.024,abs(r-.28));float crosshair=(1.-smoothstep(.009,.02,min(abs(p.x),abs(p.y))))*step(.34,r);float a=max(ring,crosshair);if(a<.01)discard;gl_FragColor=vec4(.12,1.5,1.8,a*.85);}'
