@@ -516,7 +516,7 @@ export type PlanetScene = {
 }
 
 /** Owns every GPU allocation. The shared Atlas renderer and its drawing-buffer settings remain unchanged. */
-export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: SceneParameters, steps: number, radiusKm: number): PlanetScene {
+export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: SceneParameters, steps: number, radiusKm: number, pixelBudget: number): PlanetScene {
   const { world, seed, kelvin, starKelvin, sunAngularRadius } = parameters
   const illumination = starKelvin === null ? new THREE.Color(1, 1, 1) : new THREE.Color().setRGB(...kelvinToRgb(starKelvin), THREE.SRGBColorSpace)
   const noise = new THREE.Data3DTexture(noiseBytes(64, seed), 64, 64, 64)
@@ -586,7 +586,7 @@ export function createPlanetScene(renderer: THREE.WebGLRenderer, parameters: Sce
       if (document.hidden) return
       const previousTarget = renderer.getRenderTarget()
       const nativePixels = innerWidth * innerHeight * renderer.getPixelRatio() ** 2
-      const scale = Math.min(1, Math.sqrt((steps > 40 ? 480000 : 200000) / nativePixels))
+      const scale = Math.min(1, Math.sqrt(pixelBudget / nativePixels))
       const w = Math.max(1, Math.round(innerWidth * renderer.getPixelRatio() * scale))
       const h = Math.round(w * innerHeight / innerWidth)
       if (w !== width || h !== height) {

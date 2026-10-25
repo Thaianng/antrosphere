@@ -11,10 +11,10 @@ export type PlanetExperience = {
   state(): { id: string; level: string; frames: number; world: number; seed: number; hypothesis: boolean; weather: WeatherState | null }
   dispose(): void
 }
-type Context = { renderer: THREE.WebGLRenderer; target: EnvironmentTarget; language: 'en' | 'vi'; steps: number; weather: WeatherStore; onClose(): void }
+type Context = { renderer: THREE.WebGLRenderer; target: EnvironmentTarget; language: 'en' | 'vi'; steps: number; pixelBudget: number; weather: WeatherStore; onClose(): void }
 
 /** Opened exclusively by the Atlas button. No network data, timers or animation loops live outside this lifetime. */
-export function openPlanetExperience({ renderer, target, language, steps, weather, onClose }: Context): PlanetExperience {
+export function openPlanetExperience({ renderer, target, language, steps, pixelBudget, weather, onClose }: Context): PlanetExperience {
   const { planet, scene: parameters, catalogue } = resolveEnvironment(target), vi = language === 'vi'
   const { id, radiusKm } = target
   const say = ([en, vn]: Text): string => vi ? vn : en
@@ -173,7 +173,7 @@ export function openPlanetExperience({ renderer, target, language, steps, weathe
   backButton.addEventListener('click', e => { e.preventDefault(); dispose() }, { signal: events.signal })
   dialog.addEventListener('cancel', e => { e.preventDefault(); dispose() }, { signal: events.signal })
   dialog.addEventListener('close', dispose, { signal: events.signal })
-  try { scene = createPlanetScene(renderer, parameters, steps, radiusKm) }
+  try { scene = createPlanetScene(renderer, parameters, steps, radiusKm, pixelBudget) }
   catch (error) { events.abort(); dialog.remove(); throw error }
   try {
     setLevel(0); showPause(); applyLook()

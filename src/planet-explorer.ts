@@ -4,14 +4,15 @@ import type { EnvironmentTarget } from './planet-environments'
 import type { PlanetExperience } from './planet-experience'
 import { advanceWeather, sampleWeather, type WeatherPlayback, type WeatherState } from './planet-weather-events'
 
-type Context = { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; steps: number; onOpen(): void; reload(): void }
+type Context = { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; steps: number; pixelBudget: number; onOpen(): void; reload(): void }
 
 /** Only this small launcher is in the initial bundle; no environment data, CSS, noise or shader is imported until click. */
-export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }: Context): {
+export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onOpen, reload }: Context): {
   select(body: Body): void
   render(dt: number): boolean
   state(): ReturnType<PlanetExperience['state']> | null
   weather(id: string): WeatherState | null
+  close(): void
 } {
   const button = document.getElementById('info-environment') as HTMLButtonElement
   const status = document.getElementById('environment-status')!
@@ -43,7 +44,7 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
     try {
       const { openPlanetExperience } = await import('./planet-experience')
       if (request !== generation) return
-      view = openPlanetExperience({ renderer, target, language, steps,
+      view = openPlanetExperience({ renderer, target, language, steps, pixelBudget,
         weather: { read: () => weather.get(target.id) ?? null, write: playback => { weather.set(target.id, playback) } },
         onClose: () => { view = null; showWeather(); button.focus({ preventScroll: true }) } })
       onOpen()
@@ -78,6 +79,7 @@ export function initPlanetExplorer({ renderer, language, steps, onOpen, reload }
       }
     },
     state: () => view?.state() ?? null,
+    close: () => view?.dispose(),
     weather: id => { const playback = weather.get(id); return playback ? sampleWeather(playback) : null },
   }
 }

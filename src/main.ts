@@ -29,6 +29,9 @@ import { initAtlasHome } from './atlas-home'
 import { startVisit } from './visits'
 import { initPlanetExplorer } from './planet-explorer'
 import { kelvinToRgb } from './star-color'
+import { GRAPHICS_PROFILES, resolveGraphicsQuality, type GraphicsQuality } from './graphics-quality'
+import { createCinematicGrade } from './graphics-grade'
+import { initCinematicExplorer } from './cinematic-explorer'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -40,10 +43,12 @@ const AU_U = AU / UNIT // scene units per AU
 // Lite mode: weak GPUs and metered 4G/5G. No bloom/MSAA, 1× pixels, 30 fps, no 8K maps, no streamed
 // surface tiles or live clouds, fewer satellites. Defaults on when the browser asks to save data or has ≤4 GB RAM.
 const nav = navigator as Navigator & { connection?: { saveData?: boolean; type?: string }, deviceMemory?: number }
-const LITE = (() => {
-  try { const v = localStorage.getItem('lite'); if (v) return v === '1' } catch {}
-  return !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 4
+const QUALITY = (() => {
+  let saved: string | null = null, legacyLite: string | null = null
+  try { saved = localStorage.getItem('graphics-quality'); legacyLite = localStorage.getItem('lite') } catch {}
+  return resolveGraphicsQuality({ saved, legacyLite, saveData: nav.connection?.saveData, memory: nav.deviceMemory })
 })()
+const GRAPHICS = GRAPHICS_PROFILES[QUALITY], LITE = QUALITY === 'lite'
 // On mobile data even full mode skips the 8K maps and live cloud imagery (the 8K cloud map alone is 5.7 MB).
 // Browsers without the Network Information API (iOS Safari) count as metered when touch-first.
 const METERED = LITE || nav.connection?.type === 'cellular' || (matchMedia('(pointer: coarse)').matches && nav.connection?.type !== 'wifi')
@@ -75,11 +80,12 @@ try {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.onclick = () => setLang(b.dataset.lang as 'en' | 'vi')
   throw e
 }
-const DPR = LITE ? 1 : Math.min(devicePixelRatio, 2)
+const DPR = Math.min(devicePixelRatio, GRAPHICS.maxDpr)
 renderer.setPixelRatio(DPR)
 G.setNebulaRenderer(renderer)
 renderer.setSize(innerWidth, innerHeight, false)
-const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: LITE ? 28 : 56, onOpen: stopTour, reload: () => { saveResume('planet'); location.reload() } })
+const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: stopTour, reload: () => { saveResume('planet'); location.reload() } })
+const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away
@@ -91,10 +97,12 @@ controls.zoomSpeed = 1.1
 controls.screenSpacePanning = true
 controls.maxDistance = 2e12 // out to ~200,000 light years: the whole Milky Way
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 }))
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: GRAPHICS.samples }))
+composer.setSize(innerWidth, innerHeight)
 composer.addPass(new RenderPass(scene, camera))
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 1.0)
-if (!LITE) composer.addPass(bloom)
+if (GRAPHICS.bloom) composer.addPass(bloom)
+if (QUALITY === 'cinematic') composer.addPass(createCinematicGrade())
 composer.addPass(new OutputPass())
 
 addEventListener('resize', () => {
@@ -274,6 +282,7 @@ for (const [id, d] of Object.entries(DEPTH)) innerSphere[id] = new THREE.SphereG
 function planetMaterial(b: Body) {
   const earth = b.tex === 'earth'
   const defines: Record<string, string> = {}
+  if (QUALITY === 'cinematic') defines.CINEMATIC = ''
   if (earth) defines.EARTH = ''
   if (b.rings) defines.RINGS = ''
   if (b.weather) defines.FLOW = ''
@@ -333,7 +342,7 @@ function atmosphere(b: Body) {
   const a = b.atmo!
   const Ra = 1 + a.height / b.radius
   const m = new THREE.ShaderMaterial({
-    vertexShader: S.atmoVert, fragmentShader: S.atmoFrag, transparent: true, depthWrite: false,
+    vertexShader: S.atmoVert, fragmentShader: S.atmoFrag, defines: QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     uniforms: {
       camObj: { value: V3() }, sunObj: { value: V3() }, Ra: { value: Ra }, Rm: { value: b.radius * 1000 }, inside: { value: 0 },
@@ -385,7 +394,7 @@ for (const b of BODIES) {
     n.mesh = new THREE.Mesh(b.kind === 'planet' || b.kind === 'dwarf' ? sphereHi : sphereLo, n.mat)
     if (b.tex === 'earth') {
       const cm = new THREE.ShaderMaterial({
-        vertexShader: S.planetVert, fragmentShader: S.planetFrag, defines: { CLOUDS: '', FLOW: '' }, transparent: true, depthWrite: false,
+        vertexShader: S.planetVert, fragmentShader: S.planetFrag, defines: { CLOUDS: '', FLOW: '', ...(QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}) }, transparent: true, depthWrite: false,
         uniforms: { ...THREE.UniformsUtils.clone(n.mat.uniforms), map: { value: BLACK }, wT: WT, rt: RT, cloudCurve: n.mat.uniforms.cloudCurve, cloudFade: n.mat.uniforms.cloudFade },
       })
       n.objMats.push(cm) // shares per-frame lighting updates
@@ -3766,7 +3775,8 @@ function start(go?: string) {
   controls.enabled = true
   const at = Date.parse(new URLSearchParams(location.search).get('t') ?? '') // ?t=ISO (links from the sky calendar site): open paused at that moment
   if (!isNaN(at)) { setTime(at); paused = true; renderRate(); history.replaceState(null, '', location.pathname + location.hash) } // once: a reload keeps the resume state instead
-  if (go === 'tour') startTour()
+  if (go === 'impact') { flyTo(earth); void cinematicExplorer.open() }
+  else if (go === 'tour') startTour()
   else if (go === 'sky') { if (!isNaN(at)) setLayer('constmain', true); if (skyPlace) enterSky(); else openSkyLoc(true) } // from a birthday: the main figures stand out
   else if (go) goTo(go)
   else { flyTo(introPlanet, viewDistance(introPlanet) * 0.9, introDirection); $('info').hidden = true }
@@ -3795,6 +3805,7 @@ function goTo(id: string, tries = 40) {
   }
   const n = byId.get(id)
   if (n) return flyTo(n)
+  if (id === 'impact') { void cinematicExplorer.open(); return }
   loadDeepData()
   if (tries) setTimeout(() => goTo(id, tries - 1), 250)
 }
@@ -3805,9 +3816,18 @@ initAccount()
 function saveResume(panel: 'settings' | 'planet') {
   if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, panel })) } catch {}
 }
-const setLite = (on: boolean) => { saveResume('settings'); try { localStorage.setItem('lite', on ? '1' : '0') } catch {} location.reload() }
+const setQuality = (quality: GraphicsQuality) => {
+  saveResume('settings')
+  try { localStorage.setItem('graphics-quality', quality); localStorage.setItem('lite', quality === 'lite' ? '1' : '0') } catch {}
+  location.reload()
+}
+const setLite = (on: boolean) => setQuality(on ? 'lite' : 'balanced')
 const changeLang = (l: 'en' | 'vi') => { saveResume('settings'); setLang(l) }
 for (const box of [$<HTMLInputElement>('set-lite'), $<HTMLInputElement>('land-lite')]) { box.checked = LITE; box.onchange = () => setLite(box.checked) }
+for (const select of document.querySelectorAll<HTMLSelectElement>('[data-graphics-quality]')) {
+  select.value = QUALITY
+  select.onchange = () => { if (select.value === 'lite' || select.value === 'balanced' || select.value === 'cinematic') setQuality(select.value) }
+}
 for (const r of document.querySelectorAll<HTMLInputElement>('input[name=lang]')) { r.checked = r.value === LANG; r.onchange = () => changeLang(r.value as 'en' | 'vi') }
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) { b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)); b.onclick = () => changeLang(b.dataset.lang as 'en' | 'vi') }
 
@@ -3846,6 +3866,7 @@ renderer.setAnimationLoop((now) => {
   lastFrame = now
   timer.update()
   const dt = Math.min(timer.getDelta(), 0.1)
+  if (cinematicExplorer.render(dt)) return
   if (planetExplorer.render(dt)) return
   realT += dt
   RT.value = realT
@@ -3892,4 +3913,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), quality: QUALITY, cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

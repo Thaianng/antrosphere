@@ -143,6 +143,9 @@ void main(){
     tex.rgb = mix(tex.rgb, t.rgb, tileFade); }
 #endif
   vec3 albedo = tex.rgb * tint;
+#ifdef CINEMATIC
+  albedo *= mix(1.0, 0.94 + 0.13 * noise(on * 38.0), airless);
+#endif
   float eventRegion = weatherRegion(vUv);
   #ifdef BODY_MARS
     albedo = mix(albedo, vec3(0.68, 0.43, 0.25), eventDust * eventRegion * 0.85);
@@ -209,6 +212,16 @@ void main(){
 #else
   vec3 Nb = N;
 #endif
+#ifdef CINEMATIC
+  // Surface gradients retain sharp mineral relief when the camera approaches a rocky world.
+  float grain = noise(on * 210.0) + noise(on * 710.0) * 0.24;
+  vec3 qx = dFdx(on), qy = dFdy(on);
+  float determinant = dot(qx, cross(qy, on));
+  vec3 gradient = (cross(qy, on) * dFdx(grain) + cross(on, qx) * dFdy(grain)) / (sign(determinant) * max(abs(determinant), 1e-8) + 1e-12);
+  vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), on) + vec3(1e-6, 0.0, 0.0));
+  vec3 bitangent = cross(on, tangent);
+  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * airless * 0.0007);
+#endif
   float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
   float lambert = max(dot(Nb, L) + wrap, 0.0) / (1.0 + wrap);
   float mu0b = dot(Nb, L), mub = max(dot(Nb, V), 0.0); // relief-aware angles
@@ -259,7 +272,13 @@ void main(){
 #ifdef CLOUDS
   float a = smoothstep(cloudCurve.x, cloudCurve.y, tex.r) * cloudFade;
   a = max(a, eventCloud * eventRegion * cloudFade * 0.95);
-  gl_FragColor = vec4(vec3(0.96, 0.97, 1.0) * diff * shadow + 0.0005, a);
+  vec3 cloudLight = vec3(0.96, 0.97, 1.0) * diff * shadow + 0.0005;
+#ifdef CINEMATIC
+  float thickness = smoothstep(cloudCurve.x, cloudCurve.y, tex.r);
+  cloudLight *= mix(0.72, 1.08, thickness);
+  cloudLight += vec3(1.0, 0.72, 0.42) * pow(1.0 - abs(mu0), 6.0) * max(mu0 + 0.08, 0.0) * 0.3;
+#endif
+  gl_FragColor = vec4(cloudLight, a);
 #else
   gl_FragColor = vec4(col, 1.0);
 #endif
@@ -290,7 +309,11 @@ void main(){
   bool ground = pp.x > 0.0 && pp.x < t1;
   if (ground) t1 = pp.x;
   if (t1 <= t0) discard;
-  const int PS = 16; const int SS = 6;
+  #ifdef CINEMATIC
+    const int PS = 32; const int SS = 8;
+  #else
+    const int PS = 16; const int SS = 6;
+  #endif
   float ds = (t1 - t0) / float(PS);
   float mu = dot(rd, sunObj), mu2 = mu * mu, g2 = g * g;
   float pR = 3.0 / (16.0 * PI) * (1.0 + mu2);
