@@ -1577,7 +1577,7 @@ function updateUniforms(realT: number, dt: number) {
   const view = camera.matrixWorldInverse
   const dist = camera.position.distanceTo(sun.vis)
   const solarPixels = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)) * sun.rVis / Math.sqrt(Math.max(dist * dist - sun.rVis * sun.rVis, sun.rVis * sun.rVis * .002))
-  solarEffects.update(solarPixels, sunNow?.R ?? 1, dt, !paused && !reduceMotion.matches)
+  solarEffects.update(solarPixels, sunNow?.R ?? 1, dt, !paused && !reduceMotion.matches, camera.position)
   const sunV = vA.copy(sun.vis).applyMatrix4(view)
   for (const n of nodes) {
     if (!n.mat || !n.group.visible) continue

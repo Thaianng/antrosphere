@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { GraphicsQuality } from './graphics-quality'
-import { SOLAR_DETAIL, solarLoops, solarLoopPoint, solarActivity, createSolarRegion, evolveSolarRegion, type SolarLoop } from './solar-detail'
+import { SOLAR_DETAIL, solarLoops, solarLoopPoint, solarActivity, createSolarRegion, evolveSolarRegion } from './solar-detail'
+import { solarRibbonGeometry } from './solar-ribbons'
+import { NOISE } from './shaders'
 
 const vertex = /* glsl */ `#include <common>
 #include <logdepthbuf_pars_vertex>
-varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vPhase; varying float vLife;
+varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying vec3 vLocal; varying float vPhase; varying float vLife;
 attribute float phase;
 #ifndef CHROMOSPHERE
 attribute float regionId; uniform mat3 fieldPose[8]; uniform vec4 fieldState[8];
@@ -18,14 +20,16 @@ void main() {
     p = fieldPose[i] * p; n = fieldPose[i] * n; vLife = fieldState[i].x;
   #endif
   vUv = uv; vN = normalize(normalMatrix * n); vPhase = phase;
+  vLocal = p;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); vView = -mv.xyz;
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }`
 const fragment = /* glsl */ `#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform float time; uniform float activity; uniform vec3 tint;
-varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying float vPhase; varying float vLife;
+uniform float time; uniform float activity; uniform vec3 tint; uniform vec3 camObj; uniform float sheetGain;
+varying vec2 vUv; varying vec3 vN; varying vec3 vView; varying vec3 vLocal; varying float vPhase; varying float vLife;
+${NOISE}
 void main() {
   #include <logdepthbuf_fragment>
   #ifdef CHROMOSPHERE
@@ -37,18 +41,24 @@ void main() {
     return;
   #endif
   if (vLife < .001) discard;
-  float column = pow(max(0.0, abs(dot(normalize(vN), normalize(vView)))), .65);
-  float flow = .5 + .5 * sin(vUv.x * 44.0 - time * 1.35 + vPhase);
-  float fine = .72 + .28 * sin(vUv.x * 175.0 + vUv.y * 18.85 - time * 2.0 + vPhase);
-  float light = column * (.5 + .65 * flow) * fine * vLife * activity;
-  vec3 colour = mix(vec3(1.9, .12, .012), vec3(2.4, 1.05, .16), column * flow);
-  gl_FragColor = vec4(colour * light * tint, 1.0);
+  float across = vUv.y * 2.0 - 1.0;
+  vec3 q = vec3(vUv.x * 12.0 - time * .65, across * 1.3, vPhase * .7 + time * .07);
+  float cloud = fbm(q), wisps = noise(q * 3.7 + cloud * 2.0);
+  float offset = (noise(q * .8 + 19.0) - .5) * .45;
+  float profile = exp(-pow(across + offset, 2.0) * 2.4) * (1.0 - smoothstep(.55, 1.0, abs(across)));
+  float facing = dot(normalize(vN), normalize(vView));
+  float viewWeight = .15 + .85 * facing * facing;
+  float density = profile * smoothstep(.17, .78, cloud * .65 + wisps * .35) * viewWeight * sheetGain * vLife * activity;
+  if (density < .001) discard;
+  // Cool material absorbs the bright disk behind it; off the limb the same material is emissive.
+  vec3 ray = normalize(vLocal - camObj);
+  float b = dot(vLocal, ray), h = b * b - dot(vLocal, vLocal) + 1.0;
+  float aa = max(fwidth(h), .00001);
+  float diskBehind = smoothstep(-aa, aa, h) * (1.0 - step(0.0, b));
+  vec3 colour = mix(vec3(1.35, .12, .022), vec3(1.85, .48, .1), wisps);
+  vec3 emission = colour * density * (.6 + .8 * cloud) * (1.0 - .92 * diskBehind) * tint;
+  gl_FragColor = vec4(emission, density * .5 * diskBehind);
 }`
-
-class FieldLine extends THREE.Curve<THREE.Vector3> {
-  constructor(private loop: SolarLoop) { super() }
-  getPoint(t: number, out = new THREE.Vector3()): THREE.Vector3 { return out.fromArray(solarLoopPoint(this.loop, t)) }
-}
 
 function fieldBasis(matrix: THREE.Matrix3, c: readonly number[], t: readonly number[]): THREE.Matrix3 {
   return matrix.set(c[0], t[0], c[1] * t[2] - c[2] * t[1], c[1], t[1], c[2] * t[0] - c[0] * t[2], c[2], t[2], c[0] * t[1] - c[1] * t[0])
@@ -61,8 +71,9 @@ export function createSolarEffects(quality: GraphicsQuality, surface: THREE.Shad
   const regions = Array.from({ length: profile.regions }, (_, slot) => createSolarRegion(slot))
   const poses = Array.from({ length: 8 }, () => new THREE.Matrix3()), lives = Array.from({ length: 8 }, () => new THREE.Vector4())
   const strengths = new Float32Array(16), temporary = new THREE.Vector3()
+  const camObj = { value: new THREE.Vector3(0, 0, 5.5) }, inverseWorld = new THREE.Matrix4()
   const geometries = loops.map((loop, i) => {
-    const geometry = new THREE.TubeGeometry(new FieldLine(loop), profile.segments, loop.width, profile.sides, false)
+    const geometry = solarRibbonGeometry(loop, profile.segments, profile.sheets)
     geometry.setAttribute('phase', new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(loop.phase), 1))
     geometry.setAttribute('regionId', new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(Math.floor(i / profile.strands)), 1))
     if (i % profile.strands === 0) for (const t of [0, 1]) {
@@ -96,8 +107,9 @@ export function createSolarEffects(quality: GraphicsQuality, surface: THREE.Shad
   updateRegions()
   Object.assign(surface.uniforms, { solarActivity: activity, nActive: { value: active.length }, activeRegions: { value: [...active, ...Array.from({ length: 16 - active.length }, () => new THREE.Vector4())] }, activeStrength: { value: strengths } })
   const material = new THREE.ShaderMaterial({
-    vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { time: surface.uniforms.time, tint: surface.uniforms.tint, activity, fieldPose: { value: poses }, fieldState: { value: lives } },
+    vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { time: surface.uniforms.time, tint: surface.uniforms.tint, activity, camObj, sheetGain: { value: 2 / (profile.sheets * Math.sqrt(profile.strands)) }, fieldPose: { value: poses }, fieldState: { value: lives } },
   })
   group.add(new THREE.Mesh(merged, material))
   const shellGeometry = new THREE.SphereGeometry(1.014, quality === 'lite' ? 64 : 128, quality === 'lite' ? 32 : 64)
@@ -109,10 +121,11 @@ export function createSolarEffects(quality: GraphicsQuality, surface: THREE.Shad
   group.add(new THREE.Mesh(shellGeometry, shellMaterial))
   return {
     group,
-    update(pixels: number, radius: number, dt: number, animate: boolean): void {
+    update(pixels: number, radius: number, dt: number, animate: boolean, cameraPosition: THREE.Vector3): void {
       if (animate) seconds += dt
       updateRegions()
       projectedRadius = pixels; activity.value = solarActivity(radius); group.visible = pixels > (quality === 'lite' ? 28 : 14) && activity.value > .002
+      camObj.value.copy(cameraPosition).applyMatrix4(inverseWorld.copy(group.matrixWorld).invert())
     },
     time: () => seconds,
     seek(value: number): void { if (Number.isFinite(value) && value >= 0) { seconds = value; updateRegions() } },

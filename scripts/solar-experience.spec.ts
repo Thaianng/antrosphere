@@ -23,18 +23,20 @@ const renderedSolar = async (page: Page, path: string) => {
     const context = canvas.getContext('2d')!; context.drawImage(image, 0, 0)
     const data = context.getImageData(0, 0, canvas.width, canvas.height).data
     let count = 0, sum = 0, squares = 0, white = 0, plasma = 0
-    const sectors = Array<number>(36).fill(0)
+    const sectors = Array<number>(36).fill(0), inner: number[] = []
     for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
       const r = Math.hypot(x - canvas.width / 2, y - canvas.height / 2) / radius, i = (y * canvas.width + x) * 4
       const red = data[i], green = data[i + 1], blue = data[i + 2]
-      if (r < .8) { const light = red * .2126 + green * .7152 + blue * .0722; count++; sum += light; squares += light * light; if (red > 250 && green > 245 && blue > 225) white++ }
+      if (r < .8) { const light = red * .2126 + green * .7152 + blue * .0722; inner.push(light); count++; sum += light; squares += light * light; if (red > 250 && green > 245 && blue > 225) white++ }
       if (r > 1.04 && r < 1.4 && red > 135 && green < red * .75 && blue < red * .45) {
         plasma++
         const angle = Math.atan2(y - canvas.height / 2, x - canvas.width / 2) + Math.PI
         sectors[Math.min(35, Math.floor(angle / (Math.PI * 2) * 36))]++
       }
     }
-    return { contrast: Math.sqrt(squares / count - (sum / count) ** 2), clipped: white / count, plasma, sectors }
+    inner.sort((a, b) => a - b)
+    const median = inner[Math.floor(inner.length / 2)], shadow = inner[Math.floor(inner.length * .001)]
+    return { contrast: Math.sqrt(squares / count - (sum / count) ** 2), clipped: white / count, plasma, sectors, spotContrast: (median - shadow) / median, darkFeatures: inner.filter(light => light < median * .72).length }
   }, { imageData: `data:image/png;base64,${capture.toString('base64')}`, radius })
 }
 const frames = (page: Page, count = 2) => page.evaluate(async count => { for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame) }, count)
@@ -51,7 +53,9 @@ test('solar cinematic renders resolved surface and exterior plasma through orbit
   expect(before.solar.vertices).toBeLessThan(30000)
   const pixels = await renderedSolar(page, '/tmp/antrosphere-solar-cinematic.png')
   expect(errors).toEqual([])
-  expect(pixels.contrast).toBeGreaterThan(9)
+  // Quiet whole-disk granules are unresolved. Preserve sunspot contrast instead of forcing coarse grain.
+  expect(pixels.spotContrast).toBeGreaterThan(.28)
+  expect(pixels.darkFeatures).toBeGreaterThan(16)
   expect(pixels.clipped).toBeLessThan(.18)
   expect(pixels.plasma).toBeGreaterThan(80)
   console.info('Solar rendered pixels:', { contrast: pixels.contrast, clipped: pixels.clipped, plasma: pixels.plasma })
@@ -61,7 +65,13 @@ test('solar cinematic renders resolved surface and exterior plasma through orbit
   await expect.poll(async () => (await state(page)).solar.projectedRadius).toBeGreaterThan(before.solar.projectedRadius * 1.2)
   await page.screenshot({ path: '/tmp/antrosphere-solar-close.png' })
   expect((await state(page)).solar.vertices).toBe(before.solar.vertices)
-  await page.locator('#zoom-out').click(); await page.locator('#zoom-out').click()
+  await page.locator('#zoom-in').click()
+  await expect.poll(async () => (await state(page)).solar.projectedRadius).toBeGreaterThan(1200)
+  await page.screenshot({ path: '/tmp/antrosphere-solar-granules.png' })
+  const closeRadius = (await state(page)).solar.projectedRadius
+  await page.locator('#zoom-out').click()
+  await expect.poll(async () => (await state(page)).solar.projectedRadius).toBeLessThan(closeRadius * .8)
+  await page.locator('#zoom').evaluate((input: HTMLInputElement) => { input.value = String(Math.max(0, Number(input.value) - 180)); input.dispatchEvent(new Event('input', { bubbles: true })) })
   await expect.poll(async () => (await state(page)).solar.projectedRadius).toBeLessThan(before.solar.projectedRadius)
   await page.screenshot({ path: '/tmp/antrosphere-solar-far.png' })
   // Continue into the Solar System overview; slider zero reaches the galactic atlas, outside this view.

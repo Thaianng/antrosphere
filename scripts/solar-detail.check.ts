@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { SOLAR_DETAIL, solarLoops, solarLoopPoint, solarActivity, createSolarRegion, evolveSolarRegion } from '../src/solar-detail.ts'
+import { SOLAR_DETAIL, SOLAR_GRAIN_SCALE, solarLoops, solarLoopPoint, solarRibbonWidth, solarActivity, createSolarRegion, evolveSolarRegion } from '../src/solar-detail.ts'
+import { solarRibbonGeometry } from '../src/solar-ribbons.ts'
+
+assert(695700 / SOLAR_GRAIN_SCALE >= 800 && 695700 / SOLAR_GRAIN_SCALE <= 1800, 'Granules must have a representative ~1,000 km scale, not continent-sized cracked cells')
 
 for (const quality of ['lite', 'balanced', 'cinematic'] as const) {
   const profile = SOLAR_DETAIL[quality], loops = solarLoops(quality)
@@ -7,15 +10,34 @@ for (const quality of ['lite', 'balanced', 'cinematic'] as const) {
   assert.deepEqual(loops, solarLoops(quality), 'Field geometry must remain deterministic across reloads')
   assert(loops.length <= 48 && profile.segments <= 80)
   assert(profile.regions <= 8, 'Two footpoints per region must fit the 16-region shader uniform budget')
+  assert(loops.length * (profile.segments + 1) * profile.sheets * 2 < 30000, 'Crossed sheets must stay within the retained vertex budget')
   for (const loop of loops) {
     for (const t of [0, 1]) assert(Math.abs(Math.hypot(...solarLoopPoint(loop, t)) - 1.004) < 1e-8, 'Both feet must be anchored to the photosphere, not a camera-facing billboard')
     for (let t = 0; t <= 1; t += .05) {
       const r = Math.hypot(...solarLoopPoint(loop, t))
       assert(r >= 1.004 - 1e-8 && r < 1.4, 'Plasma stays above the surface with bounded arch height')
     }
-    assert(loop.width > 0 && loop.width < .012)
+    assert(loop.width >= .018 && loop.width < .04, 'Soft plasma sheets need a finite transverse volume, not a narrow constant-width wire')
+    assert(solarRibbonWidth(loop, 0) < 1e-10 && solarRibbonWidth(loop, 1) < 1e-10, 'Sheets taper into their anchored feet')
+    assert(solarRibbonWidth(loop, .5) > .2 * loop.width)
+    const widths = Array.from({ length: 9 }, (_, i) => solarRibbonWidth(loop, (i + 1) / 10))
+    assert(Math.max(...widths) - Math.min(...widths) > loop.width * .15, 'A plasma sheet varies in width along its path')
     assert(1.004 + loop.height * 1.2 + loop.width < 1.4, 'All animated poses must fit the conservative GPU culling bound')
+    const geometry = solarRibbonGeometry(loop, profile.segments, profile.sheets)
+    const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal')
+    assert.equal(position.count, (profile.segments + 1) * 2 * profile.sheets)
+    for (let v = 0; v < position.count; v++) {
+      const radius = Math.hypot(position.getX(v), position.getY(v), position.getZ(v))
+      assert(Number.isFinite(radius) && 1.004 + (radius - 1.004) * 1.2 < 1.4, 'All retained sheet vertices must fit the animated culling bound')
+      assert(Math.abs(Math.hypot(normal.getX(v), normal.getY(v), normal.getZ(v)) - 1) < 1e-5, 'Tapered sheet feet must not produce invalid normals')
+    }
+    geometry.dispose()
   }
+  const first = loops[0], across = (p: number[]) => {
+    const b = [first.centre[1] * first.tangent[2] - first.centre[2] * first.tangent[1], first.centre[2] * first.tangent[0] - first.centre[0] * first.tangent[2], first.centre[0] * first.tangent[1] - first.centre[1] * first.tangent[0]]
+    return p.reduce((v, x, i) => v + x * b[i], 0)
+  }
+  assert([.2, .4, .6, .8].some(t => Math.abs(across(solarLoopPoint(first, t))) > .002), 'An organic plasma strand must leave its perfectly planar arch')
 }
 assert(SOLAR_DETAIL.cinematic.regions * SOLAR_DETAIL.cinematic.strands > SOLAR_DETAIL.balanced.regions * SOLAR_DETAIL.balanced.strands)
 assert.equal(solarActivity(1), 1)
