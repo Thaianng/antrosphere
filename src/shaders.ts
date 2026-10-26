@@ -30,6 +30,7 @@ export const planetFrag = /* glsl */ `${LOGF}
 uniform sampler2D map; uniform vec3 tint; uniform vec3 sunV; uniform float sunAng; uniform float airless;
 uniform vec4 occ[4]; uniform int nOcc; uniform float wrap; uniform float occRed;
 uniform vec3 sunObj; // unit vector to the Sun in body-fixed space (+Y = north pole)
+uniform vec3 seasonSunObj; // physical sunlight stays separate from optional inspection lighting
 uniform float wT; uniform float rt; // weather clock (days, capped rate) and real time (s)
 uniform float eventCloud; uniform float eventDust; uniform float eventVortex; uniform float eventWind; uniform float eventFlash;
 #ifdef EARTH
@@ -59,9 +60,16 @@ varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varyin
 ${NOISE}
 float fbm3(vec3 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p*=2.07; a*=0.5; } return v; }
 
-// A representative local event, never a global weather layer or a measured storm location.
+#ifdef FLOW
+float windAt(float v);
+#endif
+// A representative event follows the mapped vortex when one is present.
 float weatherRegion(vec2 uv) {
-  vec2 d = uv - vec2(0.366, 0.609); d.x = fract(d.x + 0.5) - 0.5;
+  vec2 centre = vec2(0.366, 0.609);
+  #if defined(FLOW) && (defined(BODY_JUPITER) || defined(BODY_NEPTUNE))
+    centre = vort[0].xy + vec2(windAt(vort[0].y) * wT, 0.0);
+  #endif
+  vec2 d = uv - centre; d.x = fract(d.x + 0.5) - 0.5;
   return exp(-dot(d / vec2(0.085, 0.13), d / vec2(0.085, 0.13)) * 2.0);
 }
 
@@ -97,7 +105,21 @@ vec4 flowTex(sampler2D t, vec2 uv){
   float p1 = fract(ph), p2 = fract(ph + 0.5);
   vec2 gx = dFdx(uv), gy = dFdy(uv); // filter as the undistorted map: rows only slide
   vec4 a = textureGrad(t, b - F * p1 * period, gx, gy), c = textureGrad(t, b - F * p2 * period, gx, gy);
-  return mix(a, c, abs(1.0 - 2.0 * p1));
+  vec4 result = mix(a, c, abs(1.0 - 2.0 * p1));
+  // A coherent vortex uses rotational backtracing, avoiding two cross-faded copies of the storm.
+  for (int k = 0; k < 2; k++) {
+    if (k >= nVort) break;
+    vec2 centre = vort[k].xy + vec2(windAt(vort[k].y) * wT * (1.0 - loopZ), 0.0);
+    vec2 d = uv - centre; d.x = fract(d.x + 0.5) - 0.5;
+    vec2 dn = d / vort[k].zw; float r = length(dn);
+    float weight = 1.0 - smoothstep(0.9, 1.7, r);
+    float angle = -vortSpin[k] * wT * (1.0 - smoothstep(0.8, 1.6, r));
+    float cs = cos(angle), sn = sin(angle);
+    vec2 source = vort[k].xy + (mat2(cs, sn, -sn, cs) * dn) * vort[k].zw;
+    vec2 sx = dFdx(source), sy = dFdy(source);
+    if (weight > 0.0) result = mix(result, textureGrad(t, source, sx, sy), weight);
+  }
+  return result;
 }
 #endif
 
@@ -151,7 +173,7 @@ void main(){
     albedo = mix(albedo, vec3(0.68, 0.43, 0.25), eventDust * eventRegion * 0.85);
   #endif
   #ifdef BODY_JUPITER
-    vec2 storm = vUv - vec2(0.366, 0.609); storm.x = fract(storm.x + 0.5) - 0.5;
+    vec2 storm = vUv - vort[0].xy - vec2(windAt(vort[0].y) * wT, 0.0); storm.x = fract(storm.x + 0.5) - 0.5;
     float arms = 0.5 + 0.5 * sin(atan(storm.y, storm.x) * 4.0 + length(storm) * 250.0 - wT * 3.0);
     albedo = mix(albedo, vec3(0.89, 0.79, 0.65), eventCloud * eventRegion * 0.55);
     albedo *= 1.0 - eventVortex * eventRegion * (0.1 + arms * 0.18);
@@ -175,8 +197,8 @@ void main(){
 #ifdef BODY_URANUS
   { // Faint bands, bright polar hood on the sunlit pole, occasional bright storms.
     albedo *= 1.0 + 0.035 * sin(radians(lat) * 9.0);
-    float summer = sign(sunObj.y) * lat;
-    albedo = mix(albedo, vec3(0.86, 0.95, 0.96), smoothstep(40.0, 70.0, summer) * abs(sunObj.y) * 0.75);
+    float summer = sign(seasonSunObj.y) * lat;
+    albedo = mix(albedo, vec3(0.86, 0.95, 0.96), smoothstep(40.0, 70.0, summer) * abs(seasonSunObj.y) * 0.75);
     float storm = smoothstep(0.72, 0.8, fbm3(vec3(cos(lon) * 3.0, sin(lon) * 3.0, radians(lat) * 14.0) + wT * 0.01));
     albedo += storm * smoothstep(20.0, 30.0, abs(lat)) * smoothstep(55.0, 40.0, abs(lat)) * 0.25;
   }
@@ -192,12 +214,12 @@ void main(){
 #endif
 #ifdef BODY_MARS
   { // Seasonal CO2 caps follow the subsolar latitude; regional dust storms peak in southern summer.
-    float ss = asin(clamp(sunObj.y, -1.0, 1.0)) * 57.29578; // −25..+25
+    float ss = asin(clamp(seasonSunObj.y, -1.0, 1.0)) * 57.29578; // −25..+25
     float edgeN = mix(55.0, 82.0, clamp(ss / 50.0 + 0.5, 0.0, 1.0)), edgeS = mix(55.0, 82.0, clamp(-ss / 50.0 + 0.5, 0.0, 1.0));
     float wob = (fbm3(on * 6.0) - 0.5) * 6.0;
     float cap = max(smoothstep(edgeN - 4.0, edgeN + 3.0, lat + wob), smoothstep(edgeS - 4.0, edgeS + 3.0, -lat + wob));
     albedo = mix(albedo, max(albedo, vec3(0.9, 0.9, 0.92) * (0.8 + 0.25 * fbm3(on * 18.0))), cap * 0.6);
-    float season = 0.35 + 0.65 * smoothstep(0.0, -0.35, sunObj.y);
+    float season = 0.35 + 0.65 * smoothstep(0.0, -0.35, seasonSunObj.y);
     float dust = smoothstep(0.66 - 0.08 * season, 0.8, fbm(on * 2.6 + vec3(wT * 0.03, 0.0, wT * 0.01)));
     albedo = mix(albedo, vec3(0.78, 0.55, 0.36) * 1.05, dust * 0.7);
   }
@@ -312,6 +334,7 @@ void main(){
 
 export const atmoFrag = /* glsl */ `${LOGF}
 uniform vec3 camObj; uniform vec3 sunObj; uniform float Ra; uniform float Rm; uniform float inside;
+uniform float baseAltitude; // visible cloud-top maps already hide the atmosphere below them (metres)
 uniform vec3 kR; uniform float kM; uniform float hR; uniform float hM; uniform float g; uniform float iSun;
 varying vec3 vObj;
 vec2 rsi(vec3 r0, vec3 rd, float sr){ float b = dot(rd, r0); float c = dot(r0, r0) - sr * sr; float d = b * b - c;
@@ -338,15 +361,15 @@ void main(){
   vec3 sumR = vec3(0.0), sumM = vec3(0.0); float odR = 0.0, odM = 0.0;
   for (int i = 0; i < PS; i++){
     vec3 p = r0 + rd * (t0 + ds * (float(i) + 0.5));
-    float h = (length(p) - 1.0) * Rm;
+    float h = (length(p) - 1.0) * Rm + baseAltitude;
     float dR = exp(-h / hR) * ds * Rm, dM = exp(-h / hM) * ds * Rm;
     odR += dR; odM += dM;
     float tl = rsi(p, sunObj, Ra).y, dsl = tl / float(SS);
     float lR = 0.0, lM = 0.0; bool lit = true;
     for (int j = 0; j < SS; j++){
       vec3 q = p + sunObj * (dsl * (float(j) + 0.5));
-      float hl = (length(q) - 1.0) * Rm;
-      if (hl < 0.0) { lit = false; break; }
+      float hl = (length(q) - 1.0) * Rm + baseAltitude;
+      if (hl < baseAltitude) { lit = false; break; }
       lR += exp(-hl / hR) * dsl * Rm; lM += exp(-hl / hM) * dsl * Rm;
     }
     if (lit) { vec3 att = exp(-(kR * (odR + lR) + kM * 1.1 * (odM + lM))); sumR += dR * att; sumM += dM * att; }

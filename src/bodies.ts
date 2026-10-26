@@ -1,9 +1,11 @@
 import { PLANET_EL, type PlanetEl, type SmallEl } from './astro'
 import { APOPHIS_2029, type Flyby } from './flyby'
 import type { ExoplanetReference } from './planet-environments'
+import { imageVortex } from './planet-visuals'
 
 export interface Atmo {
   height: number // km above surface
+  baseAltitude?: number // km: opaque cloud-top map instead of a ground-level map
   rayleigh: [number, number, number] // per metre
   mie: number
   hR: number // scale heights, metres
@@ -129,7 +131,7 @@ export const BODIES: Body[] = [
   },
   {
     id: 'venus', name: 'Venus', kind: 'planet', radius: 6051.8, tex: '2k_venus_atmosphere.webp', el: PLANET_EL.venus, pole: [272.76, 67.16, 160.2, -1.4813688],
-    atmo: { height: 250, rayleigh: [14e-6, 11e-6, 6e-6], mie: 8e-6, hR: 15.9e3, hM: 6e3, g: 0.7, sun: 18 },
+    atmo: { height: 250, baseAltitude: 65, rayleigh: [14e-6, 11e-6, 6e-6], mie: 8e-6, hR: 15.9e3, hM: 6e3, g: 0.7, sun: 18 },
     weather: { bands: [[-90, -40], [-62, -100], [62, -40]], edge: 4, turb: 0.012, period: 1 },
     desc: '2nd planet from the Sun',
     facts: [['Type', 'Terrestrial'], ['Radius', '6,051.8 km'], ['Mass', '4.867 × 10²⁴ kg'], ['Gravity', '8.87 m/s²'], ['Day (sidereal)', '−243.0 d (retrograde)'], ['Year', '224.7 d'], ['Moons', '0'], ['Surface temp.', '464 °C'], ['Pressure', '92 bar']],
@@ -158,7 +160,7 @@ export const BODIES: Body[] = [
       // Belt/zone edges measured on this texture; speeds are band means of the Cassini/Hubble wind profile.
       bands: [[-90, 0], [-62, 20], [-52, 10], [-43, 20], [-36, 5], [-31, 25], [-24.5, -5], [-18.5, 10], [-7.5, 50], [7, 30], [16.5, 0], [22.5, 150], [25.5, 10], [30.5, 20], [35, 5], [50, 15], [66, 0]],
       edge: 0.7,
-      vort: [[0.366, 0.609, 0.03, 0.024, 1.0]], // Great Red Spot, anticyclone, ~6-day rim period
+      vort: [imageVortex(0.366, 0.609, 0.03, 0.024, 1.0)], // Source-image row → southern-hemisphere UV
       turb: 0.012, period: 0.5,
     },
     desc: '5th planet · gas giant',
@@ -185,7 +187,7 @@ export const BODIES: Body[] = [
     weather: {
       bands: [[-90, 200], [-60, 60], [-40, -150], [-28, -350], [28, -150], [40, 60], [60, 200]],
       edge: 3,
-      vort: [[0.547, 0.586, 0.05, 0.025, 0.4]], // Great Dark Spot (Voyager 2 map), anticyclone
+      vort: [imageVortex(0.547, 0.586, 0.05, 0.025, 0.4)], // Historical Voyager map, not today's storm
       turb: 0.004, period: 1,
     },
     desc: '8th planet · ice giant',

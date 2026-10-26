@@ -140,6 +140,13 @@
       </nav>
     </header>
 
+    <aside id="planet-detail-card" hidden aria-labelledby="planet-detail-title">
+      <details id="planet-detail-notes" open><summary><span id="planet-detail-title"></span><span aria-hidden="true">⌄</span></summary>
+        <p id="planet-detail-note"></p><nav><a id="planet-detail-source" target="_blank" rel="noopener">Learn about this feature ↗</a><a id="planet-map-source" target="_blank" rel="noopener"></a></nav>
+      </details>
+      <p class="planet-detail-mode">Inspection lighting</p>
+      <button id="planet-detail-close" type="button" aria-label="Close detail view">×</button>
+    </aside>
     <aside id="info" hidden aria-labelledby="info-name">
       <header class="info-hd">
         <button class="close" id="info-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -150,6 +157,7 @@
       </header>
       <div class="info-body" tabindex="0" aria-label="Details">
         <section id="info-explore" aria-labelledby="info-explore-title"><h3 id="info-explore-title">Explore this world</h3>
+          <div class="info-explore-row"><svg aria-hidden="true"><use href="#i-star"/></svg><button class="ev-go" id="info-detail-view" type="button" hidden></button><span aria-hidden="true">↗</span></div>
           <div class="info-explore-row"><svg aria-hidden="true"><use href="#i-sky"/></svg><button class="ev-go" id="info-environment" type="button" hidden aria-haspopup="dialog"></button><span aria-hidden="true">↗</span></div>
           <div class="info-explore-row"><svg aria-hidden="true"><use href="#i-ruler"/></svg><button class="ev-go" id="info-interior" type="button" hidden aria-haspopup="dialog"></button><span aria-hidden="true">↗</span></div>
           <div class="info-explore-row"><svg aria-hidden="true"><use href="#i-orbit"/></svg><button class="ev-go" id="info-impact" type="button" hidden aria-haspopup="dialog">Impact laboratory</button><span aria-hidden="true">↗</span></div>

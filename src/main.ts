@@ -35,6 +35,8 @@ import { initCinematicExplorer } from './cinematic-explorer'
 import { initInteriorExplorer } from './body-interior-explorer'
 import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
+import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTexture, visualSite } from './planet-visuals'
+import { createDetailTextureSlot } from './planet-detail-texture'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -145,6 +147,9 @@ function full(name: string, color = true) {
   if (!fullCache.has(key)) fullCache.set(key, new Promise((ok) => { const t: THREE.Texture = lazyLoader.load('textures/' + name, () => ok(t)); setupTex(t, color) }))
   return fullCache.get(key)!
 }
+const detailMaps = createDetailTextureSlot<THREE.Texture>(file => new Promise((resolve, reject) => {
+  lazyLoader.load('textures/' + file, texture => resolve(setupTex(texture, true)), undefined, reject)
+}))
 const pixel = (r: number, g: number, b: number) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t }
 const BLACK = pixel(0, 0, 0), FLAT_NORMAL = pixel(128, 128, 255)
 manager.onProgress = (_u, done, total) => {
@@ -164,11 +169,12 @@ manager.onLoad = () => {
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
   // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
-  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; view?: AtlasView } | null = null
+  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; weatherDays?: number; view?: AtlasView } | null = null
   try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
+    if (Number.isFinite(resume.weatherDays)) WT.value = resume.weatherDays!
     start(resume.view?.id ?? hashId())
     const view = resume.view
     if (view && [view.camera, view.target].every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) {
@@ -178,6 +184,7 @@ manager.onLoad = () => {
         camera.position.copy(n.vis).addScaledVector(V3().fromArray(view.camera), n.rVis)
         controls.target.copy(n.vis).addScaledVector(V3().fromArray(view.target), n.rVis)
         controls.update()
+        if (view.detail && [view.detail.latitude, view.detail.longitude].every(Number.isFinite) && PLANET_VISUALS[n.b.id]) inspectPlanet(n, view.detail, false)
         if (typeof view.info === 'boolean' && resume?.panel === 'atlas') $('info').hidden = !view.info
       }
       if (flight) { const done = flight.done; flight.done = () => { done?.(); restore() } }
@@ -253,6 +260,7 @@ const sphereHi = new THREE.SphereGeometry(1, 160, 80)
 const sphereLo = new THREE.SphereGeometry(1, 64, 32)
 const nodes: Node[] = []
 const byId = new Map<string, Node>()
+let planetInspection: { node: Node; latitude: number; longitude: number; light: THREE.Vector3 } | null = null
 const labelLayer = $('labels')
 // Labels are clickable, but scrolling over one should still zoom the view.
 labelLayer.addEventListener('wheel', (e) => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)) }, { passive: false })
@@ -317,7 +325,7 @@ function planetMaterial(b: Body) {
     nOcc: { value: 0 },
     wrap: { value: b.atmo && b.kind === 'planet' && b.id !== 'earth' && b.id !== 'mars' ? 0.06 : 0 },
     occRed: { value: b.id === 'moon' ? 1 : 0 }, // Earth's atmosphere reddens the umbra (blood moon)
-    sunObj: { value: V3() }, wT: WT, rt: RT,
+    sunObj: { value: V3() }, seasonSunObj: { value: V3() }, wT: WT, rt: RT,
     eventCloud: { value: 0 }, eventDust: { value: 0 }, eventVortex: { value: 0 }, eventWind: { value: 0 }, eventFlash: { value: 0 },
   }
   if (b.weather) Object.assign(u, weatherUniforms(b))
@@ -358,12 +366,14 @@ function weatherUniforms(b: Body): Record<string, THREE.IUniform> {
 
 function atmosphere(b: Body) {
   const a = b.atmo!
-  const Ra = 1 + a.height / b.radius
+  // The opaque Venus map represents cloud tops (~65 km), not the surface below the dense air column.
+  const baseAltitude = (a.baseAltitude ?? 0) * 1000, Rm = b.radius * 1000 + baseAltitude
+  const Ra = (b.radius + a.height) * 1000 / Rm
   const m = new THREE.ShaderMaterial({
     vertexShader: S.atmoVert, fragmentShader: S.atmoFrag, defines: QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     uniforms: {
-      camObj: { value: V3() }, sunObj: { value: V3() }, Ra: { value: Ra }, Rm: { value: b.radius * 1000 }, inside: { value: 0 },
+      camObj: { value: V3() }, sunObj: { value: V3() }, Ra: { value: Ra }, Rm: { value: Rm }, baseAltitude: { value: baseAltitude }, inside: { value: 0 },
       kR: { value: new THREE.Vector3(...a.rayleigh) }, kM: { value: a.mie }, hR: { value: a.hR }, hM: { value: a.hM }, g: { value: a.g }, iSun: { value: a.sun },
     },
   })
@@ -1581,6 +1591,12 @@ function updateUniforms(realT: number) {
       inv.copy(n.mesh.matrixWorld).invert()
       const sunObj = vB.copy(sun.vis).applyMatrix4(inv).normalize()
       const camObj = vC.copy(camera.position).applyMatrix4(inv)
+      u.seasonSunObj.value.copy(sunObj)
+      if (planetInspection?.node === n) {
+        sunObj.copy(planetInspection.light)
+        u.sunV.value.copy(sunObj).applyQuaternion(n.mesh.quaternion).multiplyScalar(n.rVis * 100).add(n.vis).applyMatrix4(view)
+        u.nOcc.value = 0
+      }
       u.sunObj.value.copy(sunObj)
       for (const m of n.objMats) {
         const mu = m.uniforms
@@ -1593,7 +1609,8 @@ function updateUniforms(realT: number) {
           m.side = inside ? THREE.BackSide : THREE.FrontSide
         }
         if (mu.sunV) { // clouds share the surface lighting inputs
-          mu.sunV.value.copy(sunV); mu.sunAng.value = u.sunAng.value; mu.nOcc.value = k
+          mu.sunV.value.copy(u.sunV.value); mu.sunAng.value = u.sunAng.value; mu.nOcc.value = u.nOcc.value
+          if (mu.seasonSunObj) mu.seasonSunObj.value.copy(u.seasonSunObj.value)
           for (let i = 0; i < 4; i++) mu.occ.value[i].copy(u.occ.value[i])
         }
       }
@@ -1695,7 +1712,7 @@ function upgrade(n: Node) {
     n.groundGeo = shapeGeometry(g, src.radiusM, src.radiusM * 0.004)
   }).catch(() => {})
   const file = n.b.kind === 'comet' ? '2k_moon.webp' : n.b.tex
-  if (file) full(file).then((t) => (n.mat!.uniforms.map.value = t))
+  if (file) full(file).then(texture => detailMaps.setBase(n.b.id, n.mat!.uniforms.map, texture))
 }
 
 // ───────────── Surface detail: streamed tiles ─────────────
@@ -1712,7 +1729,10 @@ function updateTiles(dt: number) {
   let credit = ''
   for (const n of nodes) {
     if (!n.tiles) continue
-    const near = n.group.visible && camera.position.distanceTo(n.vis) < n.rVis * 4 && !(sky && n === earth)
+    const distance = camera.position.distanceTo(n.vis) / n.rVis
+    // Landmark overviews use one coherent atlas map. Different terrain mosaics begin only on close approach.
+    const atlasOverview = planetInspection?.node === n && distance > 1.12
+    const near = n.group.visible && distance < 4 && !atlasOverview && !(sky && n === earth)
     if (!near) { n.tiles.hide(); if (innerSphere[n.b.id]) n.mesh!.geometry = n.baseGeo!; continue }
     _camObj.copy(camera.position).applyMatrix4(_inv.copy(n.mesh!.matrixWorld).invert())
     n.tiles.update(_camObj, camera, n.mesh!, pxPerRad, dt)
@@ -1804,6 +1824,7 @@ function viewDistance(n: Node) {
 }
 /** local: arrival direction fixed to the body's surface (tracked while the planet spins during the flight). */
 function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, local?: THREE.Vector3) {
+  planetInspection = null; $('planet-detail-card').hidden = true; document.body.classList.remove('planet-inspecting')
   if (sky) exitSky()
   // The address bar tracks the destination, so a reload or a shared link comes back here.
   if ($('landing').classList.contains('gone')) history.replaceState(null, '', n === sun ? location.pathname + location.search : '#' + encodeURIComponent(n.b.id))
@@ -2104,6 +2125,37 @@ function flyToPlace(n: Node, lat: number, lon: number, alt: number, tilt = 0) {
   const local = V3().set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo))
   flyTo(n, n.rVis * (1 + alt), local.clone().applyQuaternion(n.mesh!.quaternion), () => (pendingTilt = tilt), local)
 }
+/** Source-map inspection pauses weather, preserves the date and uses explicitly labelled view lighting. */
+function inspectPlanet(n: Node, restored?: { latitude: number; longitude: number }, travel = true) {
+  const visual = PLANET_VISUALS[n.b.id]
+  if (!visual || !n.mesh) return
+  n.mesh.updateMatrixWorld()
+  const actualSun = sun.vis.clone().applyMatrix4(new THREE.Matrix4().copy(n.mesh.matrixWorld).invert()).normalize()
+  const site = restored ?? visualSite(n.b.id, n.b, WT.value, actualSun.y)
+  paused = true; renderRate(); stopTour(); stopScenarios()
+  if (travel) flyToPlace(n, site.latitude, site.longitude, visual.altitude)
+  const latitude = site.latitude * DEG, longitude = site.longitude * DEG
+  const normal = V3().set(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), -Math.cos(latitude) * Math.sin(longitude))
+  const north = V3().set(0, 1, 0).addScaledVector(normal, -normal.y).normalize()
+  planetInspection = { node: n, ...site, light: normal.multiplyScalar(.8).addScaledVector(north, .6).normalize() }
+  $('planet-detail-title').textContent = visual.label[LANG === 'vi' ? 1 : 0]
+  $('planet-detail-note').textContent = visual.note[LANG === 'vi' ? 1 : 0]
+  $<HTMLAnchorElement>('planet-detail-source').href = visual.source
+  const mapCredit = $<HTMLAnchorElement>('planet-map-source')
+  mapCredit.href = n.b.id === 'earth' ? visual.source : TEXTURE_SOURCE
+  mapCredit.textContent = n.b.id === 'earth' ? 'NASA · Blue Marble' : TEXTURE_CREDIT
+  $<HTMLDetailsElement>('planet-detail-notes').open = innerWidth > 820
+  document.body.classList.add('planet-inspecting')
+  $('planet-detail-card').hidden = false; $('info').hidden = true
+  if (travel) $('planet-detail-close').focus({ preventScroll: true })
+}
+const detailPhone = matchMedia('(max-width: 820px)')
+detailPhone.addEventListener('change', () => { if (planetInspection) $<HTMLDetailsElement>('planet-detail-notes').open = !detailPhone.matches })
+$('planet-detail-close').onclick = () => {
+  const node = planetInspection?.node
+  planetInspection = null; $('planet-detail-card').hidden = true; document.body.classList.remove('planet-inspecting')
+  if (node) { select(node); $('info-detail-view').focus({ preventScroll: true }) }
+}
 const flyToCity = ([, lat, lon]: City) => flyToPlace(earth, lat, lon, 0.006)
 const SYNODIC_DAYS: Record<string, number> = { earth: 1, mars: 1.0275, moon: 29.53, mercury: 175.94, ceres: 0.378, vesta: 0.2226 }
 function flyToFeature([name, id, lat, lon]: (typeof FEATURES)[number]) {
@@ -2199,10 +2251,13 @@ function select(n: Node) {
   const sourceLink = $<HTMLAnchorElement>('info-physics-source')
   sourceLink.hidden = !physical
   if (physical) sourceLink.href = physical.source
+  const visual = PLANET_VISUALS[n.b.id], detailButton = $<HTMLButtonElement>('info-detail-view')
+  detailButton.hidden = !visual
+  if (visual) { detailButton.textContent = visual.label[LANG === 'vi' ? 1 : 0]; detailButton.onclick = () => inspectPlanet(n) }
   const impactButton = $<HTMLButtonElement>('info-impact')
   impactButton.hidden = !physical; impactButton.dataset.target = physical ? n.b.id : ''
   impactButton.onclick = () => { if (physical) void cinematicExplorer.openLab(n.b.id) }
-  $('info-explore').hidden = ![fb, impactButton, $('info-environment'), $('info-interior')].some(button => !button.hidden)
+  $('info-explore').hidden = ![fb, impactButton, detailButton, $('info-environment'), $('info-interior')].some(button => !button.hidden)
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {
@@ -3747,7 +3802,8 @@ addEventListener('keydown', (e) => {
   if (document.body.classList.contains('intro')) return
   if (e.target instanceof Element && e.target.closest('dialog')) return
   if (e.key === 'Escape' && atlasHeader.isOpen()) return
-  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header') && !document.body.matches('.cine, .hide-ui')) return
+  if (e.key === 'Escape' && planetInspection && eventsEl.hidden && settingsEl.hidden) { $('planet-detail-close').click(); return }
+  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header, #planet-detail-card, #info-detail-view') && !document.body.matches('.cine, .hide-ui')) return
   if (e.key === '/') { search.focus(); e.preventDefault() }
   else if (e.key === ' ') { togglePause(); e.preventDefault() }
   else if (e.key === ',') $('t-slower').click()
@@ -3853,11 +3909,11 @@ function goTo(id: string, tries = 40) {
 $('start').onclick = () => start(hashId())
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('layers') ?? '{}') as Record<string, boolean>)) if (k in layers) setLayer(k, v) } catch {}
 initAccount()
-type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean }
-const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden })
+type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean; detail?: { latitude: number; longitude: number } }
+const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden, detail: planetInspection?.node === focus ? { latitude: planetInspection.latitude, longitude: planetInspection.longitude } : undefined })
 /** Quality changes keep the free camera, destination and simulation clock across reload. */
 function saveResume(panel: 'settings' | 'planet' | 'atlas') {
-  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, weatherDays: WT.value, panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
 }
 const setQuality = (quality: GraphicsQuality, panel: 'settings' | 'atlas' = 'settings') => {
   saveResume(panel)
@@ -3945,6 +4001,8 @@ renderer.setAnimationLoop((now) => {
   updateLabels()
   updateCityLabels()
   updateConstellations()
+  const detailFile = detailTexture(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
+  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, slot: focus.mat.uniforms.map } : null)
   maybeLoadEarthHD()
   updateEarthSeason()
   updateTiles(dt)
@@ -3959,4 +4017,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
