@@ -37,6 +37,7 @@ import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTexture, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
+import { createSolarEffects } from './solar-effects'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -460,11 +461,13 @@ for (const n of nodes) {
 }
 const sun = byId.get('sun')!
 const earth = byId.get('earth')!
+const solarEffects = createSolarEffects(QUALITY, sun.mat!)
+sun.mesh!.add(solarEffects.group)
 
 // Sun glow / corona billboard
 const glowMat = new THREE.ShaderMaterial({
-  vertexShader: S.glowVert, fragmentShader: S.glowFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) } },
+  vertexShader: S.glowVert, fragmentShader: S.glowFrag, defines: QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, pole: { value: new THREE.Vector2(0, 1) }, activity: sun.mat!.uniforms.solarActivity },
 })
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat)
 glow.renderOrder = 3
@@ -1575,7 +1578,7 @@ function updateUniforms(realT: number) {
   for (const n of nodes) {
     if (!n.mat || !n.group.visible) continue
     const u = n.mat.uniforms
-    if (n.b.kind === 'star') { u.time.value = realT; continue }
+    if (n.b.kind === 'star') { u.time.value = reduceMotion.matches ? 0 : realT; continue }
     const weather = planetExplorer.weather(n.b.id)
     if (u.eventCloud && weather) {
       u.eventCloud.value = weather.clouds; u.eventDust.value = weather.dust; u.eventVortex.value = weather.vortex
@@ -1618,11 +1621,15 @@ function updateUniforms(realT: number) {
   }
   // Sun glow: at least a few degrees wide so the Sun reads as a blazing star from Neptune.
   const dist = camera.position.distanceTo(sun.vis)
+  const solarPixels = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)) * sun.rVis / Math.sqrt(Math.max(dist * dist - sun.rVis * sun.rVis, sun.rVis * sun.rVis * .002))
+  solarEffects.update(solarPixels, sunNow?.R ?? 1)
   const half = Math.max(sun.rVis * 16, dist * 0.06)
   glow.scale.set(half, half, 1)
   glow.quaternion.copy(camera.quaternion)
   glowMat.uniforms.uSize.value = half / sun.rVis
-  glowMat.uniforms.time.value = realT
+  glowMat.uniforms.time.value = reduceMotion.matches ? 0 : realT
+  const solarPole = vB.set(0, 1, 0).applyQuaternion(sun.mesh!.quaternion).transformDirection(view)
+  glowMat.uniforms.pole.value.set(solarPole.x, solarPole.y)
 
   const bm = belt.material as THREE.ShaderMaterial
   bm.uniforms.uDist.value.set(sc.k, sc.x)
@@ -1811,6 +1818,7 @@ let flight: Flight | null = null
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 function viewDistance(n: Node) {
+  if (n === sun) return n.rVis * 5.5
   if (n.b.id === 'm16') return n.rVis * 7.8
   if (n.b.kind === 'star' || n.b.kind === 'stellar') return n.rVis * 7
   if (n.b.kind === 'galaxy') return n.rVis * (n === milkyWay ? 2.3 : 3)
@@ -4017,4 +4025,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

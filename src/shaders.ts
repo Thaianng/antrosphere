@@ -405,9 +405,24 @@ void main(){
 export const sunVert = planetVert
 export const sunFrag = /* glsl */ `${LOGF}
 uniform sampler2D map; uniform float time; uniform float wT; uniform vec3 tint; // tint: colour of a hotter/cooler future Sun
+uniform float solarActivity; uniform int nActive; uniform vec4 activeRegions[16];
 uniform sampler2D liveMap; uniform float liveOn; uniform vec3 lx; uniform vec3 ly; uniform vec3 lz; uniform float liveR; // SDO/HMI disk, body-fixed frame
 varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varying vec3 vT; varying vec3 vB;
 ${NOISE}
+#ifdef CINEMATIC
+// Sphere-space cellular convection: no UV seam or pole pinching. Derivatives filter unresolved cells.
+vec2 solarCells(vec3 p) {
+  vec3 g = floor(p), f = fract(p); float first = 8.0, second = 8.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 cell = vec3(float(x), float(y), float(z));
+    float h = hash(g + cell);
+    vec3 d = cell + .22 + .56 * fract(h * vec3(1.0, 7.13, 43.31)) - f;
+    float r = dot(d, d);
+    if (r < first) { second = first; first = r; } else second = min(second, r);
+  }
+  return vec2(sqrt(first), sqrt(second) - sqrt(first));
+}
+#endif
 void main(){
   #include <logdepthbuf_fragment>
   float mu = clamp(dot(normalize(vN), normalize(-vPosV)), 0.0, 1.0);
@@ -415,7 +430,7 @@ void main(){
   float gran = fbm(p * 60.0 + vec3(0.0, time * 0.02, time * 0.015));
   float big = fbm(p * 7.0 - vec3(time * 0.004));
   float lum = dot(texture2D(map, vUv).rgb, vec3(0.3, 0.59, 0.11));
-  float s = 0.72 + 0.28 * lum + 0.22 * (gran - 0.5) + 0.14 * (big - 0.5);
+  float s = 0.84 + 0.1 * lum + 0.28 * (gran - 0.5) + 0.05 * (big - 0.5);
   float s0 = s;
   // Sunspot groups in the activity belts (5–35°), evolving over weeks; bright faculae around them near the limb.
   float lat = abs(asin(clamp(p.y, -1.0, 1.0))) * 57.29578;
@@ -424,8 +439,19 @@ void main(){
   float spot = fbm(p * 16.0 + vec3(wT * 0.03, 0.0, 0.0));
   float pen = smoothstep(0.55, 0.6, spot) * act;
   float umb = smoothstep(0.63, 0.66, spot) * act;
-  s *= 1.0 - 0.3 * pen - 0.45 * umb;
-  s += act * (1.0 - mu) * 0.3 * (1.0 - pen);
+  // Regions match the two anchored feet of each illustrative 3D magnetic arcade.
+  float magnetic = 0.0;
+  for (int i = 0; i < 16; i++) {
+    if (i >= nActive) break;
+    vec3 d = (p - activeRegions[i].xyz) / activeRegions[i].w;
+    float region = exp(-dot(d, d));
+    magnetic = max(magnetic, exp(-dot(d, d) * .14));
+    pen = max(pen, smoothstep(.18, .65, region));
+    umb = max(umb, smoothstep(.68, .92, region));
+  }
+  pen *= solarActivity; umb *= solarActivity;
+  s *= 1.0 - 0.38 * pen - 0.48 * umb;
+  s += act * (1.0 - mu) * 0.3 * (1.0 - pen) * solarActivity;
   // Real sunspots: today's SDO/HMI white-light image, projected onto the hemisphere that faced Earth.
   float m0 = dot(p, lz);
   if (liveOn > 0.0 && m0 > 0.0) {
@@ -440,9 +466,20 @@ void main(){
   vec3 limb = vec3(1.0) - vec3(0.45, 0.6, 0.75) * (1.0 - mu) - vec3(0.2, 0.2, 0.15) * (1.0 - mu) * (1.0 - mu);
   vec3 col = vec3(1.0, 0.94, 0.86) * s * limb * 1.12 * tint; // just above the bloom threshold: glare comes from the corona sprite, spots stay crisp
   #ifdef CINEMATIC
-    float cells = noise(p * 180.0 + vec3(time * .012, 0., 0.));
-    col *= vec3(1.18, .98, .78) * (.88 + .22 * cells);
-    col += vec3(.2, .075, .012) * smoothstep(.57, .8, gran) * (1.0 - umb);
+    vec3 advected = p + .003 * vec3(sin(time * .065 + p.y * 13.0), sin(time * .048 + p.z * 17.0), cos(time * .055 + p.x * 15.0));
+    vec3 warp = vec3(noise(advected * 180.0), noise(advected * 180.0 + 17.3), noise(advected * 180.0 + 41.7));
+    vec2 cells = solarCells(advected * 72.0 + (warp - .5) * .8);
+    float resolved = 1.0 - smoothstep(.45, 1.4, length(fwidth(p * 72.0)));
+    float heat = .22 + 1.1 * exp(-4.0 * cells.x * cells.x) + .25 * (1.0 - exp(-cells.y * 8.0));
+    float convection = mix(1.0, heat, resolved * solarActivity);
+    float microResolved = 1.0 - smoothstep(.3, .95, length(fwidth(p * 620.0)));
+    float micro = noise(advected * 620.0) - .5;
+    float granulation = convection * (1.0 + micro * .35 * microResolved * solarActivity);
+    // Enhanced gold emission retains dark lanes; brightest footpoints alone spill into bloom.
+    col *= mix(vec3(1.0), vec3(1.3, .69, .23), solarActivity) * granulation;
+    float plage = magnetic * (.5 + .5 * noise(p * 220.0 + time * .01)) * (1.0 - pen) * solarActivity;
+    col += vec3(.42, .19, .025) * plage;
+    col += vec3(.14, .055, .006) * smoothstep(.57, .8, gran) * (1.0 - umb) * solarActivity;
   #endif
   gl_FragColor = vec4(col, 1.0);
 }`
@@ -454,7 +491,7 @@ void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatr
   #include <logdepthbuf_vertex>
 }`
 export const glowFrag = /* glsl */ `${LOGF}
-uniform float uSize; uniform float time; uniform float boost; uniform vec3 tint;
+uniform float uSize; uniform float time; uniform float boost; uniform vec3 tint; uniform vec2 pole; uniform float activity;
 varying vec2 vP;
 ${NOISE}
 void main(){
@@ -463,11 +500,21 @@ void main(){
   if (d > 1.0) discard;
   float r = max(d * uSize, 1.0); // in solar radii
   float a = atan(vP.y, vP.x);
-  float streak = 0.6 + 0.8 * fbm(vec3(cos(a) * 3.0, sin(a) * 3.0, time * 0.01 + r * 0.05));
-  float corona = pow(1.0 / r, 4.0) * 0.9 * streak;
-  float halo = pow(1.0 / r, 1.8) * 0.035;
-  float fade = smoothstep(1.0, 0.6, d);
-  vec3 col = (vec3(1.0, 0.93, 0.82) * corona + vec3(1.0, 0.86, 0.7) * halo) * fade * boost * tint;
+  vec2 north = length(pole) > .01 ? normalize(pole) : vec2(0.0, 1.0);
+  a = atan(dot(vP, north), dot(vP, vec2(north.y, -north.x)));
+  float bend = .07 * sin(a * 5.0 + log(r) * 2.0 + time * .012);
+  float field = fbm(vec3(cos(a + bend) * 5.0, sin(a + bend) * 5.0, log(r) * .8 + time * .008));
+  float rays = smoothstep(.42, .85, noise(vec3(cos(a + bend) * 44.0, sin(a + bend) * 44.0, log(r) * .45 + field * 2.0)));
+  float fans = pow(smoothstep(.35, .73, field), 2.0);
+  float streak = .2 + rays * .7 + fans * .45;
+  float corona = pow(1.0 / r, 4.6) * exp(-(r - 1.0) * .7) * (.12 + streak * .55 * activity);
+  float halo = pow(1.0 / r, 2.0) * .006;
+  #ifdef CINEMATIC
+    corona *= 1.2;
+  #endif
+  float fade = smoothstep(1.0, 0.65, d);
+  float farGlare = smoothstep(24.0, 160.0, uSize) * (exp(-d * d * 1800.0) * 3.0 + exp(-d * d * 100.0) * .01);
+  vec3 col = (mix(vec3(1.0), vec3(1.0, .76, .43), activity) * corona + mix(vec3(1.0), vec3(1.0, .81, .58), activity) * (halo + farGlare)) * fade * boost * tint;
   gl_FragColor = vec4(col, 1.0);
 }`
 

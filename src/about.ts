@@ -2,7 +2,7 @@
 export const ABOUT: Record<string, { text: string; traits: string[] }> = {
   sun: {
     text: 'A middle-aged yellow dwarf about 4.6 billion years old, holding 99.86% of all the mass in the Solar System. In its core, 600 million tonnes of hydrogen fuse into helium every second; the energy takes up to 170,000 years to reach the surface, then about 8 minutes to reach Earth.',
-    traits: ['Surface ~5,500 °C, corona over 1,000,000 °C', 'Sunspot cycle of ~11 years', 'The solar wind carves out the heliosphere, reaching past 120 AU', 'Will swell into a red giant in ~5 billion years'],
+    traits: ['Surface ~5,500 °C, corona over 1,000,000 °C', 'Sunspot cycle of ~11 years', 'The solar wind carves out the heliosphere, reaching past 120 AU', 'Will swell into a red giant in ~5 billion years', 'Cinematic enhances colour and contrast to combine surface detail with illustrative plasma arches and corona; these are not live magnetic observations'],
   },
   mercury: {
     text: 'The smallest planet and the closest to the Sun. With almost no atmosphere to hold heat, its surface swings from scorching days to frigid nights. An oversized iron core makes up about 85% of its radius.',
