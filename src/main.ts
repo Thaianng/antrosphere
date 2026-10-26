@@ -170,12 +170,13 @@ manager.onLoad = () => {
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
   // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
-  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; weatherDays?: number; view?: AtlasView } | null = null
+  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; weatherDays?: number; solarSeconds?: number; view?: AtlasView } | null = null
   try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
     if (Number.isFinite(resume.weatherDays)) WT.value = resume.weatherDays!
+    if (Number.isFinite(resume.solarSeconds)) solarEffects.seek(resume.solarSeconds!)
     start(resume.view?.id ?? hashId())
     const view = resume.view
     if (view && [view.camera, view.target].every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) {
@@ -467,7 +468,7 @@ sun.mesh!.add(solarEffects.group)
 // Sun glow / corona billboard
 const glowMat = new THREE.ShaderMaterial({
   vertexShader: S.glowVert, fragmentShader: S.glowFrag, defines: QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uSize: { value: 10 }, time: { value: 0 }, boost: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, pole: { value: new THREE.Vector2(0, 1) }, activity: sun.mat!.uniforms.solarActivity },
+  uniforms: { uSize: { value: 10 }, time: sun.mat!.uniforms.time, boost: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, pole: { value: new THREE.Vector2(0, 1) }, activity: sun.mat!.uniforms.solarActivity },
 })
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), glowMat)
 glow.renderOrder = 3
@@ -1572,13 +1573,16 @@ function updateOrbits() {
 
 // Per-frame shader inputs: Sun in view space, eclipse casters, object-space camera/Sun.
 const inv = new THREE.Matrix4()
-function updateUniforms(realT: number) {
+function updateUniforms(realT: number, dt: number) {
   const view = camera.matrixWorldInverse
+  const dist = camera.position.distanceTo(sun.vis)
+  const solarPixels = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)) * sun.rVis / Math.sqrt(Math.max(dist * dist - sun.rVis * sun.rVis, sun.rVis * sun.rVis * .002))
+  solarEffects.update(solarPixels, sunNow?.R ?? 1, dt, !paused && !reduceMotion.matches)
   const sunV = vA.copy(sun.vis).applyMatrix4(view)
   for (const n of nodes) {
     if (!n.mat || !n.group.visible) continue
     const u = n.mat.uniforms
-    if (n.b.kind === 'star') { u.time.value = reduceMotion.matches ? 0 : realT; continue }
+    if (n.b.kind === 'star') { if (n !== sun) u.time.value = reduceMotion.matches ? 0 : realT; continue }
     const weather = planetExplorer.weather(n.b.id)
     if (u.eventCloud && weather) {
       u.eventCloud.value = weather.clouds; u.eventDust.value = weather.dust; u.eventVortex.value = weather.vortex
@@ -1620,14 +1624,10 @@ function updateUniforms(realT: number) {
     }
   }
   // Sun glow: at least a few degrees wide so the Sun reads as a blazing star from Neptune.
-  const dist = camera.position.distanceTo(sun.vis)
-  const solarPixels = innerHeight / (2 * Math.tan(camera.fov * DEG / 2)) * sun.rVis / Math.sqrt(Math.max(dist * dist - sun.rVis * sun.rVis, sun.rVis * sun.rVis * .002))
-  solarEffects.update(solarPixels, sunNow?.R ?? 1)
   const half = Math.max(sun.rVis * 16, dist * 0.06)
   glow.scale.set(half, half, 1)
   glow.quaternion.copy(camera.quaternion)
   glowMat.uniforms.uSize.value = half / sun.rVis
-  glowMat.uniforms.time.value = reduceMotion.matches ? 0 : realT
   const solarPole = vB.set(0, 1, 0).applyQuaternion(sun.mesh!.quaternion).transformDirection(view)
   glowMat.uniforms.pole.value.set(solarPole.x, solarPole.y)
 
@@ -3921,7 +3921,7 @@ type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean
 const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden, detail: planetInspection?.node === focus ? { latitude: planetInspection.latitude, longitude: planetInspection.longitude } : undefined })
 /** Quality changes keep the free camera, destination and simulation clock across reload. */
 function saveResume(panel: 'settings' | 'planet' | 'atlas') {
-  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, weatherDays: WT.value, panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, weatherDays: WT.value, solarSeconds: solarEffects.time(), panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
 }
 const setQuality = (quality: GraphicsQuality, panel: 'settings' | 'atlas' = 'settings') => {
   saveResume(panel)
@@ -4005,7 +4005,7 @@ renderer.setAnimationLoop((now) => {
   gridGroup.visible = layers.grid
   satRoot.visible = layers.satellites && camera.position.distanceTo(earth.vis) < earth.rVis * 400
   scene.updateMatrixWorld()
-  updateUniforms(realT)
+  updateUniforms(realT, dt)
   updateLabels()
   updateCityLabels()
   updateConstellations()
@@ -4025,4 +4025,4 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

@@ -405,7 +405,7 @@ void main(){
 export const sunVert = planetVert
 export const sunFrag = /* glsl */ `${LOGF}
 uniform sampler2D map; uniform float time; uniform float wT; uniform vec3 tint; // tint: colour of a hotter/cooler future Sun
-uniform float solarActivity; uniform int nActive; uniform vec4 activeRegions[16];
+uniform float solarActivity; uniform int nActive; uniform vec4 activeRegions[16]; uniform float activeStrength[16];
 uniform sampler2D liveMap; uniform float liveOn; uniform vec3 lx; uniform vec3 ly; uniform vec3 lz; uniform float liveR; // SDO/HMI disk, body-fixed frame
 varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varying vec3 vT; varying vec3 vB;
 ${NOISE}
@@ -445,9 +445,9 @@ void main(){
     if (i >= nActive) break;
     vec3 d = (p - activeRegions[i].xyz) / activeRegions[i].w;
     float region = exp(-dot(d, d));
-    magnetic = max(magnetic, exp(-dot(d, d) * .14));
-    pen = max(pen, smoothstep(.18, .65, region));
-    umb = max(umb, smoothstep(.68, .92, region));
+    magnetic = max(magnetic, exp(-dot(d, d) * .14) * activeStrength[i]);
+    pen = max(pen, smoothstep(.18, .65, region) * activeStrength[i]);
+    umb = max(umb, smoothstep(.68, .92, region) * activeStrength[i]);
   }
   pen *= solarActivity; umb *= solarActivity;
   s *= 1.0 - 0.38 * pen - 0.48 * umb;
