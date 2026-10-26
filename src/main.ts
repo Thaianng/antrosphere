@@ -33,10 +33,12 @@ import { GRAPHICS_PROFILES, resolveGraphicsQuality, type GraphicsQuality } from 
 import { createCinematicGrade } from './graphics-grade'
 import { initCinematicExplorer } from './cinematic-explorer'
 import { initInteriorExplorer } from './body-interior-explorer'
+import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const atlasHeader = initAtlasHeader()
 const V3 = () => new THREE.Vector3()
 const R_SUN = 695700
 const AU_U = AU / UNIT // scene units per AU
@@ -2074,7 +2076,7 @@ function updateLabels() {
   // Declutter: the most important names claim their space first; a name that would overlap keeps only its dot.
   const rank = (n: Node) => (n === focus ? 0 : n === sun ? 1 : n.b.kind === 'planet' ? 2 : n.b.kind === 'dwarf' || n.b.kind === 'galaxy' ? 3 : n.b.kind === 'moon' ? 4 : 5)
   placed.sort((a, b) => rank(a) - rank(b) || screen.get(b)![2] - screen.get(a)![2])
-  const boxes: number[][] = []
+  const boxes = atlasHeader.labelBounds().slice()
   for (const n of placed) {
     const [x, y0, r] = screen.get(n)!, y = y0 - (r > 5 ? r : 0), el = n.label
     let w = labelW.get(el)
@@ -2267,8 +2269,8 @@ function renderCrumbs(n: Node) {
   const c = $('crumbs')
   c.innerHTML = ''
   const add = (label: string, go: () => void, last: boolean) => {
-    if (c.childNodes.length) c.append(' / ')
-    if (last) { const b = document.createElement('b'); b.textContent = label; c.append(b) } else { const b = document.createElement('button'); b.textContent = label; b.onclick = go; c.append(b) }
+    if (c.childNodes.length) { const separator = document.createElement('span'); separator.textContent = '/'; separator.setAttribute('aria-hidden', 'true'); c.append(separator) }
+    if (last) { const b = document.createElement('b'); b.textContent = label; b.setAttribute('aria-current', 'location'); c.append(b) } else { const b = document.createElement('button'); b.textContent = label; b.onclick = go; c.append(b) }
   }
   const deep = isDeep(n)
   add(milkyWay.b.name, () => flyTo(milkyWay), n === milkyWay)
@@ -3734,7 +3736,7 @@ function openSettings(open: boolean) {
 /** Keyboard users land inside a panel when it opens and back on its button when it closes. */
 function panelFocus(panel: HTMLElement, btn: HTMLElement, open: boolean) {
   if (open) { panel.tabIndex = -1; panel.focus({ preventScroll: true }) }
-  else if (panel.contains(document.activeElement)) btn.focus({ preventScroll: true })
+  else if (panel.contains(document.activeElement)) (btn.getClientRects().length ? btn : $('btn-tools')).focus({ preventScroll: true })
 }
 setBtn.onclick = () => openSettings(settingsEl.hidden !== false)
 $('settings-close').onclick = () => openSettings(false)
@@ -3743,6 +3745,9 @@ $('btn-full').onclick = toggleFull
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'radio' && e.target.type !== 'range') return
   if (document.body.classList.contains('intro')) return
+  if (e.target instanceof Element && e.target.closest('dialog')) return
+  if (e.key === 'Escape' && atlasHeader.isOpen()) return
+  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header') && !document.body.matches('.cine, .hide-ui')) return
   if (e.key === '/') { search.focus(); e.preventDefault() }
   else if (e.key === ' ') { togglePause(); e.preventDefault() }
   else if (e.key === ',') $('t-slower').click()
@@ -3822,7 +3827,7 @@ function start(go?: string) {
     document.body.classList.remove('intro')
     $('ui').inert = false
     $('labels').inert = false
-    if ($('landing').contains(document.activeElement)) $('btn-sky').focus({ preventScroll: true })
+    if ($('landing').contains(document.activeElement)) $('btn-tools').focus({ preventScroll: true })
   }, 1200)
 }
 const hashId = () => decodeURIComponent(location.hash.slice(1)) || undefined

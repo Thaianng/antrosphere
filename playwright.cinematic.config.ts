@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testDir: './scripts', testMatch: ['cinematic-experience.spec.ts', 'physics-experience.spec.ts'], workers: 1, timeout: 240000,
+  testDir: './scripts', testMatch: ['cinematic-experience.spec.ts', 'physics-experience.spec.ts', 'header-experience.spec.ts'], workers: 1, timeout: 240000,
   expect: { timeout: 45000 }, outputDir: '/tmp/antrosphere-cinematic-tests', reporter: 'line',
   use: {
     baseURL: 'http://127.0.0.1:5188', viewport: { width: 960, height: 720 }, locale: 'vi-VN',

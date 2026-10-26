@@ -209,7 +209,7 @@ test('a failed download is visible and leaves the Atlas running', async ({ page,
 test('an environment stays open after stopping the guided tour', async ({ page }) => {
   await page.goto('/#venus')
   await expect(page.locator('body')).not.toHaveClass(/intro/)
-  await page.locator('#btn-tour').click()
+  await page.locator('#btn-tools').click(); await page.locator('#btn-tour').click()
   await expect(page.locator('#info-environment')).toHaveAttribute('data-planet', 'mercury')
   await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
   await expect(page.locator('body')).toHaveClass(/cine/)

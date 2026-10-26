@@ -109,27 +109,36 @@
   </section>
 
   <div id="ui" inert>
-    <header class="tl">
-      <div class="brand">ATLAS OF SPACE</div>
-      <nav id="crumbs"></nav>
-    </header>
-
-    <div class="tr">
-      <div class="search">
-        <svg class="si" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="search" type="search" placeholder="Search celestial objects…" autocomplete="off" spellcheck="false" />
-        <ul id="results" hidden></ul>
+    <header class="atlas-header">
+      <div class="tl">
+        <div class="brand">ATLAS OF SPACE</div>
+        <nav id="crumbs" aria-label="Current location"></nav>
       </div>
-      <button class="icon" id="btn-sky" title="The sky from where you are (N)" aria-label="Night sky"><svg aria-hidden="true"><use href="#i-sky"/></svg><span>Night sky</span></button>
-      <button class="icon" id="btn-events" title="Upcoming sky events (E)" aria-label="Events" aria-expanded="false" aria-controls="events"><svg aria-hidden="true"><use href="#i-eclipse"/></svg><span>Events</span></button>
-      <a class="icon" id="cal-link" hidden href="#" target="_blank" rel="noopener" title="Atlas Calendar: lunar calendar, birthday sky, star maps" aria-label="Calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendar</span></a>
-      <button class="icon" id="btn-tour" title="Cinematic tour (T)" aria-label="Tour"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Tour</span></button>
-      <button class="icon" id="btn-cinematic" title="Cinematic graphics" aria-label="Cinematic graphics" aria-pressed="false"><svg aria-hidden="true"><use href="#i-bolt"/></svg><span>Cinematic</span></button>
-      <button class="icon" id="btn-impact" title="Planet collisions" aria-label="Planet collisions" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-orbit"/></svg><span>Impact</span></button>
-      <button class="icon" id="btn-settings" title="Settings (S)" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
-      <button class="icon" id="btn-about" title="About" aria-label="About"><svg aria-hidden="true"><use href="#i-info"/></svg><span>About</span></button>
-      <button class="icon" id="btn-full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 14 14"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg></button>
-    </div>
+      <div class="tr" role="group" aria-label="Atlas tools">
+        <div class="search">
+          <svg class="si" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search" type="search" aria-label="Search celestial objects" placeholder="Search celestial objects…" autocomplete="off" spellcheck="false" />
+          <ul id="results" hidden></ul>
+        </div>
+        <button class="icon" id="btn-tools" type="button" popovertarget="atlas-tools-popover" aria-controls="atlas-tools-popover" aria-expanded="false" aria-label="Explore Atlas" title="Explore Atlas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg><span>Explore</span></button>
+        <button class="icon" id="btn-cinematic" title="Cinematic graphics" aria-label="Cinematic graphics" aria-pressed="false"><svg aria-hidden="true"><use href="#i-bolt"/></svg><span>Cinematic</span></button>
+        <button class="icon toolbar-icon" id="btn-settings" title="Settings (S)" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
+      </div>
+      <nav id="atlas-tools-popover" popover="auto" aria-label="Explore Atlas">
+        <p class="atlas-tools-heading">Explore</p>
+        <div class="atlas-tools-list">
+          <button class="icon" id="btn-sky" autofocus title="The sky from where you are (N)" aria-label="Night sky"><svg aria-hidden="true"><use href="#i-sky"/></svg><span>Night sky</span></button>
+          <button class="icon" id="btn-events" title="Upcoming sky events (E)" aria-label="Events" aria-expanded="false" aria-controls="events"><svg aria-hidden="true"><use href="#i-eclipse"/></svg><span>Events</span></button>
+          <a class="icon" id="cal-link" hidden href="#" target="_blank" rel="noopener" title="Atlas Calendar: lunar calendar, birthday sky, star maps" aria-label="Calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendar</span></a>
+          <button class="icon" id="btn-tour" title="Cinematic tour (T)" aria-label="Tour"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Tour</span></button>
+          <button class="icon" id="btn-impact" title="Planet collisions" aria-label="Planet collisions" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-orbit"/></svg><span>Impact</span></button>
+        </div>
+        <div class="atlas-tools-list atlas-tools-secondary">
+          <button class="icon" id="btn-full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 14 14"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg><span>Fullscreen</span></button>
+          <button class="icon" id="btn-about" title="About" aria-label="About"><svg aria-hidden="true"><use href="#i-info"/></svg><span>About</span></button>
+        </div>
+      </nav>
+    </header>
 
     <aside id="info" hidden aria-labelledby="info-name">
       <header class="info-hd">
