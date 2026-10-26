@@ -1,5 +1,8 @@
 // Vietnamese strings. Keys are the English text as it appears in the app; missing keys fall back to English.
 export const VI: Record<string, string> = {
+  'Time and view controls': 'Điều khiển thời gian và góc nhìn', 'Playback controls': 'Điều khiển phát',
+  'Motion': 'Chuyển động', 'Visual scale': 'Tỉ lệ hiển thị', 'About this scale': 'Giải thích tỉ lệ',
+  'Galactic': 'Ngân Hà', 'Custom': 'Tùy chọn', 'Simulation date': 'Ngày mô phỏng',
   'Close detail view': 'Đóng góc xem chi tiết', 'Inspection lighting': 'Ánh sáng quan sát', 'Learn about this feature ↗': 'Tìm hiểu chi tiết này ↗',
   'Explore Atlas': 'Khám phá Atlas', 'Atlas tools': 'Công cụ Atlas', 'Current location': 'Vị trí hiện tại', 'Search celestial objects': 'Tìm kiếm thiên thể',
   'Explore this world': 'Khám phá thiên thể',

@@ -78,6 +78,7 @@ const atlasHome = initAtlasHome(visit, {
   pass: at => { start('sky'); setTime(at); paused = true; renderRate() },
 })
 const canvas = $<HTMLCanvasElement>('view')
+new ResizeObserver(([entry]) => $('ui').style.setProperty('--time-controls-height', `${entry.borderBoxSize[0].blockSize}px`)).observe(document.querySelector('.bc')!)
 let renderer: THREE.WebGLRenderer
 try {
   renderer = new THREE.WebGLRenderer({ canvas, logarithmicDepthBuffer: true, powerPreference: LITE ? 'low-power' : 'high-performance' })
@@ -860,7 +861,13 @@ for (const n of nodes.filter((n) => n.b.probe)) {
   b.onclick = () => { if (!pathsOn.delete(n.b.id)) pathsOn.add(n.b.id); b.classList.toggle('on', pathsOn.has(n.b.id)) }
   $('probe-paths').appendChild(b)
 }
-for (const el of document.querySelectorAll<HTMLInputElement>('input[name=scale]')) el.addEventListener('change', () => (scTarget = SCALES[el.value]))
+function setScale(mode: string) {
+  if (!Object.hasOwn(SCALES, mode)) return
+  scTarget = SCALES[mode]
+  document.querySelector<HTMLInputElement>(`input[name=scale][value=${mode}]`)!.checked = true
+  if (focus === sun && camera.position.distanceTo(sun.vis) > sun.rVis * 50) overview(undefined, false)
+}
+for (const el of document.querySelectorAll<HTMLInputElement>('input[name=scale]')) el.addEventListener('change', () => setScale(el.value))
 
 // ───────────── Galactic frame ─────────────
 const GAL_V = (() => {
@@ -2586,6 +2593,8 @@ function renderRate() {
 }
 const setTime = (ms: number) => (simMs = THREE.MathUtils.clamp(ms, MIN_MS, MAX_MS))
 const systemMotion = $<HTMLSelectElement>('system-motion')
+const systemScale = $<HTMLSelectElement>('system-scale')
+systemScale.onchange = () => setScale(systemScale.value)
 $('system-overview').onclick = () => overview()
 systemMotion.onchange = () => {
   const mode = systemMotion.value
@@ -2657,6 +2666,7 @@ function updateTimeUI() {
   $('system-controls').hidden = !!sky || !!clk || cos
   const motion = galT0 !== null ? 'galactic' : LADDER[rateIdx][0] === 1 ? 'live' : LADDER[rateIdx][0] === 604800 ? 'orbits' : 'custom'
   if (document.activeElement !== systemMotion) systemMotion.value = motion
+  if (document.activeElement !== systemScale) systemScale.value = scKey()
   $('system-view-note').textContent = t(galT0 !== null ? 'Local Galactic frame · short-term motion approximation' : scTarget === SCALES.real ? 'True body sizes · orbits to scale' : scTarget === SCALES.diagram ? 'Diagram view · sizes and distances adjusted for visibility' : 'Bodies enlarged for visibility · zoom in to see moons')
   if (clk) {
     // a simulation owns the bar: it scrubs the simulation, and real / cosmic time wait until it's over
@@ -3900,9 +3910,10 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLSelectElement) return
   if (document.body.classList.contains('intro')) return
   if (e.target instanceof Element && e.target.closest('dialog')) return
+  if (e.key === 'Escape' && !cal.hidden) { openCal(false); dateBtn.focus(); return }
   if (e.key === 'Escape' && atlasHeader.isOpen()) return
   if (e.key === 'Escape' && planetInspection && eventsEl.hidden && settingsEl.hidden) { $('planet-detail-close').click(); return }
-  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header, #planet-detail-card, #info-detail-view, #info-system, .system-controls') && !document.body.matches('.cine, .hide-ui')) return
+  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header, #planet-detail-card, #info-detail-view, #info-system, .system-controls, .bc button') && !document.body.matches('.cine, .hide-ui')) return
   if (e.key === '/') { search.focus(); e.preventDefault() }
   else if (e.key === ' ') { togglePause(); e.preventDefault() }
   else if (e.key === ',') $('t-slower').click()
