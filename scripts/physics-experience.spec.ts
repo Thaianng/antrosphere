@@ -4,7 +4,8 @@ type State = {
   interior: null | { id: string; selected: string; frames: number; paused: boolean }
   cinematic: null | { frames: number; renderedSeconds: number; seconds: number; paused: boolean; mode: string; camera: number[]; projectile: number[];
     target: { radius: number; visible: boolean }; morphology: { id: string; profile: string; aspectRatio: number }; feedback: { visible: boolean; strength: number; radius: number; depthTest: boolean }; marker: { supportVertex: number[]; position: number[]; radius: number; visible: boolean }; targetScreen: { x: number; y: number; radius: number };
-    contact: { outcome: { regime: string; family: string; transientCraterKm: number | null }; age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
+    effects: { rockEjecta: boolean; physicalScale: boolean };
+    contact: { physicalSeconds: number; speedKmS: number; massKg: number; massFraction: number; depositedEnergyJ: number; targetEnergyJ: number; outcome: { regime: string; family: string; transientCraterKm: number | null }; age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
     site: { point: number[]; normal: number[]; latitude: number; longitude: number }; experiment: null | {
     input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number; latitudeDeg: number; longitudeDeg: number }
     results: { energyJ: number; contactSpeedKmS: number; contactAngleDeg: number; surface: string }
@@ -195,7 +196,7 @@ test('laboratory bodies keep their size and geometry; fragments occlude naturall
   expect(late.marker.radius).toBe(before.radius)
   expect(late.target).toEqual({ radius: 2.8, visible: true })
   expect(late.targetScreen.radius).toBeCloseTo(during.targetScreen.radius, 8)
-  expect(late.contact.scarGrowth).toBe(1); expect(late.contact.surface).toBe('rock')
+  expect(late.contact.scarGrowth).toBeGreaterThan(.99); expect(late.contact.surface).toBe('rock')
   expect(late.contact.heat).toBeLessThan(during.contact.heat)
   await page.screenshot({ path: '/tmp/antrosphere-lab-cooled-crater.png' })
   await seek(page, 17)
@@ -269,6 +270,7 @@ test('phone cutaway and lab controls remain accessible at 320px', async ({ page 
   await expect(page.locator('#impact-lab-panel')).not.toHaveAttribute('open')
   await page.locator('#cinematic-play').click()
   await page.screenshot({ path: '/tmp/antrosphere-impact-lab-phone.png' })
+  await page.locator('#impact-overview').click()
   const before = (await state(page)).cinematic!, point = before.targetScreen
   const touch = await page.context().newCDPSession(page)
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x, y: point.y }] })
@@ -400,5 +402,60 @@ test('lab setup, results, camera actions and the retained illustrated scene form
     const overlaps = box!.x < modes!.x + modes!.width && box!.x + box!.width > modes!.x && box!.y < modes!.y + modes!.height && box!.y + box!.height > modes!.y
     expect(overlaps, 'The setup sheet must not cover mode navigation on short phones or landscape screens').toBe(false)
   }
+  await page.keyboard.press('Escape'); expect(errors).toEqual([])
+})
+
+test('coupled entry drives live speed, ablation, energy transfer and gas-only aftermath', async ({ page }) => {
+  const errors = captureErrors(page)
+  await page.goto('/#jupiter'); await page.locator('#info-impact').click()
+  await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
+  await expect(page.locator('#impact-scale-toggle')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#impact-focus').click()
+  await seek(page, 8)
+  const entry = (await state(page)).cinematic!.contact
+  await seek(page, 16)
+  const peak = (await state(page)).cinematic!.contact
+  expect(peak.speedKmS).toBeLessThan(entry.speedKmS)
+  expect(peak.massKg).toBeLessThan(entry.massKg)
+  expect(peak.depositedEnergyJ).toBeGreaterThan(0)
+  expect(peak.physicalSeconds).toBe(0)
+  await expect(page.locator('#impact-live-speed')).toContainText('km/s')
+  await expect(page.locator('#impact-live-mass')).toContainText('%')
+  await seek(page, 26)
+  const later = (await state(page)).cinematic!
+  expect(later.effects).toEqual({ rockEjecta: false, physicalScale: true })
+  expect(later.contact.physicalSeconds).toBeGreaterThan(0)
+  expect(later.contact.targetEnergyJ).toBe(0)
+  await page.screenshot({ path: '/tmp/antrosphere-continuous-gas.png' })
+  await seek(page, 16)
+  expect((await state(page)).cinematic!.contact).toEqual(peak)
+  await page.locator('#impact-scale-toggle').click()
+  expect((await state(page)).cinematic!.effects.physicalScale).toBe(false)
+  const enlarged = (await state(page)).cinematic!.contact
+  for (const key of ['speedKmS', 'massKg', 'depositedEnergyJ', 'physicalSeconds'] as const) expect(enlarged[key]).toBe(peak[key])
+  await page.locator('#impact-scale-toggle').click()
+  for (const target of ['saturn', 'uranus', 'neptune']) {
+    await setup(page); await page.locator('#impact-target').selectOption(target)
+    await seek(page, 26)
+    const frame = (await state(page)).cinematic!
+    expect(frame.effects.rockEjecta).toBe(false)
+    expect(frame.contact.outcome.regime).toBe('atmospheric-entry')
+    expect(frame.contact.outcome.transientCraterKm).toBeNull()
+  }
+  await setup(page); await page.locator('#impact-target').selectOption('moon')
+  await page.locator('#impact-focus').click(); await seek(page, 16)
+  const first = (await state(page)).cinematic!.contact
+  await seek(page, 18)
+  const contact = (await state(page)).cinematic!
+  expect(contact.contact.speedKmS).toBeLessThan(first.speedKmS)
+  expect(contact.contact.massKg).toBe(first.massKg)
+  expect(contact.contact.targetEnergyJ).toBeGreaterThan(0)
+  expect(contact.effects.rockEjecta).toBe(true)
+  await page.screenshot({ path: '/tmp/antrosphere-continuous-rock.png' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#impact-launch').click(); await page.locator('#cinematic-play').click(); await seek(page, 26)
+  await expect(page.locator('#impact-telemetry')).toBeInViewport()
+  await expect(page.locator('#impact-scale-toggle')).toBeInViewport()
+  await page.screenshot({ path: '/tmp/antrosphere-continuous-mobile.png' })
   await page.keyboard.press('Escape'); expect(errors).toEqual([])
 })

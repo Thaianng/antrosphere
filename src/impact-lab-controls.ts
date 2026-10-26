@@ -2,6 +2,7 @@ import { PHYSICAL_BODIES } from './body-physics'
 import { createEncounter, DEFAULT_IMPACT, G, type Encounter, type ImpactInput, type ProjectileKind } from './impact-physics'
 import { IMPACT_MARKER_RADIUS } from './cinematic-impact'
 import { PROJECTILE_PRESETS, applyProjectilePreset } from './projectile-presets'
+import { sampleLabContact } from './impact-contact'
 import { calculateOutcome } from './impact-outcome'
 import { impactLabTemplate } from './impact-lab-template'
 import type { impactDisplay } from './impact-display'
@@ -93,8 +94,8 @@ export function initImpactLab({ root, language, signal, apply }: {
       rows(element('impact-key-results'), [[say('Diameter', 'Đường kính'), `${number(result.projectileRadiusKm * 2, 3)} km`], [say('Arrival speed', 'Tốc độ đến'), `${number(result.contactSpeedKmS, 1)} km/s`], [say('Kinetic energy', 'Động năng'), `${scientific(result.energyJ)} J`]])
       rows(element('impact-results'), [
         [say('Equivalent diameter', 'Đường kính tương đương'), `${number(result.projectileRadiusKm * 2, 4)} km`],
-        [say('Contact speed', 'Tốc độ lúc chạm'), `${number(result.contactSpeedKmS, 3)} km/s`],
-        [say('Contact angle', 'Góc chạm'), `${number(result.contactAngleDeg)}°`],
+        [say('Nominal vacuum arrival speed', 'Tốc độ đến danh định trong chân không'), `${number(result.contactSpeedKmS, 3)} km/s`],
+        [say('Nominal contact angle', 'Góc chạm danh định'), `${number(result.contactAngleDeg)}°`],
         [say('Kinetic energy', 'Động năng'), `${scientific(result.energyJ)} J`],
         [say('TNT equivalent', 'Tương đương TNT'), `${scientific(result.tntMegatons)} Mt`],
         [say('Momentum', 'Động lượng'), `${scientific(result.momentumKgMS)} kg·m/s`],
@@ -102,7 +103,6 @@ export function initImpactLab({ root, language, signal, apply }: {
       ])
       const factor = Math.max(1, IMPACT_MARKER_RADIUS / (result.projectileRadiusKm * 2.8 / body.radiusKm))
       element('impact-scale').textContent = `${say('Projectile enlarged', 'Hình vật thể phóng đại')} ×${number(factor, 1)}. ${body.surface === 'fluid' ? say('Entry at a reference radius; no solid-ground crater.', 'Đi vào bán kính tham chiếu; không có hố trên mặt đất rắn.') : say('Transient crater estimate is listed separately from the enlarged illustration.', 'Kích thước hố tạm thời được tính riêng; hình minh họa được phóng đại để quan sát.')}`
-      element('impact-scale').textContent += say(' Airburst separation is exaggerated along with the projectile. Approach: physical duration mapped to 16 s; contact: slowed over 4 s; excavation: 12 s. These are different playback scales, not a 60-second physical event.', ' Vị trí nổ trên không được tách cao để nhìn rõ khi vật thể bị phóng đại. Tiếp cận: thời gian vật lý quy đổi thành 16 s; tiếp xúc: chiếu chậm trong 4 s; đào hố: 12 s. Đây là các tỉ lệ phát khác nhau, không phải sự kiện vật lý dài 60 giây.')
       lastSurface = null
       apply(encounter, launch)
       if (launch) selectTab(1)
@@ -130,7 +130,7 @@ export function initImpactLab({ root, language, signal, apply }: {
     update(false)
   }, { signal })
   form.addEventListener('submit', event => { event.preventDefault(); update(true) }, { signal })
-  let lastSurface: ImpactSurface | null = null
+  let lastSurface: ImpactSurface | null = null, lastPhysicalScale: boolean | null = null
   return {
     setTarget(id: string): void { selectTab(0); target.value = Object.hasOwn(PHYSICAL_BODIES, id) ? id : 'earth'; update(false) },
     state: () => encounter,
@@ -138,8 +138,8 @@ export function initImpactLab({ root, language, signal, apply }: {
       latitude.value = latitudeDeg.toFixed(3); longitude.value = longitudeDeg.toFixed(3); update(false)
     },
     showSurface(surface: ImpactSurface, display: ReturnType<typeof impactDisplay> | null): void {
-      if (surface === lastSurface || !display) return
-      lastSurface = surface
+      if (!display || surface === lastSurface && display.physicalScale === lastPhysicalScale) return
+      lastSurface = surface; lastPhysicalScale = display.physicalScale
       const result = calculateOutcome(encounter, surface)
       const family = { rocky: say('Rocky / solid target', 'Nhóm đá / thiên thể rắn'), 'gas-giant': say('Gas giant', 'Khí khổng lồ'), 'ice-giant': say('Ice giant', 'Băng khổng lồ') }[result.family]
       element('impact-site-state').textContent = `${family} · ` + (surface === 'rock' ? say('Solid ground', 'Nền rắn') : surface === 'water' ? say('Ocean', 'Đại dương') : say('Outer atmosphere', 'Khí quyển ngoài'))
@@ -153,11 +153,18 @@ export function initImpactLab({ root, language, signal, apply }: {
       }
       element('impact-regime').textContent = regimes[result.regime]
       element('impact-regime').dataset.regime = result.regime
-      const data: [string, string][] = []
+      element('impact-scale').textContent = display.physicalScale
+        ? say('True scale: projectile and calculated crater retain their physical dimensions. Use Impact site to inspect the local event.', 'Tỉ lệ thật: vật thể và hố được tính giữ đúng kích thước. Dùng Điểm rơi để xem cận cảnh.')
+        : `${say('Projectile enlarged', 'Hình vật thể phóng đại')} ×${number(display.projectileScale, 1)}. ${say('The local aftermath is enlarged for visibility.', 'Vùng hậu va chạm cũng phóng đại để quan sát.')}`
+      element('impact-scale').textContent += say(' The player uses a continuous physical clock and variable playback speed to resolve brief contact. Gas and ice giants have no solid-ground crater.', ' Thanh phát có đồng hồ vật lý liên tục và thay đổi tốc độ xem để thấy giai đoạn tiếp xúc rất ngắn. Hành tinh khí và băng khổng lồ không có hố trên mặt đất rắn.')
+      const data: [string, string][] = [[say('Solid mass after fast entry', 'Khối lượng rắn sau giai đoạn vào nhanh'), `${scientific(result.entry.final.massKg)} kg`], [say('Ablated material', 'Vật liệu mất do nung nóng'), `${number(result.entry.ablatedMassKg / encounter.input.massKg * 100, 2)}%`]]
       if (result.atmosphere) {
-        data.push([say('Energy deposited in atmosphere', 'Năng lượng truyền vào khí quyển'), `${scientific(result.depositedEnergyJ)} J`])
+        data.push([say('Energy transferred to atmosphere / wake', 'Năng lượng vào khí quyển / vệt vật liệu'), `${scientific(result.depositedEnergyJ)} J`])
         if (result.eventAltitudeKm !== 0) data.push([say('Peak deposition altitude / reference', 'Độ cao truyền năng lượng mạnh nhất ≈'), `${number(result.eventAltitudeKm, 1)} km`])
       }
+      const finalContact = sampleLabContact(60, result)
+      data.push([say('Bulk momentum response Δv ≈', 'Phản hồi động lượng toàn đích Δv ≈'), `${scientific(finalContact.recoilMS)} m/s`])
+      if (result.groundSpeedKmS !== null) data.push([say('Estimated ground angle', 'Góc tới nền ước tính'), `${number(result.angleDeg, 2)}°`], [say('Contact crossing time ≈', 'Thang thời gian tiếp xúc ≈'), `${number(result.shockSeconds, 5)} s`])
       if (result.groundSpeedKmS !== null) data.push([say('Estimated ground speed after drag', 'Tốc độ nền sau lực cản (ước tính)'), `${number(result.groundSpeedKmS, 3)} km/s`])
       if (result.transientCraterKm !== null) {
         data.push([say('Transient solid crater diameter ≈', 'Đường kính hố tạm thời ≈'), `${number(result.transientCraterKm, 2)} km`])
@@ -167,8 +174,8 @@ export function initImpactLab({ root, language, signal, apply }: {
       }
       rows(element('impact-outcome'), data)
       element('impact-assumptions').textContent = result.atmosphere
-        ? `${say('Assumptions: exponential atmosphere, Cd=2, constant mass, strength ≈', 'Giả định: khí quyển hàm mũ, Cd=2, khối lượng không đổi, độ bền ≈')} ${scientific(result.assumedStrengthPa)} Pa. ${result.family === 'rocky' ? say('Pancake spreading is an approximation; this does not reconstruct a historical airburst.', 'Vỡ và dàn ngang là xấp xỉ; không tái dựng chính xác vụ nổ lịch sử.') : say('Earth entry equations extrapolated to a giant: qualitative estimate; 1-bar reference, not a validated giant-atmosphere model.', 'Ngoại suy công thức vào khí quyển Trái Đất: ước tính định tính; mốc 1 bar, chưa hiệu chuẩn cho khí quyển khổng lồ.')}`
-        : say('No substantial atmosphere in this model.', 'Không xét khí quyển đáng kể trong mô hình này.')
+        ? `${say('Assumptions: curved 2D trajectory, exponential atmosphere; Cd=2, CH=0.03; heat of ablation', 'Giả định: quỹ đạo cong 2D, khí quyển hàm mũ; Cd=2, CH=0,03; năng lượng mất vật liệu')} ${scientific(result.entry.heatOfAblationJkg)} J/kg; ${say('strength ≈', 'độ bền ≈')} ${scientific(result.assumedStrengthPa)} Pa. ${say('Variable mass and pancake spreading; these material coefficients are assumptions.', 'Khối lượng thay đổi và đám mảnh vỡ dàn ngang; các hệ số vật liệu là giả định.')} ${result.family === 'rocky' ? '' : say('Giant-atmosphere extrapolation, 1-bar reference; not validated against a specific impact.', 'Ngoại suy vào khí quyển khổng lồ, mốc 1 bar; chưa hiệu chuẩn theo một vụ va chạm cụ thể.')}`
+        : say('Vacuum approach; no atmospheric ablation. Ground coupling uses an estimated projectile-crossing time.', 'Tiếp cận trong chân không; không có mất vật liệu do khí quyển. Truyền năng lượng tại nền dùng thang thời gian xuyên qua vật thể ước tính.')
       if (result.transientCraterKm !== null) element('impact-assumptions').textContent += ` ${say('Assumed target material density:', 'Giả định mật độ vật liệu nền:')} ${number(result.assumedTargetDensityKgM3)} kg/m³. ${say('Gravity-dominated, local hypervelocity scaling; final collapse is not calculated.', 'Công thức cho hố cục bộ siêu tốc, do hấp dẫn chi phối; chưa tính sụp hố cuối cùng.')}`
 
     },

@@ -191,7 +191,7 @@ void main(){vec3 N=normalize(vNormal);float grain=fbm(vLocal*14.);vec3 rock=mix(
 export const PARTICLE_VERTEX = /* glsl */ `
 attribute float size; attribute float warmth; uniform float pixelScale;
 varying float vWarmth;
-void main(){vWarmth=warmth;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(110.,size*pixelScale/max(.5,-p.z));}`
+void main(){vWarmth=warmth;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(110.,size*pixelScale/max(.00001,-p.z));}`
 export const PARTICLE_FRAGMENT = /* glsl */ `
 uniform float opacity; uniform float heat; uniform float vapor; uniform bool smoke; varying float vWarmth;
 void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;
@@ -205,6 +205,12 @@ export const GLOW_FRAGMENT = /* glsl */ `
 uniform float heat; varying vec2 vUv;
 void main(){float r=length(vUv-.5)*2.;float center=exp(-r*r*18.);float halo=exp(-r*r*4.);
  gl_FragColor=vec4(vec3(6.,1.9,.24)*center+vec3(.7,.12,.012)*halo,(center+halo*.2)*heat);}`
+export const CONTACT_VERTEX = /* glsl */ `
+uniform float age;
+varying vec3 vWorld; varying vec3 vNormal;
+${VERTEX_NOISE}
+void main(){vec3 p=position*(.82+.35*fbm(normal*5.+vec3(age*.07,0.,0.)));
+ vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`
 export const CONTACT_FRAGMENT = /* glsl */ `
 uniform float strength; uniform float age; uniform float vapor;
 varying vec3 vWorld; varying vec3 vNormal;
@@ -215,7 +221,7 @@ void main(){
  float billow=fbm(N*7.+vec3(age*.3,age*.5,0.));
  vec3 hot=mix(vec3(3.8,.62,.045),vec3(7.,3.5,1.1),billow);
  hot=mix(hot,vec3(3.8,4.5,5.2),vapor*.6);
- gl_FragColor=vec4(hot,strength*(.025+.34*rim*rim)*smoothstep(.18,.75,billow));
+ gl_FragColor=vec4(hot,strength*(.08+.2*rim)*smoothstep(.4,.67,billow));
 }`
 export const QUAD_VERTEX = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
 export const TARGET_FRAGMENT = 'varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p);float ring=1.-smoothstep(.01,.024,abs(r-.28));float crosshair=(1.-smoothstep(.009,.02,min(abs(p.x),abs(p.y))))*step(.34,r);float a=max(ring,crosshair);if(a<.01)discard;gl_FragColor=vec4(.12,1.5,1.8,a*.85);}'

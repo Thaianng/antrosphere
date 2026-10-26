@@ -1,5 +1,6 @@
 import { DEFAULT_IMPACT } from './impact-physics'
 import { ORBITAL_SOURCE } from './body-physics'
+import { ABLATION_SOURCE } from './impact-entry'
 import { IMPACT_MODEL_SOURCE } from './impact-outcome'
 
 export function impactLabTemplate(say: (en: string, vi: string) => string): string {
@@ -50,14 +51,14 @@ export function impactLabTemplate(say: (en: string, vi: string) => string): stri
           <details class="impact-disclosure"><summary>${say('Target · NASA/JPL', 'Thiên thể đích · NASA/JPL')}</summary><dl id="impact-target-facts" class="impact-data"></dl><a id="impact-target-source" target="_blank" rel="noopener">NASA/JPL ↗</a></details>
           <details class="impact-disclosure"><summary>${say('Scale, model & sources', 'Tỉ lệ, mô hình & nguồn dữ liệu')}</summary>
             <p id="impact-scale" class="impact-help"></p><p id="impact-assumptions" class="impact-help"></p>
-            <p class="impact-help">${say('Nominal vacuum approach; reduced-order atmosphere and transient-crater estimates. Fragmentation, plumes and the scar are time-stretched illustrations. Ablation, final crater collapse, tsunami and global disruption are not solved. Shapes approximate observed silhouettes.', 'Tiếp cận theo quỹ đạo chân không; khí quyển và hố tạm thời dùng mô hình ước tính. Hình vỡ, luồng khí và dấu va chạm được minh họa chậm lại. Chưa giải bay hơi vật liệu, sụp hố cuối cùng, sóng thần hay phá hủy toàn cầu. Hình vật thể xấp xỉ dáng quan sát.')}</p>
-            <nav class="impact-sources"><a href="${IMPACT_MODEL_SOURCE}" target="_blank" rel="noopener">Collins et al. (2005) ↗</a><a href="${ORBITAL_SOURCE}" target="_blank" rel="noopener">NASA fact sheets ↗</a></nav>
+            <p class="impact-help">${say('Coupled gravity, drag, mass loss and spreading; finite contact and empirical crater scaling. Fragment shapes, luminosity and plume structure remain illustrations. Shock hydrodynamics, material phase changes, final crater collapse, tsunami and global disruption are not solved.', 'Tính liên tục trọng lực, lực cản, mất khối lượng và dàn ngang; tiếp xúc hữu hạn và hố theo công thức thực nghiệm. Hình mảnh vỡ, độ sáng và cấu trúc luồng phụt vẫn là minh họa. Chưa giải động lực học sóng xung kích, chuyển pha vật liệu, sụp hố cuối cùng, sóng thần hay phá hủy toàn cầu.')}</p>
+            <nav class="impact-sources"><a href="${IMPACT_MODEL_SOURCE}" target="_blank" rel="noopener">Collins et al. (2005) ↗</a><a href="${ABLATION_SOURCE}" target="_blank" rel="noopener">NASA · ablation ↗</a><a href="${ORBITAL_SOURCE}" target="_blank" rel="noopener">NASA fact sheets ↗</a></nav>
           </details>
         </section>
       </div>
       <footer class="impact-action-bar"><p id="impact-validation" role="alert" hidden></p>
         <button id="impact-launch" type="submit"><svg aria-hidden="true"><use href="#i-play"/></svg>${say('Run experiment', 'Chạy mô phỏng')}</button>
-        <p>${say('Enlarged illustration · calculated values use physical units', 'Hình ảnh phóng đại · số liệu theo thông số thực')}</p>
+        <p>${say('Physical units · reduced-order simulation', 'Đơn vị thực · mô hình vật lý xấp xỉ')}</p>
       </footer>
     </form>
   </details>`
