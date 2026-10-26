@@ -3,6 +3,12 @@ export const VI: Record<string, string> = {
   'Close detail view': 'Đóng góc xem chi tiết', 'Inspection lighting': 'Ánh sáng quan sát', 'Learn about this feature ↗': 'Tìm hiểu chi tiết này ↗',
   'Explore Atlas': 'Khám phá Atlas', 'Atlas tools': 'Công cụ Atlas', 'Current location': 'Vị trí hiện tại', 'Search celestial objects': 'Tìm kiếm thiên thể',
   'Explore this world': 'Khám phá thiên thể',
+  'View moon system': 'Xem hệ vệ tinh', 'View orbital motion': 'Chế độ chuyển động',
+  'Real time': 'Thời gian thực', 'Fast orbits': 'Quỹ đạo nhanh', 'Through the Milky Way': 'Trong Ngân Hà', 'Custom speed': 'Tốc độ tùy chọn',
+  'Bodies enlarged for visibility · zoom in to see moons': 'Thiên thể được phóng đại · zoom gần để xem vệ tinh',
+  'True body sizes · orbits to scale': 'Kích thước và khoảng cách theo tỉ lệ thật',
+  'Diagram view · sizes and distances adjusted for visibility': 'Sơ đồ · kích thước và khoảng cách được điều chỉnh để dễ xem',
+  'Local Galactic frame · short-term motion approximation': 'Khung Ngân Hà · xấp xỉ chuyển động trong thời gian ngắn',
   'Impact laboratory': 'Trình giả lập va chạm', 'NASA/JPL physical parameters ↗': 'Thông số vật lý NASA/JPL ↗',
   'Orbital speed (Sun frame)': 'Tốc độ quỹ đạo (hệ Mặt Trời)',
   'Mean orbital speed (Sun frame)': 'Tốc độ quỹ đạo TB quanh Mặt Trời',
@@ -270,7 +276,7 @@ export const ABOUT_VI: Record<string, About> = {
 
 export const ABOUT_DIALOG_VI = `<h2>Atlas of Space</h2>
 <p>Mọi vị trí được tính trực tiếp trong trình duyệt của bạn: hành tinh theo các tham số quỹ đạo Kepler của JPL, Mặt Trăng theo chuỗi ELP-2000 (Meeus), tiểu hành tinh và sao chổi theo Cơ sở dữ liệu Thiên thể nhỏ của JPL, vệ tinh theo dữ liệu TLE của CelesTrak tính bằng SGP4. Hướng quay của hành tinh theo mô hình IAU, nên độ nghiêng vành Sao Thổ, đường ngày – đêm trên Trái Đất và các lần nhật, nguyệt thực khớp với bầu trời thật (gần đúng).</p>
-<p>Tỉ lệ Khám phá phóng to các thiên thể ×40 (Mặt Trời ×5) nhưng giữ nguyên khoảng cách thật; vệ tinh tự nhiên giữ đúng khoảng cách tính theo bán kính hành tinh mẹ nên nhật, nguyệt thực vẫn chính xác.</p>
+<p>Tỉ lệ Khám phá phóng to các thiên thể ×40 (Mặt Trời ×5) nhưng giữ nguyên khoảng cách quỹ đạo thật. Hành tinh và vệ tinh quá nhỏ được phóng đại thêm để dễ nhìn; các hình cầu minh họa này không tạo nhật, nguyệt thực. Zoom gần để xem bề mặt, hoặc chọn Tỉ lệ thật để giữ đúng kích thước. Chế độ Ngân Hà thể hiện xấp xỉ chuyển động cục bộ của cả Hệ Mặt Trời trong thời gian ngắn.</p>
 <p class="small">Bề mặt Trái Đất: NASA Blue Marble Next Generation, mỗi tháng một ảnh. Ảnh các hành tinh khác © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0) dựa trên dữ liệu NASA. Bản đồ Mặt Trăng, hành tinh lùn và Vesta: <a href="https://stevealbers.net/albers/sos/sos.html" target="_blank" rel="noopener">Steve Albers</a> và <a href="https://bjj.mmedia.is/data/planetary_maps.html" target="_blank" rel="noopener">Björn Jónsson</a> (chỉ dùng phi thương mại). Bề mặt cận cảnh: Trái Đất từ EOX Sentinel-2 cloudless 2020 (CC BY-NC-SA 4.0); Mặt Trăng, Sao Hỏa, Sao Thủy, Vesta và Ceres từ NASA Trek. Mây trực tiếp: EUMETSAT/NOAA qua clouds.matteason.co.uk. Mặt Trời trực tiếp: NASA SDO/HMI qua NOAA SWPC. Mô hình 3D ISS và Hubble: NASA 3D Resources. Sao: Yale Bright Star Catalogue và HYG v4.1 (CC BY-SA 4.0). Ngoại hành tinh: NASA Exoplanet Archive. Hình chòm sao: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD, © Olaf Frohn). Danh sách thành phố: Natural Earth. Ngân Hà và Andromeda là mô hình hạt minh họa dựng theo cấu trúc đo được; sao, tinh vân, hố đen và các hệ ngoại hành tinh đặt đúng vị trí trong danh mục.</p>
 <p class="small">Phím tắt: <b>/</b> tìm kiếm · <b>Space</b> tạm dừng · <b>, .</b> tốc độ thời gian · <b>E</b> sự kiện · <b>N</b> bầu trời đêm · <b>S</b> cài đặt · <b>H</b> ẩn giao diện · <b>T</b> tham quan · <b>F</b> toàn màn hình · <b>Esc</b> quay lại</p>
 <form method="dialog"><button>Đóng</button></form>`

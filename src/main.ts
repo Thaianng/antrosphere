@@ -38,6 +38,7 @@ import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTexture, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
 import { createSolarEffects } from './solar-effects'
+import { presentationRadius, inertialDays } from './system-presentation'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -170,11 +171,16 @@ manager.onLoad = () => {
   $('load-status').innerHTML = LANG === 'vi' ? 'Sẵn sàng. Nhấn <kbd>Enter</kbd> hoặc chọn một điểm đến.' : 'Ready. Press <kbd>Enter</kbd> or pick a destination.'
   b.focus({ preventScroll: true })
   // Back from a language / Lite reload: skip the landing and restore the clock and the open panel.
-  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; weatherDays?: number; solarSeconds?: number; view?: AtlasView } | null = null
+  let resume: { ms: number; paused: boolean; rateIdx: number; panel?: 'settings' | 'planet' | 'atlas'; weatherDays?: number; solarSeconds?: number; scale?: string; galacticJD?: number; view?: AtlasView } | null = null
   try { resume = JSON.parse(sessionStorage.getItem('resume') ?? 'null'); sessionStorage.removeItem('resume') } catch {}
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
+    if (resume.scale && SCALES[resume.scale]) {
+      scTarget = SCALES[resume.scale]; Object.assign(sc, scTarget)
+      document.querySelector<HTMLInputElement>(`input[name=scale][value=${resume.scale}]`)!.checked = true
+    }
+    if (Number.isFinite(resume.galacticJD)) { galT0 = resume.galacticJD!; syncGalactic() }
     if (Number.isFinite(resume.weatherDays)) WT.value = resume.weatherDays!
     if (Number.isFinite(resume.solarSeconds)) solarEffects.seek(resume.solarSeconds!)
     start(resume.view?.id ?? hashId())
@@ -186,6 +192,7 @@ manager.onLoad = () => {
         camera.position.copy(n.vis).addScaledVector(V3().fromArray(view.camera), n.rVis)
         controls.target.copy(n.vis).addScaledVector(V3().fromArray(view.target), n.rVis)
         controls.update()
+        moonSystem = view.system && n.kids.some(k => k.b.kind === 'moon') ? n : null
         if (view.detail && [view.detail.latitude, view.detail.longitude].every(Number.isFinite) && PLANET_VISUALS[n.b.id]) inspectPlanet(n, view.detail, false)
         if (typeof view.info === 'boolean' && resume?.panel === 'atlas') $('info').hidden = !view.info
       }
@@ -236,6 +243,7 @@ interface Node {
   rel: THREE.Vector3 // moons & satellites: relative to parent, physical
   vis: THREE.Vector3 // rendered world position
   rVis: number
+  rDraw?: number // render-only enlargement; never used by the ephemeris or arrival camera
   group: THREE.Group
   mesh?: THREE.Mesh
   mat?: THREE.ShaderMaterial
@@ -903,8 +911,12 @@ function updateTrails() {
 }
 function setGalactic(on: boolean) {
   galT0 = on ? jd : null
-  $('gal-note').hidden = !on
+  syncGalactic()
   if (!on) return
+  if (scTarget !== SCALES.real) {
+    scTarget = SCALES.explore
+    document.querySelector<HTMLInputElement>('input[name=scale][value=explore]')!.checked = true
+  }
   if (paused || Math.abs(LADDER[rateIdx][0]) < 604800) { rateIdx = LADDER.findIndex(([r]) => r === 604800); paused = false; renderRate() }
   // Look perpendicular to the Sun's path so the (very stretched) helices read as waves.
   if (focus === sun) {
@@ -912,6 +924,10 @@ function setGalactic(on: boolean) {
     const up = V3().crossVectors(side, GAL_V).normalize()
     flyTo(sun, 6000, side.addScaledVector(up, 0.35).normalize())
   }
+}
+function syncGalactic() {
+  $<HTMLInputElement>('galactic').checked = galT0 !== null
+  $('gal-note').hidden = galT0 === null
 }
 $<HTMLInputElement>('galactic').addEventListener('change', (e) => setGalactic((e.target as HTMLInputElement).checked))
 
@@ -1564,11 +1580,30 @@ function updateOrbits() {
       }
       pos.needsUpdate = true
     } else {
-      o.visible = n.shown && (!n.b.probe || pathsOn.has(n.b.id))
+      o.visible = !moonSystem && n.shown && (!n.b.probe || pathsOn.has(n.b.id))
       m.uniforms.uPhase.value = n.orbitPhase!()
     }
   }
   if (Math.abs(jd - orbitJd) > 3650) { orbitJd = jd; for (const n of nodes) if (n.b.el || n.b.small) buildOrbit(n) }
+}
+
+// Resolve small natural bodies without moving their centres, changing physical radii or allocating proxy meshes.
+function updateBodyPresentation() {
+  const f = innerHeight / (2 * Math.tan(camera.fov * DEG / 2))
+  const enabled = !sky && !future && scTarget !== SCALES.real && camera.position.distanceTo(sun.vis) < 3e5
+  for (const n of nodes) {
+    if (!n.mesh) continue
+    if (n.b.kind === 'moon' && n.parent) {
+      const local = !!sky || focus === n || focus === n.parent || flight?.node === n || flight?.node === n.parent || camera.position.distanceTo(n.parent.vis) < n.parent.rVis * 60
+      n.group.visible = n.shown && local
+      if (n.orbit) n.orbit.visible &&= n.group.visible
+    }
+    const pixels = enabled ? n === sun ? 18 : n.b.kind === 'planet' ? 10 + 5 * Math.sqrt(n.b.radius / 71492) : n.b.kind === 'dwarf' ? 9 : n.b.kind === 'moon' ? 6 : 0 : 0
+    const depth = -vA.copy(n.vis).applyMatrix4(camera.matrixWorldInverse).z
+    const cap = n.parent ? n.vis.distanceTo(n.parent.vis) * .12 : Infinity
+    n.rDraw = presentationRadius(n.rVis, depth, f, pixels, cap)
+    n.mesh.scale.set(n.rDraw, n.rDraw * (1 - (n.b.flat ?? 0)), n.rDraw)
+  }
 }
 
 // Per-frame shader inputs: Sun in view space, eclipse casters, object-space camera/Sun.
@@ -1591,7 +1626,8 @@ function updateUniforms(realT: number, dt: number) {
     u.sunV.value.copy(sunV)
     u.sunAng.value = Math.asin(Math.min(1, R_SUN / Math.max(n.phys.length() * UNIT, R_SUN * 1.01)))
     let k = 0
-    for (const o of n.occ) if (o.group.visible && k < 4) u.occ.value[k++].set(o.vis.x, o.vis.y, o.vis.z, 1).applyMatrix4(view).setW(o.rVis)
+    // Enlarged overview globes are illustrative and must not manufacture eclipses.
+    for (const o of n.occ) if (o.group.visible && k < 4 && (n.rDraw ?? n.rVis) <= n.rVis * 1.001 && (o.rDraw ?? o.rVis) <= o.rVis * 1.001) u.occ.value[k++].set(o.vis.x, o.vis.y, o.vis.z, 1).applyMatrix4(view).setW(o.rVis)
     u.nOcc.value = k
     if (n.mesh) {
       n.mesh.updateMatrixWorld()
@@ -1624,10 +1660,11 @@ function updateUniforms(realT: number, dt: number) {
     }
   }
   // Sun glow: at least a few degrees wide so the Sun reads as a blazing star from Neptune.
-  const half = Math.max(sun.rVis * 16, dist * 0.06)
+  const drawnSun = sun.rDraw ?? sun.rVis
+  const half = Math.max(drawnSun * 16, dist * 0.06)
   glow.scale.set(half, half, 1)
   glow.quaternion.copy(camera.quaternion)
-  glowMat.uniforms.uSize.value = half / sun.rVis
+  glowMat.uniforms.uSize.value = half / drawnSun
   const solarPole = vB.set(0, 1, 0).applyQuaternion(sun.mesh!.quaternion).transformDirection(view)
   glowMat.uniforms.pole.value.set(solarPole.x, solarPole.y)
 
@@ -1810,6 +1847,7 @@ async function loadLiveSun() {
 
 // ───────────── Camera: focus & fly-to ─────────────
 let focus: Node = sun
+let moonSystem: Node | null = null
 let lastFocusVis = V3(), lastFocusR = 0
 const lastFocusQ = new THREE.Quaternion()
 let lastQNode: Node | null = null
@@ -1832,6 +1870,7 @@ function viewDistance(n: Node) {
 }
 /** local: arrival direction fixed to the body's surface (tracked while the planet spins during the flight). */
 function flyTo(n: Node, dist?: number, dir?: THREE.Vector3, done?: () => void, local?: THREE.Vector3) {
+  moonSystem = null
   planetInspection = null; $('planet-detail-card').hidden = true; document.body.classList.remove('planet-inspecting')
   if (sky) exitSky()
   // The address bar tracks the destination, so a reload or a shared link comes back here.
@@ -1879,7 +1918,10 @@ const qI = new THREE.Quaternion()
 // Normal view is 45°; an event can narrow it like a telescope once the camera arrives (reset by the next flight).
 const FOV = camera.fov
 let fovGoal = FOV
+let galCameraJD = jd
 function updateCamera(dt: number) {
+  const galDays = jd - galCameraJD
+  galCameraJD = jd
   if (sky) return updateSky()
   if (camera.fov !== fovGoal) {
     camera.fov = Math.abs(camera.fov - fovGoal) < 0.01 ? fovGoal : camera.fov + (fovGoal - camera.fov) * Math.min(1, dt * 2.5)
@@ -1909,6 +1951,14 @@ function updateCamera(dt: number) {
     if (focus.mesh) lastFocusQ.copy(focus.mesh.quaternion)
     controls.target.copy(focus.vis).add(piv)
     camera.position.copy(focus.vis).add(rel)
+    // Let the system advance across a local Galactic frame, then follow gently near the view's edge.
+    // A close-up or another selected body still follows its target normally.
+    if (galT0 !== null && focus === sun && rel.length() > 200) {
+      const span = rel.length() * .3, lag = controls.target.distanceTo(sun.vis)
+      const fixed = 1 - THREE.MathUtils.smoothstep(lag, span * .65, span)
+      vB.copy(GAL_V).multiplyScalar(inertialDays(galDays, GAL_V.length(), span) * fixed)
+      camera.position.sub(vB); controls.target.sub(vB)
+    }
   }
   updateGroundMode()
   lastFocusVis.copy(focus.vis)
@@ -2077,15 +2127,15 @@ function updateLabels() {
     if (proj.z >= 0) { screen.set(n, [0, 0, -1, 0]); continue }
     const depth = -proj.z
     proj.applyMatrix4(camera.projectionMatrix)
-    const r = (n.rVis / depth) * f
+    const r = ((n.rDraw ?? n.rVis) / depth) * f
     screen.set(n, [((proj.x + 1) / 2) * W, ((1 - proj.y) / 2) * H, r, depth])
     if (r > 3 && n.mesh && n.shown && n.group.visible) discs.push(n)
-    if (r > 4 && n.shown && !n.hiRes) upgrade(n)
+    if (r > 4 && n.rVis / depth * f > 4 && n.shown && !n.hiRes) upgrade(n)
   }
   const placed: Node[] = []
   for (const n of all) {
     const [x, y, r, z] = screen.get(n)!
-    let show = layers.labels && n.shown && r >= 0 && x > -50 && x < W + 50 && y > -50 && y < H + 50 && r < 90
+    let show = layers.labels && n.shown && n.group.visible && r >= 0 && x > -50 && x < W + 50 && y > -50 && y < H + 50 && r < 90
     if (show) show = isDeep(n) ? deepLabelVisible(n) : home || n === sun || n === focus
     if (show && sky) show = skyLabel(n)
     // Hidden behind a nearer planet's disc (labels are DOM, so the depth buffer can't do this for us).
@@ -2265,7 +2315,21 @@ function select(n: Node) {
   const impactButton = $<HTMLButtonElement>('info-impact')
   impactButton.hidden = !physical; impactButton.dataset.target = physical ? n.b.id : ''
   impactButton.onclick = () => { if (physical) void cinematicExplorer.openLab(n.b.id) }
-  $('info-explore').hidden = ![fb, impactButton, detailButton, $('info-environment'), $('info-interior')].some(button => !button.hidden)
+  const systemButton = $<HTMLButtonElement>('info-system')
+  const moons = n.kids.filter(k => k.b.kind === 'moon')
+  systemButton.hidden = moons.length === 0
+  systemButton.onclick = () => {
+    setLayer('moons', true)
+    if (scTarget !== SCALES.real) {
+      scTarget = SCALES.explore
+      document.querySelector<HTMLInputElement>('input[name=scale][value=explore]')!.checked = true
+    }
+    const span = Math.max(n.b.radius / UNIT * scTarget.body * 12, ...moons.map(k => k.rel.length() * scTarget.body * scTarget.moon))
+    flyTo(n, systemFitDistance(span), V3().set(.25, .65, 1).normalize())
+    moonSystem = n
+    $('info').hidden = true
+  }
+  $('info-explore').hidden = ![fb, impactButton, detailButton, systemButton, $('info-environment'), $('info-interior')].some(button => !button.hidden)
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {
@@ -2337,11 +2401,20 @@ function renderCrumbs(n: Node) {
   }
   const deep = isDeep(n)
   add(milkyWay.b.name, () => flyTo(milkyWay), n === milkyWay)
-  if (!deep) add(t('Solar System'), overview, chain.length === 0)
+  if (!deep) add(t('Solar System'), () => overview(), chain.length === 0)
   if (n !== milkyWay) chain.forEach((p, i) => add(p.b.name, () => flyTo(p), i === chain.length - 1))
 }
-function overview() {
-  flyTo(sun, 520, new THREE.Vector3(0.25, 0.5, 1).normalize())
+function systemFitDistance(radius: number) {
+  const halfFov = Math.atan(Math.tan(FOV * DEG / 2) * Math.min(1, camera.aspect))
+  return radius * 1.15 / Math.sin(halfFov)
+}
+function overview(direction = V3().set(.25, 1.4, 1).normalize(), diagram = true) {
+  if (diagram && scTarget !== SCALES.real) {
+    scTarget = SCALES.diagram
+    document.querySelector<HTMLInputElement>('input[name=scale][value=diagram]')!.checked = true
+  }
+  const radius = Math.max(...nodes.filter(n => n.b.kind === 'planet').map(n => scTarget.k * Math.pow(n.phys.length(), scTarget.x)))
+  flyTo(sun, systemFitDistance(radius), direction)
   $('info').hidden = true
 }
 
@@ -2512,6 +2585,19 @@ function renderRate() {
   $('t-pause').setAttribute('aria-label', t(p ? 'Play' : 'Pause'))
 }
 const setTime = (ms: number) => (simMs = THREE.MathUtils.clamp(ms, MIN_MS, MAX_MS))
+const systemMotion = $<HTMLSelectElement>('system-motion')
+$('system-overview').onclick = () => overview()
+systemMotion.onchange = () => {
+  const mode = systemMotion.value
+  setGalactic(mode === 'galactic')
+  rateIdx = LADDER.findIndex(([r]) => r === (mode === 'live' ? 1 : 604800))
+  paused = false
+  if (mode !== 'live') {
+    const side = V3().crossVectors(GAL_V, UP).normalize()
+    overview(mode === 'galactic' ? side.addScaledVector(UP, .35).normalize() : undefined, mode !== 'galactic')
+  }
+  renderRate()
+}
 const stepRate = (d: number) => {
   if (scenClock()) { scenSpeed = SPEEDS[THREE.MathUtils.clamp(SPEEDS.indexOf(scenSpeed) + d, 0, SPEEDS.length - 1)]; scenPaused = false }
   else if (cosmicMode()) { cIdx = THREE.MathUtils.clamp(cIdx + d, 0, COSMIC.length - 1); cPaused = false }
@@ -2568,6 +2654,10 @@ const fmtCosmic = (y: number) => (Math.abs(y) < 1 ? 'NOW' : `${y > 0 ? '+' : '�
 let uiTick = 0, wasCosmic = '', cosmicHinted = false
 function updateTimeUI() {
   const clk = scenClock(), cos = cosmicMode(), mode = clk ? 'sim' : future ? 'future' : cos ? 'cosmic' : 'time'
+  $('system-controls').hidden = !!sky || !!clk || cos
+  const motion = galT0 !== null ? 'galactic' : LADDER[rateIdx][0] === 1 ? 'live' : LADDER[rateIdx][0] === 604800 ? 'orbits' : 'custom'
+  if (document.activeElement !== systemMotion) systemMotion.value = motion
+  $('system-view-note').textContent = t(galT0 !== null ? 'Local Galactic frame · short-term motion approximation' : scTarget === SCALES.real ? 'True body sizes · orbits to scale' : scTarget === SCALES.diagram ? 'Diagram view · sizes and distances adjusted for visibility' : 'Bodies enlarged for visibility · zoom in to see moons')
   if (clk) {
     // a simulation owns the bar: it scrubs the simulation, and real / cosmic time wait until it's over
     if (mode !== wasCosmic) {
@@ -3807,11 +3897,12 @@ const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen()
 $('btn-full').onclick = toggleFull
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'radio' && e.target.type !== 'range') return
+  if (e.target instanceof HTMLSelectElement) return
   if (document.body.classList.contains('intro')) return
   if (e.target instanceof Element && e.target.closest('dialog')) return
   if (e.key === 'Escape' && atlasHeader.isOpen()) return
   if (e.key === 'Escape' && planetInspection && eventsEl.hidden && settingsEl.hidden) { $('planet-detail-close').click(); return }
-  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header, #planet-detail-card, #info-detail-view') && !document.body.matches('.cine, .hide-ui')) return
+  if (e.key === ' ' && e.target instanceof Element && e.target.closest('.atlas-header, #planet-detail-card, #info-detail-view, #info-system, .system-controls') && !document.body.matches('.cine, .hide-ui')) return
   if (e.key === '/') { search.focus(); e.preventDefault() }
   else if (e.key === ' ') { togglePause(); e.preventDefault() }
   else if (e.key === ',') $('t-slower').click()
@@ -3917,11 +4008,11 @@ function goTo(id: string, tries = 40) {
 $('start').onclick = () => start(hashId())
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem('layers') ?? '{}') as Record<string, boolean>)) if (k in layers) setLayer(k, v) } catch {}
 initAccount()
-type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean; detail?: { latitude: number; longitude: number } }
-const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden, detail: planetInspection?.node === focus ? { latitude: planetInspection.latitude, longitude: planetInspection.longitude } : undefined })
+type AtlasView = { id: string; camera: number[]; target: number[]; info: boolean; system?: boolean; detail?: { latitude: number; longitude: number } }
+const atlasView = (): AtlasView => ({ id: focus.b.id, camera: camera.position.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), target: controls.target.clone().sub(focus.vis).divideScalar(focus.rVis).toArray(), info: !$('info').hidden, system: moonSystem === focus || undefined, detail: planetInspection?.node === focus ? { latitude: planetInspection.latitude, longitude: planetInspection.longitude } : undefined })
 /** Quality changes keep the free camera, destination and simulation clock across reload. */
 function saveResume(panel: 'settings' | 'planet' | 'atlas') {
-  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, weatherDays: WT.value, solarSeconds: solarEffects.time(), panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
+  if (started) try { sessionStorage.setItem('resume', JSON.stringify({ ms: simMs, paused, rateIdx, weatherDays: WT.value, solarSeconds: solarEffects.time(), scale: scKey(), galacticJD: galT0 ?? undefined, panel, view: !flight && !sky ? atlasView() : undefined })) } catch {}
 }
 const setQuality = (quality: GraphicsQuality, panel: 'settings' | 'atlas' = 'settings') => {
   saveResume(panel)
@@ -3999,6 +4090,7 @@ renderer.setAnimationLoop((now) => {
   updateComets(realT)
   updatePlume()
   updateOrbits()
+  updateBodyPresentation()
   if (!started) orbitGroup.visible = false
   updateTrails()
   belt.visible = layers.asteroids
@@ -4025,4 +4117,12 @@ renderer.setAnimationLoop((now) => {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+function systemPresentationState() {
+  const f = innerHeight / (2 * Math.tan(camera.fov * DEG / 2))
+  return { galactic: galT0 !== null, trails: trailGroup.visible, paused, rate: LADDER[rateIdx][0], scale: scKey(), bodies: nodes.filter(n => ['star', 'planet', 'dwarf', 'moon'].includes(n.b.kind)).map(n => {
+    const p = n.vis.clone().applyMatrix4(camera.matrixWorldInverse), depth = -p.z
+    p.applyMatrix4(camera.projectionMatrix)
+    return { id: n.b.id, radius: n.rVis, drawn: n.rDraw ?? n.rVis, pixels: (n.rDraw ?? n.rVis) / depth * f, screen: [p.x, p.y], position: n.vis.toArray(), physical: n.phys.toArray(), visible: n.shown && n.group.visible && depth > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }
+  }) }
+}
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
