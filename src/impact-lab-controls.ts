@@ -1,6 +1,5 @@
 import { PHYSICAL_BODIES } from './body-physics'
-import { createEncounter, DEFAULT_IMPACT, G, type Encounter, type ImpactInput, type ProjectileKind } from './impact-physics'
-import { IMPACT_MARKER_RADIUS } from './cinematic-impact'
+import { createEncounter, DEFAULT_IMPACT, G, type Encounter, type ImpactInput } from './impact-physics'
 import { PROJECTILE_PRESETS, applyProjectilePreset } from './projectile-presets'
 import { sampleLabContact } from './impact-contact'
 import { calculateOutcome } from './impact-outcome'
@@ -8,7 +7,7 @@ import { impactLabTemplate } from './impact-lab-template'
 import type { impactDisplay } from './impact-display'
 import type { ImpactSurface } from './impact-site'
 
-/** Native form controls keep editable assumptions separate from NASA/JPL reference values. */
+/** Two native selectors choose a named object and target; the globe owns site selection. */
 export function initImpactLab({ root, language, signal, apply }: {
   root: HTMLElement; language: 'en' | 'vi'; signal: AbortSignal; apply(encounter: Encounter, launch: boolean): void
 }) {
@@ -37,11 +36,10 @@ export function initImpactLab({ root, language, signal, apply }: {
       event.preventDefault(); selectTab(next); tabs[next].focus()
     }, { signal })
   })
-  const form = element<HTMLFormElement>('impact-lab-form'), target = element<HTMLSelectElement>('impact-target'), kind = element<HTMLSelectElement>('impact-kind')
+  const form = element<HTMLFormElement>('impact-lab-form'), target = element<HTMLSelectElement>('impact-target')
   const projectile = element<HTMLSelectElement>('impact-projectile'), projectileNote = element('impact-projectile-note'), projectileSource = element<HTMLAnchorElement>('impact-projectile-source')
-  const mass = element<HTMLInputElement>('impact-mass'), density = element<HTMLInputElement>('impact-density'), speed = element<HTMLInputElement>('impact-speed')
-  const angle = element<HTMLInputElement>('impact-angle'), azimuth = element<HTMLInputElement>('impact-azimuth'), error = element('impact-validation')
-  const latitude = element<HTMLInputElement>('impact-latitude'), longitude = element<HTMLInputElement>('impact-longitude')
+  const error = element('impact-validation')
+  let input: ImpactInput = applyProjectilePreset(DEFAULT_IMPACT, '67p')
   const locale = vi ? 'vi-VN' : 'en-US'
   const number = (value: number, digits = 2): string => value.toLocaleString(locale, { maximumFractionDigits: digits })
   const scientific = (value: number): string => value.toExponential(3).replace('e+', ' × 10^').replace('e-', ' × 10^-')
@@ -60,27 +58,19 @@ export function initImpactLab({ root, language, signal, apply }: {
     }
     projectile.append(group)
   }
+  projectile.value = input.projectileId!
+  const materials = { comet: say('Comet · porous ice and dust', 'Sao chổi · băng xốp và bụi'), rock: say('Rocky asteroid', 'Tiểu hành tinh đá'), iron: say('Iron asteroid', 'Tiểu hành tinh sắt') }
   const showReference = (): void => {
-    const preset = PROJECTILE_PRESETS.find(preset => preset.id === projectile.value)
-    projectileNote.textContent = preset ? `${preset.note[vi ? 1 : 0]} ${say('Speed and direction are your experiment settings.', 'Tốc độ và hướng bay do bạn đặt cho thí nghiệm.')}`
-      : say('Choose a known object to fill its mass and bulk density, or enter your own values. Speed and direction remain editable.', 'Chọn vật thể nổi tiếng để điền khối lượng và mật độ toàn khối, hoặc tự nhập. Tốc độ và hướng bay vẫn chỉnh được.')
-    projectileSource.hidden = !preset
-    if (preset) projectileSource.href = preset.source
-    else projectileSource.removeAttribute('href')
+    const preset = PROJECTILE_PRESETS.find(preset => preset.id === projectile.value)!
+    projectileNote.textContent = `${preset.note[vi ? 1 : 0]} ${say('Shared hypothetical approach: v∞ = 20 km/s, angle 45°, azimuth 0°. These are comparison settings, not the object’s predicted trajectory.', 'Điều kiện thử giả định chung: v∞ = 20 km/s, góc 45°, phương 0°. Đây là thiết lập để so sánh, không phải quỹ đạo dự báo của vật thể.')}`
+    projectileSource.href = preset.source
   }
-  const useCustom = (): void => { projectile.value = 'custom'; element<HTMLDetailsElement>('impact-material-options').open = true; showReference() }
-  showReference()
-  let encounter = createEncounter(DEFAULT_IMPACT)
-  const read = (): ImpactInput => ({ target: target.value, projectileId: projectile.value, kind: kind.value as ProjectileKind, massKg: mass.valueAsNumber, densityKgM3: density.valueAsNumber,
-    speedKmS: speed.valueAsNumber, angleDeg: angle.valueAsNumber, azimuthDeg: azimuth.valueAsNumber, latitudeDeg: latitude.valueAsNumber, longitudeDeg: longitude.valueAsNumber })
+  let encounter = createEncounter(input)
   const update = (launch: boolean): boolean => {
     const body = PHYSICAL_BODIES[target.value]
     if (!body) return false
-    mass.max = String(body.massKg * .01)
     element('impact-scenario-label').textContent = `${body.name[vi ? 1 : 0]} · ${projectile.selectedOptions[0]?.textContent ?? ''}`
-    element('impact-site-label').textContent = [latitude, longitude].map(field => Number.isFinite(field.valueAsNumber) ? `${field.valueAsNumber.toFixed(1)}°` : '—').join(', ')
-    for (const field of [mass, density, speed, latitude, longitude]) field.removeAttribute('aria-invalid')
-    element('impact-angle-label').textContent = `${angle.value}°`; element('impact-azimuth-label').textContent = `${azimuth.value}°`
+    element('impact-site-label').textContent = `${input.latitudeDeg.toFixed(1)}°, ${input.longitudeDeg.toFixed(1)}°`
     rows(element('impact-target-facts'), [
       [say('Target mass', 'Khối lượng đích'), `${scientific(body.massKg)} kg`],
       [say('Mean radius', 'Bán kính trung bình'), `${number(body.radiusKm)} km`],
@@ -89,10 +79,16 @@ export function initImpactLab({ root, language, signal, apply }: {
     ])
     element<HTMLAnchorElement>('impact-target-source').href = body.source
     try {
-      encounter = createEncounter(read()); error.hidden = true; element<HTMLButtonElement>('impact-launch').disabled = false
+      input = applyProjectilePreset({ ...input, target: target.value }, projectile.value)
+      encounter = createEncounter(input); showReference()
+      element('impact-object-summary').textContent = `${materials[input.kind]} · ${say('diameter ≈', 'đường kính ≈')} ${number(encounter.summary.projectileRadiusKm * 2, 3)} km`
+      error.hidden = true; element<HTMLButtonElement>('impact-launch').disabled = false
       const result = encounter.summary
       rows(element('impact-key-results'), [[say('Diameter', 'Đường kính'), `${number(result.projectileRadiusKm * 2, 3)} km`], [say('Arrival speed', 'Tốc độ đến'), `${number(result.contactSpeedKmS, 1)} km/s`], [say('Kinetic energy', 'Động năng'), `${scientific(result.energyJ)} J`]])
       rows(element('impact-results'), [
+        [say('Object mass', 'Khối lượng vật thể'), `${scientific(input.massKg)} kg`],
+        [say('Bulk density', 'Mật độ toàn khối'), `${number(input.densityKgM3)} kg/m³`],
+        [say('Distant approach speed v∞', 'Tốc độ từ xa v∞'), `${number(input.speedKmS)} km/s`],
         [say('Equivalent diameter', 'Đường kính tương đương'), `${number(result.projectileRadiusKm * 2, 4)} km`],
         [say('Nominal vacuum arrival speed', 'Tốc độ đến danh định trong chân không'), `${number(result.contactSpeedKmS, 3)} km/s`],
         [say('Nominal contact angle', 'Góc chạm danh định'), `${number(result.contactAngleDeg)}°`],
@@ -101,8 +97,6 @@ export function initImpactLab({ root, language, signal, apply }: {
         [say('Momentum', 'Động lượng'), `${scientific(result.momentumKgMS)} kg·m/s`],
         [say('Physical flight shown', 'Thời gian bay vật lý'), `${number(encounter.durationSeconds, 1)} s`],
       ])
-      const factor = Math.max(1, IMPACT_MARKER_RADIUS / (result.projectileRadiusKm * 2.8 / body.radiusKm))
-      element('impact-scale').textContent = `${say('Projectile enlarged', 'Hình vật thể phóng đại')} ×${number(factor, 1)}. ${body.surface === 'fluid' ? say('Entry at a reference radius; no solid-ground crater.', 'Đi vào bán kính tham chiếu; không có hố trên mặt đất rắn.') : say('Transient crater estimate is listed separately from the enlarged illustration.', 'Kích thước hố tạm thời được tính riêng; hình minh họa được phóng đại để quan sát.')}`
       lastSurface = null
       apply(encounter, launch)
       if (launch) selectTab(1)
@@ -111,31 +105,19 @@ export function initImpactLab({ root, language, signal, apply }: {
     } catch {
       error.hidden = false; element<HTMLButtonElement>('impact-launch').disabled = true
       selectTab(0)
-      for (const field of [mass, density, speed, latitude, longitude]) if (!field.validity.valid) field.setAttribute('aria-invalid', 'true')
-      error.textContent = say('Invalid scenario. Check mass, density, speed and angle; latitude must be −90…90°, longitude −180…180°.', 'Thông số chưa hợp lệ. Kiểm tra khối lượng, mật độ, tốc độ và góc; vĩ độ trong −90…90°, kinh độ trong −180…180°.')
+      error.textContent = say('This scenario could not be calculated. Choose another object and try again.', 'Chưa tính được lần thử này. Chọn lại vật thể và thử lại.')
       return false
     }
   }
-  projectile.addEventListener('change', () => {
-    if (projectile.value !== 'custom') {
-      const selected = applyProjectilePreset(read(), projectile.value)
-      kind.value = selected.kind; mass.value = String(selected.massKg); density.value = String(selected.densityKgM3)
-    }
-    element<HTMLDetailsElement>('impact-material-options').open = projectile.value === 'custom'
-    showReference(); update(false)
-  }, { signal })
-  kind.addEventListener('change', () => { density.value = String({ comet: 533, rock: 3000, iron: 7800 }[kind.value as ProjectileKind]); useCustom(); update(false) }, { signal })
-  for (const input of [target, mass, density, speed, angle, azimuth, latitude, longitude]) input.addEventListener('input', () => {
-    if (input === mass || input === density) useCustom()
-    update(false)
-  }, { signal })
+  projectile.addEventListener('change', () => update(false), { signal })
+  target.addEventListener('change', () => update(false), { signal })
   form.addEventListener('submit', event => { event.preventDefault(); update(true) }, { signal })
   let lastSurface: ImpactSurface | null = null, lastPhysicalScale: boolean | null = null
   return {
     setTarget(id: string): void { selectTab(0); target.value = Object.hasOwn(PHYSICAL_BODIES, id) ? id : 'earth'; update(false) },
     state: () => encounter,
     setSite(latitudeDeg: number, longitudeDeg: number): void {
-      latitude.value = latitudeDeg.toFixed(3); longitude.value = longitudeDeg.toFixed(3); update(false)
+      input = { ...input, latitudeDeg: Number(latitudeDeg.toFixed(3)), longitudeDeg: Number(longitudeDeg.toFixed(3)) }; update(false)
     },
     showSurface(surface: ImpactSurface, display: ReturnType<typeof impactDisplay> | null): void {
       if (!display || surface === lastSurface && display.physicalScale === lastPhysicalScale) return

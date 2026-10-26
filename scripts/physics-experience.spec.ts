@@ -7,7 +7,7 @@ type State = {
     effects: { rockEjecta: boolean; physicalScale: boolean };
     contact: { physicalSeconds: number; speedKmS: number; massKg: number; massFraction: number; depositedEnergyJ: number; targetEnergyJ: number; outcome: { regime: string; family: string; transientCraterKm: number | null }; age: number; breakup: number; growth: number; scarGrowth: number; heat: number; surface: string };
     site: { point: number[]; normal: number[]; latitude: number; longitude: number }; experiment: null | {
-    input: { target: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number; latitudeDeg: number; longitudeDeg: number }
+    input: { target: string; projectileId: string; kind: string; massKg: number; densityKgM3: number; speedKmS: number; angleDeg: number; azimuthDeg: number; latitudeDeg: number; longitudeDeg: number }
     results: { energyJ: number; contactSpeedKmS: number; contactAngleDeg: number; surface: string }
   } }
   gpu: { geometries: number; textures: number }
@@ -25,14 +25,21 @@ const seek = async (page: Page, seconds: number): Promise<void> => {
   expect((await state(page)).cinematic!.seconds).toBe(seconds)
 }
 
-const setup = async (page: Page, options: { site?: boolean; material?: boolean } = {}): Promise<void> => {
+const setup = async (page: Page): Promise<void> => {
   const panel = page.locator('#impact-lab-panel')
   if (await panel.getAttribute('open') === null) await panel.locator(':scope > summary').click()
   await page.locator('#impact-setup-tab').click()
-  for (const [id, open] of [['impact-site-options', options.site], ['impact-material-options', options.material]] as const) {
-    const detail = page.locator(`#${id}`)
-    if (open && await detail.getAttribute('open') === null) await detail.locator(':scope > summary').click()
+}
+
+/** Select a visible region through the same ray-picking interaction used by visitors. */
+const chooseSurface = async (page: Page, surface: 'rock' | 'water'): Promise<void> => {
+  await page.locator('#impact-overview').click(); await seek(page, 0)
+  for (const dy of [0, -.45, .45]) for (const dx of [0, -.45, .45]) {
+    const point = (await state(page)).cinematic!.targetScreen
+    await page.mouse.click(point.x + point.radius * dx, point.y + point.radius * dy)
+    if ((await state(page)).cinematic!.contact.surface === surface) return
   }
+  throw new Error(`No visible ${surface} region could be picked.`)
 }
 
 test('Sun cutaway has inspectable plasma layers and frees the GPU resources', async ({ page }) => {
@@ -80,86 +87,58 @@ test('ice giant keeps its outer atmosphere and exposes the separate hot-fluid cu
   expect(errors).toEqual([])
 })
 
-test('laboratory inputs change the physical encounter and launch a seekable flight', async ({ page }) => {
+test('preset-only laboratory changes the physical encounter and launches without parameter fields', async ({ page }) => {
   const errors = captureErrors(page)
-  await page.goto('/#earth')
-  await expect(page.locator('#info-live')).toContainText('kg')
-  await expect(page.locator('#info-live')).toContainText('km/s')
-  await page.locator('#info-impact').click()
+  await page.goto('/#earth'); await page.locator('#info-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
-  expect((await state(page)).cinematic?.mode).toBe('lab')
+  await expect(page.locator('#impact-lab-root input, #impact-lab-root textarea')).toHaveCount(0, { timeout: 1000 })
+  await expect(page.locator('#impact-lab-root select')).toHaveCount(2)
+  await expect(page.locator('#impact-target')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#impact-projectile')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#impact-projectile option')).toHaveCount(10)
+  await expect(page.locator('#impact-projectile option[value="custom"]')).toHaveCount(0)
   const first = (await state(page)).cinematic!.experiment!
-  expect(first.input.target).toBe('earth')
-  await page.locator('#impact-speed').fill('40')
-  await expect.poll(async () => (await state(page)).cinematic?.experiment?.input.speedKmS).toBe(40)
-  expect((await state(page)).cinematic!.experiment!.results.energyJ).toBeGreaterThan(first.results.energyJ * 2)
-  await page.locator('#impact-mass').fill('2e13')
-  await expect.poll(async () => (await state(page)).cinematic?.experiment?.input.massKg).toBe(2e13)
-  await page.locator('#impact-angle').focus(); await page.keyboard.press('End')
-  expect((await state(page)).cinematic!.experiment!.results.contactAngleDeg).toBe(90)
-  const position = (await state(page)).cinematic!.projectile
-  await page.locator('#impact-angle').focus(); await page.keyboard.press('Home')
-  await expect.poll(async () => (await state(page)).cinematic!.projectile.join(',')).not.toBe(position.join(','))
-  await setup(page, { site: true }); await page.locator('#impact-azimuth').focus(); await page.keyboard.press('End')
-  expect((await state(page)).cinematic!.experiment!.input.azimuthDeg).toBe(180)
+  expect(first.input).toMatchObject({ target: 'earth', projectileId: '67p', massKg: 9.982e12, speedKmS: 20, angleDeg: 45 })
+  await page.locator('#impact-projectile').selectOption('bennu')
+  await expect.poll(async () => (await state(page)).cinematic!.experiment!.input.projectileId).toBe('bennu')
+  expect((await state(page)).cinematic!.experiment!.results.energyJ).toBeLessThan(first.results.energyJ)
+  await expect(page.locator('#impact-launch')).toBeEnabled()
   await page.locator('#impact-launch').click()
   await expect.poll(async () => (await state(page)).cinematic?.seconds ?? 0).toBeGreaterThan(0)
-  await page.locator('#cinematic-play').click()
-  await page.locator('#cinematic-time').focus(); await page.keyboard.press('End')
+  await page.locator('#cinematic-play').click(); await seek(page, 60)
   await expect(page.locator('#cinematic-clock')).toHaveText('01:00 / 01:00')
   await setup(page); await page.locator('#impact-target').selectOption('jupiter')
-  await expect.poll(async () => (await state(page)).cinematic?.experiment?.input.target).toBe('jupiter')
+  expect((await state(page)).cinematic!.experiment!.input.projectileId).toBe('bennu')
   expect((await state(page)).cinematic!.experiment!.results.surface).toBe('fluid')
   await expect(page.locator('#impact-scale')).toContainText('không có hố trên mặt đất rắn')
-  await page.locator('#impact-target').selectOption('earth')
-  await page.locator('#impact-angle').focus(); await page.keyboard.press('End')
-  await page.locator('#impact-focus').click(); await page.locator('[data-impact-time="18"]').click()
-  await page.screenshot({ path: '/tmp/antrosphere-physical-impact-final.png' })
-  await page.locator('#impact-mass').fill('0')
-  await expect(page.locator('#impact-validation')).toBeVisible()
-  await expect(page.locator('#impact-launch')).toBeDisabled()
-  await page.locator('#impact-mass').fill('1e13')
-  await expect(page.locator('#impact-validation')).toBeHidden()
-  await expect(page.locator('#impact-launch')).toBeEnabled()
-  await page.keyboard.press('Escape')
-  expect((await state(page)).cinematic).toBeNull()
-  expect(errors).toEqual([])
+  await page.screenshot({ path: '/tmp/antrosphere-preset-lab-desktop.png' })
+  await page.keyboard.press('Escape'); expect(errors).toEqual([])
 })
 
-test('famous projectiles fill reference properties, preserve the flight and detach on manual edits', async ({ page }) => {
+test('famous projectiles keep their reference properties and shared comparison approach', async ({ page }) => {
   const errors = captureErrors(page)
-  await page.goto('/#earth')
-  await page.locator('#info-impact').click()
+  await page.goto('/#earth'); await page.locator('#info-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
-  await expect(page.locator('#impact-projectile')).toBeVisible({ timeout: 3000 })
-  await expect(page.locator('#impact-projectile option')).toHaveCount(11)
-  await page.locator('#impact-speed').fill('37')
-  await page.locator('#impact-angle').focus(); await page.keyboard.press('End')
-  await page.locator('#impact-projectile').selectOption('67p')
-  let input = (await state(page)).cinematic!.experiment!.input
-  expect(input).toMatchObject({ kind: 'comet', massKg: 9.982e12, densityKgM3: 533, target: 'earth', speedKmS: 37, angleDeg: 90 })
-  await expect(page.locator('#impact-projectile-source')).toHaveAttribute('href', /esa.int/)
+  for (const [id, kind, massKg, densityKgM3] of [['67p', 'comet', 9.982e12, 533], ['bennu', 'rock', 7.329e10, 1190]] as const) {
+    await page.locator('#impact-projectile').selectOption(id)
+    expect((await state(page)).cinematic!.experiment!.input).toMatchObject({ projectileId: id, kind, massKg, densityKgM3, speedKmS: 20, angleDeg: 45, azimuthDeg: 0 })
+  }
   await page.locator('#impact-projectile').selectOption('apophis')
   await expect(page.locator('#impact-projectile-note')).toContainText('giả định mật độ')
   await expect(page.locator('#impact-projectile-source')).toHaveAttribute('href', /apophis-facts/)
+  await page.locator('.impact-reference > summary').click()
+  await expect(page.locator('#impact-projectile-source')).toBeVisible()
+  await expect(page.locator('#impact-projectile-note')).toContainText('Điều kiện thử giả định chung')
   await page.locator('#impact-projectile').selectOption('tunguska')
   await expect(page.locator('#impact-projectile-note')).toContainText('50–80 m')
   await page.locator('#impact-projectile').selectOption('meteor-crater')
   expect((await state(page)).cinematic!.experiment!.input).toMatchObject({ kind: 'iron', densityKgM3: 7800 })
-  await setup(page, { material: true }); await page.locator('#impact-density').fill('7000')
-  await expect(page.locator('#impact-projectile')).toHaveValue('custom')
-  await expect(page.locator('#impact-projectile-source')).toBeHidden()
-  expect((await state(page)).cinematic!.experiment!.input.densityKgM3).toBe(7000)
-  await page.locator('#impact-projectile').selectOption('bennu')
-  await page.locator('#impact-target').selectOption('neptune')
-  await expect(page.locator('#impact-projectile')).toHaveValue('bennu')
-  input = (await state(page)).cinematic!.experiment!.input
-  expect(input).toMatchObject({ target: 'neptune', massKg: 7.329e10, densityKgM3: 1190, speedKmS: 37, angleDeg: 90 })
-  await page.screenshot({ path: '/tmp/antrosphere-famous-projectiles.png' })
+  await page.locator('#impact-target').selectOption('mars')
+  await expect(page.locator('#impact-projectile')).toHaveValue('meteor-crater')
+  const input = (await state(page)).cinematic!.experiment!.input
   await page.locator('#impact-launch').click()
-  await expect.poll(async () => (await state(page)).cinematic?.seconds ?? 0).toBeGreaterThan(0)
-  await page.locator('#cinematic-play').click()
-  await page.keyboard.press('Escape')
+  expect((await state(page)).cinematic!.experiment!.input).toEqual(input)
+  await page.locator('#cinematic-play').click(); await page.keyboard.press('Escape')
   expect(errors).toEqual([])
 })
 
@@ -207,6 +186,7 @@ test('laboratory bodies keep their size and geometry; fragments occlude naturall
   await page.locator('#impact-focus').click(); await seek(page, 60)
   expect((await state(page)).cinematic!.contact.surface).toBe('atmosphere')
   await expect(page.locator('#impact-regime')).toContainText('vệt mây tối')
+  await page.locator('.impact-reference > summary').click()
   await page.screenshot({ path: '/tmp/antrosphere-lab-atmospheric-scar.png' })
   await page.locator('#impact-target').selectOption('uranus')
   await page.locator('#impact-focus').click(); await seek(page, 60)
@@ -225,27 +205,27 @@ test('clicking a planet chooses the site, orbit drags keep it, and oceans have w
   const errors = captureErrors(page)
   await page.goto('/#earth'); await page.locator('#info-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
-  await setup(page, { site: true }); await page.locator('#impact-latitude').fill('0'); await page.locator('#impact-longitude').fill('-140')
+  await setup(page); await chooseSurface(page, 'water')
   await expect.poll(async () => (await state(page)).cinematic!.contact.surface).toBe('water')
+  await page.locator('.impact-reference > summary').click()
   await expect(page.locator('#impact-site-state')).toContainText('Đại dương')
   await page.locator('#impact-focus').click(); await seek(page, 22)
   await page.screenshot({ path: '/tmp/antrosphere-lab-ocean-impact.png' })
   await page.locator('#impact-overview').click(); await seek(page, 0)
   const initial = (await state(page)).cinematic!, p = initial.targetScreen
   await page.mouse.click(p.x + p.radius * .15, p.y - p.radius * .15)
-  await expect.poll(async () => (await state(page)).cinematic!.site.longitude).not.toBe(-140)
+  await expect.poll(async () => (await state(page)).cinematic!.site.longitude).not.toBe(initial.site.longitude)
   const picked = (await state(page)).cinematic!
   expect(picked.site.normal).not.toEqual(initial.site.normal)
   expect(picked.camera).toEqual(initial.camera)
-  await expect(page.locator('#impact-latitude')).toHaveValue(picked.site.latitude.toFixed(3))
+  await expect(page.locator('#impact-site-label')).toContainText(picked.site.latitude.toFixed(1))
   const q = picked.targetScreen
   await page.mouse.move(q.x, q.y); await page.mouse.down(); await page.mouse.move(q.x + 70, q.y + 15, { steps: 5 }); await page.mouse.up()
   expect((await state(page)).cinematic!.site).toEqual(picked.site)
   expect((await state(page)).cinematic!.camera).not.toEqual(picked.camera)
-  await page.locator('#impact-latitude').fill('40'); await page.locator('#impact-longitude').fill('-100')
+  await chooseSurface(page, 'rock')
   await expect.poll(async () => (await state(page)).cinematic!.contact.surface).toBe('rock')
-  await page.locator('#impact-latitude').fill('91')
-  await expect(page.locator('#impact-launch')).toBeDisabled()
+  await expect(page.locator('#impact-launch')).toBeEnabled()
   await page.keyboard.press('Escape'); expect(errors).toEqual([])
 })
 
@@ -265,7 +245,6 @@ test('phone cutaway and lab controls remain accessible at 320px', async ({ page 
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(320)
   await page.locator('#impact-projectile').selectOption('chelyabinsk')
   expect((await state(page)).cinematic!.experiment!.input.massKg).toBe(1.2e7)
-  await page.locator('#impact-speed').fill('30')
   await page.locator('#impact-launch').click()
   await expect(page.locator('#impact-lab-panel')).not.toHaveAttribute('open')
   await page.locator('#cinematic-play').click()
@@ -306,8 +285,8 @@ test('airbursts have no ground scar and global collisions are explicitly beyond 
   await page.screenshot({ path: '/tmp/antrosphere-lab-airburst.png' })
   await seek(page, 60)
   expect((await state(page)).cinematic!.target).toEqual(burst.target)
-  await setup(page, { material: true }); await page.locator('#impact-target').selectOption('ceres')
-  await page.locator('#impact-mass').fill('1e18'); await page.locator('#impact-speed').fill('120')
+  await setup(page); await page.locator('#impact-target').selectOption('ceres')
+  await page.locator('#impact-projectile').selectOption('chicxulub')
   await expect(page.locator('#impact-regime')).toContainText('Vượt phạm vi')
   await seek(page, 60)
   const beyond = (await state(page)).cinematic!
@@ -347,9 +326,13 @@ test('first-contact pulse is visible from the front and limb, and occluded on th
     expect((await state(page)).cinematic!.feedback.strength).toBeGreaterThan(.3)
     await page.locator('#cinematic-clean').click()
   }
-  await page.locator('#impact-focus').click()
-  await setup(page, { site: true })
-  await page.locator('#impact-latitude').fill('-40'); await page.locator('#impact-longitude').fill('80')
+  await setup(page); await page.locator('#impact-overview').click()
+  await page.locator('#cinematic-look').focus()
+  for (let i = 0; i < 35; i++) await page.keyboard.press('ArrowRight')
+  const far = (await state(page)).cinematic!.targetScreen
+  await page.mouse.click(far.x, far.y)
+  await page.locator('#cinematic-look').focus()
+  for (let i = 0; i < 35; i++) await page.keyboard.press('ArrowLeft')
   await page.locator('#cinematic-clean').click()
   await seek(page, 15.9); const before = await warmPixels(page, await page.screenshot())
   await seek(page, 16.4); const after = await warmPixels(page, await page.screenshot({ path: '/tmp/antrosphere-contact-far-side.png' }))
@@ -366,7 +349,7 @@ test('lab setup, results, camera actions and the retained illustrated scene form
   await expect(page.locator('#info-explore #info-impact')).toBeVisible()
   await page.locator('#info-impact').click()
   await expect.poll(async () => (await state(page)).cinematic?.frames ?? 0).toBeGreaterThan(1)
-  await expect(page.locator('.impact-step legend')).toHaveText(['01 Chọn đích', '02 Chọn vật thể', '03 Đặt đường bay'])
+  await expect(page.locator('.impact-step legend')).toHaveText(['01 Chọn đích', '02 Chọn vật thể'])
   const launch = page.locator('#impact-launch')
   await expect(launch).toBeInViewport()
   await page.locator('#impact-setup-tab').focus(); await page.keyboard.press('ArrowRight')
@@ -375,9 +358,9 @@ test('lab setup, results, camera actions and the retained illustrated scene form
   await expect(page.locator('#impact-setup')).toBeHidden()
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('#impact-setup-tab')).toBeFocused()
-  await page.locator('#impact-projectile').selectOption('67p'); await page.locator('#impact-speed').fill('33')
+  await page.locator('#impact-projectile').selectOption('halley')
   const scenario = (await state(page)).cinematic!.experiment!.input
-  await page.locator('#impact-angle').scrollIntoViewIfNeeded(); await expect(launch).toBeInViewport()
+  await expect(launch).toBeInViewport()
   await launch.click()
   await expect(page.locator('#impact-results-tab')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#impact-regime')).toBeVisible()
@@ -387,15 +370,14 @@ test('lab setup, results, camera actions and the retained illustrated scene form
   await expect(page.locator('[data-impact-palette="ocean"]')).toBeVisible()
   await page.locator('#cinematic-lab-mode').click()
   expect((await state(page)).cinematic!.experiment!.input).toEqual(scenario)
-  await setup(page, { material: true })
-  await page.locator('#impact-mass').fill('0')
-  await expect(launch).toBeDisabled(); await expect(page.locator('#impact-validation')).toBeVisible()
-  await expect(page.locator('#impact-mass')).toHaveAttribute('aria-invalid', 'true')
-  await page.locator('#impact-mass').fill('1e13'); await expect(launch).toBeEnabled()
-  await expect(page.locator('#impact-mass')).not.toHaveAttribute('aria-invalid')
+  await setup(page)
+  await expect(page.locator('#impact-lab-root input, #impact-lab-root textarea')).toHaveCount(0)
+  await expect(launch).toBeEnabled()
   for (const [width, height] of [[320, 600], [768, 1024], [1024, 900], [1440, 900], [740, 390]]) {
     await page.setViewportSize({ width, height })
     await expect(launch).toBeInViewport()
+    await expect(page.locator('#impact-target')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('#impact-projectile')).toBeInViewport({ ratio: 1 })
     const box = await page.locator('#impact-lab-root').boundingBox()
     expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width)
     const modes = await page.locator('.cinematic-modes').boundingBox()
@@ -419,6 +401,7 @@ test('coupled entry drives live speed, ablation, energy transfer and gas-only af
   expect(peak.massKg).toBeLessThan(entry.massKg)
   expect(peak.depositedEnergyJ).toBeGreaterThan(0)
   expect(peak.physicalSeconds).toBe(0)
+  await page.locator('#impact-results-tab').click()
   await expect(page.locator('#impact-live-speed')).toContainText('km/s')
   await expect(page.locator('#impact-live-mass')).toContainText('%')
   await seek(page, 26)
