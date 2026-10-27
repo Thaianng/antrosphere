@@ -33,13 +33,19 @@ ${NOISE}
 void main() {
   #include <logdepthbuf_fragment>
   #ifdef CHROMOSPHERE
-    float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vView))), 5.0);
-    float phase = vUv.x * 1608.495 + sin(vUv.y * 94.0) * 2.0 + time * .2;
-    float resolved = 1.0 - smoothstep(.7, 2.5, fwidth(phase));
-    float spicules = mix(.45, .15 + .85 * pow(.5 + .5 * sin(phase), 4.0), resolved);
-    gl_FragColor = vec4(vec3(2.4, .28, .018) * edge * spicules * activity * tint, 1.0);
-    return;
-  #endif
+    vec3 p = normalize(vLocal), ray = normalize(vLocal - camObj);
+    float impact = length(cross(vLocal, ray));
+    float aa = max(fwidth(impact), .00001);
+    float resolved = 1.0 - smoothstep(.45, 1.3, length(fwidth(p * 480.0)));
+    // A thin, soft limb veil: it must not paint a striped overlay across the photosphere.
+    float rim = smoothstep(.998 - aa, 1.003, impact) * (1.0 - smoothstep(1.004, 1.014, impact));
+    if (rim < .001) discard;
+    vec3 drift = vec3(time * .035, -time * .021, time * .015);
+    vec3 warp = vec3(noise(p * 48.0 + drift), noise(p * 48.0 + drift + 17.3), noise(p * 48.0 + drift + 41.7)) - .5;
+    float mottled = noise(p * 480.0 + warp * 2.0 + drift);
+    float density = mix(.55, .28 + .72 * smoothstep(.25, .8, mottled), resolved);
+    gl_FragColor = vec4(vec3(1.8, .28, .035) * rim * density * activity * tint, 1.0);
+  #else
   if (vLife < .001) discard;
   float across = vUv.y * 2.0 - 1.0;
   vec3 q = vec3(vUv.x * 12.0 - time * .65, across * 1.3, vPhase * .7 + time * .07);
@@ -58,6 +64,7 @@ void main() {
   vec3 colour = mix(vec3(1.35, .12, .022), vec3(1.85, .48, .1), wisps);
   vec3 emission = colour * density * (.6 + .8 * cloud) * (1.0 - .92 * diskBehind) * tint;
   gl_FragColor = vec4(emission, density * .5 * diskBehind);
+  #endif
 }`
 
 function fieldBasis(matrix: THREE.Matrix3, c: readonly number[], t: readonly number[]): THREE.Matrix3 {

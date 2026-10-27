@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 test.use({ serviceWorkers: 'block' })
 type Region = { generation: number; age: number; opacity: number; growth: number; centre: number[] }
-type State = { focus: string; flying: boolean; quality: string; simMs: number; solar: { visible: boolean; loops: number; vertices: number; activity: number; projectedRadius: number; seconds: number; regions: Region[] }; gpu: { geometries: number; textures: number } }
+type State = { focus: string; flying: boolean; quality: string; simMs: number; view: { camera: number[]; target: number[] }; solar: { visible: boolean; loops: number; vertices: number; activity: number; projectedRadius: number; seconds: number; regions: Region[] }; gpu: { geometries: number; textures: number } }
 const state = (page: Page): Promise<State> => page.evaluate(() => (window as unknown as { atlas: { state(): State } }).atlas.state())
 const ready = async (page: Page): Promise<void> => { await expect.poll(async () => (await state(page)).flying).toBe(false) }
 const setup = async (page: Page, quality: string): Promise<string[]> => {
@@ -44,6 +44,70 @@ const preview = async (page: Page, seconds: number): Promise<void> => {
   await page.evaluate(seconds => (window as unknown as { atlas: { solarTime(seconds: number): void } }).atlas.solarTime(seconds), seconds)
   await frames(page)
 }
+
+test('solar limb glow stays outside the resolved photosphere instead of drawing long surface stripes', async ({ browser, baseURL }) => {
+  const captures: Buffer[] = [], views: State['view'][] = [], errors: string[] = []
+  for (const withoutShell of [false, true]) {
+    const context = await browser.newContext({ baseURL, viewport: { width: 960, height: 720 }, serviceWorkers: 'block' })
+    try {
+      const page = await context.newPage()
+      page.on('pageerror', error => errors.push(error.message))
+      page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|GL_INVALID/.test(message.text())) errors.push(message.text()) })
+      await page.route('**/services.swpc.noaa.gov/**', route => route.abort())
+      await page.addInitScript(withoutShell => {
+        localStorage.setItem('graphics-quality', 'cinematic'); localStorage.setItem('lite', '0')
+        const d = 1.12
+        sessionStorage.setItem('resume', JSON.stringify({ ms: Date.parse('2026-10-26T12:00:00Z'), paused: true, rateIdx: 9, panel: 'atlas', solarSeconds: 8,
+          view: { id: 'sun', camera: [0, 0, d], target: [-d / Math.sqrt(d * d - 1), 0, 0], info: false } }))
+        // A controlled render disables only the shell, keeping the actual surface and plasma shaders intact.
+        if (withoutShell) {
+          const original = WebGL2RenderingContext.prototype.shaderSource
+          WebGL2RenderingContext.prototype.shaderSource = function(shader, source) {
+            if (source.includes('#define CHROMOSPHERE')) source = source.replace('#ifdef CHROMOSPHERE', '#ifdef CHROMOSPHERE\n discard;')
+            original.call(this, shader, source)
+          }
+        }
+      }, withoutShell)
+      await page.goto('/#sun'); await ready(page)
+      await expect(page.locator('body')).not.toHaveClass(/intro/)
+      await page.evaluate(() => { for (const layer of ['orbits', 'labels', 'grid', 'asteroids', 'comets', 'satellites']) (window as unknown as { atlas: { layer(name: string, on: boolean): void } }).atlas.layer(layer, false) })
+      await page.keyboard.press('h'); await frames(page, 8)
+      views.push((await state(page)).view)
+      captures.push(await page.screenshot({ path: `/tmp/antrosphere-solar-limb-${withoutShell ? 'control' : 'glow'}.png` }))
+    } finally { await context.close() }
+  }
+  for (const axis of [0, 1, 2]) expect(views[0].camera[axis]).toBeCloseTo(views[1].camera[axis], 4)
+  const context = await browser.newContext(), page = await context.newPage()
+  try {
+    const difference = await page.evaluate(async ({ pictures, view }) => {
+      const images = await Promise.all(pictures.map(async data => { const image = new Image(); image.src = data; await image.decode(); return image }))
+      const [W, H] = [images[0].width, images[0].height]
+      const pixels = images.map(image => { const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const ctx = canvas.getContext('2d')!; ctx.drawImage(image, 0, 0); return ctx.getImageData(0, 0, W, H).data })
+      const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+      const norm = (v: number[]) => { const length = Math.hypot(...v); return v.map(x => x / length) }
+      const C = view.camera, F = norm(view.target.map((v, i) => v - C[i])), R = norm(cross(F, [0, 1, 0])), U = cross(R, F), tan = Math.tan(Math.PI / 8)
+      let sum = 0, count = 0, rimSum = 0, rimCount = 0
+      for (let y = Math.floor(H * .2); y < H * .8; y++) for (let x = 0; x < W; x++) {
+        const a = ((x + .5) / W * 2 - 1) * tan * W / H, b = (1 - (y + .5) / H * 2) * tan
+        const D = norm(F.map((v, i) => v + R[i] * a + U[i] * b)), impact = Math.hypot(...cross(C, D))
+        if (D.reduce((s, v, i) => s + v * C[i], 0) >= 0) continue
+        const inner = impact > .9 && impact < .98, rim = impact > 1.003 && impact < 1.012
+        if (!inner && !rim) continue
+        const j = (y * W + x) * 4
+        let delta = 0
+        for (let k = 0; k < 3; k++) delta += Math.abs(pixels[0][j + k] - pixels[1][j + k])
+        if (inner) { sum += delta; count++ } else { rimSum += delta; rimCount++ }
+      }
+      return { count, mean: sum / (count * 3), rimCount, rimMean: rimSum / (rimCount * 3) }
+    }, { pictures: captures.map(capture => `data:image/png;base64,${capture.toString('base64')}`), view: views[0] })
+    console.info('Solar shell contribution inside photosphere:', difference)
+    expect(difference.count).toBeGreaterThan(10000)
+    expect(difference.mean).toBeLessThan(1)
+    expect(difference.rimCount).toBeGreaterThan(2000)
+    expect(difference.rimMean).toBeGreaterThan(3)
+    expect(errors).toEqual([])
+  } finally { await context.close() }
+})
 
 test('solar cinematic renders resolved surface and exterior plasma through orbit and close-up', async ({ page }) => {
   const errors = await setup(page, 'cinematic')
