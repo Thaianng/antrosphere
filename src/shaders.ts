@@ -412,47 +412,87 @@ uniform sampler2D liveMap; uniform float liveOn; uniform vec3 lx; uniform vec3 l
 varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varying vec3 vT; varying vec3 vB;
 ${NOISE}
 #ifdef CINEMATIC
-// Sphere-space cellular convection: no UV seam or pole pinching. Derivatives filter unresolved cells.
-float solarGranule(vec3 p) {
-  vec3 g = floor(p), f = fract(p); float nearest = 8.0;
+// Weighted cells expand, dim and recede independently; narrow lanes surround broad, uneven interiors.
+// An accelerated life is continuous at its wrap: both the weight and seed drift return to rest.
+float solarGranule(vec3 p, float footprint) {
+  vec3 g = floor(p), f = fract(p), firstPoint = vec3(0.0), secondPoint = vec3(0.0);
+  float first = 8.0, second = 8.0, firstHeat = .5, secondHeat = .5;
   for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec3 cell = vec3(float(x), float(y), float(z));
-    float h = hash(g + cell);
-    vec3 d = cell + .18 + .64 * fract(h * vec3(1.0, 7.13, 43.31)) - f;
-    nearest = min(nearest, dot(d, d));
+    float h = hash(g + cell), phase = fract(h * 31.73);
+    float age = fract(time / (18.0 + 18.0 * fract(h * 17.17)) + phase);
+    float life = smoothstep(.02, .3, age) * (1.0 - smoothstep(.65, .98, age));
+    vec3 jitter = fract(h * vec3(1.0, 7.13, 43.31));
+    vec3 d = cell + .16 + .68 * jitter - f + (jitter.zxy - .5) * .2 * life * (age - .5);
+    float distance = dot(d, d) + .52 * (1.0 - life) - .12 * life;
+    float heat = .4 * fract(h * 13.71) + .6 * life;
+    if (distance < first) {
+      second = first; secondPoint = firstPoint; secondHeat = firstHeat;
+      first = distance; firstPoint = d; firstHeat = heat;
+    } else if (distance < second) { second = distance; secondPoint = d; secondHeat = heat; }
   }
-  return exp(-4.5 * nearest); // a soft bright core; no polygon-edge or crack term
+  float edge = (second - first) / max(2.0 * length(secondPoint - firstPoint), .001);
+  float aa = max(footprint * .5, .008);
+  float lane = 1.0 - smoothstep(.025 - aa, .085 + aa, edge);
+  float heat = mix((firstHeat + secondHeat) * .5, firstHeat, smoothstep(0.0, .12, edge));
+  float interior = smoothstep(.015, .3, edge);
+  float fine = 1.0 - smoothstep(.25, .9, footprint * 2.7);
+  float mottled = mix(.5, noise(p * 2.7 + time * .015), fine);
+  float core = exp(-2.2 * dot(firstPoint, firstPoint));
+  return .78 + .26 * interior + .28 * (heat - .5) + .18 * core + .22 * (mottled - .5)
+    - .3 * lane * (.5 + .8 * mottled);
 }
 #endif
 void main(){
   #include <logdepthbuf_fragment>
   float mu = clamp(dot(normalize(vN), normalize(-vPosV)), 0.0, 1.0);
   vec3 p = normalize(vObj);
+  float pixelSize = length(fwidth(p));
   float gran = fbm(p * 60.0 + vec3(0.0, time * 0.02, time * 0.015));
   float big = fbm(p * 7.0 - vec3(time * 0.004));
   float lum = dot(texture2D(map, vUv).rgb, vec3(0.3, 0.59, 0.11));
-  float s = 0.84 + 0.1 * lum + 0.12 * (gran - 0.5) + 0.05 * (big - 0.5);
+  float s = 0.84 + 0.1 * lum + 0.06 * (gran - 0.5) + 0.025 * (big - 0.5);
   float s0 = s;
   // Sunspot groups in the activity belts (5–35°), evolving over weeks; bright faculae around them near the limb.
   float lat = abs(asin(clamp(p.y, -1.0, 1.0))) * 57.29578;
-  float belt = smoothstep(3.0, 8.0, lat) * smoothstep(38.0, 25.0, lat);
+  float belt = smoothstep(3.0, 8.0, lat) * (1.0 - smoothstep(25.0, 38.0, lat));
   float act = smoothstep(0.5, 0.6, fbm(p * 4.0 + vec3(wT * 0.015))) * belt; // a few active regions
   float spot = fbm(p * 16.0 + vec3(wT * 0.03, 0.0, 0.0));
   float pen = smoothstep(0.55, 0.6, spot) * act;
   float umb = smoothstep(0.63, 0.66, spot) * act;
   // Regions match the two anchored feet of each illustrative 3D magnetic arcade.
-  float magnetic = 0.0;
-  float spotShape = .78 + .4 * noise(p * 300.0) + .1 * noise(p * 840.0);
+  float magnetic = 0.0, filaments = 0.0;
   for (int i = 0; i < 16; i++) {
     if (i >= nActive) break;
-    vec3 d = (p - activeRegions[i].xyz) / activeRegions[i].w;
-    float region = exp(-dot(d, d) * spotShape);
+    vec3 centre = activeRegions[i].xyz, d = (p - centre) / activeRegions[i].w;
     magnetic = max(magnetic, exp(-dot(d, d) * .14) * activeStrength[i]);
-    pen = max(pen, smoothstep(.18, .65, region) * activeStrength[i]);
-    umb = max(umb, smoothstep(.68, .92, region) * activeStrength[i]);
+    if (dot(d, d) < 9.0 && activeStrength[i] > .001) {
+      vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), centre)), north = cross(centre, east);
+      float seed = hash(centre * 17.31), angle = seed * 6.2831853;
+      vec2 q = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * vec2(dot(d, east), dot(d, north));
+      q *= vec2(.85, 1.12);
+      float r = length(q);
+      vec2 direction = q / max(r, .001);
+      float shape = .86 + .24 * noise(vec3(direction * 2.8, seed * 19.0)) + .06 * noise(vec3(direction * 8.0, seed));
+      float radius = r / shape, aa = max(pixelSize / activeRegions[i].w, .005);
+      float localPen = 1.0 - smoothstep(.84 - aa, 1.08 + aa, radius);
+      float localUmb = 1.0 - smoothstep(.32 - aa, .48 + aa, radius);
+      pen = max(pen, localPen * activeStrength[i]);
+      umb = max(umb, localUmb * activeStrength[i]);
+      #ifdef CINEMATIC
+        float twist = (noise(vec3(q * 2.0, seed * 7.0)) - .5) * .22;
+        direction += vec2(-direction.y, direction.x) * twist;
+        float resolvedFibres = 1.0 - smoothstep(.4, 1.2, aa * 24.0 / max(r, .25));
+        float fineResolved = 1.0 - smoothstep(.4, 1.2, aa * 71.0 / max(r, .25));
+        float fibre = noise(vec3(direction * 24.0, r * 1.7 + seed * 31.0)) - .5;
+        fibre += (noise(vec3(direction * 71.0, r * 3.0 + seed * 13.0)) - .5) * .65 * fineResolved;
+        filaments += fibre * .4 * localPen * (1.0 - localUmb) * resolvedFibres * activeStrength[i];
+      #endif
+    }
   }
   pen *= solarActivity; umb *= solarActivity;
-  s *= 1.0 - 0.38 * pen - 0.48 * umb;
+  s *= 1.0 - 0.42 * pen - 0.56 * umb;
+  s += filaments * solarActivity;
   s += act * (1.0 - mu) * 0.3 * (1.0 - pen) * solarActivity;
   // Real sunspots: today's SDO/HMI white-light image, projected onto the hemisphere that faced Earth.
   float m0 = dot(p, lz);
@@ -462,23 +502,26 @@ void main(){
     float ic = textureLod(liveMap, vec2(0.5), 6.0).r; // quiet-Sun level near disk centre
     float rel = clamp(texture2D(liveMap, q).r / max(ic * ld, 1e-3), 0.05, 1.15);
     rel = rel < 1.0 ? pow(max(rel, 0.0), 2.2) : rel; // HMI's umbrae read ~0.4 in the 8-bit image; real contrast is ~0.2 and must survive bloom
-    s = mix(s, s0 * rel, smoothstep(0.1, 0.3, m0) * liveOn);
+    float liveBlend = smoothstep(0.1, 0.3, m0) * liveOn;
+    s = mix(s, s0 * rel, liveBlend);
+    pen = mix(pen, 1.0 - smoothstep(.2, .85, rel), liveBlend);
+    magnetic *= 1.0 - liveBlend;
   }
   // Limb darkening (wavelength dependent: the limb is redder).
   vec3 limb = vec3(1.0) - vec3(0.45, 0.6, 0.75) * (1.0 - mu) - vec3(0.2, 0.2, 0.15) * (1.0 - mu) * (1.0 - mu);
   vec3 col = vec3(1.0, 0.94, 0.86) * s * limb * 1.12 * tint; // just above the bloom threshold: glare comes from the corona sprite, spots stay crisp
   #ifdef CINEMATIC
-    float resolved = 1.0 - smoothstep(.25, .9, length(fwidth(p * ${SOLAR_GRAIN_SCALE.toFixed(1)})));
+    float footprint = pixelSize * ${SOLAR_GRAIN_SCALE.toFixed(1)};
+    float resolved = 1.0 - smoothstep(.25, .9, footprint);
     float convection = 1.0;
     if (resolved * solarActivity > .001) {
-      vec3 advected = p + .00035 * vec3(sin(time * .08 + p.y * 13.0), sin(time * .07 + p.z * 17.0), cos(time * .075 + p.x * 15.0));
-      vec3 warp = vec3(noise(advected * 980.0), noise(advected * 980.0 + 17.3), noise(advected * 980.0 + 41.7));
-      float heat = solarGranule(advected * ${SOLAR_GRAIN_SCALE.toFixed(1)} + (warp - .5) * .35);
-      float grain = .86 + .32 * heat + .06 * (noise(advected * 1400.0) - .5);
-      convection = mix(1.0, grain, resolved * solarActivity);
+      vec3 warp = vec3(noise(p * 780.0), noise(p * 780.0 + 17.3), noise(p * 780.0 + 41.7));
+      float grain = solarGranule(p * ${SOLAR_GRAIN_SCALE.toFixed(1)} + (warp - .5) * .8, footprint * 1.4);
+      grain += .035 * (noise(p * 1800.0) - .5);
+      convection = mix(1.0, grain, resolved * solarActivity * (1.0 - .94 * pen));
     }
     // Quiet granules are subtle and unresolved at whole-disk scale; sunspots retain their own contrast.
-    col *= mix(vec3(1.0), vec3(1.25, .83, .4), solarActivity) * convection;
+    col *= mix(vec3(1.0), vec3(1.2, .72, .28), solarActivity) * convection;
     float plage = magnetic * (.5 + .5 * noise(p * 220.0 + time * .01)) * (1.0 - pen) * solarActivity;
     col += vec3(.42, .19, .025) * plage;
   #endif

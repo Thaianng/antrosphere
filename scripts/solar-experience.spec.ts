@@ -1,10 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
+import { Vector3 } from 'three'
+import { iauQuat, J2000, toJD } from '../src/astro'
+import { solarLoops, solarLoopPoint, solarSpotRadius } from '../src/solar-detail'
 
 test.use({ serviceWorkers: 'block' })
 type Region = { generation: number; age: number; opacity: number; growth: number; centre: number[] }
-type State = { focus: string; flying: boolean; quality: string; simMs: number; view: { camera: number[]; target: number[] }; solar: { visible: boolean; loops: number; vertices: number; activity: number; projectedRadius: number; seconds: number; regions: Region[] }; gpu: { geometries: number; textures: number } }
+type State = { focus: string; flying: boolean; quality: string; simMs: number; view: { camera: number[]; target: number[] }; surface: { width: number }; solar: { visible: boolean; loops: number; vertices: number; activity: number; projectedRadius: number; seconds: number; regions: Region[] }; gpu: { geometries: number; textures: number } }
 const state = (page: Page): Promise<State> => page.evaluate(() => (window as unknown as { atlas: { state(): State } }).atlas.state())
-const ready = async (page: Page): Promise<void> => { await expect.poll(async () => (await state(page)).flying).toBe(false) }
+const ready = async (page: Page): Promise<void> => { await expect(page.locator('body')).not.toHaveClass(/intro/); await expect.poll(async () => (await state(page)).flying).toBe(false) }
 const setup = async (page: Page, quality: string): Promise<string[]> => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -45,10 +48,87 @@ const preview = async (page: Page, seconds: number): Promise<void> => {
   await frames(page)
 }
 
+test('solar close-up resolves evolving quiet granules and a dark umbra with radial penumbral fibres', async ({ browser, baseURL }) => {
+  const errors: string[] = [], ms = Date.parse('2026-10-26T12:00:00Z'), distance = 1.08
+  const orientation = iauQuat(286.13, 63.87, 84.176 + 14.1844 * (toJD(ms) - J2000))
+  const views = [new Vector3(0, .8, .6), new Vector3().fromArray(solarLoopPoint(solarLoops('cinematic')[0], 0)).normalize()]
+  const captures: Buffer[] = []
+  let geometryCount = 0
+  for (const [i, normal] of views.entries()) {
+    const camera = normal.clone().applyQuaternion(orientation).multiplyScalar(distance).toArray()
+    const context = await browser.newContext({ baseURL, viewport: { width: 960, height: 720 }, serviceWorkers: 'block', reducedMotion: 'reduce' })
+    try {
+      const page = await context.newPage()
+      page.on('pageerror', error => errors.push(error.message))
+      page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|GL_INVALID/.test(message.text())) errors.push(message.text()) })
+      await page.route('**/services.swpc.noaa.gov/**', route => route.abort())
+      await page.addInitScript(({ camera, ms }) => {
+        localStorage.setItem('graphics-quality', 'cinematic'); localStorage.setItem('lite', '0')
+        sessionStorage.setItem('resume', JSON.stringify({ ms, paused: true, rateIdx: 9, panel: 'atlas', solarSeconds: 8, view: { id: 'sun', camera, target: [0, 0, 0], info: false } }))
+      }, { camera, ms })
+      await page.goto('/#sun'); await ready(page)
+      await expect.poll(async () => (await state(page)).surface.width).toBeGreaterThan(512)
+      await page.evaluate(() => { for (const layer of ['orbits', 'labels', 'grid', 'asteroids', 'comets', 'satellites']) (window as unknown as { atlas: { layer(name: string, on: boolean): void } }).atlas.layer(layer, false) })
+      await page.keyboard.press('h'); await frames(page, 8)
+      if (i === 0) {
+        geometryCount = (await state(page)).gpu.geometries
+        captures.push(await page.screenshot({ path: '/tmp/antrosphere-solar-convection-a.png' }))
+        await preview(page, 16)
+        captures.push(await page.screenshot({ path: '/tmp/antrosphere-solar-convection-b.png' }))
+        await preview(page, 8)
+        captures.push(await page.screenshot({ path: '/tmp/antrosphere-solar-convection-replay.png' }))
+        expect((await state(page)).gpu.geometries).toBe(geometryCount)
+      } else captures.push(await page.screenshot({ path: '/tmp/antrosphere-solar-penumbra.png' }))
+    } finally { await context.close() }
+  }
+  const page = await browser.newPage()
+  try {
+    const metrics = await page.evaluate(async ({ pictures, spotRadius }) => {
+      const images = await Promise.all(pictures.map(async src => { const image = new Image(); image.src = src; await image.decode(); return image }))
+      const W = images[0].width, H = images[0].height
+      const light = images.map(image => {
+        const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H
+        const ctx = canvas.getContext('2d')!; ctx.drawImage(image, 0, 0)
+        const data = ctx.getImageData(0, 0, W, H).data
+        return Array.from({ length: W * H }, (_, i) => .2126 * data[i * 4] + .7152 * data[i * 4 + 1] + .0722 * data[i * 4 + 2])
+      })
+      let change = 0, replay = 0, count = 0, fine = 0, mean = 0
+      for (let y = H / 2 - 140; y < H / 2 + 140; y++) for (let x = W / 2 - 140; x < W / 2 + 140; x++) {
+        const j = y * W + x
+        change += Math.abs(light[0][j] - light[1][j]); replay += Math.abs(light[0][j] - light[2][j]); mean += light[0][j]
+        fine += Math.abs(light[0][j] - (light[0][j - 2] + light[0][j + 2] + light[0][j - 2 * W] + light[0][j + 2 * W]) / 4); count++
+      }
+      const radius = spotRadius * H / (2 * Math.tan(Math.PI / 8) * .08)
+      const sample = (x: number, y: number) => light[3][Math.round(y) * W + Math.round(x)]
+      let core = 0, coreN = 0, quiet = 0, quietN = 0, across = 0, along = 0, fibresN = 0
+      for (let y = 6; y < H - 6; y++) for (let x = 6; x < W - 6; x++) {
+        const dx = x - W / 2, dy = y - H / 2, r = Math.hypot(dx, dy), v = sample(x, y)
+        if (r < radius * .2) { core += v; coreN++ }
+        if (r > radius * 1.2 && r < radius * 1.4) { quiet += v; quietN++ }
+        if (r > radius * .57 && r < radius * .8) {
+          const a = dx / r * 3, b = dy / r * 3
+          across += Math.abs(2 * v - sample(x - b, y + a) - sample(x + b, y - a))
+          along += Math.abs(2 * v - sample(x + a, y + b) - sample(x - a, y - b)); fibresN++
+        }
+      }
+      return { change: change / count, replay: replay / count, fine: fine / count, mean: mean / count,
+        umbraContrast: 1 - (core / coreN) / (quiet / quietN), fibreAcross: across / fibresN, fibreAlong: along / fibresN }
+    }, { pictures: captures.map(capture => `data:image/png;base64,${capture.toString('base64')}`), spotRadius: solarSpotRadius(0, 0, 0) })
+    console.info('Solar close surface:', metrics)
+    expect(metrics.mean).toBeGreaterThan(90)
+    expect(metrics.fine).toBeGreaterThan(.7)
+    expect(metrics.change).toBeGreaterThan(.8)
+    expect(metrics.replay).toBeLessThan(.02)
+    expect(metrics.umbraContrast).toBeGreaterThan(.35)
+    expect(metrics.fibreAcross).toBeGreaterThan(metrics.fibreAlong * 1.15)
+    expect(errors).toEqual([])
+  } finally { await page.close() }
+})
+
 test('solar limb glow stays outside the resolved photosphere instead of drawing long surface stripes', async ({ browser, baseURL }) => {
   const captures: Buffer[] = [], views: State['view'][] = [], errors: string[] = []
   for (const withoutShell of [false, true]) {
-    const context = await browser.newContext({ baseURL, viewport: { width: 960, height: 720 }, serviceWorkers: 'block' })
+    const context = await browser.newContext({ baseURL, viewport: { width: 960, height: 720 }, serviceWorkers: 'block', reducedMotion: 'reduce' })
     try {
       const page = await context.newPage()
       page.on('pageerror', error => errors.push(error.message))
@@ -71,12 +151,12 @@ test('solar limb glow stays outside the resolved photosphere instead of drawing 
       await page.goto('/#sun'); await ready(page)
       await expect(page.locator('body')).not.toHaveClass(/intro/)
       await page.evaluate(() => { for (const layer of ['orbits', 'labels', 'grid', 'asteroids', 'comets', 'satellites']) (window as unknown as { atlas: { layer(name: string, on: boolean): void } }).atlas.layer(layer, false) })
-      await page.keyboard.press('h'); await frames(page, 8)
+      await page.keyboard.press('h'); await expect(page.locator('#ui')).toHaveCSS('opacity', '0'); await frames(page, 8)
       views.push((await state(page)).view)
       captures.push(await page.screenshot({ path: `/tmp/antrosphere-solar-limb-${withoutShell ? 'control' : 'glow'}.png` }))
     } finally { await context.close() }
   }
-  for (const axis of [0, 1, 2]) expect(views[0].camera[axis]).toBeCloseTo(views[1].camera[axis], 4)
+  for (const axis of [0, 1, 2]) expect(views[0].camera[axis]).toBeCloseTo(views[1].camera[axis], 8)
   const context = await browser.newContext(), page = await context.newPage()
   try {
     const difference = await page.evaluate(async ({ pictures, view }) => {
@@ -112,6 +192,7 @@ test('solar limb glow stays outside the resolved photosphere instead of drawing 
 test('solar cinematic renders resolved surface and exterior plasma through orbit and close-up', async ({ page }) => {
   const errors = await setup(page, 'cinematic')
   await page.locator('#info-close').click(); await page.keyboard.press('h')
+  await expect(page.locator('#ui')).toHaveCSS('opacity', '0')
   const before = await state(page)
   expect(before.solar).toMatchObject({ visible: true, loops: 40, activity: 1 })
   expect(before.solar.vertices).toBeLessThan(30000)

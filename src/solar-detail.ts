@@ -14,6 +14,13 @@ export const SOLAR_GRAIN_SCALE = 620
 const random = (i: number): number => { const n = Math.sin(i * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n) }
 const smooth = (a: number, b: number, x: number): number => { const f = Math.max(0, Math.min(1, (x - a) / (b - a))); return f * f * (3 - 2 * f) }
 
+/** Illustrative leading/trailing spot radii, stable throughout a region's visible life. */
+export function solarSpotRadius(slot: number, generation: number, foot: number): number {
+  const seed = slot + generation * 137
+  const leading = .016 + .01 * random(seed + 211)
+  return foot === 0 ? leading : leading * (.4 + .18 * random(seed + 223))
+}
+
 function regionPose(slot: number, generation: number, centre: MutableV3, tangent: MutableV3): void {
   const seed = slot + generation * 137
   const lat = generation === 0 ? (slot % 2 ? -1 : 1) * (.14 + random(slot + 1) * .4) : (random(seed + 1) > .5 ? 1 : -1) * (.12 + random(seed + 2) * .42)

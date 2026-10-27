@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { GraphicsQuality } from './graphics-quality'
-import { SOLAR_DETAIL, solarLoops, solarLoopPoint, solarActivity, createSolarRegion, evolveSolarRegion } from './solar-detail'
+import { SOLAR_DETAIL, solarLoops, solarLoopPoint, solarActivity, solarSpotRadius, createSolarRegion, evolveSolarRegion } from './solar-detail'
 import { solarRibbonGeometry } from './solar-ribbons'
 import { NOISE } from './shaders'
 
@@ -37,14 +37,16 @@ void main() {
     float impact = length(cross(vLocal, ray));
     float aa = max(fwidth(impact), .00001);
     float resolved = 1.0 - smoothstep(.45, 1.3, length(fwidth(p * 480.0)));
+    float coarseResolved = 1.0 - smoothstep(.45, 1.3, length(fwidth(p * 48.0)));
     // A thin, soft limb veil: it must not paint a striped overlay across the photosphere.
-    float rim = smoothstep(.998 - aa, 1.003, impact) * (1.0 - smoothstep(1.004, 1.014, impact));
+    float rim = smoothstep(.998 - aa, 1.003, impact) * (1.0 - smoothstep(1.004, 1.011, impact));
     if (rim < .001) discard;
     vec3 drift = vec3(time * .035, -time * .021, time * .015);
     vec3 warp = vec3(noise(p * 48.0 + drift), noise(p * 48.0 + drift + 17.3), noise(p * 48.0 + drift + 41.7)) - .5;
     float mottled = noise(p * 480.0 + warp * 2.0 + drift);
     float density = mix(.55, .28 + .72 * smoothstep(.25, .8, mottled), resolved);
-    gl_FragColor = vec4(vec3(1.8, .28, .035) * rim * density * activity * tint, 1.0);
+    density *= mix(.8, .45 + .75 * smoothstep(-.3, .3, warp.x), coarseResolved);
+    gl_FragColor = vec4(vec3(1.4, .23, .03) * rim * density * activity * tint, 1.0);
   #else
   if (vLife < .001) discard;
   float across = vUv.y * 2.0 - 1.0;
@@ -85,7 +87,7 @@ export function createSolarEffects(quality: GraphicsQuality, surface: THREE.Shad
     geometry.setAttribute('regionId', new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(Math.floor(i / profile.strands)), 1))
     if (i % profile.strands === 0) for (const t of [0, 1]) {
       const point = new THREE.Vector3().fromArray(solarLoopPoint(loop, t)).normalize()
-      active.push(new THREE.Vector4(point.x, point.y, point.z, .035))
+      active.push(new THREE.Vector4(point.x, point.y, point.z, solarSpotRadius(Math.floor(i / profile.strands), 0, t)))
       feet.push(point)
     }
     if (i % profile.strands === 0) inverseBasis.push(fieldBasis(new THREE.Matrix3(), loop.centre, loop.tangent).transpose())
@@ -104,7 +106,7 @@ export function createSolarEffects(quality: GraphicsQuality, surface: THREE.Shad
         fieldBasis(poses[i], region.centre, region.tangent).multiply(inverseBasis[i])
         for (let j = i * 2; j < i * 2 + 2; j++) {
           temporary.copy(feet[j]).applyMatrix3(poses[i])
-          active[j].set(temporary.x, temporary.y, temporary.z, .035)
+          active[j].set(temporary.x, temporary.y, temporary.z, solarSpotRadius(i, region.generation, j % 2))
         }
       }
       lives[i].set(region.opacity, region.growth, region.age, region.generation)

@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
-import { SOLAR_DETAIL, SOLAR_GRAIN_SCALE, solarLoops, solarLoopPoint, solarRibbonWidth, solarActivity, createSolarRegion, evolveSolarRegion } from '../src/solar-detail.ts'
+import { SOLAR_DETAIL, SOLAR_GRAIN_SCALE, solarLoops, solarLoopPoint, solarRibbonWidth, solarActivity, solarSpotRadius, createSolarRegion, evolveSolarRegion } from '../src/solar-detail.ts'
 import { solarRibbonGeometry } from '../src/solar-ribbons.ts'
 
 assert(695700 / SOLAR_GRAIN_SCALE >= 800 && 695700 / SOLAR_GRAIN_SCALE <= 1800, 'Granules must have a representative ~1,000 km scale, not continent-sized cracked cells')
+
+const spotSizes = new Set<number>()
+for (let slot = 0; slot < 8; slot++) for (let generation = 0; generation < 6; generation++) {
+  const primary = solarSpotRadius(slot, generation, 0), secondary = solarSpotRadius(slot, generation, 1)
+  assert(primary >= .014 && primary <= .027, 'Active regions must not become identical oversized inkblots')
+  assert(secondary >= .006 && secondary < primary * .8, 'Paired magnetic feet need distinct spot sizes')
+  assert.equal(primary, solarSpotRadius(slot, generation, 0), 'Seeking back must restore the same sunspot')
+  spotSizes.add(primary)
+}
+assert(spotSizes.size > 40, 'New regions need varied sizes across slots and lives')
 
 for (const quality of ['lite', 'balanced', 'cinematic'] as const) {
   const profile = SOLAR_DETAIL[quality], loops = solarLoops(quality)
