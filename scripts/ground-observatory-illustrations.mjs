@@ -23,7 +23,7 @@ function segmented(c,radius,at,count){
  for(const {x,z,d}of candidates.slice(0,count)){const m=c.add('Hexagonal primary mirror segment',new T.CylinderGeometry(r*.975,r*.975,r*.045,6),glass,[at[0]+x,at[1]+d/(radius*26),at[2]+z]);m.rotation.y=Math.PI/6}
 }
 function opticalUnit(radius=1.5,segments=0,style='dome'){
- const c=craft('Optical telescope cutaway'),mirrorY=radius*.85,top=mirrorY+radius*2.15
+ const c=craft('Optical telescope cutaway'),mirrorY=radius*.85,top=mirrorY+radius*1.8
  c.add('Circular foundation',new T.CylinderGeometry(radius*1.7,radius*1.7,.2,64),concrete,[0,-.12,0])
  c.box('Azimuth bearing',[radius*1.7,.35,radius*1.45],steel,[0,.2,0])
  for(const side of[-1,1]){c.box('Elevation fork',[radius*.18,radius*1.25,radius*.35],steel,[side*radius*1.2,radius*.9,0]);c.rod('Elevation axis',[side*radius*.8,mirrorY,0],[side*radius*1.3,mirrorY,0],radius*.08)}
