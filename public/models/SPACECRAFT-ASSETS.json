@@ -166,5 +166,19 @@
     "triangles": 51305,
     "images": 9,
     "sha256": "86a8ee6d39fb1711ae549ba99951d2f52b44a7b8367ce4814cc81aec60e94b31"
+  },
+  "roman": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Nancy%20Grace%20Roman%20Space%20Telescope%20%28B%29/Nancy%20Grace%20Roman%20Space%20Telescope%20%28B%29.glb",
+    "bytes": 342672,
+    "triangles": 37680,
+    "images": 0,
+    "sha256": "23b01c53522452bf67608f908240c2e2f909700d2998c04153d025a275e28b71"
+  },
+  "wmap": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Wilkinson%20Microwave%20Anisotropy%20Probe%20%28WMAP%29/Wilkinson%20Microwave%20Anisotropy%20Probe%20%28WMAP%29.glb",
+    "bytes": 1180264,
+    "triangles": 111746,
+    "images": 0,
+    "sha256": "e229741cec91e370cbc8be74bf41b66eff4f164ca18b0e08dbd6d6ed4f59aeca"
   }
 }

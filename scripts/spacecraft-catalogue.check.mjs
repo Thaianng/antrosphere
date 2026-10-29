@@ -16,7 +16,7 @@ for (const m of missions) {
  assert(m.summary.every(text => text.length > 25), m.id + ': bilingual context')
  assert(m.credit.every(text => text.length > 20), m.id + ': attribution')
  assert(m.destinations.every(id => destinations.some(d => d.id === id)))
- assert.match(m.source, /^https:\/\/(science\.nasa\.gov|www\.nasa\.gov|www\.esa\.int|akatsuki\.isas\.jaxa\.jp|global\.jaxa\.jp|www\.isro\.gov\.in|www\.cnsa\.gov\.cn|space\.gov\.ae)\//)
+ assert.match(m.source, /^https:\/\/(science\.nasa\.gov|www\.nasa\.gov|www\.esa\.int|akatsuki\.isas\.jaxa\.jp|global\.jaxa\.jp|www\.isro\.gov\.in|www\.cnsa\.gov\.cn|space\.gov\.ae|heasarc\.gsfc\.nasa\.gov)\//)
  if (audited.has(m.model)) continue
  audited.add(m.model)
  const file = readFileSync('public/' + m.model), doc = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)))

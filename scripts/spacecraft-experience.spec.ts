@@ -24,8 +24,8 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
   const errors = await start(page, 'cinematic'), before = await state(page)
   await page.locator('#info-missions').click()
   await expect(page.locator('#mission-destination')).toBeVisible()
-  await expect(page.locator('#mission-destination option')).toHaveCount(13)
-  const seen = new Set<string>(), screenshots = new Set(['voyager1', 'soho', 'magellan', 'akatsuki', 'venusexpress', 'apollo-lm', 'lro', 'solarorbiter', 'perseverance', 'curiosity', 'juice', 'lucy', 'europaclipper', 'philae', 'huygens', 'venera13', 'pragyan', 'marsexpress', 'psyche'])
+  await expect(page.locator('#mission-destination option')).toHaveCount(14)
+  const seen = new Set<string>(), screenshots = new Set(['voyager1', 'soho', 'magellan', 'akatsuki', 'venusexpress', 'apollo-lm', 'lro', 'solarorbiter', 'perseverance', 'curiosity', 'juice', 'lucy', 'europaclipper', 'philae', 'huygens', 'venera13', 'pragyan', 'marsexpress', 'psyche', 'spherex', 'roman', 'nustar', 'euclid', 'gaia'])
   const groups = await page.locator('#mission-destination option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value))
   for (const destination of groups) {
     await page.locator('#mission-destination').selectOption(destination)
@@ -38,7 +38,7 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
       if (screenshots.has(id)) await page.screenshot({ path: `/tmp/antrosphere-spacecraft-tested-${id}.png` })
     }
   }
-  expect(seen.size).toBe(81)
+  expect(seen.size).toBe(97)
   await page.locator('#mission-destination').selectOption('venus'); await choose(page, 'magellan')
   const first = (await state(page)).gpu
   await choose(page, 'akatsuki'); await choose(page, 'magellan')

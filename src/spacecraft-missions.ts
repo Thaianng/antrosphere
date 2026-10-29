@@ -1,16 +1,19 @@
+import { SPACE_OBSERVATORIES } from './space-observatories'
 import { PLANETARY_MISSIONS } from './planetary-missions'
 import { BODIES } from './bodies'
 import { MERCURY_MISSIONS } from './mercury-missions'
 
 export type MissionText = readonly [string, string]
-export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station'
+export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station' | 'optical' | 'radio' | 'detector' | 'instrument'
 export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = [
   { id: 'probe', name: ['Probe', 'Thăm dò'] }, { id: 'orbiter', name: ['Orbiter', 'Quỹ đạo'] },
   { id: 'flyby', name: ['Flyby', 'Bay ngang'] }, { id: 'lander', name: ['Lander / probe', 'Đổ bộ / thả'] },
   { id: 'rover', name: ['Rover', 'Xe thám hiểm'] }, { id: 'aircraft', name: ['Aircraft', 'Thiết bị bay'] },
+  { id: 'optical', name: ['Optical telescope', 'Kính quang học'] }, { id: 'radio', name: ['Radio telescope', 'Kính vô tuyến'] },
+  { id: 'detector', name: ['Other detector', 'Đầu dò khác'] }, { id: 'instrument', name: ['Instrument', 'Thiết bị'] },
   { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm vũ trụ'] },
 ]
-export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number] }
+export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number]; setting?: 'ground' | 'space'; site?: MissionText; aliases?: readonly string[] }
 export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string; note?: MissionText }[] = [
   { id: 'sun', name: ['Sun', 'Mặt Trời'], backdrop: '2k_sun.webp' },
   { id: 'mercury', name: ['Mercury', 'Sao Thủy'], backdrop: '2k_mercury.webp' },
@@ -24,7 +27,8 @@ export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; bac
   { id: 'pluto', name: ['Pluto & Kuiper belt', 'Sao Diêm Vương & vành đai Kuiper'], backdrop: 'moons/pluto.webp' },
   { id: 'small-bodies', name: ['Asteroids & comets', 'Tiểu hành tinh & sao chổi'] },
   { id: 'beyond', name: ['Deep space', 'Không gian sâu'] },
-  { id: 'earth', name: ['Earth & observatories', 'Trái Đất & đài quan sát'], backdrop: 'earth/06_2k.webp' },
+  { id: 'space-observatories', name: ['Space observatories', 'Kính vũ trụ'], backdrop: 'earth/06_2k.webp' },
+  { id: 'earth', name: ['Earth & stations', 'Trái Đất & trạm'], backdrop: 'earth/06_2k.webp' },
 ]
 const nasaCredit: MissionText = ['NASA 3D Resources · original spacecraft model', 'NASA 3D Resources · mô hình tàu gốc']
 const reconstructed: MissionText = ['Illustrative reconstruction from agency spacecraft diagrams; not an engineering model', 'Dựng minh họa theo sơ đồ của cơ quan vũ trụ; không phải mô hình kỹ thuật']
@@ -92,12 +96,14 @@ const additions: SpacecraftMission[] = [
   exhibit('ladee', 'LADEE', 'moon', '2013–2014', 'NASA', ['Explored the Moon’s extremely thin exosphere and the dust environment above its surface.', 'Khảo sát ngoại quyển cực loãng và môi trường bụi phía trên bề mặt Mặt Trăng.'], 'https://science.nasa.gov/mission/ladee/'),
   exhibit('clementine', 'Clementine', 'moon', '1994', 'BMDO / NASA', ['Mapped the Moon in multiple wavelengths and measured its topography.', 'Lập bản đồ Mặt Trăng ở nhiều bước sóng và đo địa hình bề mặt.'], 'https://science.nasa.gov/mission/clementine/'),
 ]
-export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = [
+const spacecraft: readonly SpacecraftMission[] = [
   ...existing,
   ...MERCURY_MISSIONS.map(m => ({ ...m, kind: missionKind(m.id), destinations: m.id === 'mariner10' ? ['mercury', 'venus'] : ['mercury'], rotation: m.id === 'bepicolombo' ? [-Math.PI / 2, 0, 0] as const : undefined })),
   ...additions,
   ...PLANETARY_MISSIONS,
+  ...SPACE_OBSERVATORIES,
 ]
+export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = spacecraft.map(m => m.kind === 'observatory' ? { ...m, destinations: [...new Set([...m.destinations.filter(d => d !== 'earth'), 'space-observatories'])] } : m)
 const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'huygens', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near', halley: 'giotto', '67p': 'rosetta' }
 export function missionForBody(id: string): SpacecraftMission | undefined {
   return SPACECRAFT_MISSIONS.find(m => m.id === (DEFAULTS[id] ?? id))

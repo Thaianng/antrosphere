@@ -68,3 +68,14 @@ export async function exportCraft(id, root) {
   await writeFile(new URL(`../public/models/${id}.glb`, import.meta.url), Buffer.from(binary))
   console.log(id, binary.byteLength)
 }
+
+/** Flat solar-cell faces avoid subpixel box edges glittering when arrays are viewed from afar. */
+export function solarPanel(craft, width, length, at, upright = false) {
+  const group = new T.Group(); group.name = 'Photovoltaic panel'; group.position.set(...at)
+  group.add(new T.Mesh(new T.BoxGeometry(width, .04, length), dark))
+  const nx = Math.max(2, Math.round(width / .13)), nz = Math.max(2, Math.round(length / .13)), cells = []
+  for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) cells.push(new T.PlaneGeometry(width / nx * .94, length / nz * .94).rotateX(-Math.PI / 2).translate((x + .5) * width / nx - width / 2, .023, (z + .5) * length / nz - length / 2))
+  group.add(new T.Mesh(mergeGeometries(cells), blue)); cells.forEach(g => g.dispose())
+  if (upright) group.rotation.x = Math.PI / 2
+  craft.root.add(group); return group
+}
