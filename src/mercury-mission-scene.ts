@@ -1,7 +1,5 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
@@ -21,7 +19,7 @@ function disposeObject(root: THREE.Object3D): void {
 }
 
 /** The existing renderer is borrowed only while the modal is open. No second WebGL context. */
-export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void) {
+export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 200)
   const controls = new OrbitControls(camera, interaction)
   controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.8; controls.maxDistance = 42; controls.rotateSpeed = .5
@@ -39,19 +37,18 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
   planet.position.set(-3, -7.5, -10); scene.add(planet)
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
-  const draco = new DRACOLoader().setDecoderPath('draco/'), loader = new GLTFLoader().setDRACOLoader(draco)
   let model: THREE.Group | null = null, disposed = false, generation = 0, ready = false, id = '', triangles = 0
   let width = 0, height = 0, lastVersion = -1
   const lastCamera = new THREE.Vector3(), lastRotation = new THREE.Quaternion()
   const reset = (): void => {
-    const d = Math.max(13, innerHeight / innerWidth * 10)
+    const d = Math.max(innerHeight < 500 && innerWidth >= 600 ? 17 : 13, innerHeight / innerWidth * 10)
     controls.target.set(0, 0, 0); camera.position.set(d * .46, d * .28, d * .84); controls.update(); version++
   }
   const select = (mission: MercuryMission): void => {
     const request = ++generation; id = mission.id; ready = false; triangles = 0
     if (model) { disposeObject(model); model = null }
     onStatus('loading'); version++
-    void loader.loadAsync(mission.model).then(({ scene: root }) => {
+    void loadSpacecraft(mission.model).then(root => {
       if (disposed || request !== generation) { disposeObject(root); return }
       if (mission.id === 'bepicolombo') root.rotation.x = -Math.PI / 2
       const box = new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
@@ -78,7 +75,8 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
       if (disposed || document.hidden) return
       if (width !== innerWidth || height !== innerHeight) {
         width = innerWidth; height = innerHeight; camera.aspect = width / height; camera.updateProjectionMatrix()
-        camera.setViewOffset(width, height, width > 820 ? width * .16 : 0, width > 820 ? -height * .02 : height * .17, width, height)
+        const wide = width > 820 || height < 500 && width >= 600
+        camera.setViewOffset(width, height, wide ? width * .16 : 0, wide ? -height * .02 : height * .17, width, height)
         composer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5, Math.sqrt(1_200_000 / (width * height))))
         composer.setSize(width, height); reset()
       }
@@ -89,7 +87,7 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
     state: () => ({ id, ready, triangles }),
     dispose(): void {
       if (disposed) return
-      disposed = true; generation++; controls.dispose(); draco.dispose()
+      disposed = true; generation++; controls.dispose()
       if (model) disposeObject(model)
       disposeObject(stars); disposeObject(planet); composer.dispose(); output.dispose(); scene.clear()
     },

@@ -97,7 +97,7 @@ renderer.setSize(innerWidth, innerHeight, false)
 const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: () => { mercuryExplorer.close(); interiorExplorer.close(); stopTour() }, reload: () => { saveResume('planet'); location.reload() } })
 const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { mercuryExplorer.close(); interiorExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
 const interiorExplorer = initInteriorExplorer({ renderer, language: LANG, onOpen: () => { mercuryExplorer.close(); planetExplorer.close(); cinematicExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
-const mercuryExplorer = initMercuryExplorer({ renderer, language: LANG, onOpen: () => { interiorExplorer.close(); cinematicExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios() } })
+const mercuryExplorer = initMercuryExplorer({ renderer, language: LANG, loadSpacecraft: async url => (await (await gltf()).loadAsync(url)).scene, onOpen: () => { interiorExplorer.close(); cinematicExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios() } })
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away

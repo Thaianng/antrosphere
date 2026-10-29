@@ -3,7 +3,7 @@ import { MERCURY_MISSIONS, type MercuryMissionId } from './mercury-missions'
 import { createMercuryMissionScene } from './mercury-mission-scene'
 import './mercury-missions.css'
 
-export function openMercuryMissionExperience({ renderer, language, initial = 'messenger', onClose }: { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; initial?: MercuryMissionId; onClose(): void }) {
+export function openMercuryMissionExperience({ renderer, language, initial = 'messenger', loadSpacecraft, onClose }: { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; initial?: MercuryMissionId; loadSpacecraft(url: string): Promise<THREE.Group>; onClose(): void }) {
   const vi = language === 'vi', say = (en: string, vn: string) => vi ? vn : en
   const dialog = document.createElement('dialog'); dialog.id = 'mercury-missions'
   dialog.setAttribute('aria-labelledby', 'mission-title')
@@ -21,7 +21,7 @@ export function openMercuryMissionExperience({ renderer, language, initial = 'me
     element('mission-status').textContent = status === 'loading' ? say('Loading spacecraft…', 'Đang tải mô hình tàu…') : status === 'error' ? say('Could not load this model. Try again.', 'Chưa tải được mô hình này. Bạn thử lại nhé.') : ''
     element('mission-retry').hidden = status !== 'error'
     element('mission-look').setAttribute('aria-busy', String(status === 'loading'))
-  })
+  }, loadSpacecraft)
   const choose = (id: MercuryMissionId) => {
     const mission = MERCURY_MISSIONS.find(m => m.id === id)!
     selected = id
