@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 test.use({ serviceWorkers: 'block' })
-type MissionState = { id: string; ready: boolean; triangles: number }
+type MissionState = { id: string; ready: boolean; triangles: number; destination: string; kind: string }
 type State = { focus: string; flying: boolean; simMs: number; view: { camera: number[] }; spacecraft: MissionState | null; gpu: { geometries: number; textures: number } }
 const state = (page: Page): Promise<State> => page.evaluate(() => (window as unknown as { atlas: { state(): State } }).atlas.state())
-async function start(page: Page, quality = 'lite') {
+async function start(page: Page, quality = 'lite', id = 'sun') {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' && /Shader|WebGL|GL_INVALID/.test(m.text())) errors.push(m.text()) })
@@ -11,7 +11,7 @@ async function start(page: Page, quality = 'lite') {
   await page.route('**/services.swpc.noaa.gov/**', r => r.abort())
   await page.route('**/trek.nasa.gov/**', r => r.abort())
   await page.addInitScript(q => { localStorage.setItem('graphics-quality', q); localStorage.setItem('lite', q === 'lite' ? '1' : '0') }, quality)
-  await page.goto('/#sun')
+  await page.goto('/#' + id)
   await expect.poll(async () => (await state(page)).flying).toBe(false)
   await page.evaluate(() => (window as unknown as { atlas: { pause(): void } }).atlas.pause())
   return errors
@@ -25,7 +25,7 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
   await page.locator('#info-missions').click()
   await expect(page.locator('#mission-destination')).toBeVisible()
   await expect(page.locator('#mission-destination option')).toHaveCount(13)
-  const seen = new Set<string>(), screenshots = new Set(['voyager1', 'soho', 'magellan', 'akatsuki', 'venusexpress', 'apollo-lm', 'lro', 'solarorbiter'])
+  const seen = new Set<string>(), screenshots = new Set(['voyager1', 'soho', 'magellan', 'akatsuki', 'venusexpress', 'apollo-lm', 'lro', 'solarorbiter', 'perseverance', 'curiosity', 'juice', 'lucy', 'europaclipper', 'philae', 'huygens', 'venera13', 'pragyan', 'marsexpress', 'psyche'])
   const groups = await page.locator('#mission-destination option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value))
   for (const destination of groups) {
     await page.locator('#mission-destination').selectOption(destination)
@@ -38,7 +38,7 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
       if (screenshots.has(id)) await page.screenshot({ path: `/tmp/antrosphere-spacecraft-tested-${id}.png` })
     }
   }
-  expect(seen.size).toBe(46)
+  expect(seen.size).toBe(81)
   await page.locator('#mission-destination').selectOption('venus'); await choose(page, 'magellan')
   const first = (await state(page)).gpu
   await choose(page, 'akatsuki'); await choose(page, 'magellan')
@@ -78,4 +78,35 @@ test('Spacecraft collection supports a Lite phone, model retry, navigation and k
   await page.locator('#mission-exit').click()
   await expect(page.locator('#info-missions')).toBeFocused()
   expect(large).toEqual([]); expect(errors).toEqual([])
+})
+
+
+test('Planetary spacecraft retain the selected planet and distinguish rovers, landers and ice-giant flybys', async ({ page }) => {
+  const errors = await start(page, 'lite', 'neptune')
+  await page.locator('#info-missions').click()
+  await expect(page.locator('#mission-destination')).toHaveValue('neptune')
+  await choose(page, 'voyager2')
+  await expect(page.locator('#mission-destination-note')).toContainText('Voyager 2')
+  await expect(page.locator('#mission-picker option')).toHaveCount(1)
+  await page.locator('#mission-destination').selectOption('mars')
+  await page.locator('#mission-type').selectOption('rover')
+  const rovers = await page.locator('#mission-picker option').evaluateAll(items => items.map(o => (o as HTMLOptionElement).value))
+  expect(rovers.sort()).toEqual(['curiosity', 'opportunity', 'perseverance', 'spirit', 'zhurong'])
+  await choose(page, 'perseverance')
+  await page.locator('#mission-destination').selectOption('jupiter')
+  await page.locator('#mission-type').selectOption('orbiter')
+  const orbiters = await page.locator('#mission-picker option').evaluateAll(items => items.map(o => (o as HTMLOptionElement).value))
+  expect(orbiters.sort()).toEqual(['galileo', 'juno'])
+  await page.locator('#mission-destination').selectOption('saturn')
+  await expect(page.locator('#mission-type')).toHaveValue('all')
+  await page.locator('#mission-type').selectOption('lander')
+  await choose(page, 'huygens')
+  await expect(page.locator('#mission-picker option')).toHaveCount(1)
+  await page.locator('#mission-destination').selectOption('uranus')
+  await choose(page, 'voyager2')
+  await expect(page.locator('#mission-destination-note')).toContainText('1986')
+  await page.screenshot({ path: '/tmp/antrosphere-spacecraft-uranus.png' })
+  await page.locator('#mission-exit').click()
+  await expect(page.locator('#info-missions')).toBeFocused()
+  expect(errors).toEqual([])
 })

@@ -96,5 +96,75 @@
     "triangles": 25844,
     "images": 0,
     "sha256": "59ddb3072cae38e3c8dc71cea8887f2db51a609251080add6c940241e1e7526f"
+  },
+  "perseverance": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%202020%20Perseverance%20Rover/Mars%202020%20Perseverance%20Rover.glb",
+    "bytes": 4746288,
+    "triangles": 143608,
+    "images": 44,
+    "sha256": "1920bdbef8c9b994d1efd6618610cd7a3b610c1a4c9d0d1a28c04369fb1eb73b",
+    "upstreamSha256": "10db7c03a5e63a5a3b3e7baa6243aa4918ba045fa8ff0a731d0217491adc727f",
+    "upstreamTriangles": 199521,
+    "pipeline": [
+      "weld",
+      "simplify --ratio 0.6 --error 0.001",
+      "draco"
+    ]
+  },
+  "ingenuity": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Ingenuity%20Mars%20Helicopter/Ingenuity%20Mars%20Helicopter.glb",
+    "bytes": 2019408,
+    "triangles": 9124,
+    "images": 16,
+    "sha256": "9e5a5398ab335eae7d46335085301ce46fb7de052300b645debe8bac6d39f2b5"
+  },
+  "opportunity": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%20Exploration%20Rover%20-%20Opportunity%20%28MER-B%29/Mars%20Exploration%20Rover%20-%20Opportunity%20%28MER-B%29.glb",
+    "bytes": 36668,
+    "triangles": 3845,
+    "images": 0,
+    "sha256": "95c852efb385b55bea3104a0fca2730cd2ef25353af4d38273d3f0bda5c68c31"
+  },
+  "insight": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/InSight%20Cruise%20Lander/InSight%20Cruise%20Lander%20%28arm%20deployed%29.glb",
+    "bytes": 3949036,
+    "triangles": 146890,
+    "images": 22,
+    "sha256": "298434c885069f49b9e4f1d178e019c7ec2771fe1a9ce21278c70521eb9caac5"
+  },
+  "viking-lander": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Viking%20Lander/Viking%20Lander.glb",
+    "bytes": 1849384,
+    "triangles": 99526,
+    "images": 0,
+    "sha256": "1233dc2c96a1c0b08ca9a20f7ed9c09e0223f06f14f6ae6371349504c1929149"
+  },
+  "mgs": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%20Global%20Surveyor/Mars%20Global%20Surveyor.glb",
+    "bytes": 1921268,
+    "triangles": 6194,
+    "images": 12,
+    "sha256": "8812c97f2c147e409e883d5196377d596df84de87c08c1453e9e3cfaf082052f"
+  },
+  "deepspace1": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Deep%20Space%201/Deep%20Space%201.glb",
+    "bytes": 934676,
+    "triangles": 13800,
+    "images": 8,
+    "sha256": "86751b676520496d6508c31e3d4baeeb7aca01331fb1e1ad819bb50584c07c12"
+  },
+  "huygens": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Cassini-Huygens%20%28A%29/Cassini-Huygens%20%28A%29%20%28without%20Cassini%29.glb",
+    "bytes": 1014092,
+    "triangles": 684,
+    "images": 2,
+    "sha256": "d2cb317244d4a64eca408bcaf1c908f77c3c25124df2b4d083ec23f5eee14aca"
+  },
+  "curiosity": {
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24584_Curiosity_static.glb",
+    "bytes": 11860016,
+    "triangles": 51305,
+    "images": 9,
+    "sha256": "86a8ee6d39fb1711ae549ba99951d2f52b44a7b8367ce4814cc81aec60e94b31"
   }
 }

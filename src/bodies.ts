@@ -285,20 +285,20 @@ export const BODIES: Body[] = [
     ['Philae', 'Landed on the comet, 12 Nov 2014'], ['End', 'Set down on the comet, 30 Sep 2016']]),
   probe('bepicolombo', 'BepiColombo', 'A joint ESA/JAXA mission to explore Mercury', '20 Oct 2018', '', 0.0015, [
     ['Flybys', 'Earth (2020), Venus twice (2020–21), Mercury six times (2021–25)'], ['Orbiters', 'MPO (ESA) and Mio (JAXA)'], ['Transfer module', 'Separated 3 Sep 2026'], ['Arrival (planned)', 'Mercury capture, 21 Nov 2026; science from Apr 2027']]),
-  probe('juice', 'JUICE', 'Jupiter Icy Moons Explorer (ESA), bound for Ganymede', '14 Apr 2023', '', 0.0014, [
+  probe('juice', 'JUICE', 'Jupiter Icy Moons Explorer (ESA), bound for Ganymede', '14 Apr 2023', 'juice', 27, [
     ['Flybys', 'Moon and Earth (Aug 2024), Venus (Aug 2025), Earth (Sep 2026, Jan 2029)'], ['Arrival', 'Jupiter, July 2031'], ['Goal', 'The first orbit around another planet\'s moon, Ganymede, from 2034']]),
-  probe('europaclipper', 'Europa Clipper', 'NASA\'s largest planetary probe, to study Europa\'s ocean', '14 Oct 2024', '', 0.0015, [
+  probe('europaclipper', 'Europa Clipper', 'NASA\'s largest planetary probe, to study Europa\'s ocean', '14 Oct 2024', 'europaclipper', 30.5, [
     ['Flybys', 'Mars (1 Mar 2025), Earth (Dec 2026)'], ['Arrival', 'Jupiter, April 2030'], ['Plan', '49 close passes of Europa']]),
-  probe('lucy', 'Lucy', 'Touring the Trojan asteroids that share Jupiter\'s orbit', '16 Oct 2021', '', 0.0014, [
+  probe('lucy', 'Lucy', 'Touring the Trojan asteroids that share Jupiter\'s orbit', '16 Oct 2021', 'lucy', 16, [
     ['Asteroids', 'Dinkinesh and its moon Selam (Nov 2023), Donaldjohanson (Apr 2025)'], ['Next', 'Six Trojans, 2027–2033'], ['Flybys', 'Earth (2022, 2024)']]),
-  probe('psyche', 'Psyche', 'Bound for 16 Psyche, a metal-rich asteroid', '13 Oct 2023', '', 0.0014, [
+  probe('psyche', 'Psyche', 'Bound for 16 Psyche, a metal-rich asteroid', '13 Oct 2023', 'psyche', 25, [
     ['Flyby', 'Mars, May 2026'], ['Arrival', '16 Psyche, 2029'], ['Engines', 'Solar-electric Hall thrusters']]),
   // Round three: Mars and Moon orbiters, small-body missions, the Sun, telescopes trailing Earth
   probe('mro', 'MRO', 'Mars Reconnaissance Orbiter: sharp eyes on Mars since 2006', '12 Aug 2005', 'mro', 13.6, [
     ['Arrived', '10 Mar 2006'], ['Camera', 'HiRISE, sees objects under 1 m across'], ['Role', 'Relay for the rovers on the ground']]),
   probe('maven', 'MAVEN', 'Studying how Mars lost its atmosphere', '18 Nov 2013', 'maven', 11.4, [['Arrived', '22 Sep 2014'], ['Found', 'The solar wind strips Mars\'s upper air away']]),
   probe('odyssey', 'Mars Odyssey', 'The longest-working spacecraft at Mars', '7 Apr 2001', 'odyssey', 5.8, [['Arrived', '24 Oct 2001'], ['Found', 'Water ice just under the surface']]),
-  probe('marsexpress', 'Mars Express', 'ESA\'s first mission to another planet', '2 Jun 2003', '', 0.006, [['Arrived', '25 Dec 2003'], ['Found', 'Methane in the air, water ice buried at the south pole']]),
+  probe('marsexpress', 'Mars Express', 'ESA\'s first mission to another planet', '2 Jun 2003', 'marsexpress', 42, [['Arrived', '25 Dec 2003'], ['Found', 'Methane in the air, water ice buried at the south pole']]),
   probe('lro', 'LRO', 'Lunar Reconnaissance Orbiter, mapping the Moon since 2009', '18 Jun 2009', 'lro-detail', 4.3, [
     ['Orbit', 'Polar, about 50 km up at first'], ['Saw', 'The Apollo landing sites, with their tracks']]),
   probe('messenger', 'MESSENGER', 'First spacecraft to orbit Mercury', '3 Aug 2004', 'messenger', 6.1, [
@@ -313,9 +313,9 @@ export const BODIES: Body[] = [
     ['Impact', '4 Jul 2005'], ['Then', 'As EPOXI: comet Hartley 2, 4 Nov 2010'], ['End', 'Contact lost, Aug 2013']]),
   probe('osirisrex', 'OSIRIS-REx', 'Brought a sample of asteroid Bennu to Earth', '8 Sep 2016', 'osirisrex', 6.2, [
     ['Bennu', 'Dec 2018 – May 2021; touched down 20 Oct 2020'], ['Sample', 'Capsule landed in Utah, 24 Sep 2023 (121.6 g)'], ['Next', 'As OSIRIS-APEX: Apophis, 2029']]),
-  probe('hayabusa2', 'Hayabusa2', 'Brought samples of asteroid Ryugu to Earth (JAXA)', '3 Dec 2014', '', 0.003, [
+  probe('hayabusa2', 'Hayabusa2', 'Brought samples of asteroid Ryugu to Earth (JAXA)', '3 Dec 2014', 'hayabusa2', 6, [
     ['Ryugu', 'Jun 2018 – Nov 2019, two touchdowns'], ['Sample', 'Capsule landed in Australia, 6 Dec 2020 (5.4 g)'], ['Next', 'Asteroid 1998 KY26, 2031']]),
-  probe('dart', 'DART', 'Crashed into the moonlet Dimorphos to test planetary defence', '24 Nov 2021', '', 0.0095, [
+  probe('dart', 'DART', 'Crashed into the moonlet Dimorphos to test planetary defence', '24 Nov 2021', 'dart', 19, [
     ['Impact', '26 Sep 2022, at 6.1 km/s'], ['Result', 'Shortened Dimorphos\'s orbit by 33 minutes']]),
   probe('ulysses', 'Ulysses', 'First to fly over the Sun\'s poles (ESA/NASA)', '6 Oct 1990', 'ulysses', 5.6, [
     ['Flyby', 'Jupiter, 8 Feb 1992, to swing out of the planets\' plane'], ['Orbit', 'Over both solar poles, three times'], ['End', '30 Jun 2009']]),

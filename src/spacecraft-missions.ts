@@ -1,13 +1,14 @@
+import { PLANETARY_MISSIONS } from './planetary-missions'
 import { BODIES } from './bodies'
 import { MERCURY_MISSIONS } from './mercury-missions'
 
 export type MissionText = readonly [string, string]
 export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station'
 export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = [
-  { id: 'probe', name: ['Deep-space probe', 'Tàu thăm dò'] }, { id: 'orbiter', name: ['Orbiter', 'Tàu quỹ đạo'] },
-  { id: 'flyby', name: ['Flyby', 'Tàu bay ngang'] }, { id: 'lander', name: ['Lander / entry probe', 'Tàu đổ bộ / khí quyển'] },
+  { id: 'probe', name: ['Probe', 'Thăm dò'] }, { id: 'orbiter', name: ['Orbiter', 'Quỹ đạo'] },
+  { id: 'flyby', name: ['Flyby', 'Bay ngang'] }, { id: 'lander', name: ['Lander / probe', 'Đổ bộ / thả'] },
   { id: 'rover', name: ['Rover', 'Xe thám hiểm'] }, { id: 'aircraft', name: ['Aircraft', 'Thiết bị bay'] },
-  { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm không gian'] },
+  { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm vũ trụ'] },
 ]
 export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number] }
 export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string; note?: MissionText }[] = [
@@ -95,8 +96,9 @@ export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = [
   ...existing,
   ...MERCURY_MISSIONS.map(m => ({ ...m, kind: missionKind(m.id), destinations: m.id === 'mariner10' ? ['mercury', 'venus'] : ['mercury'], rotation: m.id === 'bepicolombo' ? [-Math.PI / 2, 0, 0] as const : undefined })),
   ...additions,
+  ...PLANETARY_MISSIONS,
 ]
-const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'cassini', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near' }
+const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'huygens', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near' }
 export function missionForBody(id: string): SpacecraftMission | undefined {
   return SPACECRAFT_MISSIONS.find(m => m.id === (DEFAULTS[id] ?? id))
 }
@@ -105,4 +107,14 @@ export function missionDestinationForBody(id: string): string | undefined {
   const aliases: Record<string, string> = { europa: 'jupiter', io: 'jupiter', ganymede: 'jupiter', callisto: 'jupiter', titan: 'saturn', enceladus: 'saturn', triton: 'neptune', charon: 'pluto' }
   const destination = aliases[id] ?? id, mission = missionForBody(id)
   return mission?.destinations.includes(destination) ? destination : mission?.destinations[0]
+}
+
+const FLYBY_MISSIONS: Record<string, readonly string[]> = {
+    venus: ['parker', 'solarorbiter', 'galileo', 'mariner10', 'juice'],
+    jupiter: ['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons', 'cassini', 'ulysses'],
+    saturn: ['voyager1', 'voyager2', 'pioneer11'],
+}
+/** An orbiter of one planet may only have flown past another planet. */
+export function missionKindAtDestination(mission: SpacecraftMission, destination: string): MissionKind {
+  return FLYBY_MISSIONS[destination]?.includes(mission.id) ? 'flyby' : mission.kind
 }

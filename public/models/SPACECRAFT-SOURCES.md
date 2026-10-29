@@ -19,3 +19,5 @@ Mercury models retain their separate [NASA/ESA source record](MERCURY-SOURCES.md
 - `iris.glb`: [NASA spacecraft description](https://iris.gsfc.nasa.gov/spacecraft_inst.html) and [NASA mission summary](https://science.nasa.gov/mission/iris/). Includes a 20 cm UV telescope, spectrograph and deployed arrays.
 
 Run `node scripts/fetch-spacecraft-assets.mjs` to verify or restore the recorded NASA assets. Downloads must match the stored SHA-256; an upstream change is rejected for manual source review.
+
+The later planetary expansion, additional NASA assets, geometry optimization and 24 new illustrations are documented in [PLANETARY-SPACECRAFT-SOURCES.md](PLANETARY-SPACECRAFT-SOURCES.md).

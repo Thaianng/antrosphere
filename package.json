@@ -13,7 +13,7 @@
     "check:nebula": "node src/pillars.check.ts",
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
     "check:planet-weather": "node scripts/planet-weather.check.ts",
-    "check:spacecraft": "node scripts/spacecraft-materials.check.ts && node scripts/spacecraft-catalogue.check.mjs",
+    "check:spacecraft": "node scripts/spacecraft-materials.check.ts && node scripts/spacecraft-catalogue.check.mjs && node scripts/planetary-missions.check.mjs",
     "check:cinematic": "node scripts/graphics-quality.check.ts && node scripts/cinematic-impact.check.ts",
     "check:physics": "node scripts/impact-physics.check.ts && node scripts/body-interiors.check.ts && node scripts/projectile-presets.check.ts && node scripts/impact-contact.check.ts && node scripts/impact-outcome.check.ts && node scripts/impact-entry.check.ts",
     "test:cinematic": "playwright test -c playwright.cinematic.config.ts",

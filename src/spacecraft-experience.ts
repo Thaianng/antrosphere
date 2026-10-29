@@ -1,5 +1,5 @@
 import type * as THREE from 'three'
-import { SPACECRAFT_MISSIONS, MISSION_DESTINATIONS, MISSION_KINDS } from './spacecraft-missions'
+import { SPACECRAFT_MISSIONS, MISSION_DESTINATIONS, MISSION_KINDS, missionKindAtDestination } from './spacecraft-missions'
 import { createSpacecraftScene } from './spacecraft-scene'
 import './spacecraft-missions.css'
 
@@ -27,7 +27,7 @@ export function openSpacecraftExperience({ renderer, language, initial = 'messen
     element('mission-retry').hidden = status !== 'error'
     element('mission-look').setAttribute('aria-busy', String(status === 'loading'))
   }, loadSpacecraft)
-  const group = () => SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination) && (kind === 'all' || m.kind === kind))
+  const group = () => SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination) && (kind === 'all' || missionKindAtDestination(m, destination) === kind))
   const choose = (id: string) => {
     const mission = SPACECRAFT_MISSIONS.find(m => m.id === id)!
     const note = MISSION_DESTINATIONS.find(d => d.id === destination)?.note
@@ -44,8 +44,8 @@ export function openSpacecraftExperience({ renderer, language, initial = 'messen
     scene.select(mission, destination)
   }
   const types = () => {
-    const available = new Set(SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination)).map(m => m.kind))
-    element<HTMLSelectElement>('mission-type').replaceChildren(new Option(say('All types', 'Tất cả loại tàu'), 'all'), ...MISSION_KINDS.filter(k => available.has(k.id)).map(k => new Option(k.name[vi ? 1 : 0], k.id)))
+    const available = new Set(SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination)).map(m => missionKindAtDestination(m, destination)))
+    element<HTMLSelectElement>('mission-type').replaceChildren(new Option(say('All types', 'Tất cả'), 'all'), ...MISSION_KINDS.filter(k => available.has(k.id)).map(k => new Option(k.name[vi ? 1 : 0], k.id)))
     kind = 'all'
   }
   const options = () => {
