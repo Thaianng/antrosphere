@@ -14,6 +14,8 @@ This expansion adds 16 space-observatory entries and 27 ground/instrument entrie
 
 Roman (B) and WMAP are unchanged NASA 3D Resources models. Their upstream URL, SHA-256, embedded image count and triangle count are in [SPACECRAFT-ASSETS.json](SPACECRAFT-ASSETS.json). `node scripts/fetch-spacecraft-assets.mjs roman wmap` verifies/restores them.
 
+The viewer reduces colour contrast and specular glare on Roman's dense legacy solar-cell materials to limit subpixel shimmer. Its geometry and the archived GLB remain unchanged. Ground exhibits include the pedestal in camera framing, so wide antenna arrays fit beside the information panel.
+
 ## Space hardware illustrations
 
 `node scripts/space-observatory-illustrations.mjs` rebuilds 14 code-native illustrations. Major shapes and instruments follow the agency references linked in `src/space-observatories.ts`; surface materials and small hardware are illustrative, not photogrammetry or CAD. Every such model carries an illustration label in the UI.

@@ -76,18 +76,20 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
     controls.target.set(0, 0, 0); camera.position.set(.46, .28, .84).normalize(); camera.lookAt(0, 0, 0)
     let distance = 13
     if (model) {
-      model.updateMatrixWorld(true)
       const inverse = camera.quaternion.clone().invert(), point = new THREE.Vector3()
       const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       distance = 0
-      model.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return
-        const positions = object.geometry.attributes.position
-        for (let i = 0; i < positions.count; i++) {
-          point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).applyQuaternion(inverse)
-          distance = Math.max(distance, point.z + Math.max(Math.abs(point.x) * innerHeight / (tangent * availableW), Math.abs(point.y) * innerHeight / (tangent * availableH)) * 1.06)
-        }
-      })
+      for (const exhibit of ground.visible ? [model, ground] : [model]) {
+        exhibit.updateMatrixWorld(true)
+        exhibit.traverse(object => {
+          if (!(object instanceof THREE.Mesh)) return
+          const positions = object.geometry.attributes.position
+          for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).applyQuaternion(inverse)
+            distance = Math.max(distance, point.z + Math.max(Math.abs(point.x) * innerHeight / (tangent * availableW), Math.abs(point.y) * innerHeight / (tangent * availableH)) * 1.06)
+          }
+        })
+      }
     }
     camera.position.multiplyScalar(distance); controls.update(); version++
   }
@@ -105,7 +107,20 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
       triangles = prepareSpacecraft(root, mission.id).triangles
       scene.add(model)
-      if (setting === 'ground') { ground.position.y = new THREE.Box3().setFromObject(model).min.y - .05; ground.visible = true }
+      if (setting === 'ground') {
+        ground.position.y = new THREE.Box3().setFromObject(model).min.y - .05
+        let radius = 0
+        const point = new THREE.Vector3()
+        model.traverse(object => {
+          if (!(object instanceof THREE.Mesh)) return
+          const positions = object.geometry.attributes.position
+          for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld)
+            radius = Math.max(radius, Math.hypot(point.x, point.z))
+          }
+        })
+        ground.scale.setScalar(radius * 1.05 / 4.6); ground.visible = true
+      }
       loaded = true; reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }

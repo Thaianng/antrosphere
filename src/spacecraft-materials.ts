@@ -21,6 +21,12 @@ export function prepareSpacecraft(root: THREE.Object3D, id = ''): { triangles: n
     triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       if (!(material instanceof THREE.MeshStandardMaterial)) continue
+      // Lower cell/backing contrast on the dense, colour-only legacy Roman array.
+      // Its tiny geometric cells otherwise shimmer violet at inspection distances.
+      if (id === 'roman' && /^GPMcore-SolarFaces\d+$/.test(material.name) && !material.map) {
+        material.color.setRGB(.012, .025, .075); material.metalness = .2; material.roughness = .65
+        continue
+      }
       if (material.name === 'ISSSolarPanels') material.color.setRGB(.3, .19, .09)
       if (material.map || material.metalness !== 0) continue
       const lunarMetal = id === 'apollo-lm' && /^blinn(1|3|4|9)SG\./.test(material.name)

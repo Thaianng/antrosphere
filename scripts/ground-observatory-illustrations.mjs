@@ -32,7 +32,7 @@ function opticalUnit(radius=1.5,segments=0,style='dome'){
  for(const y of[mirrorY,top])c.add('Optical support ring',new T.TorusGeometry(radius,.035*radius,8,64),steel,[0,y,0]).rotation.x=Math.PI/2
  c.add('Secondary mirror assembly',new T.CylinderGeometry(radius*.16,radius*.16,radius*.1,32),dark,[0,top,0])
  for(let i=0;i<4;i++){const a=i*Math.PI/2;c.rod('Secondary spider',[0,top,0],[Math.cos(a)*radius,top,Math.sin(a)*radius],radius*.012)}
- const enclosureRadius=radius*1.6,wallHeight=radius*(style==='vlt'?3.15:1.2)
+ const enclosureRadius=radius*1.6,wallHeight=radius*(style==='vlt'?3.15:1.6)
  const wall=c.add('Cutaway enclosure wall',new T.CylinderGeometry(enclosureRadius,enclosureRadius,wallHeight,64,1,true,Math.PI/2,Math.PI*1.5),white,[0,wallHeight/2,0]);wall.material=white.clone();wall.material.side=T.DoubleSide
  if(style==='vlt'){
   c.add('Cutaway cylindrical enclosure roof',new T.CylinderGeometry(enclosureRadius,enclosureRadius,radius*.08,64,1,false,Math.PI/2,Math.PI*1.5),white,[0,wallHeight,0])
