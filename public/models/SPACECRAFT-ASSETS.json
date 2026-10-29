@@ -1,0 +1,100 @@
+{
+  "voyager-detail": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Voyager%20Probe%20%28B%29/Voyager%20Probe%20%28B%29.glb",
+    "bytes": 1720864,
+    "triangles": 20390,
+    "images": 4,
+    "sha256": "bd86ded828dd3f459293aee4ffc3cd0998d8db67439317c8299650a1174c3289"
+  },
+  "lro-detail": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Lunar%20Reconnaissance%20Orbiter%20%28B%29/Lunar%20Reconnaissance%20Orbiter%20%28B%29.glb",
+    "bytes": 2902744,
+    "triangles": 8142,
+    "images": 10,
+    "sha256": "c868a65e36ed293476be3d05e7e60968778c5cf4b2a7aba8859fcc20242a0612"
+  },
+  "soho": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Solar%20and%20Heliospheric%20Observatory/Solar%20and%20Heliospheric%20Observatory.glb",
+    "bytes": 83268,
+    "triangles": 26547,
+    "images": 0,
+    "sha256": "fac23d6f1032bf08833b08d81a9c945f81e2883ca974f37ff7d99fb94a320d93"
+  },
+  "stereo": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Solar%20TErrestrial%20RElations%20Observatory%20%28STEREO%29/Solar%20TErrestrial%20RElations%20Observatory%20%28STEREO%29.glb",
+    "bytes": 354212,
+    "triangles": 41169,
+    "images": 0,
+    "sha256": "0215f18b40bebb3652398b60e51cb5d8c6a4100a33a6a31768b9087d6239d9bf"
+  },
+  "apollo-lm": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Apollo%20Lunar%20Module/Apollo%20Lunar%20Module.glb",
+    "bytes": 716840,
+    "triangles": 97588,
+    "images": 6,
+    "sha256": "379101dfcee399267addf771709107c35e826b0b9e5233272f123e4c8a585c4e"
+  },
+  "ladee": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Lunar%20Atmosphere%20and%20Dust%20Environment%20Explorer%20%28LADEE%29/Lunar%20Atmosphere%20and%20Dust%20Environment%20Explorer%20%28LADEE%29.glb",
+    "bytes": 235468,
+    "triangles": 49544,
+    "images": 0,
+    "sha256": "92d5c7b782ab620ea0f7eb8e26d1905de43daeffdf6bcae8eaac878f123c59a0"
+  },
+  "clementine": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Clementine/Clementine.glb",
+    "bytes": 3025380,
+    "triangles": 9212,
+    "images": 12,
+    "sha256": "b9d7ed6d3da4c19cce5efcfe72ebf16dc51bcf2375312c76083977f1663cd300"
+  },
+  "magellan": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Magellan/Magellan.glb",
+    "bytes": 3156768,
+    "triangles": 7364,
+    "images": 6,
+    "sha256": "8a7f61e467309865fb2bb3fc3b2d3efbc0898d9e15eb6afb2fd743b7cd9f5084"
+  },
+  "maven": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%20Atmosphere%20and%20Volatile%20EvolutioN%20%28MAVEN%29%20%28B%29/Mars%20Atmosphere%20and%20Volatile%20EvolutioN%20%28MAVEN%29%20%28B%29.glb",
+    "bytes": 11696720,
+    "triangles": 44915,
+    "images": 18,
+    "sha256": "cbb0d721a09bb8bee391d7a9eaa3edf12c7db4cb089465e9061113b9fa49d91c"
+  },
+  "odyssey": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%20Odyssey/Mars%20Odyssey.glb",
+    "bytes": 5801372,
+    "triangles": 8642,
+    "images": 18,
+    "sha256": "ac0faa8dbfb54aabcbe3d06886c3d98dd29d120fd49b1c9fa6abbfbed22b049a"
+  },
+  "stardust": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Stardust/Stardust.glb",
+    "bytes": 3800544,
+    "triangles": 14456,
+    "images": 10,
+    "sha256": "1293ce064d66ae0ae288a4278ec2801b22a1a8e4858fe881382c6b1451ab9741"
+  },
+  "ulysses": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Ulysses/Ulysses.glb",
+    "bytes": 2462656,
+    "triangles": 6986,
+    "images": 20,
+    "sha256": "b1f9d9df7f5fd0da60f6a5a243dc0013b40f96b4178c6daf8281fbbb1c1061e4"
+  },
+  "ace": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Advanced%20Composition%20Explorer/Advanced%20Composition%20Explorer.glb",
+    "bytes": 2030760,
+    "triangles": 25778,
+    "images": 0,
+    "sha256": "b03a394e57b6af3a1f3700f450d94a67dd3eaec8a00e125d2d005bd1359b6e9c"
+  },
+  "wind": {
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Wind/Wind.glb",
+    "bytes": 233988,
+    "triangles": 25844,
+    "images": 0,
+    "sha256": "59ddb3072cae38e3c8dc71cea8887f2db51a609251080add6c940241e1e7526f"
+  }
+}

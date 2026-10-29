@@ -115,7 +115,7 @@ export const FEATURES: [string, string, number, number, string][] = [
   ['Rheasilvia', 'vesta', -75, -59, 'Giant impact basin with a 22 km central peak'],
 ]
 
-const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
+const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, iris: 3.7, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
 // Dish (Parker: heat shield) onto +Z, the side turned to Earth (Parker: the Sun): NASA's Voyager and Juno look along +Y, Pioneer and Parker along −Z
 const PROBE_ROT: Record<string, [number, number, number]> = { 'voyager-detail': [Math.PI / 2, 0, 0], newhorizons: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0], parker: [0, Math.PI, 0], juno: [Math.PI / 2, 0, 0] }
 export const BODIES: Body[] = [
@@ -319,7 +319,7 @@ export const BODIES: Body[] = [
     ['Impact', '26 Sep 2022, at 6.1 km/s'], ['Result', 'Shortened Dimorphos\'s orbit by 33 minutes']]),
   probe('ulysses', 'Ulysses', 'First to fly over the Sun\'s poles (ESA/NASA)', '6 Oct 1990', 'ulysses', 5.6, [
     ['Flyby', 'Jupiter, 8 Feb 1992, to swing out of the planets\' plane'], ['Orbit', 'Over both solar poles, three times'], ['End', '30 Jun 2009']]),
-  probe('solarorbiter', 'Solar Orbiter', 'First pictures of the Sun\'s poles (ESA/NASA)', '10 Feb 2020', '', 0.009, [
+  probe('solarorbiter', 'Solar Orbiter', 'First pictures of the Sun\'s poles (ESA/NASA)', '10 Feb 2020', 'solarorbiter', 14, [
     ['Orbit', 'Down to 0.28 AU, tilting higher with each Venus flyby'], ['Found', '"Campfires": tiny flares all over the Sun']]),
   probe('keplertel', 'Kepler', 'Found thousands of planets by watching stars dim', '7 Mar 2009', 'kepler', 4.7, [
     ['Orbit', 'Around the Sun, trailing Earth'], ['Found', 'Over 2,600 confirmed exoplanets'], ['Retired', '15 Nov 2018']], 'Space telescope'),
