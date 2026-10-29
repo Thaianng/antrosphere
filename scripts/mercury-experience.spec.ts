@@ -1,0 +1,63 @@
+import { test, expect, type Page } from '@playwright/test'
+test.use({ serviceWorkers: 'block' })
+type State = { focus: string; flying: boolean; simMs: number; view: { camera: number[] }; mercuryMission: { id: string; ready: boolean; triangles: number } | null; gpu: { geometries: number; textures: number } }
+const state = (p: Page): Promise<State> => p.evaluate(() => (window as unknown as { atlas: { state(): State } }).atlas.state())
+const start = async (page: Page, quality: string) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (m.type() === 'error' && /Shader|WebGL|GL_INVALID/.test(m.text())) errors.push(m.text()) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/services.swpc.noaa.gov/**', route => route.abort())
+  await page.route('**/trek.nasa.gov/**', route => route.abort())
+  await page.addInitScript(quality => { localStorage.setItem('graphics-quality', quality); localStorage.setItem('lite', quality === 'lite' ? '1' : '0') }, quality)
+  await page.goto('/#mercury')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect.poll(async () => (await state(page)).flying).toBe(false)
+  await page.evaluate(() => (window as unknown as { atlas: { pause(): void } }).atlas.pause())
+  return errors
+}
+test('Mercury mission gallery preserves the atlas date and camera while rendering all three spacecraft', async ({ page }) => {
+  const errors = await start(page, 'cinematic'), before = await state(page)
+  await expect(page.locator('#info-missions')).toBeVisible({ timeout: 2000 })
+  await page.locator('#info-missions').click()
+  await expect(page.locator('#mercury-missions')).toBeVisible()
+  for (const id of ['mariner10', 'messenger', 'bepicolombo', 'messenger']) {
+    await page.locator(`[data-mercury-mission="${id}"]`).click()
+    await expect.poll(async () => (await state(page)).mercuryMission?.ready).toBe(true)
+    const snapshot = await state(page)
+    expect(snapshot.mercuryMission?.id).toBe(id)
+    expect(snapshot.mercuryMission!.triangles).toBeGreaterThan(1000)
+    expect(snapshot.mercuryMission!.triangles).toBeLessThan(150000)
+    expect(snapshot.simMs).toBe(before.simMs)
+    await page.screenshot({ path: `/tmp/antrosphere-mission-${id}.png` })
+  }
+  await page.locator('#mission-look').focus(); await page.keyboard.press('ArrowRight')
+  await page.locator('#mission-reset').click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#mercury-missions')).toHaveCount(0)
+  await expect(page.locator('#info-missions')).toBeFocused()
+  const after = await state(page)
+  expect(after.focus).toBe('mercury'); expect(after.simMs).toBe(before.simMs)
+  for (let i = 0; i < 3; i++) expect(after.view.camera[i]).toBeCloseTo(before.view.camera[i], 6)
+  expect(after.mercuryMission).toBeNull()
+  expect(errors).toEqual([])
+})
+test('Mercury mission gallery remains usable on a Lite phone and handles unavailable models', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ reducedMotion: 'reduce' })
+  const errors = await start(page, 'lite'), large: string[] = []
+  page.on('request', r => { if (/8k_.*\.webp/.test(r.url())) large.push(r.url()) })
+  await page.route('**/models/bepicolombo.glb', r => r.abort())
+  await page.locator('#info-missions').click()
+  await expect(page.locator('#mission-exit')).toBeInViewport()
+  await page.locator('[data-mercury-mission="bepicolombo"]').click()
+  await expect(page.locator('#mission-retry')).toBeVisible()
+  await expect(page.locator('#mission-status')).toContainText('mô hình')
+  await page.unroute('**/models/bepicolombo.glb'); await page.locator('#mission-retry').click()
+  await expect.poll(async () => (await state(page)).mercuryMission?.ready).toBe(true)
+  await page.screenshot({ path: '/tmp/antrosphere-mission-phone.png' })
+  for (const selector of ['#mission-exit', '#mission-reset', '[data-mercury-mission="mariner10"]']) await expect(page.locator(selector)).toBeInViewport()
+  expect(await page.locator('#mercury-missions').evaluate(el => el.scrollWidth <= innerWidth)).toBe(true)
+  await page.locator('#mission-exit').click()
+  await expect(page.locator('#info-missions')).toBeFocused()
+  expect(large).toEqual([]); expect(errors).toEqual([])
+})

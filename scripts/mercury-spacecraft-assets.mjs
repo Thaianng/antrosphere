@@ -11,17 +11,47 @@ globalThis.FileReader = class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then(result => { this.result = result; this.onloadend?.() }) }
   readAsDataURL(blob) { blob.arrayBuffer().then(result => { this.result = `data:${blob.type};base64,${Buffer.from(result).toString('base64')}`; this.onloadend?.() }) }
 }
+const fetchBytes = async url => { const response = await fetch(url); if (!response.ok) throw new Error(`Could not download ${url}: ${response.status}`); return Buffer.from(await response.arrayBuffer()) }
+// Embed the original ESA PNG atlases without repainting or depending on browser image/canvas APIs.
+const embedTextures = async binary => {
+  const source = Buffer.from(binary), jsonLength = source.readUInt32LE(12), doc = JSON.parse(source.subarray(20, 20 + jsonLength).toString())
+  const buffers = [source.subarray(28 + jsonLength)], indices = new Map()
+  let offset = buffers[0].length
+  doc.images = []; doc.textures = []; doc.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }]
+  const atlas = name => name === 'SM_MTM' || name.startsWith('Camera_') ? 'mtm_D.png' : name === 'SM_MMO' ? 'mmo_D.png' : name === 'SunShield' ? 'shield_D.png' : 'mpo_D.png'
+  for (const node of doc.nodes.filter(node => node.mesh !== undefined)) {
+    const file = atlas(node.name)
+    if (!indices.has(file)) {
+      const bytes = await fetchBytes(`https://spiftp.esac.esa.int/data/SPICE/BEPICOLOMBO/misc/models/${file}`)
+      const view = doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length }) - 1
+      const image = doc.images.push({ bufferView: view, mimeType: 'image/png', name: file }) - 1
+      indices.set(file, doc.textures.push({ sampler: 0, source: image }) - 1)
+      const padded = Buffer.concat([bytes, Buffer.alloc((4 - bytes.length % 4) % 4)]); buffers.push(padded); offset += padded.length
+    }
+    for (const primitive of doc.meshes[node.mesh].primitives) doc.materials[primitive.material].pbrMetallicRoughness.baseColorTexture = { index: indices.get(file) }
+  }
+  doc.buffers[0].byteLength = offset
+  const json = Buffer.from(JSON.stringify(doc)), paddedJSON = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 0x20)])
+  const header = Buffer.alloc(20), binHeader = Buffer.alloc(8)
+  header.writeUInt32LE(0x46546c67, 0); header.writeUInt32LE(2, 4); header.writeUInt32LE(28 + paddedJSON.length + offset, 8)
+  header.writeUInt32LE(paddedJSON.length, 12); header.writeUInt32LE(0x4e4f534a, 16)
+  binHeader.writeUInt32LE(offset, 0); binHeader.writeUInt32LE(0x004e4942, 4)
+  return Buffer.concat([header, paddedJSON, binHeader, ...buffers])
+}
 const exportModel = async (name, root) => {
-  const result = await new GLTFExporter().parseAsync(root, { binary: true })
+  let result = await new GLTFExporter().parseAsync(root, { binary: true })
+  if (name === 'bepicolombo') result = await embedTextures(result)
   await writeFile(new URL(`../public/models/${name}.glb`, import.meta.url), Buffer.from(result))
   console.log(name, result.byteLength, 'bytes')
 }
 const esa = 'https://spiftp.esac.esa.int/data/SPICE/BEPICOLOMBO/misc/models/bepi_mcs.3ds'
-const source = process.argv[2] ? await readFile(process.argv[2]) : Buffer.from(await (await fetch(esa)).arrayBuffer())
+const source = process.argv[2] ? await readFile(process.argv[2]) : await fetchBytes(esa)
 const bepi = new TDSLoader().parse(source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength), '')
 bepi.name = 'BepiColombo cruise stack · ESA SPICE'
 bepi.traverse(object => {
   if (!object.isMesh) return
+  const uv = object.geometry.getAttribute('uv')
+  if (uv) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
   const convert = material => new T.MeshStandardMaterial({ name: material.name, color: material.color, roughness: .52, metalness: .18, side: T.DoubleSide })
   object.material = Array.isArray(object.material) ? object.material.map(convert) : convert(object.material)
 })

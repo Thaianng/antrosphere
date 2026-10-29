@@ -20,5 +20,9 @@ for (const mission of MERCURY_MISSIONS) {
   assert(doc.meshes.length > 2, `${mission.id}: separate instruments and spacecraft parts`)
   for (const buffer of doc.buffers) assert(!buffer.uri, `${mission.id}: geometry must work offline`)
   for (const image of doc.images ?? []) assert(image.bufferView !== undefined, `${mission.id}: no missing external textures`)
+  if (mission.id === 'bepicolombo') {
+    assert.equal(doc.images.length, 4, 'The ESA spacecraft must retain its four real surface atlases')
+    assert(doc.materials.every((m: { pbrMetallicRoughness: { baseColorTexture?: unknown } }) => m.pbrMetallicRoughness.baseColorTexture), 'Do not render an untextured white BepiColombo')
+  }
 }
 console.log('PASS: all three Mercury missions have attributed, self-contained 3D models with bounded geometry.')
