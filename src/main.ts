@@ -34,6 +34,7 @@ import { createCinematicGrade } from './graphics-grade'
 import { initCinematicExplorer } from './cinematic-explorer'
 import { initInteriorExplorer } from './body-interior-explorer'
 import { initMercuryExplorer } from './mercury-explorer'
+import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
 import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTextureProfile, visualSite } from './planet-visuals'
@@ -792,13 +793,9 @@ async function loadModel(n: Node) {
     const box = new THREE.Box3().setFromObject(root)
     const size = box.getSize(V3())
     root.position.sub(box.getCenter(V3()))
-    root.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
-      if (!m || !('metalness' in m)) return
-      m.metalness = Math.min(m.metalness, 0.35) // no environment map: keep metals from rendering black
-      m.roughness = Math.max(m.roughness, 0.4)
-      if (m.name === 'ISSSolarPanels') m.color.setRGB(0.3, 0.19, 0.09) // real ISS arrays are amber/copper, not blue
-    })
+    scene.environment ??= spacecraftEnvironment(renderer)
+    scene.environmentIntensity = .22
+    prepareSpacecraft(root)
     const wrap = new THREE.Group()
     wrap.add(root)
     wrap.userData.fit = n.b.model!.size / 1000 / UNIT / Math.max(size.x, size.y, size.z) // scene units per model unit

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
 import type { MercuryMission } from './mercury-missions'
 
 function disposeObject(root: THREE.Object3D): void {
@@ -21,6 +22,7 @@ function disposeObject(root: THREE.Object3D): void {
 /** The existing renderer is borrowed only while the modal is open. No second WebGL context. */
 export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 200)
+  scene.environment = spacecraftEnvironment(renderer); scene.environmentIntensity = .8
   const controls = new OrbitControls(camera, interaction)
   controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.8; controls.maxDistance = 42; controls.rotateSpeed = .5
   scene.add(new THREE.HemisphereLight(0xc9ddf1, 0x29241d, 1.15))
@@ -54,13 +56,7 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
       const box = new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
-      root.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return
-        triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3
-        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-          if (material instanceof THREE.MeshStandardMaterial) { material.metalness = Math.min(material.metalness, .35); material.roughness = Math.max(material.roughness, .4) }
-        }
-      })
+      triangles = prepareSpacecraft(root).triangles
       scene.add(model); ready = true; onStatus('ready'); reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }
