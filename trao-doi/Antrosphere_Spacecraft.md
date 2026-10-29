@@ -23,6 +23,7 @@ Các mục trong danh mục chính vẫn chưa có mô hình riêng: Tiangong, X
 - Mô hình gốc giữ bản đồ màu, pháp tuyến, kim loại và độ nhám. Các vật liệu cũ chỉ có màu và có tên rõ ràng như gold/silver/solar face được bổ sung phản xạ theo loại bề mặt. Mô-đun Apollo có hiệu chỉnh lớp kim loại ở các vật liệu tương ứng.
 - Một bản đồ phản xạ dùng chung cho mỗi renderer. Bộ xem dùng ánh sáng trưng bày; atlas dùng phản xạ yếu, với Mặt Trời là nguồn sáng chính.
 - Venus Express, Akatsuki, Solar Orbiter và IRIS được dựng minh họa theo sơ đồ/mô tả của ESA, JAXA và NASA. Giao diện ghi rõ chúng không phải mô hình kỹ thuật. Akatsuki có ăng-ten phẳng; Solar Orbiter có tấm chắn nhiệt đen và các cửa quan sát.
+- Tấm chắn nhiệt Solar Orbiter luôn hướng về Mặt Trời trong atlas. Tư thế các tàu là định hướng minh họa, không phải luồng dữ liệu attitude trực tiếp.
 - Mốc thời gian chỉ mô tả lịch sử/phóng tàu. Không tự tạo vị trí hiện tại cho tàu đã kết thúc nhiệm vụ. Akatsuki ghi 2010–2025, không gọi là đang hoạt động.
 - [Nguồn mô hình và cách tạo lại](../public/models/SPACECRAFT-SOURCES.md); [URL, SHA-256 và kích thước từng tài nguyên NASA](../public/models/SPACECRAFT-ASSETS.json).
 

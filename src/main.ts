@@ -1508,9 +1508,9 @@ function updateBodies() {
     n.group.visible = n.shown
 
     if (n.sat && n.b.model) updateSpacecraft(n)
-    else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home (Parker its heat shield at the Sun)
+    else if ((n.b.eph || n.b.probe) && n.b.model && n.shown) { // no orbital velocity to fly along: telescopes at L2 face the Sun (JWST's sunshield always does), probes point their dish home (Parker and Solar Orbiter point their heat shields at the Sun)
       if (n.model === undefined && (n === focus || flight?.node === n || camera.position.distanceTo(n.vis) < n.rVis * 3000)) loadModel(n) // only once it's close enough to see
-      if (n.model) { n.model.lookAt(n.b.probe && n.b.id !== 'parker' ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
+      if (n.model) { n.model.lookAt(n.b.probe && !['parker', 'solarorbiter'].includes(n.b.id) ? earth.vis : sun.vis); n.model.scale.setScalar(n.model.userData.fit * sc.body) }
     }
     const mesh = n.mesh
     if (!mesh) continue
