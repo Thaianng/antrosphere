@@ -33,3 +33,6 @@ assert.equal(missionKindAtDestination(missions.find(m => m.id === 'cassini'), 's
 assert.equal(missionKindAtDestination(missions.find(m => m.id === 'galileo'), 'venus'), 'flyby')
 
 console.log('PASS: every planetary destination, missing deep-space craft, landers and rovers are represented without inventing ice-giant visits.')
+
+assert.equal(missionForBody('halley').id, 'giotto')
+assert.equal(missionForBody('67p').id, 'rosetta')

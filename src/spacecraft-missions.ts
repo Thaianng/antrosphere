@@ -98,7 +98,7 @@ export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = [
   ...additions,
   ...PLANETARY_MISSIONS,
 ]
-const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'huygens', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near' }
+const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'huygens', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near', halley: 'giotto', '67p': 'rosetta' }
 export function missionForBody(id: string): SpacecraftMission | undefined {
   return SPACECRAFT_MISSIONS.find(m => m.id === (DEFAULTS[id] ?? id))
 }
