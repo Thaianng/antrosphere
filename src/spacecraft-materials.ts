@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { createSpacecraftSurfaceDetail } from './spacecraft-surfaces.ts'
 
 const environments = new WeakMap<THREE.WebGLRenderer, THREE.Texture>()
 /** One shared reflection map per renderer, generated only when a spacecraft is opened. */
@@ -14,8 +15,9 @@ export function spacecraftEnvironment(renderer: THREE.WebGLRenderer): THREE.Text
 }
 
 /** Keep authored PBR maps; restore reflective materials on legacy colour-only exports. */
-export function prepareSpacecraft(root: THREE.Object3D, id = ''): { triangles: number } {
+export function prepareSpacecraft(root: THREE.Object3D, id = '', surfaceDetail = true): { triangles: number } {
   let triangles = 0
+  const detail = surfaceDetail ? createSpacecraftSurfaceDetail() : null
   root.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return
     triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3
@@ -28,13 +30,13 @@ export function prepareSpacecraft(root: THREE.Object3D, id = ''): { triangles: n
         continue
       }
       if (material.name === 'ISSSolarPanels') material.color.setRGB(.3, .19, .09)
-      if (material.map || material.metalness !== 0) continue
       const lunarMetal = id === 'apollo-lm' && /^blinn(1|3|4|9)SG\./.test(material.name)
-      if (lunarMetal || /gold|bronze|silver|alumin|foil/i.test(material.name)) {
+      if (!material.map && material.metalness === 0 && (lunarMetal || /gold|bronze|silver|alumin|foil/i.test(material.name))) {
         material.metalness = .78; material.roughness = .42
-      } else if (/solar.*face|photovoltaic/i.test(material.name)) {
+      } else if (!material.map && material.metalness === 0 && /solar.*face|photovoltaic/i.test(material.name)) {
         material.metalness = .3; material.roughness = .3
       }
+      if (object.geometry.attributes.uv) detail?.(material, lunarMetal)
     }
   })
   return { triangles }

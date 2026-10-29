@@ -23,3 +23,14 @@ Run `node scripts/fetch-spacecraft-assets.mjs` to verify or restore the recorded
 The later planetary expansion, additional NASA assets, geometry optimization and 24 new illustrations are documented in [PLANETARY-SPACECRAFT-SOURCES.md](PLANETARY-SPACECRAFT-SOURCES.md).
 
 Space telescopes, all mapped ground observatories and the SPHERE instrument are documented in [OBSERVATORY-SOURCES.md](OBSERVATORY-SOURCES.md).
+## Surface and lighting revision
+
+The illustrative spacecraft rebuilt by `spacecraft-geometry.mjs` have restrained edge bevels, padded blanket edges and folded front/back bindings. Thin sheet parts remain thin; original NASA asset files and their checksums are retained.
+
+Colour-only, UV-mapped insulation receives deterministic 256-pixel crinkle normals and roughness maps in the viewer. Existing authored colour/normal/roughness textures are preserved. Ground architecture is excluded. Pixel data are cached on the CPU; each loaded model owns its GPU textures and releases them through the existing disposal path. These maps illustrate material response, not measured spacecraft surface scans.
+
+The inspection scene adds one 1024-pixel PCF self-shadow map. It updates on model selection, rather than on camera orbit. The borrowed renderer's shadow settings are restored on close, and the shadow target is disposed. Fill lighting is reduced to preserve the depth of overlapping hardware.
+
+Depth materials belong to each loaded model, preventing the renderer's shared depth uniforms from retaining a previous model's disposed colour map. Skinned-mesh bone textures and the scene/camera transmission target used by Perseverance's glass are also released. The browser regression checks all 124 exhibits, closes the viewer, then opens/closes Perseverance twice and checks that GPU resource counts do not grow. Only the shared reflection map and Three's DFG lookup texture remain cached after the first inspection.
+
+Gaia's former box-shaped placeholder is replaced by a cylindrical thermal tent with separate viewing openings, an internal optical bench, a deployed twelve-petal sunshield and underside array illustrations. Geometry follows [ESA's spacecraft overview](https://www.esa.int/Science_Exploration/Space_Science/Gaia/Spacecraft_overview) and [ESA's spacecraft illustration](https://www.esa.int/ESA_Multimedia/Images/2018/01/Artist_s_impression_of_the_Gaia_spacecraft). It remains an illustrative reconstruction, not flight CAD.

@@ -44,8 +44,37 @@ tube(ast,'Soft X-ray telescope',.18,.9,[.45,.95,.45]);ast.box('Cadmium zinc tell
 const hx=create('hxmt');hx.blanket([1.6,1,1.4],[0,0,0]);arrays(hx,2.3,1.4)
 for (let i=0;i<18;i++) {const x=(i%6-2.5)*.22,z=(Math.floor(i/6)-1)*.3;tube(hx,'High-energy detector collimator',.085,.48,[x,.75,z],white)}
 for (const x of [-.5,0,.5]) hx.box('Medium and low energy detector',[.35,.2,.25],dark,[x,.65,.58])
-const gaia=create('gaia');gaia.add('Deployed circular sunshield',new T.CylinderGeometry(5,5,.035,128),metal,[0,-1,0]);gaia.blanket([2.3,2,1.5],[0,.05,0]);gaia.box('Payload service enclosure',[2.35,.5,1.6],white,[0,1.2,0])
-for (const side of [-1,1]) {gaia.box('Dual viewing aperture',[.65,.55,.035],dark,[side*.75,.9,.82]);for(let k=0;k<5;k++) solarPanel(gaia,.5,1.8,[side*(1.4+k*.65),-.97,0])}
+// Cylindrical thermal tent and deployed shield, from ESA spacecraft illustrations.
+const gaia=create('gaia'),silverFoil=metal.clone(),blackBlanket=dark.clone()
+silverFoil.name='Sunshield multilayer silver foil';silverFoil.roughness=.38
+blackBlanket.name='Black multilayer insulation';blackBlanket.metalness=.22;blackBlanket.roughness=.65
+gaia.add('Twelve-petal deployed sunshield',new T.CylinderGeometry(5,5,.035,12),silverFoil,[0,-1.5,0])
+for(let i=0;i<12;i++){
+ const a=i*Math.PI/6,x=Math.sin(a),z=Math.cos(a)
+ gaia.rod('Sunshield petal rib',[x*1.65,-1.47,z*1.65],[x*4.95,-1.47,z*4.95],.012)
+ gaia.box('Sunshield blanket attachment patch',[.55,.02,.7],foil,[x*4.35,-1.465,z*4.35]).rotation.y=a
+ const panel=solarPanel(gaia,.58,1.7,[x*3.25,-1.55,z*3.25]);panel.rotation.set(0,a,Math.PI)
+}
+const tent=new T.CylinderGeometry(1.6,1.6,3,144,12,true),positions=tent.attributes.position,indices=tent.index.array,kept=[]
+const directions=[-.9294,.9294]
+for(let i=0;i<indices.length;i+=3){
+ const a=indices[i],b=indices[i+1],c=indices[i+2],y=(positions.getY(a)+positions.getY(b)+positions.getY(c))/3
+ const angle=Math.atan2(positions.getX(a)+positions.getX(b)+positions.getX(c),positions.getZ(a)+positions.getZ(b)+positions.getZ(c))
+ if(y>.5&&y<1.25&&directions.some(d=>Math.abs(angle-d)<.31))continue
+ kept.push(a,b,c)
+}
+tent.setIndex(kept);const thermalTent=gaia.add('Cylindrical payload thermal tent',tent,blackBlanket,[0,.2,0]);thermalTent.material=blackBlanket.clone();thermalTent.material.side=T.DoubleSide
+gaia.add('Thermal tent top cover',new T.ConeGeometry(1.6,.18,96),white,[0,1.79,0])
+gaia.add('Service module lower blanket',new T.CylinderGeometry(1.61,1.61,.65,96,1,true),silverFoil,[0,-1.05,0])
+gaia.add('Internal optical bench',new T.TorusGeometry(1.02,.12,12,96),metal,[0,.65,0]).rotation.x=Math.PI/2
+for(const a of directions){
+ const direction=new T.Vector3(Math.sin(a),0,Math.cos(a)),tangent=new T.Vector3(Math.cos(a),0,-Math.sin(a))
+ const optic=gaia.add('Telescope optical baffle',new T.CylinderGeometry(.32,.32,.6,48,1,true),dark,direction.clone().multiplyScalar(.95).add(new T.Vector3(0,1.05,0)).toArray());optic.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction)
+ const mirror=gaia.add('Viewing-path reflector',new T.CylinderGeometry(.29,.29,.025,48),metal,direction.clone().multiplyScalar(.7).add(new T.Vector3(0,1.05,0)).toArray());mirror.quaternion.copy(optic.quaternion)
+ for(const y of[.7,1.45]){const center=direction.clone().multiplyScalar(1.6).add(new T.Vector3(0,y,0));gaia.rod('Aperture thermal binding',center.clone().addScaledVector(tangent,-.49).toArray(),center.clone().addScaledVector(tangent,.49).toArray(),.012).material=foil}
+}
+for(const y of[-.72,.68,1.7])gaia.add('Thermal tent binding ring',new T.TorusGeometry(1.61,.018,8,96),metal,[0,y,0]).rotation.x=Math.PI/2
+gaia.box('Service module radiator',[.85,.85,.035],dark,[0,-.3,1.625])
 const eu=create('euclid');eu.blanket([2,1.8,1.7],[0,-.5,0]);tube(eu,'1.2 m survey telescope',.68,2.2,[0,1.15,0]);eu.box('Sunshield backplane',[2.45,3.9,.08],white,[0,.7,-1]);solarPanel(eu,2.3,3.65,[0,.7,-1.05],true)
 const planck=create('planck');planck.add('Thermal service module',new T.CylinderGeometry(1.2,1.2,.7,10),foil,[0,-.8,0]);planck.add('Solar and thermal disc',new T.CylinderGeometry(1.5,1.5,.08,96),dark,[0,-1.2,0]);planck.dish(1.05,[0,.1,0]);for(let i=0;i<3;i++) planck.add('V-groove radiator',new T.ConeGeometry(1.25-i*.1,.25,64,1,true),metal,[0,-.3+i*.2,0])
 const herschel=create('herschel');herschel.add('Cryostat',new T.CylinderGeometry(1.05,1.05,2.1,64),white,[0,-.5,0]);herschel.dish(1.75,[0,.85,0]);herschel.box('Tall sunshield',[3.3,5,.08],white,[0,.5,-1.8]);solarPanel(herschel,2.9,4.6,[0,.5,-1.86],true)

@@ -47,10 +47,22 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
   expect(second.textures).toBeLessThanOrEqual(first.textures + 1)
   await page.keyboard.press('Escape')
   await expect(page.locator('#info-missions')).toBeFocused()
+  // Compare resources after the atlas has resumed its own rendering passes.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   const after = await state(page)
   expect(after.spacecraft).toBeNull(); expect(after.simMs).toBe(before.simMs)
   for (let i = 0; i < 3; i++) expect(after.view.camera[i]).toBeCloseTo(before.view.camera[i], 6)
   expect(after.gpu.geometries).toBeLessThanOrEqual(before.gpu.geometries + 2)
+  expect(after.gpu.textures).toBeLessThanOrEqual(before.gpu.textures + 2)
+  for (let i = 0; i < 2; i++) {
+    await page.locator('#info-missions').click()
+    await page.locator('#mission-destination').selectOption('mars'); await choose(page, 'perseverance')
+    await page.locator('#mission-exit').click()
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const released = (await state(page)).gpu
+    expect(released.textures).toBeLessThanOrEqual(after.gpu.textures)
+    expect(released.geometries).toBeLessThanOrEqual(after.gpu.geometries)
+  }
   expect(errors).toEqual([])
 })
 test('Spacecraft collection supports a Lite phone, model retry, navigation and keyboard controls', async ({ page }) => {

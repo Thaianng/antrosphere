@@ -11,7 +11,13 @@ function disposeObject(root: THREE.Object3D): void {
   root.traverse(object => {
     if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return
     resources.add(object.geometry)
-    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+    if (object instanceof THREE.SkinnedMesh) resources.add(object.skeleton)
+    const materials = Array.isArray(object.material) ? [...object.material] : [object.material]
+    if (object instanceof THREE.Mesh) {
+      if (object.customDepthMaterial) materials.push(object.customDepthMaterial)
+      if (object.customDistanceMaterial) materials.push(object.customDistanceMaterial)
+    }
+    for (const material of materials) {
       resources.add(material)
       for (const value of Object.values(material)) if (value instanceof THREE.Texture) resources.add(value)
     }
@@ -22,12 +28,17 @@ function disposeObject(root: THREE.Object3D): void {
 /** The existing renderer is borrowed only while the modal is open. No second WebGL context. */
 export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 200)
-  scene.environment = spacecraftEnvironment(renderer); scene.environmentIntensity = .65
+  scene.environment = spacecraftEnvironment(renderer); scene.environmentIntensity = .48
+  const previousShadows = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type }
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const controls = new OrbitControls(camera, interaction)
   controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.8; controls.maxDistance = 120; controls.rotateSpeed = .5
-  scene.add(new THREE.HemisphereLight(0xc9ddf1, 0x29241d, .4))
-  const key = new THREE.DirectionalLight(0xffedd1, 2.5); key.position.set(-5, 6, 8); scene.add(key)
-  const rim = new THREE.DirectionalLight(0xa4c6ef, 1.4); rim.position.set(5, 3, -6); scene.add(rim)
+  scene.add(new THREE.HemisphereLight(0xc9ddf1, 0x29241d, .22))
+  const key = new THREE.DirectionalLight(0xffedd1, 2.8); key.position.set(-5, 7, 6); key.castShadow = true; scene.add(key)
+  key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = .008; key.shadow.bias = -.00003; key.shadow.radius = 2
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: .5, far: 35 })
+  key.shadow.camera.updateProjectionMatrix(); key.shadow.autoUpdate = false; key.shadow.needsUpdate = true
+  const rim = new THREE.DirectionalLight(0xa4c6ef, .75); rim.position.set(5, 3, -6); scene.add(rim)
   const points = new Float32Array(480 * 3)
   for (let i = 0; i < points.length; i++) points[i] = Math.sin(i * 127.1 + 3.2) * 78
   const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)), new THREE.PointsMaterial({ color: 0xb5c7d8, size: .055, transparent: true, opacity: .65 }))
@@ -42,6 +53,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
     ring.rotation.x = Math.PI / 2; ring.position.y = .025; ground.add(ring)
   }
   ground.visible = false; scene.add(ground)
+  ground.traverse(object => { if (object instanceof THREE.Mesh) object.receiveShadow = true })
   let setting: 'ground' | 'space' = 'space'
   let backdrop = '', backdropGeneration = 0
   const setBackdrop = (id: string): void => {
@@ -61,6 +73,8 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
   let model: THREE.Group | null = null, disposed = false, generation = 0, loaded = false, ready = false, id = '', triangles = 0
+  let glass: THREE.MeshPhysicalMaterial[] = []
+  const transmissionTargets = new Set<THREE.RenderTarget>()
   let width = 0, height = 0, lastVersion = -1
   const lastCamera = new THREE.Vector3(), lastRotation = new THREE.Quaternion()
   const reset = (): void => {
@@ -97,6 +111,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
     setting = mission.setting ?? 'space'; ground.visible = false
     setBackdrop(setting === 'ground' ? 'ground' : destination)
     const request = ++generation; id = mission.id; loaded = false; ready = false; triangles = 0
+    glass = []
     if (model) { disposeObject(model); model = null }
     onStatus('loading'); version++
     void loadSpacecraft(mission.model).then(root => {
@@ -105,7 +120,16 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       const box = new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
-      triangles = prepareSpacecraft(root, mission.id).triangles
+      triangles = prepareSpacecraft(root, mission.id, mission.setting !== 'ground').triangles
+      root.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return
+        const materials = Array.isArray(object.material) ? object.material : [object.material]
+        object.castShadow = !materials.some(material => material.transparent); object.receiveShadow = true
+        // Keep depth uniforms local: the renderer's shared depth material can
+        // otherwise upload a previous model's disposed colour map again.
+        object.customDepthMaterial ??= new THREE.MeshDepthMaterial()
+        for (const material of materials) if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0) glass.push(material)
+      })
       scene.add(model)
       if (setting === 'ground') {
         ground.position.y = new THREE.Box3().setFromObject(model).min.y - .05
@@ -121,7 +145,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
         })
         ground.scale.setScalar(radius * 1.05 / 4.6); ground.visible = true
       }
-      loaded = true; reset()
+      key.shadow.needsUpdate = true; loaded = true; reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }
   return {
@@ -141,6 +165,13 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       controls.update(dt)
       if (lastVersion === version && lastCamera.distanceToSquared(camera.position) < 1e-12 && lastRotation.angleTo(camera.quaternion) < 1e-7) return
       composer.render(dt)
+      // Three's glass pass owns an additional target per scene/camera. Capture it
+      // after the first glass draw so this short-lived inspection scene can free it.
+      if (transmissionTargets.size === 0) for (const material of glass) {
+        const properties = renderer.properties.get(material) as { uniforms?: { transmissionSamplerMap?: THREE.IUniform<THREE.Texture> } }
+        const map = properties.uniforms?.transmissionSamplerMap?.value
+        if (map?.renderTarget) transmissionTargets.add(map.renderTarget)
+      }
       if (loaded && !ready) { ready = true; onStatus('ready') }
       lastVersion = version; lastCamera.copy(camera.position); lastRotation.copy(camera.quaternion)
     },
@@ -149,6 +180,8 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       if (disposed) return
       disposed = true; generation++; backdropGeneration++; controls.dispose()
       if (model) disposeObject(model)
+      transmissionTargets.forEach(target => target.dispose())
+      key.shadow.dispose(); renderer.shadowMap.enabled = previousShadows.enabled; renderer.shadowMap.type = previousShadows.type
       disposeObject(stars); disposeObject(planet); disposeObject(ground); composer.dispose(); output.dispose(); scene.clear()
     },
   }
