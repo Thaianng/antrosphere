@@ -3,7 +3,8 @@
 // These are not engineering meshes and must retain the illustration label in the gallery.
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 globalThis.FileReader = class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then(result => { this.result = result; this.onloadend?.() }) }
@@ -14,23 +15,36 @@ export const foil = new T.MeshStandardMaterial({ name: 'Multilayer gold insulati
 export const white = new T.MeshStandardMaterial({ name: 'White thermal blanket', color: 0xdfded1, roughness: .74 })
 export const dark = new T.MeshStandardMaterial({ name: 'Instrument baffles', color: 0x171c23, roughness: .6 })
 export const blue = new T.MeshStandardMaterial({ name: 'Photovoltaic cells', color: 0x172f56, metalness: .55, roughness: .27 })
+const binding = new T.MeshStandardMaterial({ name: 'Thermal blanket edge binding', color: 0x68522b, metalness: .2, roughness: .72 })
 export function craft(name) {
   const root = new T.Group(); root.name = `${name} · illustrative reconstruction`
   const add = (name, geometry, material, at = [0, 0, 0]) => { const mesh = new T.Mesh(geometry, material); mesh.name = name; mesh.position.set(...at); root.add(mesh); return mesh }
-  const box = (name, size, material, at) => add(name, new T.BoxGeometry(...size), material, at)
+  const box = (name, size, material, at) => {
+    const minimum = Math.min(...size)
+    const geometry = minimum / Math.max(...size) < .12 ? new T.BoxGeometry(...size) : mergeVertices(new RoundedBoxGeometry(...size, minimum < .1 ? 1 : 2, Math.min(.035, minimum * .06)))
+    return add(name, geometry, material, at)
+  }
   const rod = (name, from, to, radius = .025) => {
     const a = new T.Vector3(...from), b = new T.Vector3(...to), d = b.clone().sub(a)
     const mesh = add(name, new T.CylinderGeometry(radius, radius, d.length(), 10), metal, a.clone().add(b).multiplyScalar(.5).toArray())
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return mesh
   }
   const blanket = (size, at) => {
-    const geometry = new T.BoxGeometry(...size, 18, 18, 18), p = geometry.attributes.position
-    // A continuous deterministic field on all faces: no random seams or cracks.
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), wave = 1 + .008 * Math.sin(x * 43 + y * 19) * Math.sin(z * 37 - y * 29)
-      p.setXYZ(i, x * wave, y * wave, z * wave)
+    const radius = Math.min(...size) * .065
+    const mesh = add('Padded multilayer thermal blanket', mergeVertices(new RoundedBoxGeometry(...size, 3, radius)), foil, at)
+    // Folded bindings around the front/back covers; fine crinkles use surface maps.
+    for (const side of [-1, 1]) {
+      const w = size[0] / 2 - radius, h = size[1] / 2 - radius, r = radius * .6
+      const shape = new T.Shape()
+      shape.moveTo(-w + r, -h); shape.lineTo(w - r, -h); shape.quadraticCurveTo(w, -h, w, -h + r)
+      shape.lineTo(w, h - r); shape.quadraticCurveTo(w, h, w - r, h)
+      shape.lineTo(-w + r, h); shape.quadraticCurveTo(-w, h, -w, h - r)
+      shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h)
+      const points = shape.getPoints(6).slice(0, -1).map(p => new T.Vector3(p.x, p.y, side * (size[2] / 2 + .002)))
+      const curve = new T.CatmullRomCurve3(points, true)
+      add('Folded blanket cover binding', new T.TubeGeometry(curve, 64, radius * .055, 5, true), binding, at)
     }
-    geometry.computeVertexNormals(); return add('Crinkled thermal blanket', geometry, foil, at)
+    return mesh
   }
   const wing = (side, span, length, center, mirrorStrips = false) => {
     rod('Solar array hinge', [side * .58, 0, 0], [side * (center - span / 2), 0, 0], .04)
