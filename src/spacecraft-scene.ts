@@ -52,7 +52,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
   }
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
-  let model: THREE.Group | null = null, disposed = false, generation = 0, ready = false, id = '', triangles = 0
+  let model: THREE.Group | null = null, disposed = false, generation = 0, loaded = false, ready = false, id = '', triangles = 0
   let width = 0, height = 0, lastVersion = -1
   const lastCamera = new THREE.Vector3(), lastRotation = new THREE.Quaternion()
   const reset = (): void => {
@@ -85,7 +85,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
   }
   const select = (mission: SpacecraftMission, destination: string): void => {
     setBackdrop(destination)
-    const request = ++generation; id = mission.id; ready = false; triangles = 0
+    const request = ++generation; id = mission.id; loaded = false; ready = false; triangles = 0
     if (model) { disposeObject(model); model = null }
     onStatus('loading'); version++
     void loadSpacecraft(mission.model).then(root => {
@@ -95,7 +95,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
       triangles = prepareSpacecraft(root, mission.id).triangles
-      scene.add(model); ready = true; onStatus('ready'); reset()
+      scene.add(model); loaded = true; reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }
   return {
@@ -114,7 +114,9 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       }
       controls.update(dt)
       if (lastVersion === version && lastCamera.distanceToSquared(camera.position) < 1e-12 && lastRotation.angleTo(camera.quaternion) < 1e-7) return
-      composer.render(dt); lastVersion = version; lastCamera.copy(camera.position); lastRotation.copy(camera.quaternion)
+      composer.render(dt)
+      if (loaded && !ready) { ready = true; onStatus('ready') }
+      lastVersion = version; lastCamera.copy(camera.position); lastRotation.copy(camera.quaternion)
     },
     state: () => ({ id, ready, triangles }),
     dispose(): void {
