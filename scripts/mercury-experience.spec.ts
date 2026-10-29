@@ -23,9 +23,9 @@ test('Mercury mission gallery preserves the atlas date and camera while renderin
   let messengerGPU: State['gpu'] | null = null
   await expect(page.locator('#info-missions')).toBeVisible({ timeout: 2000 })
   await page.locator('#info-missions').click()
-  await expect(page.locator('#mercury-missions')).toBeVisible()
+  await expect(page.locator('#spacecraft-missions')).toBeVisible()
   for (const id of ['mariner10', 'messenger', 'bepicolombo', 'messenger']) {
-    await page.locator(`[data-mercury-mission="${id}"]`).click()
+    await page.locator('#mission-picker').selectOption(id)
     await expect.poll(async () => (await state(page)).mercuryMission?.ready).toBe(true)
     const snapshot = await state(page)
     expect(snapshot.mercuryMission?.id).toBe(id)
@@ -45,7 +45,7 @@ test('Mercury mission gallery preserves the atlas date and camera while renderin
   await page.locator('#mission-look').focus(); await page.keyboard.press('ArrowRight')
   await page.locator('#mission-reset').click()
   await page.keyboard.press('Escape')
-  await expect(page.locator('#mercury-missions')).toHaveCount(0)
+  await expect(page.locator('#spacecraft-missions')).toHaveCount(0)
   await expect(page.locator('#info-missions')).toBeFocused()
   const after = await state(page)
   expect(after.focus).toBe('mercury'); expect(after.simMs).toBe(before.simMs)
@@ -62,26 +62,26 @@ test('Mercury mission gallery remains usable on a Lite phone and handles unavail
   await page.route('**/models/bepicolombo.glb', r => r.abort())
   await page.locator('#info-missions').click()
   await expect(page.locator('#mission-exit')).toBeInViewport()
-  await page.locator('[data-mercury-mission="bepicolombo"]').click()
+  await page.locator('#mission-picker').selectOption('bepicolombo')
   await expect(page.locator('#mission-retry')).toBeVisible()
   await expect(page.locator('#mission-status')).toContainText('mô hình')
   await page.unroute('**/models/bepicolombo.glb'); await page.locator('#mission-retry').click()
   await expect.poll(async () => (await state(page)).mercuryMission?.ready).toBe(true)
   await page.screenshot({ path: '/tmp/antrosphere-mission-phone.png' })
-  for (const selector of ['#mission-exit', '#mission-reset', '[data-mercury-mission="mariner10"]']) await expect(page.locator(selector)).toBeInViewport()
+  for (const selector of ['#mission-exit', '#mission-reset', '#mission-picker']) await expect(page.locator(selector)).toBeInViewport()
   for (const [width, height] of [[320, 600], [768, 1024], [667, 375]]) {
     await page.setViewportSize({ width, height })
     await expect(page.locator('#mission-exit')).toBeInViewport()
     await expect(page.locator('#mission-reset')).toBeInViewport()
-    await expect(page.locator('[data-mercury-mission="bepicolombo"]')).toBeInViewport()
-    expect(await page.locator('#mercury-missions').evaluate(el => el.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.locator('#mission-picker')).toBeInViewport()
+    expect(await page.locator('#spacecraft-missions').evaluate(el => el.scrollWidth <= innerWidth)).toBe(true)
     if (height < 500) {
       const nav = await page.locator('#mission-nav').boundingBox(), report = await page.locator('.mission-report').boundingBox()
       expect(nav!.x + nav!.width).toBeLessThan(report!.x)
     }
     await page.screenshot({ path: `/tmp/antrosphere-mission-screen-${width}.png` })
   }
-  expect(await page.locator('#mercury-missions').evaluate(el => el.scrollWidth <= innerWidth)).toBe(true)
+  expect(await page.locator('#spacecraft-missions').evaluate(el => el.scrollWidth <= innerWidth)).toBe(true)
   await page.locator('#mission-exit').click()
   await expect(page.locator('#info-missions')).toBeFocused()
   expect(large).toEqual([]); expect(errors).toEqual([])
@@ -118,10 +118,10 @@ test('Mercury closes during slow spacecraft loads without leaving extra decoder 
   try {
     for (let i = 0; i < 2; i++) {
       await page.locator('#info-missions').click()
-      await expect(page.locator('#mercury-missions')).toBeVisible()
+      await expect(page.locator('#spacecraft-missions')).toBeVisible()
       await expect(page.locator('#mission-look')).toHaveAttribute('aria-busy', 'true')
       await page.locator('#mission-exit').click()
-      await expect(page.locator('#mercury-missions')).toHaveCount(0)
+      await expect(page.locator('#spacecraft-missions')).toHaveCount(0)
     }
   } finally { release() }
   await expect.poll(() => page.workers().length).toBeGreaterThan(workers)

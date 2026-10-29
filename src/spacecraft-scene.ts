@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
-import type { MercuryMission } from './mercury-missions'
+import { MISSION_DESTINATIONS, type SpacecraftMission } from './spacecraft-missions'
 
 function disposeObject(root: THREE.Object3D): void {
   const resources = new Set<{ dispose(): void }>()
@@ -20,43 +20,81 @@ function disposeObject(root: THREE.Object3D): void {
 }
 
 /** The existing renderer is borrowed only while the modal is open. No second WebGL context. */
-export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
+export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 200)
-  scene.environment = spacecraftEnvironment(renderer); scene.environmentIntensity = .8
+  scene.environment = spacecraftEnvironment(renderer); scene.environmentIntensity = .65
   const controls = new OrbitControls(camera, interaction)
-  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.8; controls.maxDistance = 42; controls.rotateSpeed = .5
-  scene.add(new THREE.HemisphereLight(0xc9ddf1, 0x29241d, 1.15))
-  const key = new THREE.DirectionalLight(0xffedd1, 3.4); key.position.set(-5, 6, 8); scene.add(key)
-  const rim = new THREE.DirectionalLight(0xa4c6ef, 2.2); rim.position.set(5, 3, -6); scene.add(rim)
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.8; controls.maxDistance = 120; controls.rotateSpeed = .5
+  scene.add(new THREE.HemisphereLight(0xc9ddf1, 0x29241d, .4))
+  const key = new THREE.DirectionalLight(0xffedd1, 2.5); key.position.set(-5, 6, 8); scene.add(key)
+  const rim = new THREE.DirectionalLight(0xa4c6ef, 1.4); rim.position.set(5, 3, -6); scene.add(rim)
   const points = new Float32Array(480 * 3)
   for (let i = 0; i < points.length; i++) points[i] = Math.sin(i * 127.1 + 3.2) * 78
   const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)), new THREE.PointsMaterial({ color: 0xb5c7d8, size: .055, transparent: true, opacity: .65 }))
   scene.add(stars)
   let version = 0
-  const map = new THREE.TextureLoader().load('textures/2k_mercury.webp', () => version++)
-  map.colorSpace = THREE.SRGBColorSpace
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(5, 64, 48), new THREE.MeshStandardMaterial({ map, roughness: 1 }))
-  planet.position.set(-3, -7.5, -10); scene.add(planet)
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(5.5, 64, 48), new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 1 }))
+  planet.position.set(-4, -8, -14); planet.visible = false; scene.add(planet)
+  let backdrop = '', backdropGeneration = 0
+  const setBackdrop = (id: string): void => {
+    if (backdrop === id) return
+    backdrop = id; const request = ++backdropGeneration
+    planet.material.map?.dispose(); planet.material.map = null; planet.material.emissiveMap = null; planet.visible = false
+    const destination = MISSION_DESTINATIONS.find(d => d.id === id)
+    if (!destination?.backdrop) return
+    const map = new THREE.TextureLoader().load('textures/' + destination.backdrop, () => {
+      if (disposed || request !== backdropGeneration) { map.dispose(); return }
+      map.colorSpace = THREE.SRGBColorSpace; planet.material.map = map
+      planet.material.emissive.setHex(id === 'sun' ? 0xffe5c4 : 0x000000)
+      planet.material.emissiveMap = id === 'sun' ? map : null; planet.material.emissiveIntensity = .65
+      planet.material.needsUpdate = true; planet.visible = true; version++
+    }, undefined, () => { map.dispose() })
+  }
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
   let model: THREE.Group | null = null, disposed = false, generation = 0, ready = false, id = '', triangles = 0
   let width = 0, height = 0, lastVersion = -1
   const lastCamera = new THREE.Vector3(), lastRotation = new THREE.Quaternion()
   const reset = (): void => {
-    const d = Math.max(innerHeight < 500 && innerWidth >= 600 ? 17 : 13, innerHeight / innerWidth * 10)
-    controls.target.set(0, 0, 0); camera.position.set(d * .46, d * .28, d * .84); controls.update(); version++
+    // Fit real vertices: a box around long antennas includes large empty corners.
+    const nav = document.getElementById('mission-nav')!.getBoundingClientRect()
+    const report = document.querySelector('.mission-report')!.getBoundingClientRect()
+    const footer = document.querySelector('.mission-footer')!.getBoundingClientRect()
+    const wide = innerWidth > 820 || innerHeight < 500 && innerWidth >= 600
+    const left = 22, right = wide ? report.left - 24 : innerWidth - 22
+    const top = nav.bottom + 12, bottom = wide ? footer.top - 16 : report.top - 12
+    const availableW = Math.max(100, right - left), availableH = Math.max(100, bottom - top)
+    camera.setViewOffset(innerWidth, innerHeight, innerWidth / 2 - (left + right) / 2, innerHeight / 2 - (top + bottom) / 2, innerWidth, innerHeight)
+    controls.target.set(0, 0, 0); camera.position.set(.46, .28, .84).normalize(); camera.lookAt(0, 0, 0)
+    let distance = 13
+    if (model) {
+      model.updateMatrixWorld(true)
+      const inverse = camera.quaternion.clone().invert(), point = new THREE.Vector3()
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      distance = 0
+      model.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return
+        const positions = object.geometry.attributes.position
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).applyQuaternion(inverse)
+          distance = Math.max(distance, point.z + Math.max(Math.abs(point.x) * innerHeight / (tangent * availableW), Math.abs(point.y) * innerHeight / (tangent * availableH)) * 1.06)
+        }
+      })
+    }
+    camera.position.multiplyScalar(distance); controls.update(); version++
   }
-  const select = (mission: MercuryMission): void => {
+  const select = (mission: SpacecraftMission, destination: string): void => {
+    setBackdrop(destination)
     const request = ++generation; id = mission.id; ready = false; triangles = 0
     if (model) { disposeObject(model); model = null }
     onStatus('loading'); version++
     void loadSpacecraft(mission.model).then(root => {
       if (disposed || request !== generation) { disposeObject(root); return }
-      if (mission.id === 'bepicolombo') root.rotation.x = -Math.PI / 2
+      if (mission.rotation) root.rotation.set(...mission.rotation)
       const box = new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
-      triangles = prepareSpacecraft(root).triangles
+      triangles = prepareSpacecraft(root, mission.id).triangles
       scene.add(model); ready = true; onStatus('ready'); reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }
@@ -71,8 +109,6 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
       if (disposed || document.hidden) return
       if (width !== innerWidth || height !== innerHeight) {
         width = innerWidth; height = innerHeight; camera.aspect = width / height; camera.updateProjectionMatrix()
-        const wide = width > 820 || height < 500 && width >= 600
-        camera.setViewOffset(width, height, wide ? width * .16 : 0, wide ? -height * .02 : height * .17, width, height)
         composer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5, Math.sqrt(1_200_000 / (width * height))))
         composer.setSize(width, height); reset()
       }
@@ -83,7 +119,7 @@ export function createMercuryMissionScene(renderer: THREE.WebGLRenderer, interac
     state: () => ({ id, ready, triangles }),
     dispose(): void {
       if (disposed) return
-      disposed = true; generation++; controls.dispose()
+      disposed = true; generation++; backdropGeneration++; controls.dispose()
       if (model) disposeObject(model)
       disposeObject(stars); disposeObject(planet); composer.dispose(); output.dispose(); scene.clear()
     },

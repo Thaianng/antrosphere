@@ -33,7 +33,7 @@ import { GRAPHICS_PROFILES, resolveGraphicsQuality, type GraphicsQuality } from 
 import { createCinematicGrade } from './graphics-grade'
 import { initCinematicExplorer } from './cinematic-explorer'
 import { initInteriorExplorer } from './body-interior-explorer'
-import { initMercuryExplorer } from './mercury-explorer'
+import { initSpacecraftExplorer } from './spacecraft-explorer'
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
 import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
@@ -95,10 +95,10 @@ const DPR = Math.min(devicePixelRatio, GRAPHICS.maxDpr)
 renderer.setPixelRatio(DPR)
 G.setNebulaRenderer(renderer)
 renderer.setSize(innerWidth, innerHeight, false)
-const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: () => { mercuryExplorer.close(); interiorExplorer.close(); stopTour() }, reload: () => { saveResume('planet'); location.reload() } })
-const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { mercuryExplorer.close(); interiorExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
-const interiorExplorer = initInteriorExplorer({ renderer, language: LANG, onOpen: () => { mercuryExplorer.close(); planetExplorer.close(); cinematicExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
-const mercuryExplorer = initMercuryExplorer({ renderer, language: LANG, loadSpacecraft: async url => (await (await gltf()).loadAsync(url)).scene, onOpen: () => { interiorExplorer.close(); cinematicExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios() } })
+const planetExplorer = initPlanetExplorer({ renderer, language: LANG, steps: GRAPHICS.environmentSteps, pixelBudget: GRAPHICS.environmentPixels, onOpen: () => { spacecraftExplorer.close(); interiorExplorer.close(); stopTour() }, reload: () => { saveResume('planet'); location.reload() } })
+const cinematicExplorer = initCinematicExplorer({ renderer, graphics: GRAPHICS, language: LANG, onOpen: () => { spacecraftExplorer.close(); interiorExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
+const interiorExplorer = initInteriorExplorer({ renderer, language: LANG, onOpen: () => { spacecraftExplorer.close(); planetExplorer.close(); cinematicExplorer.close(); stopTour(); stopScenarios(); openEvents(false); openSettings(false) } })
+const spacecraftExplorer = initSpacecraftExplorer({ renderer, language: LANG, loadSpacecraft: async url => (await (await gltf()).loadAsync(url)).scene, onOpen: () => { interiorExplorer.close(); cinematicExplorer.close(); planetExplorer.close(); stopTour(); stopScenarios() } })
 renderer.toneMapping = THREE.NeutralToneMapping // keeps hue and saturation (ACES bleached deserts and oceans)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1e-7, 1e17) // far enough for galaxies billions of ly away
@@ -795,7 +795,7 @@ async function loadModel(n: Node) {
     root.position.sub(box.getCenter(V3()))
     scene.environment ??= spacecraftEnvironment(renderer)
     scene.environmentIntensity = .22
-    prepareSpacecraft(root)
+    prepareSpacecraft(root, n.b.id)
     const wrap = new THREE.Group()
     wrap.add(root)
     wrap.userData.fit = n.b.model!.size / 1000 / UNIT / Math.max(size.x, size.y, size.z) // scene units per model unit
@@ -2299,7 +2299,7 @@ function liveDistance(n: Node) {
 function select(n: Node) {
   planetExplorer.select(n.b)
   interiorExplorer.select(n.b.id)
-  mercuryExplorer.select(n.b.id)
+  spacecraftExplorer.select(n.b.id)
   if (sky) skyPick = n
   $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
@@ -4079,7 +4079,7 @@ renderer.setAnimationLoop((now) => {
   lastFrame = now
   timer.update()
   const dt = Math.min(timer.getDelta(), 0.1)
-  if (mercuryExplorer.render(dt)) { detailMaps.focus(null); return }
+  if (spacecraftExplorer.render(dt)) { detailMaps.focus(null); return }
   if (interiorExplorer.render(dt)) return
   if (cinematicExplorer.render(dt)) return
   if (planetExplorer.render(dt)) return
@@ -4140,4 +4140,4 @@ function systemPresentationState() {
     return { id: n.b.id, radius: n.rVis, drawn: n.rDraw ?? n.rVis, pixels: (n.rDraw ?? n.rVis) / depth * f, screen: [p.x, p.y], position: n.vis.toArray(), physical: n.phys.toArray(), visible: n.shown && n.group.visible && depth > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }
   }) }
 }
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, mercuryMission: mercuryExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, spacecraft: spacecraftExplorer.state(), mercuryMission: spacecraftExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

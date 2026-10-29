@@ -115,7 +115,7 @@ export const FEATURES: [string, string, number, number, string][] = [
   ['Rheasilvia', 'vesta', -75, -59, 'Giant impact basin with a 22 km central peak'],
 ]
 
-const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, iris: 3.7, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // NASA 3D Resources; size in m
+const MODELS: Record<string, number> = { chandra: 13.8, fermi: 2.8, hinode: 4, iris: 3.7, jwst: 21, sdo: 6.3, swift: 5.6, tess: 3.9 } // Spacecraft spans in m; attribution in public/models/SPACECRAFT-SOURCES.md
 // Dish (Parker: heat shield) onto +Z, the side turned to Earth (Parker: the Sun): NASA's Voyager and Juno look along +Y, Pioneer and Parker along −Z
 const PROBE_ROT: Record<string, [number, number, number]> = { 'voyager-detail': [Math.PI / 2, 0, 0], newhorizons: [Math.PI / 2, 0, 0], pioneer: [0, Math.PI, 0], parker: [0, Math.PI, 0], juno: [Math.PI / 2, 0, 0] }
 export const BODIES: Body[] = [
