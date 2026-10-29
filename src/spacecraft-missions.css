@@ -10,9 +10,9 @@ body.spacecraft-missions-open #ui, body.spacecraft-missions-open #labels { visib
 #mission-nav { position: absolute; top: 112px; left: 36px; right: 360px; max-width: 680px; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: 16px 12px; }
 #mission-nav label { display: grid; gap: 7px; color: #a2b4c5; font: 10px/1.5 var(--mono); }
 #mission-nav select { min-height: 46px; width: 100%; min-width: 0; padding: 10px 28px 10px 12px; border: 1px solid #354250; border-radius: 9px; background: #090f19f2; color: #e6f1f8; font: 12px 'Space Grotesk', system-ui, sans-serif; color-scheme: dark; text-overflow: ellipsis; }
-.mission-steppers { display: flex; align-items: center; gap: 12px; grid-column: 1 / -1; }
+.mission-steppers { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
 .mission-steppers button { width: 44px; height: 44px; border: 1px solid var(--faint); border-radius: 50%; background: #080e18dc; color: #c1d6e4; font-size: 17px; }
-#mission-count { min-width: 52px; color: #9bb3c5; font: 10px var(--mono); text-align: center; }
+#mission-count { min-width: 36px; color: #9bb3c5; font: 10px var(--mono); text-align: center; }
 .mission-report { position: absolute; width: 290px; right: 36px; top: 29%; max-height: calc(71% - 56px); overflow: auto; padding: 20px 0 20px 22px; border-left: 1px solid #b9c8dc2e; background: linear-gradient(90deg, #02060b88, #02060bdd); scrollbar-width: thin; }
 .mission-report h2 { margin: 9px 0 6px; font-size: clamp(28px, 3.2vw, 44px); font-weight: 400; letter-spacing: -.045em; overflow-wrap: anywhere; }
 #mission-agency { color: #8ca4b8; font: 10px/1.7 var(--mono); margin: 0 0 24px; }
@@ -59,3 +59,5 @@ body.spacecraft-missions-open #ui, body.spacecraft-missions-open #labels { visib
   .mission-footer small { display: none; }
 }
 @media (max-width: 360px) { .mission-header span { letter-spacing: .06em; font-size: 7px; } .mission-header p { font-size: 13px; } }
+
+#mission-destination-note { color: #a5d5e5; font-size: 11px; line-height: 1.8; padding: 12px; border-left: 2px solid #79dbf4; background: #10202b99; }

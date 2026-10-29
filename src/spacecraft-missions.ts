@@ -2,14 +2,25 @@ import { BODIES } from './bodies'
 import { MERCURY_MISSIONS } from './mercury-missions'
 
 export type MissionText = readonly [string, string]
-export type SpacecraftMission = { id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number] }
-export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string }[] = [
+export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station'
+export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = [
+  { id: 'probe', name: ['Deep-space probe', 'Tàu thăm dò'] }, { id: 'orbiter', name: ['Orbiter', 'Tàu quỹ đạo'] },
+  { id: 'flyby', name: ['Flyby', 'Tàu bay ngang'] }, { id: 'lander', name: ['Lander / entry probe', 'Tàu đổ bộ / khí quyển'] },
+  { id: 'rover', name: ['Rover', 'Xe thám hiểm'] }, { id: 'aircraft', name: ['Aircraft', 'Thiết bị bay'] },
+  { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm không gian'] },
+]
+export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number] }
+export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string; note?: MissionText }[] = [
   { id: 'sun', name: ['Sun', 'Mặt Trời'], backdrop: '2k_sun.webp' },
   { id: 'mercury', name: ['Mercury', 'Sao Thủy'], backdrop: '2k_mercury.webp' },
   { id: 'venus', name: ['Venus', 'Sao Kim'], backdrop: '2k_venus_atmosphere.webp' },
   { id: 'moon', name: ['Moon', 'Mặt Trăng'], backdrop: '2k_moon.webp' },
   { id: 'mars', name: ['Mars', 'Sao Hỏa'], backdrop: '2k_mars.webp' },
-  { id: 'giants', name: ['Outer planets', 'Các hành tinh ngoài'], backdrop: '2k_jupiter.webp' },
+  { id: 'jupiter', name: ['Jupiter & moons', 'Sao Mộc & vệ tinh'], backdrop: '2k_jupiter.webp' },
+  { id: 'saturn', name: ['Saturn & moons', 'Sao Thổ & vệ tinh'], backdrop: '2k_saturn.webp' },
+  { id: 'uranus', name: ['Uranus', 'Sao Thiên Vương'], backdrop: '2k_uranus.webp', note: ['Only Voyager 2 has visited Uranus: a flyby in 1986. No spacecraft has orbited it.', 'Mới có Voyager 2 bay ngang Sao Thiên Vương năm 1986. Chưa có tàu vào quỹ đạo hành tinh này.'] },
+  { id: 'neptune', name: ['Neptune & Triton', 'Sao Hải Vương & Triton'], backdrop: '2k_neptune.webp', note: ['Only Voyager 2 has visited Neptune and Triton: a flyby in 1989.', 'Mới có Voyager 2 bay ngang Sao Hải Vương và Triton năm 1989.'] },
+  { id: 'pluto', name: ['Pluto & Kuiper belt', 'Sao Diêm Vương & vành đai Kuiper'], backdrop: 'moons/pluto.webp' },
   { id: 'small-bodies', name: ['Asteroids & comets', 'Tiểu hành tinh & sao chổi'] },
   { id: 'beyond', name: ['Deep space', 'Không gian sâu'] },
   { id: 'earth', name: ['Earth & observatories', 'Trái Đất & đài quan sát'], backdrop: 'earth/06_2k.webp' },
@@ -29,15 +40,15 @@ const catalogue: readonly [string, readonly string[], string, string, string][] 
   ['solarorbiter', ['sun', 'venus'], 'ESA / NASA', 'https://www.esa.int/Science_Exploration/Space_Science/Solar_Orbiter/Solar_Orbiter_factsheet', 'Tấm chắn nhiệt đen bảo vệ các thiết bị nhìn qua những cửa nhỏ. Tàu nghiên cứu Mặt Trời và vùng cực từ quỹ đạo nghiêng.'],
   ['tess', ['earth'], 'NASA / MIT', 'https://science.nasa.gov/mission/tess/', 'Bốn camera tìm hành tinh ngoài Hệ Mặt Trời qua những lần chúng đi ngang sao mẹ.'],
   ['jwst', ['earth'], 'NASA / ESA / CSA', 'https://science.nasa.gov/mission/webb/', 'Kính thiên văn hồng ngoại với gương phân đoạn và tấm chắn nhiệt nhiều lớp.'],
-  ['voyager1', ['beyond', 'giants'], 'NASA / JPL', 'https://science.nasa.gov/mission/voyager/voyager-1/', 'Tàu đã bay qua Sao Mộc, Sao Thổ và đi vào không gian liên sao. Chảo liên lạc, cần đo từ trường và máy phát điện đồng vị là những chi tiết đặc trưng.'],
-  ['voyager2', ['beyond', 'giants'], 'NASA / JPL', 'https://science.nasa.gov/mission/voyager/voyager-2/', 'Tàu duy nhất đã ghé cả bốn hành tinh khí và băng khổng lồ, trước khi đi vào không gian liên sao.'],
-  ['pioneer10', ['beyond', 'giants'], 'NASA', 'https://science.nasa.gov/mission/pioneer-10/', 'Tàu đầu tiên vượt vành đai tiểu hành tinh và bay ngang Sao Mộc.'],
-  ['pioneer11', ['beyond', 'giants'], 'NASA', 'https://science.nasa.gov/mission/pioneer-11/', 'Tàu tiên phong thăm Sao Mộc và là tàu đầu tiên bay ngang Sao Thổ.'],
-  ['newhorizons', ['beyond'], 'NASA / JHUAPL / SwRI', 'https://science.nasa.gov/mission/new-horizons/', 'Khảo sát Sao Diêm Vương và Arrokoth trong vành đai Kuiper.'],
+  ['voyager1', ['beyond', 'jupiter', 'saturn'], 'NASA / JPL', 'https://science.nasa.gov/mission/voyager/voyager-1/', 'Tàu đã bay qua Sao Mộc, Sao Thổ và đi vào không gian liên sao. Chảo liên lạc, cần đo từ trường và máy phát điện đồng vị là những chi tiết đặc trưng.'],
+  ['voyager2', ['beyond', 'jupiter', 'saturn', 'uranus', 'neptune'], 'NASA / JPL', 'https://science.nasa.gov/mission/voyager/voyager-2/', 'Tàu duy nhất đã ghé cả bốn hành tinh khí và băng khổng lồ, trước khi đi vào không gian liên sao.'],
+  ['pioneer10', ['beyond', 'jupiter'], 'NASA', 'https://science.nasa.gov/mission/pioneer-10/', 'Tàu đầu tiên vượt vành đai tiểu hành tinh và bay ngang Sao Mộc.'],
+  ['pioneer11', ['beyond', 'jupiter', 'saturn'], 'NASA', 'https://science.nasa.gov/mission/pioneer-11/', 'Tàu tiên phong thăm Sao Mộc và là tàu đầu tiên bay ngang Sao Thổ.'],
+  ['newhorizons', ['pluto', 'jupiter', 'beyond'], 'NASA / JHUAPL / SwRI', 'https://science.nasa.gov/mission/new-horizons/', 'Khảo sát Sao Diêm Vương và Arrokoth trong vành đai Kuiper.'],
   ['parker', ['sun', 'venus'], 'NASA / JHUAPL', 'https://science.nasa.gov/mission/parker-solar-probe/', 'Tấm chắn nhiệt bảo vệ thiết bị khi tàu nghiên cứu vành nhật hoa. Tàu dùng các lần bay ngang Sao Kim để điều chỉnh quỹ đạo.'],
-  ['juno', ['giants'], 'NASA / JPL', 'https://science.nasa.gov/mission/juno/', 'Ba cánh pin Mặt Trời đặc trưng cung cấp điện cho tàu nghiên cứu Sao Mộc.'],
-  ['cassini', ['giants'], 'NASA / ESA / ASI', 'https://science.nasa.gov/mission/cassini/', 'Tàu đã nghiên cứu Sao Thổ, vành đai và các vệ tinh trong 13 năm trên quỹ đạo.'],
-  ['galileo', ['giants', 'venus'], 'NASA / JPL', 'https://science.nasa.gov/mission/galileo/', 'Tàu đầu tiên vào quỹ đạo Sao Mộc, mang theo thiết bị thả vào khí quyển hành tinh.'],
+  ['juno', ['jupiter'], 'NASA / JPL', 'https://science.nasa.gov/mission/juno/', 'Ba cánh pin Mặt Trời đặc trưng cung cấp điện cho tàu nghiên cứu Sao Mộc.'],
+  ['cassini', ['saturn', 'jupiter'], 'NASA / ESA / ASI', 'https://science.nasa.gov/mission/cassini/', 'Tàu đã nghiên cứu Sao Thổ, vành đai và các vệ tinh trong 13 năm trên quỹ đạo.'],
+  ['galileo', ['jupiter', 'venus'], 'NASA / JPL', 'https://science.nasa.gov/mission/galileo/', 'Tàu đầu tiên vào quỹ đạo Sao Mộc, mang theo thiết bị thả vào khí quyển hành tinh.'],
   ['rosetta', ['small-bodies'], 'ESA', 'https://www.esa.int/Science_Exploration/Space_Science/Rosetta', 'Tàu đã đồng hành với sao chổi 67P và triển khai tàu đổ bộ Philae.'],
   ['mro', ['mars'], 'NASA / JPL', 'https://science.nasa.gov/mission/mars-reconnaissance-orbiter/', 'Quan sát bề mặt Sao Hỏa ở độ phân giải cao và hỗ trợ liên lạc với các tàu trên mặt đất.'],
   ['maven', ['mars'], 'NASA', 'https://science.nasa.gov/mission/maven/', 'Nghiên cứu khí quyển trên cao và quá trình Sao Hỏa mất khí ra không gian.'],
@@ -48,36 +59,50 @@ const catalogue: readonly [string, readonly string[], string, string, string][] 
   ['stardust', ['small-bodies'], 'NASA / JPL', 'https://science.nasa.gov/mission/stardust/', 'Thu bụi sao chổi Wild 2 bằng aerogel rồi đưa mẫu về Trái Đất.'],
   ['deepimpact', ['small-bodies'], 'NASA / JPL', 'https://science.nasa.gov/mission/deep-impact/', 'Tàu mẹ quan sát thiết bị va chạm được thả vào sao chổi Tempel 1.'],
   ['osirisrex', ['small-bodies'], 'NASA', 'https://science.nasa.gov/mission/osiris-rex/', 'Thu mẫu từ Bennu và đưa khoang mẫu về Trái Đất; tàu mẹ tiếp tục hành trình OSIRIS-APEX.'],
-  ['ulysses', ['sun', 'giants'], 'ESA / NASA', 'https://science.nasa.gov/mission/ulysses/', 'Dùng lực hấp dẫn Sao Mộc để bay ra khỏi mặt phẳng các hành tinh và khảo sát hai cực Mặt Trời.'],
+  ['ulysses', ['sun', 'jupiter'], 'ESA / NASA', 'https://science.nasa.gov/mission/ulysses/', 'Dùng lực hấp dẫn Sao Mộc để bay ra khỏi mặt phẳng các hành tinh và khảo sát hai cực Mặt Trời.'],
   ['keplertel', ['earth'], 'NASA', 'https://science.nasa.gov/mission/kepler/', 'Tìm hàng nghìn ngoại hành tinh bằng cách đo những thay đổi rất nhỏ trong độ sáng của sao.'],
   ['spitzer', ['earth'], 'NASA', 'https://science.nasa.gov/mission/spitzer/', 'Kính thiên văn hồng ngoại khảo sát bụi lạnh, các vùng tạo sao và ngoại hành tinh.'],
 ]
+function missionKind(id: string): MissionKind {
+  if (id === 'iss') return 'station'
+  if (['hst', 'chandra', 'swift', 'fermi', 'sdo', 'hinode', 'iris', 'tess', 'jwst', 'keplertel', 'spitzer', 'soho', 'stereo', 'ace', 'wind'].includes(id)) return 'observatory'
+  if (['voyager1', 'voyager2', 'pioneer10', 'pioneer11', 'newhorizons', 'mariner10'].includes(id)) return 'flyby'
+  if (['apollo-lm'].includes(id)) return 'lander'
+  if (['juno', 'cassini', 'galileo', 'mro', 'maven', 'odyssey', 'lro', 'messenger', 'dawn', 'near', 'magellan', 'venusexpress', 'akatsuki', 'ladee', 'clementine'].includes(id)) return 'orbiter'
+  return 'probe'
+}
 const existing: SpacecraftMission[] = catalogue.flatMap(([id, destinations, agency, source, vn]) => {
   const body = BODIES.find(b => b.id === id)
   if (!body?.model) return []
-  return [{ id, name: body.en ?? body.name, destinations, years: body.facts.find(([k]) => k === 'Launched')?.[1] ?? '', agency, model: body.model.url, credit: ['iris', 'solarorbiter'].includes(id) ? reconstructed : nasaCredit, summary: [body.desc.length > 25 ? body.desc : `${body.desc}. Observes: ${body.facts.find(([k]) => k === 'Observes')?.[1] ?? 'space'}.`, vn] as MissionText, details: [], source }]
+  return [{ id, kind: missionKind(id), name: body.en ?? body.name, destinations, years: body.facts.find(([k]) => k === 'Launched')?.[1] ?? '', agency, model: body.model.url, credit: ['iris', 'solarorbiter'].includes(id) ? reconstructed : nasaCredit, summary: [body.desc.length > 25 ? body.desc : `${body.desc}. Observes: ${body.facts.find(([k]) => k === 'Observes')?.[1] ?? 'space'}.`, vn] as MissionText, details: [], source }]
 })
 function exhibit(id: string, name: string, destination: string, years: string, agency: string, summary: MissionText, source: string, illustration = false): SpacecraftMission {
-  return { id, name, destinations: [destination], years, agency, model: `models/${id}.glb`, summary, source, credit: illustration ? reconstructed : nasaCredit, details: [] }
+  return { id, kind: missionKind(id), name, destinations: [destination], years, agency, model: `models/${id}.glb`, summary, source, credit: illustration ? reconstructed : nasaCredit, details: [] }
 }
 const additions: SpacecraftMission[] = [
-  exhibit('soho', 'SOHO', 'sun', '1995 · launch / phóng', 'ESA / NASA', ['Studies the Sun from the Sun–Earth L1 region, including its interior, corona and solar wind.', 'Quan sát cấu trúc bên trong, vành nhật hoa và gió Mặt Trời từ vùng điểm L1 Mặt Trời–Trái Đất.'], 'https://science.nasa.gov/mission/soho/'),
-  exhibit('stereo', 'STEREO', 'sun', '2006 · launch / phóng', 'NASA', ['Twin observatories designed to observe solar eruptions from different viewing angles. The model represents one spacecraft.', 'Cặp đài quan sát được thiết kế để nhìn các vụ phun trào từ nhiều hướng. Mô hình thể hiện một tàu.'], 'https://science.nasa.gov/mission/stereo/'),
-  exhibit('ace', 'ACE', 'sun', '1997 · launch / phóng', 'NASA', ['Samples particles and magnetic fields in the solar wind near Sun–Earth L1.', 'Đo các hạt và từ trường trong gió Mặt Trời gần điểm L1 Mặt Trời–Trái Đất.'], 'https://science.nasa.gov/mission/ace/'),
-  exhibit('wind', 'Wind', 'sun', '1994 · launch / phóng', 'NASA', ['A spinning observatory measuring the solar wind and its interaction with Earth’s environment.', 'Đài quan sát tự quay, đo gió Mặt Trời và tương tác của nó với môi trường quanh Trái Đất.'], 'https://science.nasa.gov/mission/wind/'),
+  exhibit('soho', 'SOHO', 'sun', '1995', 'ESA / NASA', ['Studies the Sun from the Sun–Earth L1 region, including its interior, corona and solar wind.', 'Quan sát cấu trúc bên trong, vành nhật hoa và gió Mặt Trời từ vùng điểm L1 Mặt Trời–Trái Đất.'], 'https://science.nasa.gov/mission/soho/'),
+  exhibit('stereo', 'STEREO', 'sun', '2006', 'NASA', ['Twin observatories designed to observe solar eruptions from different viewing angles. The model represents one spacecraft.', 'Cặp đài quan sát được thiết kế để nhìn các vụ phun trào từ nhiều hướng. Mô hình thể hiện một tàu.'], 'https://science.nasa.gov/mission/stereo/'),
+  exhibit('ace', 'ACE', 'sun', '1997', 'NASA', ['Samples particles and magnetic fields in the solar wind near Sun–Earth L1.', 'Đo các hạt và từ trường trong gió Mặt Trời gần điểm L1 Mặt Trời–Trái Đất.'], 'https://science.nasa.gov/mission/ace/'),
+  exhibit('wind', 'Wind', 'sun', '1994', 'NASA', ['A spinning observatory measuring the solar wind and its interaction with Earth’s environment.', 'Đài quan sát tự quay, đo gió Mặt Trời và tương tác của nó với môi trường quanh Trái Đất.'], 'https://science.nasa.gov/mission/wind/'),
   exhibit('magellan', 'Magellan', 'venus', '1989–1994', 'NASA / JPL', ['Radar pierced Venus’s opaque clouds to map most of its volcanic surface.', 'Radar xuyên qua lớp mây dày để lập bản đồ phần lớn bề mặt núi lửa của Sao Kim.'], 'https://science.nasa.gov/mission/magellan/'),
   exhibit('venusexpress', 'Venus Express', 'venus', '2005–2014', 'ESA', ['An orbiter studying Venus’s atmosphere, clouds and interaction with the solar wind.', 'Tàu quỹ đạo nghiên cứu khí quyển, mây và tương tác của Sao Kim với gió Mặt Trời.'], 'https://www.esa.int/Science_Exploration/Space_Science/Venus_Express/The_spacecraft', true),
   exhibit('akatsuki', 'Akatsuki', 'venus', '2010–2025', 'JAXA', ['A Venus weather observatory with five cameras, two solar wings and a flat high-gain antenna.', 'Đài quan sát thời tiết Sao Kim với năm camera, hai cánh pin và ăng-ten độ lợi cao dạng phẳng.'], 'https://akatsuki.isas.jaxa.jp/en/mission/spacecraft/', true),
-  exhibit('apollo-lm', 'Apollo · Lunar Module', 'moon', '1969–1972 · lunar landings / đáp xuống Mặt Trăng', 'NASA', ['The two-stage lander carried astronauts between lunar orbit and the surface. Its descent stage remained on the Moon.', 'Tàu đổ bộ hai tầng đưa phi hành gia từ quỹ đạo xuống bề mặt rồi trở lại. Tầng hạ cánh ở lại Mặt Trăng.'], 'https://science.nasa.gov/moon/missions/'),
+  exhibit('apollo-lm', 'Apollo · Lunar Module', 'moon', '1969–1972', 'NASA', ['The two-stage lander carried astronauts between lunar orbit and the surface. Its descent stage remained on the Moon.', 'Tàu đổ bộ hai tầng đưa phi hành gia từ quỹ đạo xuống bề mặt rồi trở lại. Tầng hạ cánh ở lại Mặt Trăng.'], 'https://science.nasa.gov/moon/missions/'),
   exhibit('ladee', 'LADEE', 'moon', '2013–2014', 'NASA', ['Explored the Moon’s extremely thin exosphere and the dust environment above its surface.', 'Khảo sát ngoại quyển cực loãng và môi trường bụi phía trên bề mặt Mặt Trăng.'], 'https://science.nasa.gov/mission/ladee/'),
   exhibit('clementine', 'Clementine', 'moon', '1994', 'BMDO / NASA', ['Mapped the Moon in multiple wavelengths and measured its topography.', 'Lập bản đồ Mặt Trăng ở nhiều bước sóng và đo địa hình bề mặt.'], 'https://science.nasa.gov/mission/clementine/'),
 ]
 export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = [
   ...existing,
-  ...MERCURY_MISSIONS.map(m => ({ ...m, destinations: m.id === 'mariner10' ? ['mercury', 'venus'] : ['mercury'], rotation: m.id === 'bepicolombo' ? [-Math.PI / 2, 0, 0] as const : undefined })),
+  ...MERCURY_MISSIONS.map(m => ({ ...m, kind: missionKind(m.id), destinations: m.id === 'mariner10' ? ['mercury', 'venus'] : ['mercury'], rotation: m.id === 'bepicolombo' ? [-Math.PI / 2, 0, 0] as const : undefined })),
   ...additions,
 ]
-const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near' }
+const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'cassini', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near' }
 export function missionForBody(id: string): SpacecraftMission | undefined {
   return SPACECRAFT_MISSIONS.find(m => m.id === (DEFAULTS[id] ?? id))
+}
+
+export function missionDestinationForBody(id: string): string | undefined {
+  const aliases: Record<string, string> = { europa: 'jupiter', io: 'jupiter', ganymede: 'jupiter', callisto: 'jupiter', titan: 'saturn', enceladus: 'saturn', triton: 'neptune', charon: 'pluto' }
+  const destination = aliases[id] ?? id, mission = missionForBody(id)
+  return mission?.destinations.includes(destination) ? destination : mission?.destinations[0]
 }

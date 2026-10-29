@@ -1,9 +1,9 @@
 import type * as THREE from 'three'
-import { SPACECRAFT_MISSIONS, MISSION_DESTINATIONS } from './spacecraft-missions'
+import { SPACECRAFT_MISSIONS, MISSION_DESTINATIONS, MISSION_KINDS } from './spacecraft-missions'
 import { createSpacecraftScene } from './spacecraft-scene'
 import './spacecraft-missions.css'
 
-export function openSpacecraftExperience({ renderer, language, initial = 'messenger', loadSpacecraft, onClose }: { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; initial?: string; loadSpacecraft(url: string): Promise<THREE.Group>; onClose(): void }) {
+export function openSpacecraftExperience({ renderer, language, initial = 'messenger', initialDestination, loadSpacecraft, onClose }: { renderer: THREE.WebGLRenderer; language: 'en' | 'vi'; initial?: string; initialDestination?: string; loadSpacecraft(url: string): Promise<THREE.Group>; onClose(): void }) {
   const vi = language === 'vi', say = (en: string, vn: string) => vi ? vn : en
   const dialog = document.createElement('dialog'); dialog.id = 'spacecraft-missions'
   dialog.setAttribute('aria-labelledby', 'mission-title')
@@ -13,22 +13,25 @@ export function openSpacecraftExperience({ renderer, language, initial = 'messen
     <nav id="mission-nav" aria-label="${say('Choose a spacecraft', 'Chọn tàu vũ trụ')}">
       <label>${say('Destination', 'Điểm đến')}<select id="mission-destination"></select></label>
       <label>${say('Spacecraft', 'Tàu vũ trụ')}<select id="mission-picker"></select></label>
+      <label>${say('Mission type', 'Loại nhiệm vụ')}<select id="mission-type"></select></label>
       <div class="mission-steppers"><button id="mission-prev" aria-label="${say('Previous spacecraft', 'Tàu trước')}">←</button><span id="mission-count"></span><button id="mission-next" aria-label="${say('Next spacecraft', 'Tàu tiếp theo')}">→</button></div>
     </nav>
-    <section class="mission-report"><p class="mission-eyebrow" id="mission-era"></p><h2 id="mission-title"></h2><p id="mission-agency"></p><p id="mission-summary"></p><ul id="mission-details"></ul><p id="mission-credit"></p><a id="mission-source" target="_blank" rel="noopener">${say('Mission reference', 'Tìm hiểu sứ mệnh')} ↗</a></section>
+    <section class="mission-report"><p class="mission-eyebrow" id="mission-era"></p><h2 id="mission-title"></h2><p id="mission-agency"></p><p id="mission-destination-note"></p><p id="mission-summary"></p><ul id="mission-details"></ul><p id="mission-credit"></p><a id="mission-source" target="_blank" rel="noopener">${say('Mission reference', 'Tìm hiểu sứ mệnh')} ↗</a></section>
     <div class="mission-loading"><p id="mission-status" role="status" aria-live="polite"></p><button id="mission-retry" hidden>${say('Try again', 'Thử lại')}</button></div>
     <footer class="mission-footer"><button id="mission-reset">${say('Reset view', 'Góc nhìn đầu')}</button><span>${say('Drag to orbit · scroll or pinch to zoom', 'Kéo để xoay · cuộn hoặc chụm để thu phóng')}</span><small>${say('Model inspection · studio lighting · positions and sizes not to scale', 'Quan sát mô hình · ánh sáng trưng bày · vị trí và kích thước không theo tỷ lệ')}</small></footer>`
   const element = <T extends HTMLElement = HTMLElement>(id: string) => dialog.querySelector<T>(`#${id}`)!
   const events = new AbortController(), signal = events.signal
-  let selected = initial, disposed = false, destination = SPACECRAFT_MISSIONS.find(m => m.id === initial)!.destinations[0]
+  let selected = initial, disposed = false, destination = initialDestination ?? SPACECRAFT_MISSIONS.find(m => m.id === initial)!.destinations[0], kind = 'all'
   const scene = createSpacecraftScene(renderer, element('mission-look'), status => {
     element('mission-status').textContent = status === 'loading' ? say('Loading spacecraft…', 'Đang tải mô hình tàu…') : status === 'error' ? say('Could not load this model. Try again.', 'Chưa tải được mô hình này. Bạn thử lại nhé.') : ''
     element('mission-retry').hidden = status !== 'error'
     element('mission-look').setAttribute('aria-busy', String(status === 'loading'))
   }, loadSpacecraft)
-  const group = () => SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination))
+  const group = () => SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination) && (kind === 'all' || m.kind === kind))
   const choose = (id: string) => {
     const mission = SPACECRAFT_MISSIONS.find(m => m.id === id)!
+    const note = MISSION_DESTINATIONS.find(d => d.id === destination)?.note
+    element('mission-destination-note').hidden = !note; element('mission-destination-note').textContent = note?.[vi ? 1 : 0] ?? ''
     selected = id; element<HTMLSelectElement>('mission-picker').value = id
     element('mission-count').textContent = `${group().findIndex(m => m.id === id) + 1} / ${group().length}`
     element('mission-title').textContent = mission.name; element('mission-era').textContent = mission.years
@@ -40,12 +43,18 @@ export function openSpacecraftExperience({ renderer, language, initial = 'messen
     element('mission-look').setAttribute('aria-label', `${mission.name} · ${say('interactive 3D model; use arrow keys to orbit', 'mô hình 3D; dùng phím mũi tên để xoay')}`)
     scene.select(mission, destination)
   }
+  const types = () => {
+    const available = new Set(SPACECRAFT_MISSIONS.filter(m => m.destinations.includes(destination)).map(m => m.kind))
+    element<HTMLSelectElement>('mission-type').replaceChildren(new Option(say('All types', 'Tất cả loại tàu'), 'all'), ...MISSION_KINDS.filter(k => available.has(k.id)).map(k => new Option(k.name[vi ? 1 : 0], k.id)))
+    kind = 'all'
+  }
   const options = () => {
     element<HTMLSelectElement>('mission-picker').replaceChildren(...group().map(m => new Option(m.name, m.id)))
     element<HTMLSelectElement>('mission-destination').value = destination
   }
   element<HTMLSelectElement>('mission-destination').replaceChildren(...MISSION_DESTINATIONS.map(d => new Option(d.name[vi ? 1 : 0], d.id)))
-  element('mission-destination').addEventListener('change', () => { destination = element<HTMLSelectElement>('mission-destination').value; options(); choose(group()[0].id) }, { signal })
+  element('mission-destination').addEventListener('change', () => { destination = element<HTMLSelectElement>('mission-destination').value; types(); options(); choose(group()[0].id) }, { signal })
+  element('mission-type').addEventListener('change', () => { kind = element<HTMLSelectElement>('mission-type').value; options(); choose(group()[0].id) }, { signal })
   element('mission-picker').addEventListener('change', () => choose(element<HTMLSelectElement>('mission-picker').value), { signal })
   for (const [id, direction] of [['mission-prev', -1], ['mission-next', 1]] as const) element(id).addEventListener('click', () => {
     const missions = group(), index = missions.findIndex(m => m.id === selected)
@@ -68,7 +77,7 @@ export function openSpacecraftExperience({ renderer, language, initial = 'messen
     const directions: Record<string, [number, number]> = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }
     if (directions[event.key]) { event.preventDefault(); scene.orbit(...directions[event.key]) }
   }, { signal })
-  try { document.body.append(dialog); dialog.showModal(); document.body.classList.add('spacecraft-missions-open'); options(); choose(initial) }
+  try { document.body.append(dialog); dialog.showModal(); document.body.classList.add('spacecraft-missions-open'); types(); options(); choose(initial) }
   catch (error) { dispose(); throw error }
-  return { render: scene.render, dispose, state: scene.state }
+  return { render: scene.render, dispose, state: () => ({ ...scene.state(), destination, kind }) }
 }

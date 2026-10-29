@@ -24,7 +24,7 @@ test('Spacecraft collection renders every model, preserves atlas state and relea
   const errors = await start(page, 'cinematic'), before = await state(page)
   await page.locator('#info-missions').click()
   await expect(page.locator('#mission-destination')).toBeVisible()
-  await expect(page.locator('#mission-destination option')).toHaveCount(9)
+  await expect(page.locator('#mission-destination option')).toHaveCount(13)
   const seen = new Set<string>(), screenshots = new Set(['voyager1', 'soho', 'magellan', 'akatsuki', 'venusexpress', 'apollo-lm', 'lro', 'solarorbiter'])
   const groups = await page.locator('#mission-destination option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value))
   for (const destination of groups) {
