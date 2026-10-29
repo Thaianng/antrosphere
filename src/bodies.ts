@@ -283,8 +283,8 @@ export const BODIES: Body[] = [
   probe('rosetta', 'Rosetta', 'First to orbit a comet, and to set a lander down on one', '2 Mar 2004', 'rosetta', 32, [
     ['On the way', 'Earth three times, Mars (2007), asteroids Šteins (2008) and Lutetia (2010)'], ['Arrived', '67P/Churyumov–Gerasimenko, 6 Aug 2014'],
     ['Philae', 'Landed on the comet, 12 Nov 2014'], ['End', 'Set down on the comet, 30 Sep 2016']]),
-  probe('bepicolombo', 'BepiColombo', 'Two orbiters on their way to Mercury (ESA/JAXA)', '20 Oct 2018', '', 0.0015, [
-    ['Flybys', 'Earth (2020), Venus twice (2020–21), Mercury six times (2021–25)'], ['Orbiters', 'MPO (ESA) and Mio (JAXA), travelling stacked'], ['Arrival', 'Mercury orbit, late 2026']]),
+  probe('bepicolombo', 'BepiColombo', 'A joint ESA/JAXA mission to explore Mercury', '20 Oct 2018', '', 0.0015, [
+    ['Flybys', 'Earth (2020), Venus twice (2020–21), Mercury six times (2021–25)'], ['Orbiters', 'MPO (ESA) and Mio (JAXA)'], ['Transfer module', 'Separated 3 Sep 2026'], ['Arrival (planned)', 'Mercury capture, 21 Nov 2026; science from Apr 2027']]),
   probe('juice', 'JUICE', 'Jupiter Icy Moons Explorer (ESA), bound for Ganymede', '14 Apr 2023', '', 0.0014, [
     ['Flybys', 'Moon and Earth (Aug 2024), Venus (Aug 2025), Earth (Sep 2026, Jan 2029)'], ['Arrival', 'Jupiter, July 2031'], ['Goal', 'The first orbit around another planet\'s moon, Ganymede, from 2034']]),
   probe('europaclipper', 'Europa Clipper', 'NASA\'s largest planetary probe, to study Europa\'s ocean', '14 Oct 2024', '', 0.0015, [

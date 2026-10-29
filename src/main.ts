@@ -36,7 +36,7 @@ import { initInteriorExplorer } from './body-interior-explorer'
 import { initMercuryExplorer } from './mercury-explorer'
 import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
-import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTexture, visualSite } from './planet-visuals'
+import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTextureProfile, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
 import { createSolarEffects } from './solar-effects'
 import { presentationRadius, inertialDays } from './system-presentation'
@@ -2204,7 +2204,9 @@ function inspectPlanet(n: Node, restored?: { latitude: number; longitude: number
   const latitude = site.latitude * DEG, longitude = site.longitude * DEG
   const normal = V3().set(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), -Math.cos(latitude) * Math.sin(longitude))
   const north = V3().set(0, 1, 0).addScaledVector(normal, -normal.y).normalize()
-  planetInspection = { node: n, ...site, light: normal.multiplyScalar(.8).addScaledVector(north, .6).normalize() }
+  // Lower inspection illumination emphasizes Mercury's crater relief; the physical Sun stays unchanged.
+  const illumination = n.b.id === 'mercury' ? .6 : .8
+  planetInspection = { node: n, ...site, light: normal.multiplyScalar(illumination).addScaledVector(north, Math.sqrt(1 - illumination * illumination)).normalize() }
   $('planet-detail-title').textContent = visual.label[LANG === 'vi' ? 1 : 0]
   $('planet-detail-note').textContent = visual.note[LANG === 'vi' ? 1 : 0]
   $<HTMLAnchorElement>('planet-detail-source').href = visual.source
@@ -4116,8 +4118,9 @@ renderer.setAnimationLoop((now) => {
   updateLabels()
   updateCityLabels()
   updateConstellations()
-  const detailFile = detailTexture(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
-  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, slot: focus.mat.uniforms.map } : null)
+  const detailProfile = detailTextureProfile(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
+  const detailFile = detailProfile?.file
+  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, fallbacks: detailProfile.fallbacks, slot: focus.mat.uniforms.map } : null)
   maybeLoadEarthHD()
   updateEarthSeason()
   updateTiles(dt)

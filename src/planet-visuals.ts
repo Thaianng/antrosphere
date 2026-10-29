@@ -20,8 +20,17 @@ export function imageVortex(u: number, row: number, ru: number, rv: number, spin
   return [u, 1 - row, ru, rv, spin]
 }
 
+export type DetailTextureProfile = { file: string; width: number; height: number; fallbacks: readonly string[] }
+/** Genuine source resolution. Keep weaker devices on 4K and retain one bounded error fallback. */
+export function detailTextureProfile(id: string, quality: string, saveData: boolean, maxTextureSize: number): DetailTextureProfile | null {
+  const base = PLANET_VISUALS[id]?.map
+  if (quality !== 'cinematic' || saveData || !(maxTextureSize >= 4096) || !base) return null
+  return id === 'mercury' && maxTextureSize >= 8192
+    ? { file: '8k_mercury.webp', width: 8192, height: 4096, fallbacks: [base] }
+    : { file: base, width: 4096, height: 2048, fallbacks: [] }
+}
 export function detailTexture(id: string, quality: string, saveData: boolean, maxTextureSize: number): string | null {
-  return quality === 'cinematic' && !saveData && maxTextureSize >= 4096 ? PLANET_VISUALS[id]?.map ?? null : null
+  return detailTextureProfile(id, quality, saveData, maxTextureSize)?.file ?? null
 }
 
 /** Mirror windAt in the shader, including the same band midpoints and smooth jet edges. */

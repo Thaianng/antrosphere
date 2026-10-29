@@ -1,5 +1,9 @@
 // Vietnamese strings. Keys are the English text as it appears in the app; missing keys fall back to English.
 export const VI: Record<string, string> = {
+  'A joint ESA/JAXA mission to explore Mercury': 'Sứ mệnh ESA/JAXA khám phá Sao Thủy',
+  'MPO (ESA) and Mio (JAXA)': 'MPO (ESA) và Mio (JAXA)',
+  'Transfer module': 'Mô-đun chuyển tiếp', 'Separated 3 Sep 2026': 'Đã tách ngày 3/9/2026',
+  'Arrival (planned)': 'Đến nơi (dự kiến)', 'Mercury capture, 21 Nov 2026; science from Apr 2027': 'Vào quỹ đạo 21/11/2026; nghiên cứu từ tháng 4/2027',
   'Time and view controls': 'Điều khiển thời gian và góc nhìn', 'Playback controls': 'Điều khiển phát',
   'Motion': 'Chuyển động', 'Visual scale': 'Tỉ lệ hiển thị', 'About this scale': 'Giải thích tỉ lệ',
   'Galactic': 'Ngân Hà', 'Custom': 'Tùy chọn', 'Simulation date': 'Ngày mô phỏng',

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 test.use({ serviceWorkers: 'block' })
-type State = { focus: string; flying: boolean; simMs: number; view: { camera: number[] }; mercuryMission: { id: string; ready: boolean; triangles: number } | null; gpu: { geometries: number; textures: number } }
+type State = { focus: string; flying: boolean; simMs: number; view: { camera: number[] }; surface: { width: number; detail: { file: string; loaded: boolean; failed: boolean } | null }; mercuryMission: { id: string; ready: boolean; triangles: number } | null; gpu: { geometries: number; textures: number } }
 const state = (p: Page): Promise<State> => p.evaluate(() => (window as unknown as { atlas: { state(): State } }).atlas.state())
 const start = async (page: Page, quality: string) => {
   const errors: string[] = []
@@ -60,4 +60,27 @@ test('Mercury mission gallery remains usable on a Lite phone and handles unavail
   await page.locator('#mission-exit').click()
   await expect(page.locator('#info-missions')).toBeFocused()
   expect(large).toEqual([]); expect(errors).toEqual([])
+})
+
+test('Mercury resolves a genuine 8K surface and keeps the inspection date unchanged', async ({ page }) => {
+  const errors = await start(page, 'cinematic'), before = await state(page)
+  await expect.poll(async () => (await state(page)).surface.width).toBe(8192)
+  await page.locator('#info-detail-view').click()
+  await expect.poll(async () => (await state(page)).flying).toBe(false)
+  expect((await state(page)).simMs).toBe(before.simMs)
+  await page.keyboard.press('h'); await expect(page.locator('#ui')).toHaveCSS('opacity', '0')
+  await page.screenshot({ path: '/tmp/antrosphere-mercury-after.png' })
+  expect((await state(page)).surface.detail?.file).toBe('8k_mercury.webp')
+  expect(errors).toEqual([])
+})
+
+test('Mercury falls back from 8K to 4K once when the larger map is unavailable', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/textures/8k_mercury.webp', route => { attempts++; return route.abort() })
+  const errors = await start(page, 'cinematic')
+  await expect.poll(async () => (await state(page)).surface.width).toBe(4096)
+  expect((await state(page)).surface.detail?.file).toBe('4k_mercury.webp')
+  for (let i = 0; i < 8; i++) await page.evaluate(() => new Promise(requestAnimationFrame))
+  expect(attempts).toBe(1)
+  expect(errors).toEqual([])
 })
