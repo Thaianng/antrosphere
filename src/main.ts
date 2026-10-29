@@ -34,6 +34,8 @@ import { createCinematicGrade } from './graphics-grade'
 import { initCinematicExplorer } from './cinematic-explorer'
 import { initInteriorExplorer } from './body-interior-explorer'
 import { initSpacecraftExplorer } from './spacecraft-explorer'
+import { SPACECRAFT_MISSIONS } from './spacecraft-missions'
+import { groundObservatoryForName } from './ground-observatories'
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
 import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
@@ -2239,7 +2241,11 @@ function flyToFeature([name, id, lat, lon]: (typeof FEATURES)[number]) {
   }
   flyToPlace(n, lat, lon, id === 'earth' ? 0.005 : n.tiles!.minAltitude(innerWidth) * 1.4, 62)
   const obs = OBSERVATORIES.find((o) => o[0] === name)
-  if (obs) toast(`${t(name)} · ${t(obs[4])}`)
+  if (obs) {
+    toast(`${t(name)} · ${t(obs[4])}`)
+    const facility = groundObservatoryForName(name)
+    if (facility) spacecraftExplorer.select(facility.id)
+  }
 }
 let toastTimer = 0
 function toast(msg: string) {
@@ -2472,6 +2478,14 @@ function renderResults() {
       li.onmousedown = (e) => { e.preventDefault(); pick(() => flyToFeature(f)) }
       hits.push(() => flyToFeature(f))
       results.appendChild(li)
+    })
+    SPACECRAFT_MISSIONS.filter(m => !byId.has(m.id) && [m.name, ...(m.aliases ?? [])].some(name => norm(name).replace(/[\s-]/g, '').includes(qs))).slice(0, 8).forEach(m => {
+      const li = document.createElement('li'); li.dataset.collectionId = m.id
+      const label = document.createElement('span'), note = document.createElement('small')
+      label.textContent = m.name; note.textContent = LANG === 'vi' ? 'Mô hình 3D' : '3D model'
+      li.append(label, note)
+      const go = () => { void spacecraftExplorer.open(m.id, m.destinations[0], search) }
+      li.onmousedown = event => { event.preventDefault(); pick(go) }; hits.push(go); results.appendChild(li)
     })
     if (cities && qs.length >= 2) cities.filter((c) => norm(c[0]).replace(/[\s-]/g, '').startsWith(qs)).slice(0, 8).forEach(cityRow)
     // Beyond the Solar System: named stars, black holes, nebulae, galaxies, then any exoplanet host or planet.

@@ -11,12 +11,14 @@ for (const d of destinations) {
  assert(missions.some(m => m.destinations.includes(d.id)), d.id + ': destination is not empty')
  if (d.backdrop) readFileSync('public/textures/' + d.backdrop)
 }
+const officialSourceHosts = new Set(['science.nasa.gov', 'www.nasa.gov', 'www.esa.int', 'akatsuki.isas.jaxa.jp', 'global.jaxa.jp', 'www.isro.gov.in', 'www.cnsa.gov.cn', 'space.gov.ae', 'heasarc.gsfc.nasa.gov', 'www.keckobservatory.org', 'www.eso.org', 'elt.eso.org', 'www.almaobservatory.org', 'rubinobservatory.org', 'www.gtc.iac.es', 'fast.bao.ac.cn', 'www.nsf.gov', 'greenbankobservatory.org', 'public.nrao.edu', 'www.csiro.au', 'www.sarao.ac.za', 'sites.astro.caltech.edu', 'www.mtwilson.edu', 'pole.uchicago.edu', 'icecube.wisc.edu', 'www.ligo.caltech.edu', 'www.virgo-gw.eu', 'gwcenter.icrr.u-tokyo.ac.jp', 'www-sk.icrr.u-tokyo.ac.jp', 'www.jodrellbank.net', 'www.mpifr-bonn.mpg.de', 'www.iac.es', 'www.lco.cl', 'irsa.ipac.caltech.edu'])
 const audited = new Set()
 for (const m of missions) {
  assert(m.summary.every(text => text.length > 25), m.id + ': bilingual context')
  assert(m.credit.every(text => text.length > 20), m.id + ': attribution')
  assert(m.destinations.every(id => destinations.some(d => d.id === id)))
- assert.match(m.source, /^https:\/\/(science\.nasa\.gov|www\.nasa\.gov|www\.esa\.int|akatsuki\.isas\.jaxa\.jp|global\.jaxa\.jp|www\.isro\.gov\.in|www\.cnsa\.gov\.cn|space\.gov\.ae|heasarc\.gsfc\.nasa\.gov)\//)
+ const source = new URL(m.source)
+ assert(source.protocol === 'https:' && officialSourceHosts.has(source.hostname), m.id + ': attributed official source')
  if (audited.has(m.model)) continue
  audited.add(m.model)
  const file = readFileSync('public/' + m.model), doc = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)))

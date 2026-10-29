@@ -1,3 +1,4 @@
+import { GROUND_OBSERVATORIES } from './ground-observatories'
 import { SPACE_OBSERVATORIES } from './space-observatories'
 import { PLANETARY_MISSIONS } from './planetary-missions'
 import { BODIES } from './bodies'
@@ -27,6 +28,7 @@ export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; bac
   { id: 'pluto', name: ['Pluto & Kuiper belt', 'Sao Diêm Vương & vành đai Kuiper'], backdrop: 'moons/pluto.webp' },
   { id: 'small-bodies', name: ['Asteroids & comets', 'Tiểu hành tinh & sao chổi'] },
   { id: 'beyond', name: ['Deep space', 'Không gian sâu'] },
+  { id: 'ground-observatories', name: ['Ground observatories', 'Đài mặt đất'] },
   { id: 'space-observatories', name: ['Space observatories', 'Kính vũ trụ'], backdrop: 'earth/06_2k.webp' },
   { id: 'earth', name: ['Earth & stations', 'Trái Đất & trạm'], backdrop: 'earth/06_2k.webp' },
 ]
@@ -102,6 +104,7 @@ const spacecraft: readonly SpacecraftMission[] = [
   ...additions,
   ...PLANETARY_MISSIONS,
   ...SPACE_OBSERVATORIES,
+  ...GROUND_OBSERVATORIES,
 ]
 export const SPACECRAFT_MISSIONS: readonly SpacecraftMission[] = spacecraft.map(m => m.kind === 'observatory' ? { ...m, destinations: [...new Set([...m.destinations.filter(d => d !== 'earth'), 'space-observatories'])] } : m)
 const DEFAULTS: Record<string, string> = { sun: 'parker', mercury: 'messenger', venus: 'magellan', moon: 'lro', mars: 'mro', earth: 'iss', jupiter: 'juno', saturn: 'cassini', uranus: 'voyager2', neptune: 'voyager2', pluto: 'newhorizons', europa: 'galileo', io: 'galileo', ganymede: 'galileo', callisto: 'galileo', titan: 'huygens', enceladus: 'cassini', triton: 'voyager2', charon: 'newhorizons', ryugu: 'hayabusa2', ceres: 'dawn', vesta: 'dawn', bennu: 'osirisrex', eros: 'near', halley: 'giotto', '67p': 'rosetta' }

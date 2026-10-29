@@ -21,3 +21,5 @@ Mercury models retain their separate [NASA/ESA source record](MERCURY-SOURCES.md
 Run `node scripts/fetch-spacecraft-assets.mjs` to verify or restore the recorded NASA assets. Downloads must match the stored SHA-256; an upstream change is rejected for manual source review.
 
 The later planetary expansion, additional NASA assets, geometry optimization and 24 new illustrations are documented in [PLANETARY-SPACECRAFT-SOURCES.md](PLANETARY-SPACECRAFT-SOURCES.md).
+
+Space telescopes, all mapped ground observatories and the SPHERE instrument are documented in [OBSERVATORY-SOURCES.md](OBSERVATORY-SOURCES.md).

@@ -35,6 +35,14 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
   let version = 0
   const planet = new THREE.Mesh(new THREE.SphereGeometry(5.5, 64, 48), new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 1 }))
   planet.position.set(-4, -8, -14); planet.visible = false; scene.add(planet)
+  const ground = new THREE.Group()
+  ground.add(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, .04, 80), new THREE.MeshStandardMaterial({ color: 0x101a25, metalness: .3, roughness: .7 })))
+  for (const radius of [3.7, 4.45]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, .008, 5, 96), new THREE.MeshBasicMaterial({ color: 0x477c95, transparent: true, opacity: .45 }))
+    ring.rotation.x = Math.PI / 2; ring.position.y = .025; ground.add(ring)
+  }
+  ground.visible = false; scene.add(ground)
+  let setting: 'ground' | 'space' = 'space'
   let backdrop = '', backdropGeneration = 0
   const setBackdrop = (id: string): void => {
     if (backdrop === id) return
@@ -84,7 +92,8 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
     camera.position.multiplyScalar(distance); controls.update(); version++
   }
   const select = (mission: SpacecraftMission, destination: string): void => {
-    setBackdrop(destination)
+    setting = mission.setting ?? 'space'; ground.visible = false
+    setBackdrop(setting === 'ground' ? 'ground' : destination)
     const request = ++generation; id = mission.id; loaded = false; ready = false; triangles = 0
     if (model) { disposeObject(model); model = null }
     onStatus('loading'); version++
@@ -95,7 +104,9 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
       triangles = prepareSpacecraft(root, mission.id).triangles
-      scene.add(model); loaded = true; reset()
+      scene.add(model)
+      if (setting === 'ground') { ground.position.y = new THREE.Box3().setFromObject(model).min.y - .05; ground.visible = true }
+      loaded = true; reset()
     }).catch(() => { if (!disposed && request === generation) { onStatus('error'); version++ } })
   }
   return {
@@ -118,12 +129,12 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       if (loaded && !ready) { ready = true; onStatus('ready') }
       lastVersion = version; lastCamera.copy(camera.position); lastRotation.copy(camera.quaternion)
     },
-    state: () => ({ id, ready, triangles }),
+    state: () => ({ id, ready, triangles, setting }),
     dispose(): void {
       if (disposed) return
       disposed = true; generation++; backdropGeneration++; controls.dispose()
       if (model) disposeObject(model)
-      disposeObject(stars); disposeObject(planet); composer.dispose(); output.dispose(); scene.clear()
+      disposeObject(stars); disposeObject(planet); disposeObject(ground); composer.dispose(); output.dispose(); scene.clear()
     },
   }
 }
