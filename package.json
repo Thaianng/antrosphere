@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "data": "node scripts/pack-data.ts",
     "check": "node src/astro.check.ts && node src/tuvi.check.ts",
-    "check:content": "node scripts/content-catalog.check.ts",
     "check:home": "node scripts/home.check.ts",
     "check:nebula": "node src/pillars.check.ts",
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
