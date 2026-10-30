@@ -144,8 +144,20 @@ for (const x of [-.4,.4]) { herschel.box('Star tracker',[.18,.18,.18],metal,[x,-
 herschel.thrusters(1.25,3.1,1.25)
 const wise=create('wise');wise.blanket([1.4,.75,1.2],[0,-.8,0]);tube(wise,'40 cm cryogenic infrared telescope',.42,1.7,[0,.45,0]);solarPanel(wise,1.4,1.7,[0,.1,-.62],true);wise.dish(.27,[.7,-.1,0])
 const iras=create('iras');iras.blanket([1.4,.6,1.2],[0,-1,0]);tube(iras,'Cryogenic infrared telescope',.54,2.1,[0,.35,0]);arrays(iras,1.8,1.2)
-const xr=create('xrism');xr.blanket([1.5,1.8,1.5],[0,0,0]);arrays(xr,3,1.7)
-for (const x of [-.42,.42]) tube(xr,'Resolve and Xtend X-ray telescope',.34,3.6,[x,2,0])
+// XRISM (JAXA/NASA): a tall square optical bench as long as the 5.6 m focal length, the Resolve and Xtend X-ray mirror
+// assemblies on its top plate, solar paddles part-way up, the base module with the Resolve dewar at the foot.
+const xr=create('xrism')
+const bench=xr.add('Optical bench tower',new T.CylinderGeometry(1.2,1.34,5.2,4,1),white,[0,-1,0]); bench.rotation.y=Math.PI/4
+for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) xr.rod('Bench corner longeron',[x*.85,1.6,z*.85],[x*.95,-3.6,z*.95],.03)
+for (const y of [.3,-1,-2.3]) { const w=.85+(1.6-y)/5.2*.1+.012; for (const [sx,sz,rx,rz] of [[w*2,.03,0,1],[w*2,.03,0,-1],[.03,w*2,1,0],[.03,w*2,-1,0]]) xr.box('Bench frame',[sx,.05,sz],metal,[rx*w,y,rz*w]) }
+xr.box('Top plate',[1.9,.1,1.9],metal,[0,1.65,0])
+for (const [x,name] of [[-.45,'Resolve X-ray mirror assembly'],[.45,'Xtend X-ray mirror assembly']]) tube(xr,name,.32,.5,[x,1.95,0])
+for (const x of [-1,1]) xr.wing(x,3.4,1.6,2.7)
+xr.blanket([2.3,1.4,2.3],[0,-4.3,0])
+xr.add('Resolve dewar dome',new T.SphereGeometry(.62,32,12,0,Math.PI*2,0,Math.PI/2),metal,[-.45,-3.6,0]).scale.y=.45
+xr.box('Xtend CCD camera',[.5,.35,.5],metal,[.5,-3.43,.1])
+for (const x of [-.6,.6]) { xr.box('Star tracker',[.18,.18,.18],metal,[x,1.79,-.75]); xr.jet('Star tracker baffle',[x,1.88,-.75],[0,1,-.5],.07,.15) }
+xr.thrusters(1.05,5,1.05)
 const ep=create('einstein-probe');ep.blanket([1.7,1.2,1.5],[0,0,0]);arrays(ep,2.4,1.4)
 for(let i=0;i<12;i++){const x=(i%4-1.5)*.38,z=(Math.floor(i/4)-1)*.38;ep.box('Lobster-eye wide-field module',[.33,.28,.33],white,[x,.74,z]);lobster(ep,[x,.89,z],.27)}
 for(const x of [-.45,.45]) tube(ep,'Follow-up X-ray telescope',.18,.9,[x,1,-.65])
