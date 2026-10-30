@@ -286,7 +286,18 @@ xr.add('Resolve dewar dome',new T.SphereGeometry(.62,32,12,0,Math.PI*2,0,Math.PI
 xr.box('Xtend CCD camera',[.5,.35,.5],metal,[.5,-3.43,.1])
 for (const x of [-.6,.6]) { xr.box('Star tracker',[.18,.18,.18],metal,[x,1.79,-.75]); xr.jet('Star tracker baffle',[x,1.88,-.75],[0,1,-.5],.07,.15) }
 xr.thrusters(1.05,5,1.05)
-const ep=create('einstein-probe');ep.blanket([1.7,1.2,1.5],[0,0,0]);arrays(ep,2.4,1.4)
-for(let i=0;i<12;i++){const x=(i%4-1.5)*.38,z=(Math.floor(i/4)-1)*.38;ep.box('Lobster-eye wide-field module',[.33,.28,.33],white,[x,.74,z]);lobster(ep,[x,.89,z],.27)}
-for(const x of [-.45,.45]) tube(ep,'Follow-up X-ray telescope',.18,.9,[x,1,-.65])
+// Einstein Probe (CAS/ESA/MPE/CNES): the twelve lobster-eye WXT modules fan out in two rows across an arc for a wide field;
+// the two Wolter-type FXT telescopes stand behind them.
+const ep=create('einstein-probe')
+ep.add('Spacecraft bus',new T.CylinderGeometry(1,1,1.1,6),foil,[0,-.3,0]); ep.add('Payload deck',new T.CylinderGeometry(1.02,1.02,.05,6),metal,[0,.27,0])
+for (const side of [-1,1]) for (let k=0;k<3;k++) for (const z of [-.16,.16]) {
+  const a=side*(.17+.33*k), x=Math.sin(a)*.9, y=-.2+Math.cos(a)*.9, g=new T.Group(); g.name='Lobster-eye wide-field module'; g.position.set(x,y,z); g.rotation.z=-a; ep.root.add(g)
+  const wxt={add:(name,geom,mat,at)=>{ const m=new T.Mesh(geom,mat); m.name=name; if (at) m.position.set(...at); g.add(m); return m }}
+  wxt.add('Wide-field module housing',new T.BoxGeometry(.28,.26,.28),white); lobster(wxt,[0,.15,0],.26,4)
+  ep.rod('Module support strut',[x*.7,.29,z],[x,y-.1,z],.02)
+}
+for (const x of [-.25,.25]) tube(ep,'Follow-up X-ray telescope',.21,1.7,[x,1.13,-.6])
+for (const x of [-1,1]) ep.wing(x,2.4,1.4,2.15)
+for (const x of [-.4,.4]) { ep.box('Star tracker',[.18,.18,.18],metal,[x,-.3,.82]); ep.jet('Star tracker baffle',[x,-.21,.88],[0,.5,1],.07,.15) }
+ep.thrusters(.6,.85,.6)
 for (const [id,root] of models) await exportCraft(id,root)
