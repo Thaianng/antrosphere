@@ -32,8 +32,7 @@ function crossArrays(c, spacing = 1.8, center = 4.5) {
 }
 function optics(c, x, y, z, count = 2) {
   for (let i = 0; i < count; i++) {
-    c.box('Camera housing', [.19, .22, .35], white, [x + i * .24, y, z - .08])
-    const tube = c.add('Optical baffle', new T.CylinderGeometry(.065, .075, .16, 24), dark, [x + i * .24, y, z + .14]); tube.rotation.x = Math.PI / 2
+    c.camera('Camera', [x + i * .24, y, z - .08])
   }
 }
 function legs(c, count, reach, deckY = -.3, groundY = -1.6, hub = .55, turn = Math.PI / 4) {

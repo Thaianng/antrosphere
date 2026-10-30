@@ -16,6 +16,9 @@ export const white = new T.MeshStandardMaterial({ name: 'White thermal blanket',
 export const dark = new T.MeshStandardMaterial({ name: 'Instrument baffles', color: 0x171c23, roughness: .6 })
 export const blue = new T.MeshStandardMaterial({ name: 'Photovoltaic cells', color: 0x172f56, metalness: .55, roughness: .27 })
 const binding = new T.MeshStandardMaterial({ name: 'Thermal blanket edge binding', color: 0x68522b, metalness: .2, roughness: .72 })
+const glass = new T.MeshStandardMaterial({ name: 'Objective lens glass', color: 0x0b1626, metalness: .9, roughness: .04 })
+const shade = new T.MeshStandardMaterial({ name: 'Instrument baffles', color: 0x171c23, roughness: .6, side: T.DoubleSide })
+const lathe = (points, segments = 40) => new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), segments)
 export function craft(name) {
   const root = new T.Group(); root.name = `${name} · illustrative reconstruction`
   const add = (name, geometry, material, at = [0, 0, 0]) => { const mesh = new T.Mesh(geometry, material); mesh.name = name; mesh.position.set(...at); root.add(mesh); return mesh }
@@ -75,7 +78,22 @@ export function craft(name) {
       box('Thruster mounting', [.13, .06, .13], metal, [x * w, -h + .08, z * d])
     }
   }
-  return { root, add, box, rod, blanket, wing, dish, thrusters }
+  /** Camera looking along +z: blanketed housing on a mounting plate, finned radiator, stepped lens barrel with a
+   * recessed objective, flared sunshade with light-trap vanes, harness. at: housing centre; r: aperture radius. */
+  const camera = (name, at, w = .19, h = .22, d = .35, r = .065) => {
+    const [x, y, z] = at, front = z + d / 2, axis = mesh => { mesh.rotation.x = Math.PI / 2; return mesh }
+    box(name + ' housing', [w, h, d], white, at)
+    box('Camera mounting plate', [w * 1.2, .02, d * 1.08], metal, [x, y - h / 2 - .01, z])
+    box('Camera radiator', [w * .92, .016, d * .82], metal, [x, y + h / 2 + .008, z - d * .06])
+    for (let i = -2; i <= 2; i++) box('Radiator fin', [.008, .028, d * .74], metal, [x + i * w * .18, y + h / 2 + .028, z - d * .06])
+    axis(add(name + ' lens barrel', lathe([[0, 0], [r * 1.25, 0], [r * 1.25, .025], [r * 1.08, .03], [r * 1.08, .07], [r * 1.18, .075], [r * 1.18, .095], [r * .92, .095]]), metal, [x, y, front]))
+    axis(add(name + ' objective', new T.CylinderGeometry(r * .92, r * .92, .006, 40), glass, [x, y, front + .092]))
+    const L = r * 1.8
+    axis(add(name + ' sunshade', lathe([[r * 1.04, 0], [r * 1.55, L], [r * 1.62, L + .006], [r * 1.5, L + .006], [r * .98, .004]]), shade, [x, y, front + .095]))
+    for (const t of [.3, .6, .88]) axis(add('Sunshade light-trap vane', new T.TorusGeometry(r * (1.01 + .5 * t), .004, 6, 40).rotateX(Math.PI / 2), shade, [x, y, front + .095 + L * t]))
+    rod('Camera harness', [x + w * .3, y - h * .25, z - d / 2], [x + w * .3, y - h / 2 - .02, z - d / 2 - .04], .012)
+  }
+  return { root, add, box, rod, blanket, wing, dish, thrusters, camera }
 }
 
 export async function exportCraft(id, root) {
