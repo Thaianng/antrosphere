@@ -39,9 +39,9 @@ function lattice(c,from,to,width,bays = 10) {
   for (let i=0;i<=bays;i++) {
     const y=a[1]+(b[1]-a[1])*i/bays
     for (let k=0;k<4;k++) {
-      const x=k<2?-width:width,z=k%2?-width:width
-      if (i<bays) { const next=y+(b[1]-a[1])/bays;c.rod('Deployable mast longeron',[x,y,z],[x,next,z],.012);c.rod('Mast diagonal',[x,y,z],[-x,next,z],.008) }
-      c.rod('Mast cross frame',[x,y,z],[x,y,-z],.009)
+      const dx=k<2?-width:width,dz=k%2?-width:width,x=a[0]+dx,z=a[2]+dz
+      if (i<bays) { const next=y+(b[1]-a[1])/bays;c.rod('Deployable mast longeron',[x,y,z],[x,next,z],.012);c.rod('Mast diagonal',[x,y,z],[a[0]-dx,next,z],.008) }
+      c.rod('Mast cross frame',[x,y,z],[x,y,a[2]-dz],.009)
     }
   }
 }
@@ -78,8 +78,21 @@ for (const [x,z,name] of [[0,.45,'EPIC-pn camera'],[-.55,-.3,'EPIC-MOS camera'],
 }
 for (const x of [-.6,.6]) xmm.box('RGS focal camera',[.22,.5,.3],dark,[x,-8.47,.45])
 xmm.add('Outgassing dome',new T.SphereGeometry(.32,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),metal,[0,-8.22,-.55])
-const nu=create('nustar');nu.blanket([1.2,.9,1],[0,-.4,0]);lattice(nu,[0,0,0],[0,10,0],.22,18);nu.box('Optics bench',[.9,.18,.65],white,[0,10,0]);arrays(nu,2.3,1)
-for (const x of [-.23,.23]) tube(nu,'Focusing hard-X-ray optic',.16,.35,[x,10.25,0],dark)
+// NuSTAR (NASA/JPL/Caltech): the focal-plane bench with both detector housings sits on the bus; a 10 m ADAM mast, offset
+// to one side, holds the optics bench with the two nested-shell hard X-ray optics. No propulsion.
+const nu=create('nustar')
+nu.add('Spacecraft bus',new T.CylinderGeometry(.75,.75,.9,6),foil,[0,0,0])
+nu.box('Focal plane bench',[1.1,.08,1.1],metal,[0,.49,-.15])
+for (const x of [-.23,.23]) { nu.add('Focal plane module',new T.CylinderGeometry(.15,.15,.32,32),foil,[x,.69,0]); nu.add('Aperture stop',new T.CylinderGeometry(.13,.13,.04,32),dark,[x,.87,0]) }
+nu.add('Mast canister',new T.CylinderGeometry(.3,.3,.3,24),white,[0,.68,-.48])
+lattice(nu,[0,.83,-.48],[0,10.4,-.48],.2,18)
+nu.box('Optics bench',[1,.12,1],white,[0,10.46,-.25])
+for (const x of [-.23,.23]) tube(nu,'Focusing hard X-ray optic',.14,.45,[x,10.75,0],metal)
+nu.box('Star tracker camera head',[.15,.15,.15],metal,[.35,10.6,-.6]); nu.jet('Star tracker baffle',[.35,10.68,-.6],[0,1,-.4],.06,.13)
+for (const x of [-.4,.4]) nu.box('Laser metrology unit',[.12,.1,.12],metal,[x,10.37,-.62])
+for (const x of [-1,1]) nu.wing(x,2.2,1.1,1.85)
+for (const x of [-.3,.3]) { nu.box('Star tracker',[.16,.16,.16],metal,[x,.36,.55]); nu.jet('Star tracker baffle',[x,.44,.55],[0,1,.5],.06,.13) }
+nu.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[.3,-.57,0])
 const ix=create('ixpe');ix.blanket([1.2,.7,1.1],[0,-.3,0]);lattice(ix,[0,.04,0],[0,3.7,0],.23,9);arrays(ix,2.1,1)
 for (const [x,z] of [[-.28,0],[.28,0],[0,.42]]) tube(ix,'X-ray polarimetry telescope',.17,.7,[x,4,z])
 const ast=create('astrosat');ast.blanket([1.6,1.3,1.5],[0,0,0]);arrays(ast,2.6,1.4)
