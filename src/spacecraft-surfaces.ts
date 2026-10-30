@@ -54,19 +54,23 @@ function texture(data: Uint8Array): THREE.DataTexture {
 
 /** Textures belong to one loaded model. Its normal disposal path frees them. */
 export function createSpacecraftSurfaceDetail() {
-  const maps = new Map<Surface, { normal: THREE.Texture; roughness: THREE.Texture }>()
+  const maps = new Map<string, { normal: THREE.Texture; roughness: THREE.Texture }>()
   return (material: THREE.MeshStandardMaterial, lunarFoil = false): void => {
-    if (material.map || material.normalMap || material.bumpMap || material.roughnessMap || /binding/i.test(material.name)) return
+    if (material.normalMap || material.bumpMap || material.roughnessMap || /binding|dish/i.test(material.name)) return
+    // NASA's painted maps are 256-1024 px: a fine repeating detail layer keeps them from smearing up close
+    const painted = !!material.map
+    if (painted && material.metalness > 0) return // authored PBR stays as made
     const kind: Surface | null = lunarFoil || /foil|insulation|gold/i.test(material.name) ? 'foil' : /thermal blanket/i.test(material.name) ? 'fabric'
-      : /brushed|alumin/i.test(material.name) ? 'brushed' : /baffle|black coating|calcium-phosphate/i.test(material.name) ? 'coating' : null
+      : /brushed|alumin/i.test(material.name) ? 'brushed' : /baffle|black coating|calcium-phosphate/i.test(material.name) || painted ? 'coating' : null
     if (!kind) return
-    let pair = maps.get(kind)
+    let pair = maps.get(kind + painted)
     if (!pair) {
       const data = surfacePixels(kind)
-      pair = { normal: texture(data.normal), roughness: texture(data.roughness) }; maps.set(kind, pair)
+      pair = { normal: texture(data.normal), roughness: texture(data.roughness) }; maps.set(kind + painted, pair)
+      for (const map of [pair.normal, pair.roughness]) map.repeat.setScalar(painted ? 8 : 1) // painted maps span the model's 0-1 atlas
     }
     material.normalMap = pair.normal; material.roughnessMap = pair.roughness
-    let strength = { foil: .55, fabric: .45, brushed: .35, coating: .3 }[kind]
+    let strength = painted ? (kind === 'foil' ? .4 : .2) : { foil: .55, fabric: .45, brushed: .35, coating: .3 }[kind]
     if (kind === 'foil' && /black/i.test(material.name)) strength = .2
     else if (/silver/i.test(material.name)) strength = .3
     material.normalScale.setScalar(strength)

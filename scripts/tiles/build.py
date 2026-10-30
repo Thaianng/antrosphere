@@ -170,11 +170,14 @@ def raster(body, layer, source, top, colour=None, west=False):
                 rows = sub[y0] * (1 - fy) + sub[y0 + 1] * fy
                 xr = x - xa; x0 = xr.astype(int); fx = (xr - x0)[None, :, None].astype(np.float32)
                 base = rows[:, x0] * (1 - fx) + rows[:, x0 + 1] * fx
-                if np.isnan(base).any(): base[np.isnan(base)] = np.nanmean(base) if not np.isnan(base).all() else 0
+                holes = np.isnan(base).any(axis=-1)
+                # unmapped ground: datum height; imagery takes the app texture there (else the tile's mean)
+                if holes.any(): base[holes] = 0 if is_dem or holes.all() else np.nanmean(base[~holes], axis=0)
                 if tint is not None:  # hue from the app texture, brightness from the mosaic
                     t = sample(tint, lat, lon)
                     luma = t @ np.array([0.2126, 0.7152, 0.0722], np.float32)
                     base = np.clip(base, 0, 1) * np.clip(t / np.maximum(luma, 1e-3)[..., None], 0.4, 2.0)
+                    base[holes] = t[holes]
                 tiles, level_p[(r, c)] = pyramid(base, P, r, c, 1, top - P)
                 write_pack(paths[c], P, top, r, c, 1, lambda z, rr, cc: tiles.get((z, rr, cc)))
                 print(layer, body, f'{P}/{r}/{c}.atp', flush=True)

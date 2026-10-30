@@ -97,7 +97,8 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       planet.material.needsUpdate = true; planet.visible = true; version++
     }, undefined, () => { map.dispose() })
   }
-  const composer = new EffectComposer(renderer)
+  // MSAA target: the composer's default one has no antialiasing
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
   let framePoints: Float32Array | null = null
   let model: THREE.Group | null = null, disposed = false, generation = 0, loaded = false, ready = false, id = '', triangles = 0
@@ -193,7 +194,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       if (disposed || document.hidden) return
       if (width !== innerWidth || height !== innerHeight) {
         width = innerWidth; height = innerHeight; camera.aspect = width / height; camera.updateProjectionMatrix()
-        composer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5, Math.sqrt(1_200_000 / (width * height))))
+        composer.setPixelRatio(renderer.getPixelRatio()) // full display resolution: it only redraws when the view changes
         composer.setSize(width, height); reset()
       }
       controls.update(dt)
