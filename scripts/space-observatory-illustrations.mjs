@@ -106,10 +106,20 @@ for (const [x,z] of ixTriangle) tube(ix,'X-ray mirror module assembly',.14,.6,[x
 for (const x of [-1,1]) ix.wing(x,1.6,.95,1.5)
 for (const x of [-.3,.3]) { ix.box('Star tracker',[.16,.16,.16],metal,[x,-.3,.66]); ix.jet('Star tracker baffle',[x,-.22,.73],[0,.4,1],.06,.13) }
 ix.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[.3,-.82,0])
-const ast=create('astrosat');ast.blanket([1.6,1.3,1.5],[0,0,0]);arrays(ast,2.6,1.4)
-for (const x of [-.4,.4]) tube(ast,'UVIT twin telescope',.24,1,[x,1,0],dark)
-for (let i=0;i<3;i++) ast.box('LAXPC proportional counter',[.38,.7,.4],white,[-.45+i*.45,.8,-.5])
-tube(ast,'Soft X-ray telescope',.18,.9,[.45,.95,.45]);ast.box('Cadmium zinc telluride imager',[.35,.4,.3],metal,[-.4,.85,.5])
+// AstroSat (ISRO): IRS-class cuboid bus; on the top deck the twin UVIT telescopes and the Soft X-ray Telescope with their
+// doors, three LAXPC counters under honeycomb collimators, the CZT imager's coded mask and the rotating Scanning Sky Monitor.
+const ast=create('astrosat')
+ast.blanket([1.9,1.6,1.9],[0,-.3,0]); ast.box('Payload deck',[1.95,.05,1.95],metal,[0,.53,0])
+for (const x of [-.55,-.05]) tube(ast,'UVIT twin telescope',.23,2,[x,1.56,-.48],dark)
+tube(ast,'Soft X-ray telescope',.2,1.9,[.55,1.51,-.48])
+for (const x of [-.6,-.1,.4]) { ast.box('LAXPC proportional counter',[.44,.85,.44],white,[x,.98,.45]); lobster(ast,[x,1.42,.45],.4,5) }
+ast.box('Cadmium zinc telluride imager',[.34,.4,.34],metal,[.77,.75,.6]); lobster(ast,[.77,.97,.6],.3,3)
+ast.add('Scanning sky monitor turntable',new T.CylinderGeometry(.13,.13,.08,24),metal,[.75,.59,.08])
+ast.add('Scanning sky monitor mast',new T.CylinderGeometry(.04,.04,.3,12),metal,[.75,.78,.08])
+for (let k=0;k<3;k++) { const b=ast.box('Scanning sky monitor camera',[.12,.22,.12],white,[.75+Math.cos(k*2.1)*.11,1,.08+Math.sin(k*2.1)*.11]); b.rotation.z=k===0?0:(k===1?.4:-.4) }
+for (const x of [-1,1]) ast.wing(x,2.6,1.4,2.3)
+for (const x of [-.4,.4]) { ast.box('Star tracker',[.18,.18,.18],metal,[x,.2,1.04]); ast.jet('Star tracker baffle',[x,.29,1.1],[0,.5,1],.07,.15) }
+ast.thrusters(.85,1.1,.85)
 const hx=create('hxmt');hx.blanket([1.6,1,1.4],[0,0,0]);arrays(hx,2.3,1.4)
 for (let i=0;i<18;i++) {const x=(i%6-2.5)*.22,z=(Math.floor(i/6)-1)*.3;tube(hx,'High-energy detector collimator',.085,.48,[x,.75,z],white)}
 for (const x of [-.5,0,.5]) hx.box('Medium and low energy detector',[.35,.2,.25],dark,[x,.59,.58])
