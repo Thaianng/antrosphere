@@ -93,8 +93,19 @@ for (const x of [-.4,.4]) nu.box('Laser metrology unit',[.12,.1,.12],metal,[x,10
 for (const x of [-1,1]) nu.wing(x,2.2,1.1,1.85)
 for (const x of [-.3,.3]) { nu.box('Star tracker',[.16,.16,.16],metal,[x,.36,.55]); nu.jet('Star tracker baffle',[x,.44,.55],[0,1,.5],.06,.13) }
 nu.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[.3,-.57,0])
-const ix=create('ixpe');ix.blanket([1.2,.7,1.1],[0,-.3,0]);lattice(ix,[0,.04,0],[0,3.7,0],.23,9);arrays(ix,2.1,1)
-for (const [x,z] of [[-.28,0],[.28,0],[0,.42]]) tube(ix,'X-ray polarimetry telescope',.17,.7,[x,4,z])
+// IXPE (NASA/ASI): three polarisation-sensitive detector units on the bus top deck around the boom canister; a 4 m
+// coilable boom carries the three X-ray mirror modules on a triangular support structure.
+const ix=create('ixpe'), ixTriangle=[0,1,2].map(i=>{const a=i*2*Math.PI/3+Math.PI/2;return [Math.cos(a)*.34,Math.sin(a)*.34]})
+ix.add('Spacecraft bus',new T.CylinderGeometry(.72,.72,.8,6),foil,[0,-.3,0])
+ix.add('Top deck',new T.CylinderGeometry(.74,.74,.05,6),metal,[0,.12,0])
+for (const [x,z] of ixTriangle) { ix.add('Detector unit',new T.CylinderGeometry(.14,.14,.3,32),foil,[x,.3,z]); ix.add('Detector entrance window',new T.CylinderGeometry(.11,.11,.03,32),dark,[x,.46,z]) }
+ix.add('Boom canister',new T.CylinderGeometry(.16,.16,.36,24),white,[0,.32,0])
+lattice(ix,[0,.5,0],[0,3.95,0],.1,12)
+ix.add('Mirror support structure',new T.CylinderGeometry(.62,.62,.08,3),white,[0,4,0]).rotation.y=-Math.PI/6
+for (const [x,z] of ixTriangle) tube(ix,'X-ray mirror module assembly',.14,.6,[x,4.34,z],metal)
+for (const x of [-1,1]) ix.wing(x,1.6,.95,1.5)
+for (const x of [-.3,.3]) { ix.box('Star tracker',[.16,.16,.16],metal,[x,-.3,.66]); ix.jet('Star tracker baffle',[x,-.22,.73],[0,.4,1],.06,.13) }
+ix.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[.3,-.82,0])
 const ast=create('astrosat');ast.blanket([1.6,1.3,1.5],[0,0,0]);arrays(ast,2.6,1.4)
 for (const x of [-.4,.4]) tube(ast,'UVIT twin telescope',.24,1,[x,1,0],dark)
 for (let i=0;i<3;i++) ast.box('LAXPC proportional counter',[.38,.7,.4],white,[-.45+i*.45,.8,-.5])
