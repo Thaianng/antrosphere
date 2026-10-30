@@ -71,14 +71,14 @@ export function solarLoops(quality: GraphicsQuality): SolarLoop[] {
 }
 
 export function solarRibbonWidth(loop: SolarLoop, t: number): number {
-  return loop.width * Math.pow(Math.max(0, Math.sin(Math.PI * t)), .7) * (.76 + .24 * Math.sin(t * 19 + loop.phase))
+  return loop.width * (.35 + .65 * Math.pow(Math.max(0, Math.sin(Math.PI * t)), .7)) * (.76 + .24 * Math.sin(t * 19 + loop.phase))
 }
 
 export function solarLoopPoint(loop: SolarLoop, t: number): [number, number, number] {
   const envelope = Math.max(0, Math.sin(Math.PI * t)), arch = t + loop.skew * envelope / Math.PI
   const angle = (2 * t - 1) * loop.span + loop.bend * envelope * Math.sin(Math.PI * t + loop.phase)
   const sway = loop.sway * envelope * (.65 * Math.sin(t * Math.PI * 2 + loop.phase) + .35 * Math.sin(t * Math.PI * 5 - loop.phase))
-  const c = loop.centre, a = loop.tangent, r = (1.004 + loop.height * Math.pow(Math.max(0, Math.sin(Math.PI * arch)), .85)) / Math.sqrt(1 + sway * sway)
+  const c = loop.centre, a = loop.tangent, r = (.998 + loop.height * Math.pow(Math.max(0, Math.sin(Math.PI * arch)), .5)) / Math.sqrt(1 + sway * sway)
   const b = [c[1] * a[2] - c[2] * a[1], c[2] * a[0] - c[0] * a[2], c[0] * a[1] - c[1] * a[0]]
   return c.map((v, i) => (v * Math.cos(angle) + a[i] * Math.sin(angle) + b[i] * sway) * r) as [number, number, number]
 }

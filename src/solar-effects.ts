@@ -16,7 +16,7 @@ void main() {
   vec3 p = position, n = normal; vLife = 1.0;
   #ifndef CHROMOSPHERE
     int i = int(regionId + .5);
-    p = normalize(position) * (1.004 + (length(position) - 1.004) * fieldState[i].y);
+    p = normalize(position) * (.998 + (length(position) - .998) * fieldState[i].y);
     p = fieldPose[i] * p; n = fieldPose[i] * n; vLife = fieldState[i].x;
   #endif
   vUv = uv; vN = normalize(normalMatrix * n); vPhase = phase;
@@ -56,7 +56,9 @@ void main() {
   float profile = exp(-pow(across + offset, 2.0) * 2.4) * (1.0 - smoothstep(.55, 1.0, abs(across)));
   float facing = dot(normalize(vN), normalize(vView));
   float viewWeight = .15 + .85 * facing * facing;
-  float density = profile * smoothstep(.17, .78, cloud * .65 + wisps * .35) * viewWeight * sheetGain * vLife * activity;
+  // Feet root into a bright knot where the field lines enter the photosphere.
+  float foot = exp(-min(vUv.x, 1.0 - vUv.x) * 14.0);
+  float density = profile * smoothstep(.17, .78, cloud * .65 + wisps * .35 + foot * .3) * viewWeight * sheetGain * vLife * activity * (1.0 + foot);
   if (density < .001) discard;
   // Cool material absorbs the bright disk behind it; off the limb the same material is emissive.
   vec3 ray = normalize(vLocal - camObj);
@@ -65,7 +67,7 @@ void main() {
   float diskBehind = smoothstep(-aa, aa, h) * (1.0 - step(0.0, b));
   vec3 colour = mix(vec3(1.35, .12, .022), vec3(1.85, .48, .1), wisps);
   vec3 emission = colour * density * (.6 + .8 * cloud) * (1.0 - .92 * diskBehind) * tint;
-  gl_FragColor = vec4(emission, density * .5 * diskBehind);
+  gl_FragColor = vec4(emission, density * .2 * diskBehind);
   #endif
 }`
 

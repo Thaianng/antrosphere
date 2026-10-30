@@ -22,13 +22,13 @@ for (const quality of ['lite', 'balanced', 'cinematic'] as const) {
   assert(profile.regions <= 8, 'Two footpoints per region must fit the 16-region shader uniform budget')
   assert(loops.length * (profile.segments + 1) * profile.sheets * 2 < 30000, 'Crossed sheets must stay within the retained vertex budget')
   for (const loop of loops) {
-    for (const t of [0, 1]) assert(Math.abs(Math.hypot(...solarLoopPoint(loop, t)) - 1.004) < 1e-8, 'Both feet must be anchored to the photosphere, not a camera-facing billboard')
+    for (const t of [0, 1]) assert(Math.abs(Math.hypot(...solarLoopPoint(loop, t)) - .998) < 1e-8, 'Both feet must root just below the photosphere, not a camera-facing billboard')
     for (let t = 0; t <= 1; t += .05) {
       const r = Math.hypot(...solarLoopPoint(loop, t))
-      assert(r >= 1.004 - 1e-8 && r < 1.4, 'Plasma stays above the surface with bounded arch height')
+      assert(r >= .998 - 1e-8 && r < 1.4, 'Plasma rises from the surface with bounded arch height')
     }
     assert(loop.width >= .018 && loop.width < .04, 'Soft plasma sheets need a finite transverse volume, not a narrow constant-width wire')
-    assert(solarRibbonWidth(loop, 0) < 1e-10 && solarRibbonWidth(loop, 1) < 1e-10, 'Sheets taper into their anchored feet')
+    assert(solarRibbonWidth(loop, 0) > .15 * loop.width && solarRibbonWidth(loop, 0) < .5 * loop.width, 'Feet keep a body where they enter the surface instead of a needle tip')
     assert(solarRibbonWidth(loop, .5) > .2 * loop.width)
     const widths = Array.from({ length: 9 }, (_, i) => solarRibbonWidth(loop, (i + 1) / 10))
     assert(Math.max(...widths) - Math.min(...widths) > loop.width * .15, 'A plasma sheet varies in width along its path')
