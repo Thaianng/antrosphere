@@ -119,12 +119,14 @@ function rover(c, { w, length, wheel, mast, solar }) {
 }
 const juice = create('juice')
 juice.blanket([2.5, 2.8, 2], [0, 0, 0]); crossArrays(juice, 2.95, 9.2); juice.dish(1.2, [0, 1.8, .15]); optics(juice, -.3, .5, 1.12)
+juice.engine('Main engine', [0, -1.7, 0], 0.3, 0.6)
 juice.rod('Magnetometer boom', [0, -.5, -1], [0, -.5, -9], .04)
 for (const z of [-5, -9]) juice.box('J-MAG sensor', [.18, .2, .2], dark, [0, -.5, z])
 for (const side of [-1, 1]) juice.rod('RIME radar antenna', [side * 1.25, -.5, 0], [side * 8.25, -.5, 0], .014)
 juice.thrusters(1.2, 1.35, .9)
 const clipper = create('europaclipper')
 clipper.blanket([2.8, 3, 2], [0, 0, 0]); clipper.dish(1.45, [0, 1.9, 0]); optics(clipper, -.35, .4, 1.15)
+clipper.engine('Main engine', [0, -1.8, 0], 0.3, 0.6)
 for (const side of [-1, 1]) {
   clipper.rod('Solar wing support', [side * 1.3, 0, 0], [side * 3, 0, 0], .05)
   for (let i = 0; i < 5; i++) panel(clipper, 'Five-panel solar wing', 2.25, 3.5, [side * (3.1 + i * 2.26), 0, 0])
@@ -133,12 +135,14 @@ for (const side of [-1, 1]) {
 clipper.rod('Magnetometer boom', [0, -.7, -1], [0, -.7, -7], .03)
 const lucy = create('lucy')
 lucy.blanket([1.9, 2.2, 1.5], [0, 0, 0]); lucy.dish(.7, [0, 1.3, 0]); optics(lucy, -.3, .3, .85, 3)
+lucy.engine('Main engine', [0, -1.325, 0], 0.22, 0.45)
 for (const side of [-1, 1]) { lucy.rod('Circular array deployment arm', [side * .9, 0, 0], [side * 4.6, 0, 0], .04); roundArray(lucy, 3.65, [side * 4.6, 0, 0]) }
 const psyche = create('psyche')
 psyche.blanket([2.4, 2.3, 1.8], [0, 0, 0]); crossArrays(psyche, 2.7, 8.5); psyche.dish(.95, [0, 1.45, 0]); optics(psyche, -.2, .5, 1.02)
-for (const side of [-1, 1]) for (const z of [-.55, .55]) psyche.add('Hall-effect thruster bell', new T.CylinderGeometry(.12, .22, .24, 32, 1, true), metal, [side * .85, -1.26, z])
+for (const side of [-1, 1]) for (const z of [-.55, .55]) psyche.hall('Hall-effect thruster', [side * .85, -1.21, z], .2)
 const mex = create('marsexpress')
 mex.blanket([1.7, 1.8, 1.6], [0, 0, 0]); for (const side of [-1, 1]) mex.wing(side, 3.5, 1.5, 2.8); mex.dish(.8, [0, 1.1, 0]); optics(mex, -.2, 0, .9)
+mex.engine('Main engine', [0, -1.1, 0], 0.2, 0.4)
 for (const side of [-1, 1]) mex.rod('MARSIS radar boom', [side * .8, -.8, 0], [side * 20.8, -.8, 0], .012)
 mex.rod('MARSIS monopole', [0, -.8, -.8], [0, -.8, -7.8], .012)
 function asteroidSampler(id, flat) {
@@ -146,7 +150,7 @@ function asteroidSampler(id, flat) {
   if (flat) for (const x of [-.32, .32]) c.add('Flat high-gain antenna', new T.CylinderGeometry(.29, .29, .035, 48), white, [x, .565, 0])
   else c.dish(.55, [0, .7, 0])
   c.add('Sample collection horn', new T.CylinderGeometry(.07, .2, 1.1, 32, 1, true), dark, [0, -1.1, 0]); optics(c, -.2, -.2, .65)
-  for (const x of [-.23, .23]) for (const y of [-.23, .23]) { const t = c.add('Ion engine', new T.CylinderGeometry(.1, .11, .1, 24), metal, [x, y, -.62]); t.rotation.x = Math.PI / 2 }
+  for (const x of [-.23, .23]) for (const y of [-.23, .23]) c.ion('Ion engine', [x, y, -.55], [0, 0, -1], .1)
 }
 asteroidSampler('hayabusa2', true); asteroidSampler('hayabusa', false)
 const dart = create('dart')
@@ -178,7 +182,7 @@ const vikram = create('chandrayaan3')
 vikram.blanket([1.7, 1.05, 1.7], [0, .05, 0]); legs(vikram, 4, 1.75, -.25, -1.4)
 for (const side of [-1, 1]) panel(vikram, 'Side-mounted photovoltaic panel', 1.45, .8, [0, .1, side * .88], true)
 optics(vikram, -.25, -.1, .99)
-for (const x of [-.55, .55]) for (const z of [-.55, .55]) vikram.add('Throttleable descent engine', new T.CylinderGeometry(.07, .17, .3, 24, 1, true), dark, [x, -.65, z])
+for (const x of [-.55, .55]) for (const z of [-.55, .55]) vikram.engine('Throttleable descent engine', [x, -.65, z], .17, .3)
 vikram.rod('Langmuir probe deployment', [.7, .3, 0], [1.2, .3, 0], .015)
 const change = create('change4')
 change.blanket([1.5, 1.15, 1.4], [0, .05, 0]); legs(change, 4, 1.6, -.25, -1.45)
@@ -190,10 +194,13 @@ const zhurong = create('zhurong'); rover(zhurong, { w: 1.3, length: 2, wheel: .2
 for (const side of [-1, 1]) panel(zhurong, 'Front folding solar segment', 1, .75, [side * 1.2, .4, 1.15])
 const tianwen = create('tianwen1')
 tianwen.add('Orbiter hexagonal bus', new T.CylinderGeometry(1.1, 1.1, 1.5, 6), foil); for (const side of [-1, 1]) tianwen.wing(side, 3.2, 1.3, 2.9); tianwen.dish(.95, [0, 1.1, 0]); optics(tianwen, -.3, .2, 1.1)
+tianwen.engine('Main engine', [0, -1.0, 0], 0.25, 0.5)
 const hope = create('hope')
 hope.blanket([1.7, 1.7, 1.5], [0, 0, 0]); for (const side of [-1, 1]) hope.wing(side, 2.3, 1.8, 2.3); hope.dish(.8, [0, 1.1, 0]); optics(hope, -.2, -.1, .87)
+hope.engine('Main engine', [0, -1.075, 0], 0.22, 0.45)
 const mom = create('mangalyaan')
 mom.blanket([1.5, 1.4, 1.5], [0, 0, 0]); mom.wing(1, 3.2, 1.5, 2.5); mom.dish(.85, [0, .95, 0]); optics(mom, -.2, 0, .85)
+mom.engine('Main engine', [0, -0.9, 0], 0.2, 0.4)
 const phoenix = create('phoenix')
 phoenix.add('Lander deck', new T.CylinderGeometry(.9, .9, .22, 6), metal); phoenix.blanket([1.2, .45, .7], [0, .3, 0]); legs(phoenix, 3, 1.3, -.1, -1.1)
 for (const side of [-1, 1]) { phoenix.rod('Array deployment arm', [side * .7, 0, 0], [side * 1.6, 0, 0], .03); roundArray(phoenix, .85, [side * 1.7, .07, 0]) }
@@ -207,6 +214,7 @@ venera.add('Helical antenna cover', new T.CylinderGeometry(.12, .12, .45, 24), w
 for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; venera.rod('Ring support', [Math.cos(a) * .4, -.2, Math.sin(a) * .4], [Math.cos(a) * .9, -.65, Math.sin(a) * .9], .035) }
 const hera = create('hera')
 hera.blanket([1.5, 1.5, 1.3], [0, 0, 0]); for (const side of [-1, 1]) hera.wing(side, 2.5, 1.2, 2.2); hera.dish(.55, [0, .95, 0]); optics(hera, -.3, .2, .8, 2)
+hera.engine('Main engine', [0, -0.95, 0], 0.2, 0.4)
 const giotto = create('giotto')
 giotto.add('Spinning cylindrical bus', new T.CylinderGeometry(.85, .85, 1.2, 64), dark); giotto.add('Dust impact shield', new T.CylinderGeometry(.9, .9, .06, 64), metal, [0, -.64, 0]); giotto.add('Upper thermal blanket', new T.CylinderGeometry(.85, .85, .12, 64), foil, [0, .65, 0]); giotto.dish(.7, [0, .85, 0]); optics(giotto, .5, 0, .6, 1)
 for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, p = panel(giotto, 'Body solar-cell strip', .27, .9, [Math.sin(a) * .86, 0, Math.cos(a) * .86], true); p.rotation.y = a }
@@ -305,10 +313,10 @@ m4.rod('Low-gain antenna mast', [.35, .23, -.35], [.35, 1.45, -.35], .03); m4.ad
 m4.box('Helium magnetometer', [.1, .14, .1], white, [.35, 1.1, -.35])
 m4.box('Planetary scan platform', [.36, .14, .36], metal, [0, -.3, 0])
 m4.add('Television camera', new T.CylinderGeometry(.075, .075, .4, 32), dark, [0, -.53, .05]).rotation.x = .3
-m4.add('Midcourse rocket nozzle', new T.CylinderGeometry(.04, .1, .18, 24, 1, true), dark, [.4, -.3, .3])
+m4.engine('Midcourse rocket nozzle', [.4, -.3, .3], .1, .18)
 const m9 = marinerBus('mariner9', 2.15, false)
 for (const x of [-.33, .33]) m9.add('Propellant tank', new T.SphereGeometry(.32, 48, 24), metal, [x, .52, 0])
-m9.rod('Engine mount', [0, .23, 0], [0, .82, 0], .05); m9.add('Orbit insertion engine nozzle', new T.CylinderGeometry(.07, .2, .42, 32, 1, true), dark, [0, 1.02, 0])
+m9.rod('Engine mount', [0, .23, 0], [0, .82, 0], .05); m9.jet('Orbit insertion engine nozzle', [0, .84, 0], [0, 1, 0], .2, .42)
 turnedDish(m9, 'High-gain antenna', .5, [0, .23, -.55], -.6)
 m9.rod('Low-gain antenna mast', [.45, .23, .45], [.45, 1.5, .45], .03); m9.add('Low-gain antenna', new T.CylinderGeometry(.07, .07, .14, 24), white, [.45, 1.57, .45])
 m9.box('Scan platform', [.7, .2, .45], metal, [0, -.35, 0]); optics(m9, -.15, -.55, .1, 2)
@@ -323,7 +331,7 @@ pv.rod('Despun antenna mast', [0, .6, 0], [0, 2.0, 0], .07)
 turnedDish(pv, 'Despun high-gain antenna', .55, [0, 1.65, .07], Math.PI / 2)
 pv.add('Omnidirectional antenna', new T.CylinderGeometry(.05, .05, .3, 16), white, [0, 2.15, 0])
 pv.rod('Magnetometer boom', [1.2, .2, 0], [4.7, .2, 0], .025); pv.box('Fluxgate magnetometer', [.14, .14, .14], white, [4.7, .2, 0])
-pv.add('Orbit insertion solid motor', new T.CylinderGeometry(.22, .32, .45, 32, 1, true), dark, [0, -.82, 0])
+pv.engine('Orbit insertion solid motor', [0, -.82, 0], .32, .45)
 
 // Vega: Venera-derived bus, descent sphere on top, twin wings, Whipple dust shield and scan platform.
 const vega = create('vega')
@@ -415,7 +423,7 @@ ch1.wing(1, 2.15, 1.8, 1.9)
 ch1.rod('High-gain antenna gimbal boom', [-.75, .3, 0], [-1.5, .8, 0], .04); turnedDish(ch1, 'Dual-gimballed high-gain antenna', .35, [-1.5, .8, 0], 0, Math.PI / 2)
 ch1.box('Moon Impact Probe', [.375, .375, .375], white, [0, .9375, 0])
 optics(ch1, -.3, -.1, .83, 3); ch1.box('Mini-SAR antenna', [.6, .4, .04], white, [0, .2, -.77])
-ch1.add('Liquid apogee motor', new T.CylinderGeometry(.08, .2, .35, 32, 1, true), dark, [0, -.92, 0]); ch1.thrusters(.75, .75, .75)
+ch1.engine('Liquid apogee motor', [0, -.92, 0], .2, .35); ch1.thrusters(.75, .75, .75)
 
 // Chang'e 5 (shared by Chang'e 6): lander with stacked ascender, drill and sampling arm.
 const c5 = create('change5')
@@ -426,14 +434,14 @@ for (const x of [-.35, .35]) c5.add('Ascender propellant tank', new T.SphereGeom
 c5.dish(.3, [0, 1.25, 0], .15)
 c5.box('Drill drive unit', [.25, .35, .25], metal, [.7, -.6, .7]); c5.rod('Surface sampling drill', [.7, -.48, .7], [.7, -1.5, .7], .05)
 c5.rod('Robotic sampling arm', [-.9, .47, .6], [-1.8, 1.2, 1.4], .045); c5.rod('Arm forearm', [-1.8, 1.2, 1.4], [-2.2, 0, 1.9], .04); c5.box('Sampling scoop', [.25, .15, .3], metal, [-2.2, 0, 1.9])
-optics(c5, -.4, .15, 1.05); c5.add('Variable-thrust descent engine', new T.CylinderGeometry(.15, .35, .45, 32, 1, true), dark, [0, -.7, 0])
+optics(c5, -.4, .15, 1.05); c5.engine('Variable-thrust descent engine', [0, -.7, 0], .35, .45)
 
 // SLIM: compact pinpoint lander with crushable lattice legs and thin-film side cells.
 const slim = create('slim'); slim.blanket([1.5, 1.6, 1.3], [0, 0, 0])
 legs(slim, 5, 1.05, -.6, -1.35, .45, 0)
 for (const side of [-1, 1]) panel(slim, 'Thin-film solar cells', 1.3, 1.4, [0, 0, side * .665], true)
 slim.add('Propellant tank', new T.SphereGeometry(.32, 48, 24), metal, [0, .9, 0])
-for (const x of [-.35, .35]) slim.add('Main engine', new T.CylinderGeometry(.08, .18, .3, 32, 1, true), dark, [x, -.95, 0])
+for (const x of [-.35, .35]) slim.engine('Main engine', [x, -.95, 0], .18, .3)
 slim.box('Multi-band spectral camera', [.25, .25, .3], white, [.6, .55, .3]); slim.box('LEV-1 hopping rover', [.25, .25, .2], metal, [-.85, .2, 0])
 
 // Orion (Artemis I): crew module, adapter, European Service Module and four X-wing arrays.
@@ -446,8 +454,8 @@ orion.add('Forward bay cover', new T.CylinderGeometry(.9, .9, .35, 64), white, [
 orion.add('Crew module adapter', new T.CylinderGeometry(2.45, 2.05, .35, 96), metal, [0, -.15, 0])
 orion.add('European Service Module', new T.CylinderGeometry(2.05, 2.05, 2.4, 96), white, [0, -1.5, 0])
 orion.add('Service module radiator panels', new T.CylinderGeometry(2.07, 2.07, 1.1, 96, 1, true), metal, [0, -1.15, 0])
-orion.add('Orbital manoeuvring engine', new T.CylinderGeometry(.25, .6, 1.1, 48, 1, true), dark, [0, -3.25, 0])
-for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; orion.add('Auxiliary thruster', new T.CylinderGeometry(.05, .1, .2, 16, 1, true), dark, [Math.sin(a) * 1.7, -2.8, Math.cos(a) * 1.7]) }
+orion.engine('Orbital manoeuvring engine', [0, -3.25, 0], .6, 1.1)
+for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; orion.engine('Auxiliary thruster', [Math.sin(a) * 1.7, -2.8, Math.cos(a) * 1.7], .1, .2) }
 for (let i = 0; i < 4; i++) {
   const a = Math.PI / 4 + i * Math.PI / 2, x = Math.sin(a), z = Math.cos(a)
   orion.rod('Solar array wing hinge', [x * 1.9, -1.9, z * 1.9], [x * 2.47, -1.9, z * 2.47], .06)
@@ -473,5 +481,5 @@ for (const side of [-1, 1]) tgo.wing(side, 6.4, 2.1, 4.95)
 turnedDish(tgo, 'High-gain antenna', 1.1, [0, 0, -1.0], -Math.PI / 2)
 optics(tgo, -.6, .2, 1.15, 3); tgo.box('CaSSIS stereo camera', [.35, .35, .5], white, [.6, .2, 1.15]); tgo.box('NOMAD spectrometer', [.5, .35, .3], metal, [.6, -.4, 1.1]); tgo.box('FREND neutron detector', [.3, .3, .3], white, [-.6, -.5, 1.1])
 tgo.add('Electra UHF relay antenna', new T.CylinderGeometry(.15, .15, .4, 32), white, [-1.2, 1.2, .6])
-tgo.add('Main engine', new T.CylinderGeometry(.12, .3, .5, 32, 1, true), dark, [0, -1.25, 0]); tgo.thrusters(1.5, 1.0, .95)
+tgo.engine('Main engine', [0, -1.25, 0], .3, .5); tgo.thrusters(1.5, 1.0, .95)
 for (const [id, root] of models) await exportCraft(id, root)

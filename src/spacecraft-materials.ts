@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createSpacecraftSurfaceDetail } from './spacecraft-surfaces.ts'
 
 const environments = new WeakMap<THREE.WebGLRenderer, THREE.Texture>()
@@ -42,6 +43,8 @@ export function prepareSpacecraft(root: THREE.Object3D, id = '', surfaceDetail =
   root.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return
     triangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3
+    // NASA's LM export carries scrambled normals on the faceted ascent stage: shading shatters into triangles
+    if (id === 'apollo-lm' && !object.userData.creased) { object.geometry = toCreasedNormals(object.geometry, Math.PI / 6); object.userData.creased = true }
     if (detail && !object.geometry.attributes.uv) boxProjectUv(object.geometry, uvPerUnit * Math.max(...object.getWorldScale(worldScale).toArray()))
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       if (!(material instanceof THREE.MeshStandardMaterial)) continue

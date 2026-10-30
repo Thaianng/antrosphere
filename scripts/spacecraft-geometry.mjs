@@ -18,6 +18,7 @@ export const blue = new T.MeshStandardMaterial({ name: 'Photovoltaic cells', col
 const binding = new T.MeshStandardMaterial({ name: 'Thermal blanket edge binding', color: 0x68522b, metalness: .2, roughness: .72 })
 const glass = new T.MeshStandardMaterial({ name: 'Objective lens glass', color: 0x0b1626, metalness: .9, roughness: .04 })
 const shade = new T.MeshStandardMaterial({ name: 'Instrument baffles', color: 0x171c23, roughness: .6, side: T.DoubleSide })
+const nozzleMat = new T.MeshStandardMaterial({ name: 'Engine nozzle niobium', color: 0x4d4741, metalness: .85, roughness: .38, side: T.DoubleSide })
 const lathe = (points, segments = 40) => new T.LatheGeometry(points.map(([r, y]) => new T.Vector2(r, y)), segments)
 export function craft(name) {
   const root = new T.Group(); root.name = `${name} · illustrative reconstruction`
@@ -92,11 +93,42 @@ export function craft(name) {
     for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; rod('Antenna feed strut', [at[0] + Math.cos(a) * radius * .9, at[1] + radius * .4, at[2] + Math.sin(a) * radius * .9], [at[0], at[1] + radius * .88, at[2]], .012) }
     add('Antenna feed', new T.CylinderGeometry(.045, .07, .13, 16), metal, [at[0], at[1] + radius * .88, at[2]])
   }
+  /** Bell nozzle with its throat at `at`, opening along `dir` (exit radius r, length h). */
+  const jet = (name, at, dir, r, h) => {
+    const throat = r * .35, bell = Array.from({ length: 14 }, (_, i) => { const s = i / 13; return [throat + (r - throat) * (1 - (1 - s) ** 2), -h * s] })
+    const mesh = add(name, lathe([[throat * 1.5, h * .18], [throat, 0], ...bell.slice(1), [r * 1.04, -h], [r * 1.04, -h * .97]], 32), nozzleMat, at)
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), new T.Vector3(...dir).normalize()); return mesh
+  }
+  /** Main rocket engine firing down: nozzle bell centred at `at`, chamber and injector dome above, stiffener rings, gimbal actuators. */
+  const engine = (name, at, r, h) => {
+    const [x, y, z] = at, top = y + h / 2, throat = r * .35, radius = s => throat + (r - throat) * (1 - (1 - s) ** 2)
+    jet(name, [x, top, z], [0, -1, 0], r, h)
+    add(name + ' combustion chamber', lathe([[0, h * .42], [throat * 1.2, h * .4], [throat * 1.65, h * .32], [throat * 1.65, h * .2], [throat * 1.5, h * .18]], 32), metal, [x, top, z])
+    for (const s of [.3, .65]) add('Nozzle stiffener ring', new T.TorusGeometry(radius(s) + r * .015, r * .022, 6, 40).rotateX(Math.PI / 2), nozzleMat, [x, top - h * s, z])
+    for (const side of [-1, 1]) rod('Engine gimbal actuator', [x + side * throat * 3.2, top + h * .4, z], [x + side * (radius(.22) + r * .02), top - h * .22, z], Math.max(.008, r * .045))
+  }
+  /** Attitude-control clusters at the four lower corners: a mounting block, nozzles down and out to both sides. */
   const thrusters = (w, h, d) => {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
-      const nozzle = add('Attitude control thruster', new T.CylinderGeometry(.032, .068, .13, 12, 1, true), dark, [x * w, -h, z * d]); nozzle.rotation.z = x * .4
-      box('Thruster mounting', [.13, .06, .13], metal, [x * w, -h + .08, z * d])
+      box('Thruster cluster mounting', [.14, .1, .14], metal, [x * w, -h + .06, z * d])
+      for (const dir of [[0, -1, 0], [x, 0, 0], [0, 0, z]]) jet('Attitude control thruster', [x * w + dir[0] * .07, -h + .06 + dir[1] * .05, z * d + dir[2] * .07], dir, .045, .11)
     }
+  }
+  /** Gridded ion engine facing `dir` from its rear plate at `at`. */
+  const ion = (name, at, dir, r) => {
+    const g = new T.Group(); g.name = name; g.position.set(...at); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...dir).normalize()); root.add(g)
+    const part = (geometry, material, y) => { const m = new T.Mesh(geometry, material); m.name = name; m.position.y = y; g.add(m) }
+    part(new T.CylinderGeometry(r, r * .9, r * .8, 32), metal, r * .4)
+    part(new T.CircleGeometry(r * .92, 40).rotateX(-Math.PI / 2), dark, r * .81)
+    for (const k of [.3, .6, .92]) part(new T.TorusGeometry(r * k, r * .025, 6, 40).rotateX(Math.PI / 2), metal, r * .82)
+    const n = new T.Mesh(new T.CylinderGeometry(r * .12, r * .12, r * .5, 12), metal); n.name = name + ' neutraliser'; n.position.set(r * 1.08, r * .7, 0); g.add(n)
+  }
+  /** Hall-effect thruster firing down: magnetic body, glowing-ring discharge channel, centre pole. */
+  const hall = (name, at, r) => {
+    const [x, y, z] = at
+    add(name, new T.CylinderGeometry(r, r * 1.05, r * .7, 32), metal, at)
+    add(name + ' discharge channel', new T.RingGeometry(r * .5, r * .82, 40).rotateX(Math.PI / 2), dark, [x, y - r * .351, z])
+    add(name + ' centre pole', new T.CylinderGeometry(r * .45, r * .45, r * .78, 24), metal, at)
   }
   /** Camera looking along +z: blanketed housing on a mounting plate, finned radiator, stepped lens barrel with a
    * recessed objective, flared sunshade with light-trap vanes, harness. at: housing centre; r: aperture radius. */
@@ -113,7 +145,7 @@ export function craft(name) {
     for (const t of [.3, .6, .88]) axis(add('Sunshade light-trap vane', new T.TorusGeometry(r * (1.01 + .5 * t), .004, 6, 40).rotateX(Math.PI / 2), shade, [x, y, front + .095 + L * t]))
     rod('Camera harness', [x + w * .3, y - h * .25, z - d / 2], [x + w * .3, y - h / 2 - .02, z - d / 2 - .04], .012)
   }
-  return { root, add, box, rod, blanket, wing, dish, thrusters, camera }
+  return { root, add, box, rod, blanket, wing, dish, thrusters, camera, jet, engine, ion, hall }
 }
 
 export async function exportCraft(id, root) {

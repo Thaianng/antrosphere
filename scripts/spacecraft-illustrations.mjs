@@ -21,7 +21,7 @@ for (let i = 0; i < 5; i++) {
   aka.box('Camera thermal housing', [.2, .22, .18], white, [x, y, .78])
   const baffle = aka.add(['IR1', 'IR2', 'LIR', 'UVI', 'LAC'][i] + ' camera baffle', new T.CylinderGeometry(.063, .073, .16, 24), dark, [x, y, .91]); baffle.rotation.x = Math.PI / 2
 }
-aka.add('Main engine bell', new T.CylinderGeometry(.075, .18, .3, 32, 1, true), dark, [0, -.88, 0])
+aka.engine('Main engine bell', [0, -.88, 0], .18, .3)
 for (const side of [-1, 1]) { aka.rod('Medium-gain antenna support', [side * .5, -.4, 0], [side * .84, -.35, 0], .02); aka.add('Medium-gain flat antenna', new T.CylinderGeometry(.1, .1, .03, 24), white, [side * .84, -.35, 0]) }
 aka.thrusters(.51, .71, .66)
 // Solar Orbiter, after the ESA factsheet: layered sunshield on standoffs with instrument doors,
