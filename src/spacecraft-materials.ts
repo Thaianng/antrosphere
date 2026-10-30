@@ -55,6 +55,9 @@ export function prepareSpacecraft(root: THREE.Object3D, id = '', surfaceDetail =
         continue
       }
       if (material.name === 'ISSSolarPanels') material.color.setRGB(.3, .19, .09)
+      // NASA export colour slips: Galileo's black blankets came out violet, Dawn's GaAs arrays plain white
+      if (id === 'galileo' && material.name === 'bus:black') material.color.setRGB(.025, .025, .03)
+      if (id === 'dawn' && material.name === 'shiny_panel') { material.color.setRGB(.03, .055, .14); material.metalness = .55; material.roughness = .3 }
       const lunarMetal = id === 'apollo-lm' && /^blinn(1|3|4|9)SG\./.test(material.name)
       // Older NASA exports name panels by position (e.g. SOHO-Main-X-sides); their gold tint marks the insulation.
       const goldFoil = !material.map && material.metalness === 0 && isGoldColour(material.color)
