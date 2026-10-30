@@ -145,7 +145,22 @@ export function craft(name) {
     for (const t of [.3, .6, .88]) axis(add('Sunshade light-trap vane', new T.TorusGeometry(r * (1.01 + .5 * t), .004, 6, 40).rotateX(Math.PI / 2), shade, [x, y, front + .095 + L * t]))
     rod('Camera harness', [x + w * .3, y - h * .25, z - d / 2], [x + w * .3, y - h / 2 - .02, z - d / 2 - .04], .012)
   }
-  return { root, add, box, rod, blanket, wing, dish, thrusters, camera, jet, engine, ion, hall }
+  /** Underside of a bus whose bottom face is at `y`: launch adapter ring with a bolted flange around the main engine,
+   * propellant tank domes either side with feed lines to the engine, a low-gain antenna. */
+  const underside = (y, r = .45) => {
+    const ring = add('Launch adapter ring', new T.CylinderGeometry(r, r, .12, 64, 1, true), metal, [0, y - .06, 0]); ring.material = metal.clone(); ring.material.side = T.DoubleSide
+    add('Separation flange', new T.TorusGeometry(r, .022, 8, 64).rotateX(Math.PI / 2), metal, [0, y - .12, 0])
+    const bolts = Array.from({ length: 32 }, (_, i) => { const a = i * Math.PI / 16; return new T.CylinderGeometry(.012, .012, .03, 6).translate(Math.cos(a) * (r + .028), y - .12, Math.sin(a) * (r + .028)) })
+    add('Flange bolts', mergeGeometries(bolts), metal); bolts.forEach(g => g.dispose())
+    for (const side of [-1, 1]) {
+      const tank = add('Propellant tank dome', new T.SphereGeometry(r * .42, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal, [side * r * 1.55, y + .01, 0])
+      tank.scale.y = .55
+      rod('Propellant feed line', [side * r * 1.55, y - r * .2, 0], [side * r * .3, y - .03, 0], .016)
+    }
+    rod('Low-gain antenna mast', [r * .6, y, r * 1.3], [r * .6, y - .2, r * 1.3], .015, false)
+    add('Low-gain antenna', new T.ConeGeometry(.06, .1, 20), white, [r * .6, y - .25, r * 1.3]).rotation.x = Math.PI
+  }
+  return { root, add, box, rod, blanket, wing, dish, thrusters, camera, jet, engine, ion, hall, underside }
 }
 
 export async function exportCraft(id, root) {
