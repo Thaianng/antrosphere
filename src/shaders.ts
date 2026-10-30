@@ -62,6 +62,44 @@ varying vec2 vUv; varying vec3 vN; varying vec3 vObj; varying vec3 vPosV; varyin
 ${NOISE}
 float fbm3(vec3 p){ float v=0.0, a=0.5; for(int i=0;i<3;i++){ v+=a*noise(p); p*=2.07; a*=0.5; } return v; }
 
+#if defined(BODY_URANUS) || defined(BODY_NEPTUNE)
+// Illustrative visible-light palette for the enhanced source maps, guided by
+// Oxford's 2024 reconstruction: similar pale greenish blue, Neptune slightly bluer.
+// https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0
+// Inputs and palette constants are linear RGB, not HSV or calibrated true color.
+// A monotonic 0.5..1.5 scale retains mapped cloud/storm ordering without clipping;
+// mapMean is the approximate linear luminance of each existing enhanced base map.
+float iceGiantDetail(vec3 enhanced, float mapMean){
+  float mapY = dot(enhanced, vec3(0.2126, 0.7152, 0.0722));
+  return 0.5 + mapY / (mapY + mapMean);
+}
+#endif
+
+#ifdef CINEMATIC
+// Band-limit illustrative sub-map grain before taking its surface gradient.
+// Derivatives are evaluated outside divergent branches (GLSL ES 3.00, §8.13).
+float materialNoise(vec3 p){
+  float resolved = 1.0 - smoothstep(0.25, 0.85, length(fwidth(p)));
+  return 0.5 + (noise(p) - 0.5) * resolved;
+}
+#if defined(FLOW) && (defined(BODY_VENUS) || defined(BODY_JUPITER) || defined(BODY_SATURN) || defined(BODY_URANUS) || defined(BODY_NEPTUNE))
+#define CLOUD_DECK
+// A seamless spherical domain follows the same two flow phases and rotational
+// storm backtrace as the map. It does not introduce a second animation clock.
+float cloudMaterialNoise(vec2 uv){
+  float longitude = uv.x * 6.2831853, latitude = (uv.y - 0.5) * 3.14159265;
+  vec3 p = vec3(cos(longitude) * cos(latitude), sin(latitude), sin(longitude) * cos(latitude));
+  #if defined(BODY_VENUS)
+    return materialNoise(p * vec3(115.0, 280.0, 115.0));
+  #elif defined(BODY_URANUS)
+    return materialNoise(p * vec3(90.0, 260.0, 90.0));
+  #else
+    return materialNoise(p * vec3(160.0, 480.0, 160.0));
+  #endif
+}
+#endif
+#endif
+
 #ifdef FLOW
 float windAt(float v);
 #endif
@@ -101,13 +139,20 @@ vec2 flowBase(vec2 uv, out vec2 F){
   }
   return uv - vec2(du, 0.0);
 }
+#ifdef CLOUD_DECK
+vec4 flowTex(sampler2D t, vec2 uv, out float materialGrain){
+#else
 vec4 flowTex(sampler2D t, vec2 uv){
+#endif
   vec2 F; vec2 b = flowBase(uv, F);
   float ph = wT / period + noise(normalize(vObj) * 4.0) * 0.6;
   float p1 = fract(ph), p2 = fract(ph + 0.5);
   vec2 gx = dFdx(uv), gy = dFdy(uv); // filter as the undistorted map: rows only slide
   vec4 a = textureGrad(t, b - F * p1 * period, gx, gy), c = textureGrad(t, b - F * p2 * period, gx, gy);
   vec4 result = mix(a, c, abs(1.0 - 2.0 * p1));
+  #ifdef CLOUD_DECK
+    materialGrain = mix(cloudMaterialNoise(b - F * p1 * period), cloudMaterialNoise(b - F * p2 * period), abs(1.0 - 2.0 * p1));
+  #endif
   // A coherent vortex uses rotational backtracing, avoiding two cross-faded copies of the storm.
   for (int k = 0; k < 2; k++) {
     if (k >= nVort) break;
@@ -119,6 +164,9 @@ vec4 flowTex(sampler2D t, vec2 uv){
     float cs = cos(angle), sn = sin(angle);
     vec2 source = vort[k].xy + (mat2(cs, sn, -sn, cs) * dn) * vort[k].zw;
     vec2 sx = dFdx(source), sy = dFdy(source);
+    #ifdef CLOUD_DECK
+      materialGrain = mix(materialGrain, cloudMaterialNoise(source), weight);
+    #endif
     if (weight > 0.0) result = mix(result, textureGrad(t, source, sx, sy), weight);
   }
   return result;
@@ -149,7 +197,12 @@ void main(){
   vec3 on = normalize(vObj);
   float lat = asin(clamp(on.y, -1.0, 1.0)) * 57.29578, lon = atan(-on.z, on.x);
 #if defined(FLOW) && !defined(EARTH)
+  #ifdef CLOUD_DECK
+  float advectedGrain;
+  vec4 tex = flowTex(map, vUv, advectedGrain);
+  #else
   vec4 tex = flowTex(map, vUv);
+  #endif
 #else
   vec4 tex = texture2D(map, vUv);
 #endif
@@ -168,7 +221,49 @@ void main(){
 #endif
   vec3 albedo = tex.rgb * tint;
 #ifdef CINEMATIC
-  albedo *= mix(1.0, 0.94 + 0.13 * noise(on * 38.0), airless);
+  float materialGrain = 0.5, materialBump = 0.0, materialIce = 0.0, materialContrast = 0.0, materialSlope = 0.14;
+  #ifdef CLOUDS
+    materialGrain = tex.r; materialBump = 0.0007; materialSlope = 0.1;
+  #elif defined(CLOUD_DECK)
+    materialGrain = advectedGrain; materialBump = 0.00012; materialContrast = 0.13; materialSlope = 0.09;
+    #if defined(BODY_VENUS)
+      // Enhanced cloud-top markings, not a view of the ground (ESA Venus Express).
+      float cloudLum = dot(albedo, vec3(0.299, 0.587, 0.114));
+      albedo = mix(vec3(cloudLum) * vec3(1.035, 1.01, 0.965), albedo, 0.45);
+      materialBump = 0.00009; materialContrast = 0.08;
+    #elif defined(BODY_SATURN)
+      materialBump = 0.00009; materialContrast = 0.075;
+    #elif defined(BODY_URANUS)
+      materialBump = 0.000035; materialContrast = 0.035; materialSlope = 0.04;
+    #elif defined(BODY_NEPTUNE)
+      materialBump = 0.000075; materialContrast = 0.085; materialSlope = 0.065;
+    #endif
+  #elif !defined(CLOUD_DECK) && !defined(EARTH) && !defined(BODY_TITAN)
+    // Map-scale markings and DEM normals remain authoritative. These bounded,
+    // body-fixed grains illustrate material texture, never measured topography.
+    float grainScale = 180.0, fineScale = 620.0;
+    materialBump = airless * 0.00022; materialContrast = airless * 0.16;
+    #if defined(BODY_EUROPA) || defined(BODY_ENCELADUS) || defined(BODY_TETHYS)
+      grainScale = 360.0; fineScale = 1100.0;
+      materialIce = smoothstep(0.22, 0.72, dot(tex.rgb, vec3(0.333)));
+      materialBump = 0.00006; materialContrast = 0.075; materialSlope = 0.075;
+    #elif defined(BODY_TRITON) || defined(BODY_PLUTO)
+      grainScale = 280.0; fineScale = 940.0;
+      materialIce = 0.7 * smoothstep(0.18, 0.7, dot(tex.rgb, vec3(0.333)));
+      materialBump = 0.000045; materialContrast = 0.065; materialSlope = 0.06;
+    #elif defined(BODY_GANYMEDE) || defined(BODY_CALLISTO) || defined(BODY_MIMAS) || defined(BODY_DIONE) || defined(BODY_RHEA) || defined(BODY_IAPETUS) || defined(BODY_CHARON) || defined(BODY_MIRANDA) || defined(BODY_ARIEL) || defined(BODY_UMBRIEL) || defined(BODY_TITANIA) || defined(BODY_OBERON)
+      grainScale = 240.0; fineScale = 820.0;
+      materialIce = smoothstep(0.25, 0.78, dot(tex.rgb, vec3(0.333)));
+      materialBump = mix(0.00018, 0.000085, materialIce); materialContrast = 0.12; materialSlope = 0.11;
+    #elif defined(BODY_IO)
+      grainScale = 220.0; fineScale = 900.0;
+      materialBump = 0.000085; materialContrast = 0.11; materialSlope = 0.095;
+    #elif defined(BODY_MARS)
+      materialBump = 0.00013; materialContrast = 0.11; materialSlope = 0.1;
+    #endif
+    materialGrain = 0.75 * materialNoise(on * grainScale) + 0.25 * materialNoise(on * fineScale + vec3(17.3, 9.1, 4.7));
+  #endif
+  albedo *= 1.0 + (materialGrain - 0.5) * materialContrast;
 #endif
   float eventRegion = weatherRegion(vUv);
   #ifdef BODY_MARS
@@ -203,6 +298,7 @@ void main(){
     albedo = mix(albedo, vec3(0.86, 0.95, 0.96), smoothstep(40.0, 70.0, summer) * abs(seasonSunObj.y) * 0.75);
     float storm = smoothstep(0.72, 0.8, fbm3(vec3(cos(lon) * 3.0, sin(lon) * 3.0, radians(lat) * 14.0) + wT * 0.01));
     albedo += storm * smoothstep(20.0, 30.0, abs(lat)) * smoothstep(55.0, 40.0, abs(lat)) * 0.25;
+    albedo = vec3(0.46, 0.64, 0.65) * iceGiantDetail(albedo, 0.55);
   }
 #endif
 #ifdef BODY_NEPTUNE
@@ -212,6 +308,7 @@ void main(){
     float n = fbm3(vec3(cos(bl) * 4.0, sin(bl) * 4.0, radians(lat) * 40.0) + vec3(0.0, 0.0, wT * 0.02));
     float band = smoothstep(18.0, 24.0, abs(lat)) * smoothstep(50.0, 38.0, abs(lat)) + exp(-pow(abs((lat + 70.0) / 3.0), 2.0));
     albedo += vec3(0.8, 0.9, 1.0) * smoothstep(0.62, 0.78, n) * band * 0.7;
+    albedo = vec3(0.43, 0.61, 0.66) * iceGiantDetail(albedo, 0.10);
   }
 #endif
 #ifdef BODY_MARS
@@ -237,26 +334,27 @@ void main(){
   vec3 Nb = N;
 #endif
 #ifdef CINEMATIC
-  // Surface gradients retain sharp mineral relief when the camera approaches a rocky world.
-  #ifdef CLOUDS
-  float grain = tex.r;
-  float bump = 0.0007;
-  #else
-  float grain = noise(on * 210.0) + noise(on * 710.0) * 0.24;
-  float bump = airless * 0.0002;
-  #endif
+  // Compose small slopes with the existing DEM normal; cap the perturbation at
+  // grazing angles and the poles instead of letting a near-zero Jacobian spike.
   vec3 qx = dFdx(on), qy = dFdy(on);
   float determinant = dot(qx, cross(qy, on));
-  vec3 gradient = (cross(qy, on) * dFdx(grain) + cross(on, qx) * dFdy(grain)) / (sign(determinant) * max(abs(determinant), 1e-8) + 1e-12);
-  vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), on) + vec3(1e-6, 0.0, 0.0));
+  vec3 gradient = (cross(qy, on) * dFdx(materialGrain) + cross(on, qx) * dFdy(materialGrain)) * sign(determinant) / max(abs(determinant), 1e-10);
+  vec3 tangent = cross(vec3(0.0, 1.0, 0.0), on);
+  tangent = dot(tangent, tangent) < 1e-8 ? vec3(0.0, 0.0, -1.0) : normalize(tangent);
   vec3 bitangent = cross(on, tangent);
-  float detailFade = (1.0 - smoothstep(0.003, 0.018, max(length(qx), length(qy)))) * smoothstep(0.0, 0.25, dot(N, L));
-  Nb = normalize(Nb - (normalize(vT) * dot(gradient, tangent) + normalize(vB) * dot(gradient, bitangent)) * bump * detailFade);
+  vec2 slope = vec2(dot(gradient, tangent), dot(gradient, bitangent)) * materialBump;
+  slope *= materialSlope / max(materialSlope, length(slope));
+  float detailFade = 1.0 - smoothstep(0.003, 0.018, max(length(qx), length(qy)));
+  Nb = normalize(Nb - (normalize(vT) * slope.x + normalize(vB) * slope.y) * detailFade);
 #endif
   float mu0 = dot(N, L), mu = max(dot(N, V), 0.0);
   float lambert = max(dot(Nb, L) + wrap, 0.0) / (1.0 + wrap);
   float mu0b = dot(Nb, L), mub = max(dot(Nb, V), 0.0); // relief-aware angles
   float ls = mu0b > 0.0 ? 2.0 * mu0b / (mu0b + mub + 1e-4) : 0.0; // Lommel–Seeliger for dusty, airless bodies
+#ifdef CINEMATIC
+  // Granular ice has a softer diffuse response; no mirror-like ice clearcoat.
+  ls = mix(ls, 0.65 * ls + 0.35 * lambert, materialIce);
+#endif
   // Terminator follows the relief (peaks and crater rims catch light past it), cut off a little beyond the sphere's.
   float diff = mix(lambert, ls * 0.95, airless) * smoothstep(-0.02, 0.05, mu0b + wrap) * smoothstep(-0.1, 0.0, mu0 + wrap);
   float shadow = eclipse(vPosV, L);
@@ -304,11 +402,13 @@ void main(){
 #endif
   col += albedo * 0.0015; // faint fill so the night side isn't pure black on screens
 #ifdef CINEMATIC
-  // A photographic light response retains terrain and color on both sides of the limb.
-  col *= 1.12;
-  col += albedo * .005;
-  float grazing = pow(1.0 - mu, 3.0) * smoothstep(-.03, .25, mu0) * shadow;
-  col += albedo * grazing * mix(.025, .07, 1.0 - airless);
+  col *= 1.06;
+  #ifdef CLOUD_DECK
+    // Restrained cloud-deck scattering is illuminated and eclipsed with the map.
+    // The separate atmosphere still provides the extended halo beyond the limb.
+    float grazing = pow(1.0 - mu, 3.0) * max(mu0, 0.0) * shadow;
+    col += albedo * grazing * 0.065;
+  #endif
 #endif
 #ifdef CLOUDS
   float a = smoothstep(cloudCurve.x, cloudCurve.y, tex.r) * cloudFade;
@@ -316,8 +416,8 @@ void main(){
   vec3 cloudLight = vec3(0.96, 0.97, 1.0) * diff * shadow + 0.0005;
 #ifdef CINEMATIC
   float thickness = smoothstep(cloudCurve.x, cloudCurve.y, tex.r);
-  cloudLight *= mix(0.72, 1.08, thickness);
-  cloudLight += vec3(1.0, 0.72, 0.42) * pow(1.0 - abs(mu0), 6.0) * max(mu0 + 0.08, 0.0) * 0.3;
+  cloudLight *= mix(0.84, 1.05, thickness);
+  cloudLight += vec3(1.0, 0.82, 0.65) * pow(1.0 - abs(mu0), 6.0) * max(mu0 + 0.08, 0.0) * shadow * 0.14;
 #endif
   gl_FragColor = vec4(cloudLight, a);
 #else

@@ -7,11 +7,14 @@ export type DemSource =
   | { kind: 'terrarium' } // AWS Terrain Tiles, Web Mercator, height = R·256 + G + B/256 − 32768 m
   | { kind: 'gray8'; url: (z: number, row: number, col: number) => string; min: number; max: number; maxLevel: number } // NASA Trek 8-bit DEM, same grid
   | { kind: 'arcgis'; url: string; offset: number } // NASA Trek ArcGIS ImageServer, float32 metres (value − offset)
+  | { kind: 'i16'; url: (z: number, row: number, col: number) => string; maxLevel: number } // self-hosted packs: whole metres, same grid (see heightTile)
 
 export interface TileSource {
   url: (z: number, row: number, col: number) => string
   minLevel: number // first level sharper than the body's base texture
   maxLevel: number
+  /** Greyscale imagery sharper than the colour source: tiles past maxLevel carry its detail in the colour of the maxLevel ancestor. */
+  detail?: { url: (z: number, row: number, col: number) => string; maxLevel: number }
   dem?: DemSource
   radiusM: number
   sea?: boolean // clamp heights below 0 (Earth: the ocean surface, not the sea floor)
@@ -19,7 +22,7 @@ export interface TileSource {
 
 const SEG = 32 // terrain grid per tile side
 const MAX_GPU_TILES = 240 // ~60 MB of 256² RGBA textures
-const MAX_LOADS = 8
+const MAX_LOADS = 16
 
 interface Tile {
   z: number; row: number; col: number
@@ -45,14 +48,82 @@ function bounds(z: number, row: number, col: number) {
   return { lat1: Math.PI / 2 - row * dLat, lon0: -Math.PI + col * dLon, dLat, dLon }
 }
 
+// ── Self-hosted tile packs (scripts/tiles/build.py) ──────────────────────────
+// URL form: atp:<layer base>@<pack level>#z/row/col. One pack = a level-P tile and all its descendants, read by range.
+type PackIndex = { z0: number; w0: number; r0: number; c0: number; index: Uint32Array; url: string }
+const packIndexes = new Map<string, Promise<PackIndex>>()
+const range = (url: string, from: number, to: number, signal?: AbortSignal) =>
+  fetch(url, { headers: { Range: `bytes=${from}-${to}` }, signal }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+function packIndex(url: string): Promise<PackIndex> {
+  let p = packIndexes.get(url)
+  if (!p) {
+    p = (async () => {
+      let head = await range(url, 0, 65535) // the index of a 6-level pack fits; deeper packs need a second read
+      const bytes = new DataView(head).getUint32(16, true)
+      if (head.byteLength < 20 + bytes) head = await range(url, 0, 19 + bytes)
+      const v = new DataView(head) // header: 'ATP1', u8 z0, u8 top, u8 w0, u8 0, u32 r0, u32 c0, u32 index bytes
+      return { z0: v.getUint8(4), w0: v.getUint8(6), r0: v.getUint32(8, true), c0: v.getUint32(12, true), index: new Uint32Array(head.slice(20, 20 + bytes)), url }
+    })()
+    p.catch(() => packIndexes.delete(url))
+    packIndexes.set(url, p)
+  }
+  return p
+}
+async function packFetch(url: string, signal: AbortSignal): Promise<Response> {
+  const [, base, p, zs, rs, cs] = /^atp:(.*)@(\d+)#(\d+)\/(\d+)\/(\d+)$/.exec(url)!
+  const P = +p, z = +zs, row = +rs, col = +cs
+  const file = z < P ? `${base}/root.atp` : `${base}/${P}/${row >> (z - P)}/${col >> (z - P)}.atp`
+  const k = await packIndex(file), d = z - k.z0
+  let i = k.w0 * ((4 ** d - 1) / 3) // tiles on the pack's coarser levels
+  i += (row - (k.r0 << d)) * (k.w0 << d) + (col - (k.c0 << d))
+  const offset = k.index[i * 2], length = k.index[i * 2 + 1]
+  if (!length) return new Response(null, { status: 404 })
+  return new Response(await range(file, offset, offset + length - 1, signal), { headers: { 'content-type': 'application/octet-stream' } })
+}
+
 /** fetch() that retries network hiccups (not HTTP errors or aborts) a few times with backoff. */
-async function fetchRetry(url: string, signal: AbortSignal, tries = 3): Promise<Response> {
+export async function fetchRetry(url: string, signal: AbortSignal, tries = 3): Promise<Response> {
   for (let i = 0; ; i++) {
-    try { return await fetch(url, { signal }) } catch (e) {
+    try { return await (url.startsWith('atp:') ? packFetch(url, signal) : fetch(url, { signal })) } catch (e) {
       if ((e as Error).name === 'AbortError' || i + 1 >= tries) throw e
       await new Promise((ok) => setTimeout(ok, 800 * 2 ** i))
     }
   }
+}
+
+// ── Colourised detail ────────────────────────────────────────────────────────
+const colourCache = new Map<string, Promise<ImageBitmap>>()
+function colourTile(url: string, signal: AbortSignal): Promise<ImageBitmap> {
+  let p = colourCache.get(url)
+  if (!p) {
+    p = fetchRetry(url, signal).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((b) => createImageBitmap(b))
+    p.catch(() => colourCache.delete(url))
+    colourCache.set(url, p)
+    if (colourCache.size > 64) colourCache.delete(colourCache.keys().next().value!) // ponytail: FIFO, not LRU
+  }
+  return p
+}
+
+/** Colour from the (blurrier) colour tile, local contrast from the greyscale detail tile: colour · detail / low-pass(detail),
+ *  the low pass taken at the colour crop's own resolution so broad brightness still comes from the colour map. */
+function colourise(colour: ImageBitmap, sx: number, sy: number, sw: number, detail: ImageBitmap): Promise<ImageBitmap> {
+  const S = detail.width, canvas = new OffscreenCanvas(S, S), g = canvas.getContext('2d', { willReadFrequently: true })!
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(colour, sx, sy, sw, sw, 0, 0, S, S)
+  const out = g.getImageData(0, 0, S, S)
+  g.drawImage(detail, 0, 0, S, S)
+  const fine = g.getImageData(0, 0, S, S).data
+  const n = Math.max(2, Math.round(sw)), small = new OffscreenCanvas(n, n)
+  small.getContext('2d')!.drawImage(detail, 0, 0, n, n)
+  g.drawImage(small, 0, 0, S, S)
+  const low = g.getImageData(0, 0, S, S).data, px = out.data
+  for (let i = 0; i < px.length; i += 4) {
+    if (fine[i] < 3 || low[i] < 3) continue // gap in the detail mosaic: colour map alone
+    const k = Math.min(2.5, Math.max(0.3, (fine[i] / low[i]) ** 2)) // CTX is low-contrast; square to read beside the relief shading
+    px[i] *= k; px[i + 1] *= k; px[i + 2] *= k
+  }
+  g.putImageData(out, 0, 0)
+  return createImageBitmap(canvas)
 }
 
 // ── Elevation ────────────────────────────────────────────────────────────────
@@ -74,11 +145,38 @@ function pixels(url: string, signal: AbortSignal): Promise<Uint8ClampedArray | n
   }
   return p
 }
+const floatCache = new Map<string, Promise<Float32Array | null>>()
+/** A 256² elevation tile (metres, north row first): gzip'd int16 residuals of the predictor left + up − up-left. */
+function floats(url: string, signal: AbortSignal): Promise<Float32Array | null> {
+  let p = floatCache.get(url)
+  if (!p) {
+    p = fetchRetry(url, signal)
+      .then((r) => (r.ok ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((buf) => heightTile(new Int16Array(buf)))
+      .catch((e) => { floatCache.delete(url); if (e.name === 'AbortError') throw e; return null })
+    floatCache.set(url, p)
+    if (floatCache.size > 300) floatCache.delete(floatCache.keys().next().value!)
+  }
+  return p
+}
+function heightTile(d: Int16Array) {
+  const a = new Float32Array(65536)
+  for (let y = 0, i = 0; y < 256; y++) for (let x = 0; x < 256; x++, i++)
+    a[i] = d[i] + (x ? a[i - 1] : 0) + (y ? a[i - 256] : 0) - (x && y ? a[i - 257] : 0)
+  return a
+}
+
 function bilinear(px: Uint8ClampedArray, x: number, y: number, decode: (i: number) => number) {
   x = Math.min(Math.max(x - 0.5, 0), 254.999); y = Math.min(Math.max(y - 0.5, 0), 254.999)
   const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, i = (y0 * 256 + x0) * 4
   const a = decode(i), b = decode(i + 4), c = decode(i + 1024), d = decode(i + 1028)
   return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+}
+
+function bilinearFloat(a: Float32Array, x: number, y: number) {
+  x = Math.min(Math.max(x - 0.5, 0), 254.999); y = Math.min(Math.max(y - 0.5, 0), 254.999)
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, i = y0 * 256 + x0
+  return (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fy) + (a[i + 256] * (1 - fx) + a[i + 257] * fx) * fy
 }
 
 /** Float32 heights on a W×H grid whose pixel centres sit exactly on the given lon/lat edges (north row first). */
@@ -104,7 +202,16 @@ async function heights(dem: DemSource, t: Tile, signal: AbortSignal) {
   if (dem.kind === 'arcgis') {
     return arcgisGrid(dem, lon0, lat1 - dLat, lon0 + dLon, lat1, SEG + 1, SEG + 1, signal) // image row 0 = north, like our grid
   }
-  if (dem.kind === 'gray8') {
+  if (dem.kind === 'i16') {
+    const dz = Math.min(t.z, dem.maxLevel), sh = t.z - dz // float heights need no smoothing level
+    const r = t.row >> sh, c = t.col >> sh, B = bounds(dz, r, c)
+    const a = await floats(dem.url(dz, r, c), signal)
+    if (!a) return null
+    for (let i = 0; i <= SEG; i++) for (let j = 0; j <= SEG; j++) {
+      const lat = lat1 - (dLat * i) / SEG, lon = lon0 + (dLon * j) / SEG
+      h[i * (SEG + 1) + j] = bilinearFloat(a, ((lon - B.lon0) / B.dLon) * 256, ((B.lat1 - lat) / B.dLat) * 256)
+    }
+  } else if (dem.kind === 'gray8') {
     const dz = Math.max(0, Math.min(t.z - 1, dem.maxLevel)), sh = t.z - dz // one level coarser: smooths the 8-bit steps
     const r = t.row >> sh, c = t.col >> sh, B = bounds(dz, r, c)
     const px = await pixels(dem.url(dz, r, c), signal)
@@ -141,6 +248,11 @@ export class TileLayer {
   readonly group = new THREE.Group()
   drawnCount = 0
   exaggeration = 1
+  /** Video capture: tiles appear at full opacity at once instead of fading in. */
+  static instant = false
+  private pending = 0
+  /** Nothing the current view needs is still waiting or loading. */
+  get settled() { return this.pending === 0 && this.loading === 0 }
   /** Width of the base map currently on the sphere; tiles start at the first level sharper than it. */
   baseWidth = 0
   private tiles = new Map<string, Tile>()
@@ -154,7 +266,8 @@ export class TileLayer {
   get hasTerrain() { return !!this.src.dem }
 
   /** Lowest useful camera altitude (in body radii): where the finest level reaches ~1.8 screen px per texel. */
-  minAltitude(screenPx: number) { return ((screenPx * Math.PI) / 2 ** this.src.maxLevel / 256) * 0.55 }
+  get topLevel() { return this.src.detail?.maxLevel ?? this.src.maxLevel }
+  minAltitude(screenPx: number) { return ((screenPx * Math.PI) / 2 ** this.topLevel / 256) * 0.55 }
 
   private tile(z: number, row: number, col: number) {
     const key = `${z}/${row}/${col}`
@@ -187,7 +300,7 @@ export class TileLayer {
     }
     const split = (t: Tile) => {
       const dist = Math.max(camObj.distanceTo(t.dir) - 2 * Math.sin(t.ang / 2), d - 1, 1e-9)
-      return t.z < this.src.maxLevel && (Math.PI / 2 ** t.z / 256 / dist) * pxPerRad > 1.6 // screen px per texel
+      return t.z < this.topLevel && (Math.PI / 2 ** t.z / 256 / dist) * pxPerRad > 1.6 // screen px per texel
     }
 
     // 1. Fetch what the screen needs directly (no level-by-level climb), plus a coarse ancestor to fill gaps fast.
@@ -216,6 +329,7 @@ export class TileLayer {
 
     for (const t of want) t.wantedAt = this.frame
     want.sort((a, b) => a.z - b.z || b.dir.dot(camDir) - a.dir.dot(camDir)) // coarse first, then centre of view
+    this.pending = want.length
     for (const t of new Set(want)) { if (this.loading >= MAX_LOADS) break; if (t.state === 0) this.load(t) }
     for (const t of this.tiles.values()) {
       if (t.state === 1 && this.frame - t.wantedAt > 90) t.ctrl?.abort() // stale request
@@ -226,25 +340,31 @@ export class TileLayer {
     for (const t of drawn) {
       t.mesh!.visible = true
       t.wantedAt = this.frame
-      if (t.fade < 1) { t.fade = Math.min(1, t.fade + dt * 3); (t.mesh!.material as THREE.ShaderMaterial).uniforms.tileFade.value = t.fade }
+      if (t.fade < 1) { t.fade = TileLayer.instant ? 1 : Math.min(1, t.fade + dt * 3); (t.mesh!.material as THREE.ShaderMaterial).uniforms.tileFade.value = t.fade }
     }
     this.drawnCount = drawn.length
     this.evict()
   }
 
-  hide() { this.drawnCount = 0; for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false }
+  hide() { this.drawnCount = 0; this.pending = 0; for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false }
 
   private async load(t: Tile) {
     t.state = 1
     const ctrl = (t.ctrl = new AbortController())
     this.loading++
     try {
-      const [img, h] = await Promise.all([
-        fetchRetry(this.src.url(t.z, t.row, t.col), ctrl.signal).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))),
-        this.src.dem ? heights(this.src.dem, t, ctrl.signal) : null,
-      ])
+      const blob = (url: string) => fetchRetry(url, ctrl.signal).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      const top = this.src.maxLevel, s = t.z - top
+      const image = s > 0
+        ? Promise.all([colourTile(this.src.url(top, t.row >> s, t.col >> s), ctrl.signal), blob(this.src.detail!.url(t.z, t.row, t.col)).then((b) => createImageBitmap(b))])
+          .then(([colour, detail]) => {
+            const sw = colour.width / 2 ** s
+            return colourise(colour, (t.col & (2 ** s - 1)) * sw, (t.row & (2 ** s - 1)) * sw, sw, detail)
+          })
+        : blob(this.src.url(t.z, t.row, t.col)).then((b) => createImageBitmap(b)) // decoded off the main thread
+      const [img, h] = await Promise.all([image, this.src.dem ? heights(this.src.dem, t, ctrl.signal) : null])
       if (this.src.dem && !h) throw new Error('dem') // never draw a flat tile among raised neighbours
-      const tex = new THREE.Texture(await createImageBitmap(img)) // decoded off the main thread
+      const tex = new THREE.Texture(img)
       tex.flipY = false // ImageBitmap: row 0 = north, handled in the shader
       tex.colorSpace = THREE.SRGBColorSpace
       tex.anisotropy = 8
@@ -353,7 +473,15 @@ export async function globalHeights(dem: Exclude<DemSource, { kind: 'terrarium' 
     return { hm, W, H } // image row 0 = north
   }
   // Level 2 of the CRS84 grid is 8 × 4 tiles; all 32 are needed to cover the globe.
-  const W = 2048, H = 1024, z = 2, cols = 2 ** (z + 1), hm = new Float32Array(W * H), k = (dem.max - dem.min) / 255
+  const W = 2048, H = 1024, z = 2, cols = 2 ** (z + 1), hm = new Float32Array(W * H)
+  if (dem.kind === 'i16') {
+    await Promise.all([...Array(cols * 2 ** z).keys()].map(async (i) => {
+      const r = Math.floor(i / cols), c = i % cols, a = await floats(dem.url(z, r, c), ctrl.signal)
+      if (a) for (let y = 0; y < 256; y++) hm.set(a.subarray(y * 256, y * 256 + 256), (r * 256 + y) * W + c * 256)
+    }))
+    return { hm, W, H }
+  }
+  const k = (dem.max - dem.min) / 255
   await Promise.all([...Array(cols * 2 ** z).keys()].map(async (i) => {
     const r = Math.floor(i / cols), c = i % cols
     const px = await pixels(dem.url(z, r, c), ctrl.signal)

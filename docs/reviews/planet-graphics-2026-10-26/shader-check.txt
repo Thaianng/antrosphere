@@ -1,0 +1,1 @@
+PASS: 82 CPU-compiled GLSL ES 3 planet/cloud/atmosphere/ring variants, distinct moon materials, bounded ice-giant palettes in every tier, unchanged lite/balanced material paths except that palette, preserved Sun/shared code.

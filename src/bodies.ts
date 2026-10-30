@@ -53,8 +53,10 @@ export interface Body {
 
 const earthAtmo: Atmo = { height: 100, rayleigh: [5.5e-6, 13.0e-6, 22.4e-6], mie: 6e-6, hR: 8e3, hM: 1.2e3, g: 0.758, sun: 7 }
 
-// Real global maps (Steve Albers / Björn Jónsson, recentred on longitude 0). Others: tinted lunar texture.
-const REAL_MAPS = new Set(['ariel', 'callisto', 'charon', 'dione', 'enceladus', 'europa', 'ganymede', 'iapetus', 'io', 'mimas', 'miranda', 'oberon', 'rhea', 'tethys', 'titan', 'titania', 'triton'])
+// Body-specific imagery mosaics, including partial coverage; see textures/MOON-SOURCES.md.
+// New Viking/Voyager maps: NASA/JPL/USGS. Other inherited mosaics: Steve Albers / Björn Jónsson.
+// Titan uses an illustrative visible haze map, not the archived infrared ground mosaic.
+const REAL_MAPS = new Set(['ariel', 'callisto', 'charon', 'deimos', 'dione', 'enceladus', 'europa', 'ganymede', 'iapetus', 'io', 'mimas', 'miranda', 'oberon', 'phobos', 'rhea', 'tethys', 'titania', 'triton', 'umbriel'])
 
 /** Named surface features for search: [name, body, lat°, lon° (east +), description]. */
 /** Observatories on the ground: name, lat, lon, what it is. Flown to like the terrain features, and labelled on the globe. */
@@ -226,7 +228,7 @@ export const BODIES: Body[] = [
   moon('tethys', 'Tethys', 'saturn', 531.1, 294619, 1.887802, 200, [1.1, 1.1, 1.1]),
   moon('dione', 'Dione', 'saturn', 561.4, 377396, 2.736915, 290, [1.05, 1.05, 1.05]),
   moon('rhea', 'Rhea', 'saturn', 763.8, 527108, 4.518212, 30, [1, 1, 1]),
-  { ...moon('titan', 'Titan', 'saturn', 2574.7, 1221870, 15.945421, 120, [0.9, 0.62, 0.3]), tint: [1.0, 0.7, 0.36], atmo: { height: 600, rayleigh: [9e-6, 5e-6, 1.2e-6], mie: 3e-6, hR: 40e3, hM: 20e3, g: 0.7, sun: 14 }, airless: false },
+  { ...moon('titan', 'Titan', 'saturn', 2574.7, 1221870, 15.945421, 120, [0.9, 0.62, 0.3]), tex: 'moons/titan-haze.webp', tint: undefined, atmo: { height: 600, rayleigh: [9e-6, 5e-6, 1.2e-6], mie: 3e-6, hR: 40e3, hM: 20e3, g: 0.7, sun: 14 }, airless: false },
   { ...moon('iapetus', 'Iapetus', 'saturn', 734.5, 3560820, 79.3215, 250, [0.75, 0.68, 0.58]), moon: { a: 3560820, P: 79.3215, L0: 250, inc: 15.47 } },
   moon('miranda', 'Miranda', 'uranus', 235.8, 129390, 1.413479, 40, [0.8, 0.8, 0.82]),
   moon('ariel', 'Ariel', 'uranus', 578.9, 191020, 2.520379, 130, [0.85, 0.85, 0.87]),
@@ -350,7 +352,7 @@ function moon(id: string, name: string, parent: string, radius: number, a: numbe
   const p = parent[0].toUpperCase() + parent.slice(1)
   const real = REAL_MAPS.has(id)
   return {
-    id, name, kind: 'moon', parent, radius, tex: real ? `moons/${id}.webp` : '2k_moon.webp', tint: real ? undefined : tint, airless: true, moon: { a, P, L0 },
+    id, name, kind: 'moon', parent, radius, tex: real ? `moons/${id}.webp` : 'moons/neutral.webp', tint: real && !['phobos', 'deimos', 'umbriel'].includes(id) ? undefined : tint, airless: true, moon: { a, P, L0 },
     desc: `Moon of ${p}`,
     facts: [['Type', 'Natural satellite'], ['Parent', p], ['Radius', `${radius.toLocaleString('en')} km`], ['Orbit radius', `${a.toLocaleString('en')} km`], ['Orbital period', `${Math.abs(P).toFixed(2)} d${P < 0 ? ' (retrograde)' : ''}`], ['Rotation', 'Tidally locked']],
   }

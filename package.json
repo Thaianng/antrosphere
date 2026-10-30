@@ -9,17 +9,22 @@
     "preview": "vite preview",
     "data": "node scripts/pack-data.ts",
     "check": "node src/astro.check.ts && node src/tuvi.check.ts",
+    "check:content": "node scripts/content-catalog.check.ts",
     "check:home": "node scripts/home.check.ts",
     "check:nebula": "node src/pillars.check.ts",
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
     "check:planet-weather": "node scripts/planet-weather.check.ts",
+    "capture": "node scripts/capture.mjs",
+    "check:tiles": "node scripts/tile-sources.check.mjs",
     "check:spacecraft": "node scripts/spacecraft-materials.check.ts && node scripts/spacecraft-catalogue.check.mjs && node scripts/planetary-missions.check.mjs && node scripts/observatories.check.mjs",
     "check:cinematic": "node scripts/graphics-quality.check.ts && node scripts/cinematic-impact.check.ts",
     "check:physics": "node scripts/impact-physics.check.ts && node scripts/body-interiors.check.ts && node scripts/projectile-presets.check.ts && node scripts/impact-contact.check.ts && node scripts/impact-outcome.check.ts && node scripts/impact-entry.check.ts",
     "test:cinematic": "playwright test -c playwright.cinematic.config.ts",
     "check:planets": "npm run check:planet-catalogue && npm run check:planet-weather && playwright test -c playwright.planets.config.ts",
     "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
-    "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts"
+    "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts",
+    "check:planet-graphics": "node scripts/system-presentation.check.ts && node scripts/planet-visuals.check.ts && node scripts/planet-detail-texture.check.ts && node src/moon-visuals.check.ts && node scripts/planet-rings.check.ts && node scripts/solar-detail.check.ts && node scripts/graphics-quality.check.ts && node scripts/planet-weather.check.ts",
+    "test:planet-graphics": "playwright test -c playwright.graphics.config.ts"
   },
   "dependencies": {
     "satellite.js": "^7.1.0",

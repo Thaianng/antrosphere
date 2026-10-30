@@ -1,0 +1,82 @@
+[
+  {
+    "body": "phobos",
+    "page": "https://science.nasa.gov/3d-resources/mars-phobos/",
+    "download": "https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars---phobos/Mars%20-%20Phobos.tif",
+    "source_bytes": 3138148,
+    "source_dimensions": [
+      1440,
+      720
+    ],
+    "source_sha256": "0e827f9a8fc6996aa8571850826b27102c9f9530a0040a03c690f8761ddd94cc",
+    "output": "phobos.webp",
+    "output_dimensions": [
+      1440,
+      720
+    ],
+    "output_bytes": 84398,
+    "output_sha256": "01df01f6c419df9f77ca4eeaea90ea3f22e1808f4bd8a3a1951f1458d8e1e632",
+    "usage_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "processing": "Native dimensions, ImageMagick WebP quality 94; no pixel-level edits"
+  },
+  {
+    "body": "deimos",
+    "page": "https://science.nasa.gov/3d-resources/mars-deimos/",
+    "download": "https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars---deimos/Mars%20-%20Deimos.tif",
+    "source_bytes": 3137224,
+    "source_dimensions": [
+      1440,
+      720
+    ],
+    "source_sha256": "85fd0e7d05810b725af997b226143887e84df1922d3b6a83b9d2bac47d4f8716",
+    "output": "deimos.webp",
+    "output_dimensions": [
+      1440,
+      720
+    ],
+    "output_bytes": 26870,
+    "output_sha256": "d649113ca397da54f6530d7ab92c72119dab0207bf5f02e0096f4fd95fd244ce",
+    "usage_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "processing": "Native dimensions, ImageMagick WebP quality 94; no pixel-level edits"
+  },
+  {
+    "body": "umbriel",
+    "page": "https://science.nasa.gov/3d-resources/uranus-umbriel/",
+    "download": "https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/uranus---umbriel/Uranus%20-%20Umbriel.tif",
+    "source_bytes": 3136032,
+    "source_dimensions": [
+      1440,
+      720
+    ],
+    "source_sha256": "9d63a9b2f43cb36ee2e832094dd6031f1e313830be40398e2a56c725ccc07766",
+    "output": "umbriel.webp",
+    "output_dimensions": [
+      1440,
+      720
+    ],
+    "output_bytes": 14516,
+    "output_sha256": "4e57631a3d597a155f770bf2c1638396cb1f70a11030ab0d7c5a638604a30a56",
+    "usage_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "processing": "Native dimensions, ImageMagick WebP quality 94; black no-data pixels replaced with uniform RGB 125,125,125"
+  },
+  {
+    "body": "moon",
+    "page": "https://svs.gsfc.nasa.gov/4720/",
+    "download": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_poles_4k.tif",
+    "source_dimensions": [
+      4096,
+      2048
+    ],
+    "source_bytes": 13095388,
+    "source_sha256": "918649a7f8ed2f1329b2cd95bb0d25483befdcb60ae1a66db681a637cc21344f",
+    "output": "luna-4k.webp",
+    "output_dimensions": [
+      4096,
+      2048
+    ],
+    "output_bytes": 650262,
+    "output_sha256": "20e3019e0b9e3301dcf861adb57133b97050b3b44e593af266ec03fe10386690",
+    "usage_policy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "processing": "Native dimensions, ImageMagick WebP quality 93; no pixel-level edits"
+  }
+]

@@ -74,7 +74,7 @@ test('system satellite views keep moons as globes and time controls usable on ph
       await page.locator('#info-system').click(); await ready(page)
       for (const id of ['io','europa','ganymede','callisto']) expect((await state(page)).system.bodies.find(b => b.id === id)!.visible).toBe(true)
     }
-    for (const id of ['system-overview','system-motion','t-pause']) await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 })
+    for (const id of ['system-overview','system-motion','system-scale','t-pause']) await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 })
     expect(await page.locator('.bc').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
     if (width === 390) await page.screenshot({ path: '/tmp/antrosphere-system-phone.png' })
   }
@@ -82,5 +82,30 @@ test('system satellite views keep moons as globes and time controls usable on ph
   expect((await state(page)).focus).toBe('sun')
   await page.locator('#system-overview').focus(); await page.keyboard.press('Space'); await ready(page)
   expect((await state(page)).focus).toBe('sun'); expect((await state(page)).system.paused).toBe(true)
+  expect(errors).toEqual([])
+})
+
+test('visible scale selector preserves physical separations and restores real radii without minimum-pixel enlargement', async ({ page }) => {
+  const errors = await setup(page, 'earth')
+  await page.evaluate(() => (window as unknown as { atlas: { pause(): void } }).atlas.pause())
+  const before = await state(page)
+  await page.locator('#system-scale').selectOption('real')
+  const radius = (s: State) => s.system.bodies.find(b => b.id === 'earth')!.radius
+  await expect.poll(async () => Math.abs(radius(await state(page)) / .0063781 - 1)).toBeLessThan(.00001)
+  const real = await state(page)
+  const earth = real.system.bodies.find(b => b.id === 'earth')!, moon = real.system.bodies.find(b => b.id === 'moon')!
+  const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]))
+  expect(distance(earth.position, moon.position)).toBeCloseTo(distance(earth.physical, moon.physical), 5)
+  for (const b of real.system.bodies) {
+    expect(b.physical).toEqual(before.system.bodies.find(n => n.id === b.id)!.physical)
+    expect(b.drawn).toBe(b.radius)
+  }
+  expect(real.simMs).toBe(before.simMs)
+  await expect(page.locator('#system-view-note')).toContainText('xấp xỉ')
+  await page.locator('#system-scale').selectOption('explore')
+  await expect.poll(async () => Math.abs(radius(await state(page)) / (.0063781 * 40) - 1)).toBeLessThan(.00001)
+  const explore = await state(page)
+  const e = explore.system.bodies.find(b => b.id === 'earth')!, m = explore.system.bodies.find(b => b.id === 'moon')!
+  expect(distance(e.position, m.position) / distance(e.physical, m.physical)).toBeCloseTo(40, 3)
   expect(errors).toEqual([])
 })

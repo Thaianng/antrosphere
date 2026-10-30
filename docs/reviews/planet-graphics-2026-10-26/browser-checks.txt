@@ -1,0 +1,42 @@
+[WebServer] (node:665016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] (node:665066) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/home/ntan/space_web/node_modules/satellite.js/wasm-build/base-release/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/home/ntan/space_web/node_modules/satellite.js/wasm-build/pthreads-release/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+[WebServer] [plugin rolldown:vite-resolve] Module "node:worker_threads" has been externalized for browser compatibility, imported by "/home/ntan/space_web/node_modules/satellite.js/wasm-build/pthreads-release/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/home/ntan/space_web/node_modules/satellite.js/wasm-build/pthreads-release/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+[WebServer] [plugin rolldown:vite-resolve] Module "node:worker_threads" has been externalized for browser compatibility, imported by "/home/ntan/space_web/node_modules/satellite.js/wasm-build/pthreads-release/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+[WebServer] (node:665110) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+
+Running 9 tests using 1 worker
+
+(node:665158) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/9] scripts/planet-visuals.spec.ts:22:1 › cinematic detail maps and inspection views reveal all eight planets and the Moon without moving the date
+[2/9] scripts/planet-visuals.spec.ts:53:1 › inspection survives quality changes, falls back offline and stays accessible on phones
+[3/9] scripts/planet-visuals.spec.ts:96:1 › Lite keeps correct storm navigation without requesting high-resolution maps
+[4/9] scripts/planet-visuals.spec.ts:106:1 › Venus cloud markings survive the atmosphere in rendered pixels
+[5/9] scripts/planet-visuals.spec.ts:147:1 › focused 8K maps fall back once and keep base imagery when every detail tier is offline
+[6/9] scripts/system-experience.spec.ts:15:1 › system globes replace tiny planet markers and preserve physical coordinates in real scale
+[7/9] scripts/system-experience.spec.ts:35:1 › system motion presets expose advancing orbits, Galactic translation and pause
+[8/9] scripts/system-experience.spec.ts:63:1 › system satellite views keep moons as globes and time controls usable on phones
+[9/9] scripts/system-experience.spec.ts:88:1 › visible scale selector preserves physical separations and restores real radii without minimum-pixel enlargement
+  9 passed (2.7m)

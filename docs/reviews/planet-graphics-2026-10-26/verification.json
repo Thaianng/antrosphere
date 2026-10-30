@@ -1,0 +1,40 @@
+{
+  "created": "2026-10-26T16:44:02.518168+00:00",
+  "gpu": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3060 Ti), OpenGL 4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.2)",
+  "browserChecks": {
+    "core": 9,
+    "partialMosaics": 1,
+    "passed": true
+  },
+  "sceneReview": {
+    "ordinaryViews": 33,
+    "partialInspections": 7,
+    "javascriptOrShaderErrors": 0,
+    "internalImageOrModelHttpErrors": 0,
+    "standaloneBackendNote": "/api/usage returns 404 in standalone Vite, unrelated to graphics"
+  },
+  "sunModulesUnchanged": {
+    "solar-effects.ts": true,
+    "solar-detail.ts": true,
+    "solar-ribbons.ts": true,
+    "graphics-quality.ts": true
+  },
+  "currentSourceHashes": {
+    "src/main.ts": "68e6622b72f3f6767d2dc269db45b90f6d163d75bad2c2fa563a20374f29fcef",
+    "src/shaders.ts": "d2d260c30fa1100b3831eb0b63117bfac6239457d15e78ba01e737da2573d15f",
+    "src/planet-visuals.ts": "3d64bdcdec848d0b66fb87bd6b3baeecba3d442564e28bc6ff7db2a0807ee462",
+    "src/planet-detail-texture.ts": "d1efa8428d94d83da127be8cacad2fa5f229619f594be0af84830432ec383356",
+    "src/moon-visuals.ts": "3c6273f3854f15b0acad96d34fa68a63a562983cdc0d6891dee483301b4cea6f",
+    "src/planet-rings.ts": "7161cdd47be27b2ebc1113cd80aaf333099a9a0a890848280f1e7665d69b91d6",
+    "src/system-presentation.ts": "67486b64475d531652f220e74f6be1c4b9d3b1cd85b70a6141202ab260a6255b"
+  },
+  "benchmarkFrames": 12,
+  "benchmarkErrors": [],
+  "previousVideosUnchanged": true,
+  "previousVideoHashes": {
+    "EP-017": "ef3f2d30ab10e25e7863000a6549b127f4ecd098071a60e051085371085db0b9",
+    "EP-018": "39e6fab44ee79db0c24cb9e078e68a578f176b2907fa9015ffe41d8c461d3c39",
+    "EP-019": "2e175fcf50be83134d1d54416107a2325a9eef377e3d5c565eae58e5ab65a641"
+  },
+  "buildPassed": true
+}

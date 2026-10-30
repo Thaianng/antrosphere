@@ -1,0 +1,12 @@
+
+> atlas-of-space@0.1.0 check:planet-graphics
+> node scripts/system-presentation.check.ts && node scripts/planet-visuals.check.ts && node scripts/planet-detail-texture.check.ts && node src/moon-visuals.check.ts && node scripts/planet-rings.check.ts && node scripts/solar-detail.check.ts && node scripts/graphics-quality.check.ts && node scripts/planet-weather.check.ts
+
+PASS: readable globe sizes, unmodified close-ups, real scale and bounded moon enlargement.
+PASS: planet detail coverage, flipped image rows, advected storm navigation, polar seasons and bounded high-resolution selection.
+PASS: one resident detail map, bounded tier fallback, stale results/errors, material ownership, base-map races and offline preservation.
+PASS: moon reference ellipsoids, correct normals/UVs, shared geometry safety, bounded cost, native image dimensions, preview coverage and honest fallback.
+PASS: ring radii, faint dust, and conserved subpixel ring opacity.
+PASS: bounded solar geometry, replayable births/growth/fades, invisible relocation, anchored feet and remnant fading.
+PASS: explicit graphics preferences, legacy Lite, automatic defaults and bounded quality budgets.
+PASS: planetary weather life cycles, clear endings, bounded effects, pause, immutability and invalid time.

@@ -223,6 +223,7 @@
           <label><input type="radio" name="scale" value="real" /><svg aria-hidden="true"><use href="#i-ruler"/></svg>Real</label>
           <label><input type="radio" name="scale" value="diagram" /><svg aria-hidden="true"><use href="#i-diagram"/></svg>Diagram</label>
         </div>
+        <small>Explore enlarges bodies; Diagram also compresses distances. Real keeps both to scale. Moon orbits are enlarged with their parent.</small>
         </section>
         <section><h3><svg aria-hidden="true"><use href="#i-galaxy"/></svg>Frame</h3>
         <label class="tog" title="Show the Solar System moving through the Milky Way"><svg aria-hidden="true"><use href="#i-galaxy"/></svg>Galactic motion<input type="checkbox" role="switch" id="galactic" /></label>
@@ -301,7 +302,7 @@
         </div>
         <details class="system-help">
           <summary><svg aria-hidden="true"><use href="#i-info"/></svg>About this scale</summary>
-          <p id="system-view-note">Bodies enlarged for visibility · zoom in to see moons</p>
+          <p id="system-view-note">Explore · bodies ×40, Sun ×5 · moon orbits ×40 · tiny globes enlarged further</p>
         </details>
       </div>
       <div class="clock">
@@ -350,7 +351,7 @@
   <dialog id="about">
     <h2>Atlas of Space</h2>
     <p>Positions are computed live in your browser: planets from JPL Keplerian elements, the Moon from the Astronomical Almanac series, asteroids and comets from the JPL Small-Body Database, satellites from CelesTrak TLEs propagated with SGP4. Planet orientations follow the IAU rotation models, so Saturn's ring tilt, Earth's day/night line and eclipses match the real sky (approximately).</p>
-    <p>Exploration scale enlarges bodies ×40 (Sun ×5) while keeping true orbital distances. Tiny planets and moons are enlarged further for visibility; these overview globes do not cast eclipses. Zoom in for resolved surfaces, or select Real scale for true sizes. Galactic motion shows a short-term local approximation of the Solar System travelling through the Milky Way.</p>
+    <p>Exploration scale enlarges bodies ×40 (Sun ×5). Heliocentric distances stay to scale; moon and satellite orbits expand ×40 with their parent. Tiny planets and moons are enlarged further for visibility; these overview globes do not cast eclipses. Zoom in for resolved surfaces, or select Real scale for true sizes. Galactic motion shows a short-term local approximation of the Solar System travelling through the Milky Way.</p>
     <p class="small">Earth surface: NASA Earth Observatory Blue Marble Next Generation (R. Stöckli), one mosaic per month. Other planet textures © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0), based on NASA data. Moon, dwarf-planet and Vesta maps: <a href="https://stevealbers.net/albers/sos/sos.html" target="_blank" rel="noopener">Steve Albers</a> and <a href="https://bjj.mmedia.is/data/planetary_maps.html" target="_blank" rel="noopener">Björn Jónsson</a> (non-commercial use), from NASA Galileo, Cassini, Voyager, New Horizons and Dawn imagery. Close-up surfaces are streamed: Earth from EOX Sentinel-2 cloudless 2020 (CC BY-NC-SA 4.0), the Moon, Mars, Mercury, Vesta and Ceres from NASA Trek, with 3D terrain from LOLA, MOLA, MESSENGER/USGS and Dawn/DLR elevation models; Vesta and Ceres are drawn in their measured shapes. Live clouds: EUMETSAT/NOAA infrared composite via clouds.matteason.co.uk (every 3 h). Live Sun: NASA SDO/HMI images via NOAA SWPC. ISS and Hubble 3D models: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>. Earth normal/specular maps from three.js examples. Stars: Yale Bright Star Catalogue; 3D star positions from the HYG database v4.1 (Hipparcos/Yale/Gliese, CC BY-SA 4.0). Exoplanets: NASA Exoplanet Archive (Planetary Systems Composite). Constellation figures: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD, © Olaf Frohn). City list: Natural Earth. The Milky Way and Andromeda are illustrative particle models built on measured structure; stars, nebulae, black holes and exoplanet hosts are placed at their catalogued positions. Orbital data: NASA JPL. TLE: CelesTrak.</p>
     <p class="small">Pillars of Creation: <a href="https://science.nasa.gov/asset/webb/pillars-of-creation-model-for-3d-printing/" target="_blank" rel="noopener">NASA/STScI positioned 3D model</a> by Leah Hustak and Ralf Crawford, NASA's Universe of Learning. Material reference: <a href="https://science.nasa.gov/asset/hubble/pillars-of-creation-visualization-mosaic/" target="_blank" rel="noopener">STScI/AstroViz visualization</a>, Greg Bacon and team. Geometry is resampled for the browser; gas, colors and lighting are illustrative.</p>
     <p class="small">Keys: <b>/</b> search · <b>Space</b> pause · <b>, .</b> time speed · <b>E</b> events · <b>N</b> night sky · <b>H</b> hide UI · <b>T</b> tour · <b>S</b> settings · <b>F</b> fullscreen · <b>Esc</b> back</p>

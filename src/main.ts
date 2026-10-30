@@ -12,7 +12,9 @@ import { pillars, PILLARS_RADIUS_LY } from './pillars'
 import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
 import * as S from './shaders'
 import { loadData } from './pack'
-import { TileLayer, demNormalMap, globalHeights, shapeGeometry, type TileSource } from './tiles'
+import { TileLayer, demNormalMap, globalHeights, shapeGeometry } from './tiles'
+import { TILE_SOURCES, TILE_BASE } from './tile-sources'
+import { SKY_IMAGES, SkyImage } from './sky-images'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { tonight, runs, altAz as altAzAt, planetMag as magOf, type Seen, type Src } from './tonight'
@@ -41,8 +43,10 @@ import { initAtlasHeader } from './atlas-header'
 import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTextureProfile, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
+import { PLANET_RINGS, ringTextureData } from './planet-rings'
+import { createMoonGeometry, moonPreviewTexture, moonDetailTexture } from './moon-visuals'
 import { createSolarEffects } from './solar-effects'
-import { presentationRadius, inertialDays } from './system-presentation'
+import { presentationRadius, inertialDays, SCALES, isScaleMode, type Scale, type ScaleMode } from './system-presentation'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -147,7 +151,7 @@ function tex(name: string, color = true) {
   return texCache.get(key)!
 }
 /** 128×64 preview shown until a body is big enough on screen to need its full map. */
-const thumb = (file: string) => tex('sm/' + file.split('/').pop())
+const thumb = (file: string) => tex(moonPreviewTexture(file) ?? 'sm/' + file.split('/').pop())
 const fullCache = new Map<string, Promise<THREE.Texture>>()
 /** On-demand texture; resolves once decoded so the swap never shows a blank frame. */
 function full(name: string, color = true) {
@@ -182,7 +186,7 @@ manager.onLoad = () => {
   if (resume) {
     if (resume.paused || resume.rateIdx !== STEPS.length) setTime(resume.ms)
     paused = resume.paused; rateIdx = resume.rateIdx; renderRate()
-    if (resume.scale && SCALES[resume.scale]) {
+    if (resume.scale && isScaleMode(resume.scale)) {
       scTarget = SCALES[resume.scale]; Object.assign(sc, scTarget)
       document.querySelector<HTMLInputElement>(`input[name=scale][value=${resume.scale}]`)!.checked = true
     }
@@ -219,12 +223,6 @@ const MIN_MS = Date.UTC(1800, 0, 1), MAX_MS = Date.UTC(2200, 0, 1)
 let jd = toJD(simMs)
 
 // ───────────── Scale modes ─────────────
-type Scale = { k: number; x: number; body: number; sun: number; moon: number }
-const SCALES: Record<string, Scale> = {
-  explore: { k: 1, x: 1, body: 40, sun: 5, moon: 1 },
-  real: { k: 1, x: 1, body: 1, sun: 1, moon: 1 },
-  diagram: { k: 6, x: 0.5, body: 150, sun: 8, moon: 0.3 },
-}
 const sc: Scale = { ...SCALES.explore }
 let scTarget = SCALES.explore
 function stepScale(dt: number) {
@@ -281,52 +279,32 @@ const labelLayer = $('labels')
 // Labels are clickable, but scrolling over one should still zoom the view.
 labelLayer.addEventListener('wheel', (e) => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)) }, { passive: false })
 
-// ───────────── Surface detail sources: imagery + elevation tiles ─────────────
-const TREK = (path: string, ext = 'jpg') => (z: number, r: number, c: number) => `https://trek.nasa.gov/tiles/${path}/1.0.0/default/default028mm/${z}/${r}/${c}.${ext}`
-const TILE_SOURCES: Record<string, TileSource & { credit: string; peak: number; shape?: boolean }> = {
-  earth: {
-    url: (z, r, c) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020/default/WGS84/${z}/${r}/${c}.jpg`, minLevel: 4, maxLevel: 13,
-    dem: { kind: 'terrarium' }, radiusM: 6371e3, sea: true, peak: 8849,
-    credit: 'Sentinel-2 cloudless 2020 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0 · Terrain: Mapzen/AWS Terrain Tiles',
-  },
-  moon: {
-    url: TREK('Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02'), minLevel: 3, maxLevel: 7, radiusM: 1737.4e3, peak: 10783,
-    dem: { kind: 'gray8', url: TREK('Moon/EQ/LRO_LOLA_DEM_Global_128ppd_v04', 'png'), min: -9129, max: 10783, maxLevel: 6 },
-    credit: 'NASA Moon Trek · LRO WAC mosaic, LOLA elevation (NASA/GSFC/ASU)',
-  },
-  mars: {
-    url: TREK('Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m'), minLevel: 3, maxLevel: 7, radiusM: 3389.5e3, peak: 21241,
-    dem: { kind: 'gray8', url: TREK('Mars/EQ/Mars_MGS_MOLA_DEM_mosaic_global_463m_8', 'png'), min: -8201, max: 21241, maxLevel: 6 },
-    credit: 'NASA Mars Trek · Viking MDIM 2.1 colour mosaic, MOLA elevation (NASA/USGS/GSFC)',
-  },
-  mercury: {
-    url: TREK('Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m'), minLevel: 3, maxLevel: 7, radiusM: 2439.4e3, peak: 8200,
-    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/mercury/arcgis/rest/services/mercury/Mercury_Messenger_USGS_DEM_Global_665m_v2/ImageServer', offset: 0 },
-    credit: 'NASA Mercury Trek · MESSENGER MDIS mosaic, USGS elevation (NASA/JHUAPL/CIW/USGS)',
-  },
-  vesta: {
-    url: TREK('Vesta/EQ/Vesta_Dawn_HAMO_TrueClr_DLR_global_74ppd_IAU'), minLevel: 3, maxLevel: 6, radiusM: 262.7e3, peak: 28000, shape: true,
-    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/vesta/trekarcgis/rest/services/vesta/Vesta_Dawn_HAMO_DTM_DLR_Global_48ppd_gcs/ImageServer', offset: 262.7e3 },
-    credit: 'NASA Vesta Trek · Dawn FC colour mosaic, DLR elevation model (NASA/JPL/DLR)',
-  },
-  ceres: {
-    url: TREK('Ceres/EQ/Ceres_Dawn_FC_DLR_global_59ppd_Feb2016'), minLevel: 4, maxLevel: 6, radiusM: 469.7e3, peak: 15000, shape: true,
-    dem: { kind: 'arcgis', url: 'https://trek.nasa.gov/ceres/arcgis/rest/services/ceres/Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016/ImageServer', offset: 0 },
-    credit: 'NASA Ceres Trek · Dawn FC mosaic, DLR elevation model (NASA/JPL/DLR)',
-  },
-}
 // Tiles with terrain dip below the reference sphere (Hellas, the Moon's South Pole–Aitken basin), so the base
 // sphere steps down out of their way while they are drawn.
-const DEPTH: Record<string, number> = { earth: 600, moon: 9200, mars: 8300, mercury: 11000, ceres: 26000, vesta: 45000 }
+const DEPTH: Record<string, number> = { earth: 600, moon: 9200, mars: 8300, mercury: 11000, ceres: 26000, vesta: 45000, pluto: 4500 }
 const innerSphere: Record<string, THREE.SphereGeometry> = {}
-for (const [id, d] of Object.entries(DEPTH)) innerSphere[id] = new THREE.SphereGeometry(1 - d / TILE_SOURCES[id].radiusM - 2e-4, 160, 80)
+for (const [id, d] of Object.entries(DEPTH)) if (TILE_SOURCES[id]) innerSphere[id] = new THREE.SphereGeometry(1 - d / TILE_SOURCES[id].radiusM - 2e-4, 160, 80)
 
+const ringBounds = (b: Body) => b.rings ?? PLANET_RINGS[b.id]?.bounds
+const ringTextures = new Map<string, THREE.Texture>()
+function ringMap(b: Body): THREE.Texture {
+  if (b.id === 'saturn') return tex('2k_saturn_ring_alpha.png')
+  const cached = ringTextures.get(b.id)
+  if (cached) return cached
+  const data = Uint16Array.from(ringTextureData(b.id), THREE.DataUtils.toHalfFloat)
+  const map = new THREE.DataTexture(data, 4096, 1, THREE.RGBAFormat, THREE.HalfFloatType)
+  map.minFilter = map.magFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  ringTextures.set(b.id, map)
+  return map
+}
 function planetMaterial(b: Body) {
   const earth = b.tex === 'earth'
   const defines: Record<string, string> = {}
   if (QUALITY === 'cinematic') defines.CINEMATIC = ''
   if (earth) defines.EARTH = ''
-  if (b.rings) defines.RINGS = ''
+  const rings = ringBounds(b)
+  if (rings) defines.RINGS = ''
   if (b.weather) defines.FLOW = ''
   const relief = !!TILE_SOURCES[b.id]?.dem && TILE_SOURCES[b.id].dem!.kind !== 'terrarium' // normal map computed from the body's DEM
   if (relief) defines.NORMALMAP = ''
@@ -356,9 +334,9 @@ function planetMaterial(b: Body) {
     u.cloudCurve = { value: new THREE.Vector2(0.08, 0.9) }
     u.cloudFade = { value: 1 }
   }
-  if (b.rings) {
-    u.ringMap = { value: tex('2k_saturn_ring_alpha.png') } // 12 KB, keep eager
-    u.ringR = { value: new THREE.Vector2(b.rings[0] / b.radius, b.rings[1] / b.radius) }
+  if (rings) {
+    u.ringMap = { value: ringMap(b) }
+    u.ringR = { value: new THREE.Vector2(rings[0] / b.radius, rings[1] / b.radius) }
   }
   return new THREE.ShaderMaterial({ vertexShader: S.planetVert, fragmentShader: S.planetFrag, uniforms: u, defines })
 }
@@ -435,7 +413,8 @@ for (const b of BODIES) {
     n.comet = makeComet(n)
   } else if (b.kind !== 'satellite') {
     n.mat = planetMaterial(b)
-    n.mesh = new THREE.Mesh(b.kind === 'planet' || b.kind === 'dwarf' ? sphereHi : sphereLo, n.mat)
+    const geometry = b.kind === 'planet' || b.kind === 'dwarf' || (b.kind === 'moon' && QUALITY === 'cinematic') ? sphereHi : sphereLo
+    n.mesh = new THREE.Mesh(b.kind === 'moon' ? createMoonGeometry(b.id, b.radius, geometry) : geometry, n.mat)
     if (b.tex === 'earth') {
       const cm = new THREE.ShaderMaterial({
         vertexShader: S.planetVert, fragmentShader: S.planetFrag, defines: { CLOUDS: '', FLOW: '', ...(QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}) }, transparent: true, depthWrite: false,
@@ -449,8 +428,9 @@ for (const b of BODIES) {
       n.objMats.push(a.material as THREE.ShaderMaterial)
       n.mesh.add(a)
     }
-    if (b.rings) {
-      const g = new THREE.RingGeometry(b.rings[0] / b.radius, b.rings[1] / b.radius, 256, 1).rotateX(-Math.PI / 2)
+    const rings = ringBounds(b)
+    if (rings) {
+      const g = new THREE.RingGeometry(rings[0] / b.radius, rings[1] / b.radius, QUALITY === 'cinematic' ? 512 : 256, 1).rotateX(-Math.PI / 2)
       const m = new THREE.ShaderMaterial({
         vertexShader: S.atmoVert, fragmentShader: S.ringFrag, transparent: true, depthWrite: false, side: THREE.DoubleSide,
         uniforms: { ringMap: n.mat.uniforms.ringMap, sunObj: n.mat.uniforms.sunObj, camObj: { value: V3() }, ringR: n.mat.uniforms.ringR },
@@ -863,9 +843,10 @@ for (const n of nodes.filter((n) => n.b.probe)) {
   $('probe-paths').appendChild(b)
 }
 function setScale(mode: string) {
-  if (!Object.hasOwn(SCALES, mode)) return
+  if (!isScaleMode(mode)) throw new RangeError(`Unknown scale: ${mode}`)
   scTarget = SCALES[mode]
   document.querySelector<HTMLInputElement>(`input[name=scale][value=${mode}]`)!.checked = true
+  // Changing the distance transform also changes the extent of an overview.
   if (focus === sun && camera.position.distanceTo(sun.vis) > sun.rVis * 50) overview(undefined, false)
 }
 for (const el of document.querySelectorAll<HTMLInputElement>('input[name=scale]')) el.addEventListener('change', () => setScale(el.value))
@@ -1086,6 +1067,9 @@ NEBULAE.forEach((d, i) => {
   nebs.push({ n, d, seed: i * 3.7 + 1, neb: null }) // the 3D cloud is generated the first time it comes into view
   ABOUT[d.id] = d.about
 })
+// The real Hubble/Webb pictures, hung where they were taken, when self-hosted packs are configured.
+let skyShown = 0 // the strongest picture on screen last frame: the particle Milky Way steps back for it
+const skyImgs = TILE_BASE ? Object.entries(SKY_IMAGES).flatMap(([id, names]) => names.map((name) => ({ n: byId.get(id)!, name, img: null as SkyImage | null, asked: false }))) : []
 
 // T Coronae Borealis, the recurrent nova: a red giant (~75 R☉) and the white dwarf it feeds, 0.54 AU apart, ~3,000 ly away.
 const tcrb = deepNode({
@@ -1344,11 +1328,26 @@ function updateDeep() {
   const inside = THREE.MathUtils.lerp(0.1, 1, smooth(camera.position.distanceTo(milkyWay.vis) / LYU, 8000, 70000))
   // close-ups of something inside the galaxy (a nebula, a black hole) shouldn't drown in the bulge behind it
   const closeUp = THREE.MathUtils.lerp(0.3, 1, smooth(camera.position.distanceTo(controls.target) / LYU, 2000, 20000))
-  for (const m of milkyMats) { m.uniforms.opacity.value = 0.55 * galA * inside * closeUp; m.uniforms.fadeNear.value = 1000; m.uniforms.fadeFar.value = 5000 }
+  for (const m of milkyMats) { m.uniforms.opacity.value = 0.55 * galA * inside * closeUp * (1 - 0.85 * skyShown); m.uniforms.fadeNear.value = 1000; m.uniforms.fadeFar.value = 5000 }
   for (const m of galMats) m.uniforms.opacity.value = 0.55 * closeUp * closeUp * (replay ? 0.3 : 1) // no dust model here: dim harder around a black hole's close-up; and let a replayed outburst stand out from its galaxy
   // host markers: for browsing the neighbourhood, not while you're looking at one system
   const zoomOut = smooth(camera.position.distanceTo(controls.target) / LYU, 0.05, 2) * (focus.b.kind === 'nebula' || focus.b.kind === 'blackhole' ? 0.15 : 1)
   if (hostMarks) (hostMarks.material as THREE.ShaderMaterial).uniforms.fade.value = layers.exoplanets ? smooth(dSun, 0.05, 1) * (1 - smooth(dSun, 6000, 20000)) * zoomOut * drifted * (future ? 0 : 1) : 0
+  const pictured = new Map<Node, number>()
+  skyShown = 0
+  for (const e of skyImgs) {
+    if (!e.asked && dSun > 0.3) {
+      e.asked = true
+      SkyImage.load(TILE_BASE!, e.name, e.n.phys, e.n.phys.length() / LYU, LYU).then((img) => { e.img = img; e.n.group.add(img.group) }).catch((err) => console.warn('sky image', err))
+    }
+    if (!e.img) continue
+    const w = e.img.meta.fov[0] * DEG * (e.n.phys.length() / LYU), d = camera.position.distanceTo(e.n.vis) / LYU
+    e.img.opacity = smooth(dSun, 0.3, 30) * (1 - smooth(d, w * 40, w * 150))
+    e.img.update(camera, G.PX_PER_RAD.value)
+    const cover = Math.min(1, w / (2 * e.n.rVis / LYU)) // a close-up of part of a nebula leaves the rest of the 3D cloud
+    pictured.set(e.n, Math.max(pictured.get(e.n) ?? 0, e.img.shown * cover))
+    skyShown = Math.max(skyShown, e.img.shown)
+  }
   for (const e of nebs) {
     const d = camera.position.distanceTo(e.n.vis) / LYU, s = smooth(dSun, 0.3, 30) * (1 - smooth(d, e.d.size * 150, e.d.size * 600))
     if (s > 0 && !e.neb) {
@@ -1368,7 +1367,7 @@ function updateDeep() {
       e.n.group.add(e.neb.object)
     }
     if (!e.neb) continue
-    e.neb.strength.value = s * (replay?.n === e.n ? smooth(replay.t / REPLAY_S, 0.75, 1) : 1) // the remnant forms after the blast
+    e.neb.strength.value = s * (1 - (pictured.get(e.n) ?? 0)) * (replay?.n === e.n ? smooth(replay.t / REPLAY_S, 0.75, 1) : 1) // the remnant forms after the blast
     e.neb.object.visible = s > 0
     if (s > 0) e.neb.update(camera)
   }
@@ -1793,6 +1792,7 @@ function updateTiles(dt: number) {
     if (inner) n.mesh!.geometry = n.tiles.drawnCount ? n.groundGeo ?? inner : n.baseGeo!
     credit = TILE_SOURCES[n.b.id].credit
   }
+  for (const e of skyImgs) if (!credit && e.img && e.img.shown > 0.3) credit = `${e.img.meta.title} · ${e.img.meta.credit} (CC BY 4.0)`
   const el = $('tile-credit')
   if (el.textContent !== credit) el.textContent = credit
 }
@@ -2211,8 +2211,12 @@ function inspectPlanet(n: Node, restored?: { latitude: number; longitude: number
   $('planet-detail-note').textContent = visual.note[LANG === 'vi' ? 1 : 0]
   $<HTMLAnchorElement>('planet-detail-source').href = visual.source
   const mapCredit = $<HTMLAnchorElement>('planet-map-source')
-  mapCredit.href = n.b.id === 'earth' ? visual.source : TEXTURE_SOURCE
-  mapCredit.textContent = n.b.id === 'earth' ? 'NASA · Blue Marble' : TEXTURE_CREDIT
+  mapCredit.href = n.b.id === 'earth' ? visual.source : n.b.id === 'moon' ? 'https://svs.gsfc.nasa.gov/4720/' : TEXTURE_SOURCE
+  mapCredit.textContent = n.b.id === 'earth' ? 'NASA · Blue Marble' : n.b.id === 'moon' ? 'NASA/GSFC/ASU · LRO; base: ' + TEXTURE_CREDIT : TEXTURE_CREDIT
+  if (n.b.kind === 'moon' && n.b.id !== 'moon') {
+    mapCredit.href = 'textures/MOON-SOURCES.md'
+    mapCredit.textContent = LANG === 'vi' ? 'Ảnh ghép bề mặt · xem nguồn và độ phủ' : 'Surface mosaic · sources and coverage'
+  }
   $<HTMLDetailsElement>('planet-detail-notes').open = innerWidth > 820
   document.body.classList.add('planet-inspecting')
   $('planet-detail-card').hidden = false; $('info').hidden = true
@@ -2684,7 +2688,7 @@ function updateTimeUI() {
   const motion = galT0 !== null ? 'galactic' : LADDER[rateIdx][0] === 1 ? 'live' : LADDER[rateIdx][0] === 604800 ? 'orbits' : 'custom'
   if (document.activeElement !== systemMotion) systemMotion.value = motion
   if (document.activeElement !== systemScale) systemScale.value = scKey()
-  $('system-view-note').textContent = t(galT0 !== null ? 'Local Galactic frame · short-term motion approximation' : scTarget === SCALES.real ? 'True body sizes · orbits to scale' : scTarget === SCALES.diagram ? 'Diagram view · sizes and distances adjusted for visibility' : 'Bodies enlarged for visibility · zoom in to see moons')
+  $('system-view-note').textContent = t(galT0 !== null ? 'Local Galactic frame · short-term motion approximation' : scTarget === SCALES.real ? 'True body sizes and distances · orbital positions are approximate' : scTarget === SCALES.diagram ? 'Diagram · enlarged bodies and compressed planetary distances' : 'Explore · bodies ×40, Sun ×5 · moon orbits ×40 · tiny globes enlarged further')
   if (clk) {
     // a simulation owns the bar: it scrubs the simulation, and real / cosmic time wait until it's over
     if (mode !== wasCosmic) {
@@ -2721,7 +2725,7 @@ renderRate()
 const sunScale = (k: number) => (!sunNow ? k : sunNow.R < 1 ? k * sunNow.R : k + sunNow.R - 1)
 /** Anything that has been inside the Sun at its biggest so far is gone for good. */
 const swallowed = (n: Node) => !!sunNow && n !== sun && !isDeep(n) && n.phys.length() * UNIT < sunNow.maxR * SUN_R
-const scKey = () => document.querySelector<HTMLInputElement>('input[name=scale]:checked')!.value
+const scKey = () => document.querySelector<HTMLInputElement>('input[name=scale]:checked')!.value as ScaleMode
 function enterFuture(yr: number) {
   if (!future) { future = true; paused = true; cIdx = COSMIC.length - 2; toast("The Sun's future: drag the timeline or press ▶ · Now returns") }
   futureYr = yr; cPaused = true; sunNow = sunState(yr / 1e9) // now, so the flight is framed on the future Sun's size
@@ -3533,7 +3537,7 @@ function exitSky() {
   sky = skyPick = null
   scTarget = s.saved.scale
   Object.assign(sc, scTarget) // snap back: a fly-out sized at real scale would end inside the re-enlarged Earth
-  document.querySelector<HTMLInputElement>(`input[name=scale][value=${Object.keys(SCALES).find((k) => SCALES[k] === s.saved.scale)}]`)!.checked = true
+  document.querySelector<HTMLInputElement>(`input[name=scale][value=${(Object.keys(SCALES) as ScaleMode[]).find((k) => SCALES[k] === s.saved.scale)}]`)!.checked = true
   for (const l of ['orbits', 'asteroids', 'grid', 'exoplanets', 'constellations']) setLayer(l, !!s.saved.layers[l])
   controls.enabled = true
   earth.mat!.visible = true
@@ -4089,15 +4093,20 @@ function updateLandingFacts() {
 
 const timer = new THREE.Timer()
 let realT = 0, lastFrame = 0
+let capturing = false // video capture steps frames itself (atlas.capture)
 renderer.setAnimationLoop((now) => {
+  if (capturing) return
   if (LITE && now - lastFrame < 1000 / 30 - 2) return
   lastFrame = now
   timer.update()
-  const dt = Math.min(timer.getDelta(), 0.1)
+  frame(Math.min(timer.getDelta(), 0.1))
+})
+/** settle: re-render the same instant (no clock or camera motion) while streamed detail arrives. */
+function frame(dt: number, settle = false) {
   if (spacecraftExplorer.render(dt)) { detailMaps.focus(null); return }
-  if (interiorExplorer.render(dt)) return
-  if (cinematicExplorer.render(dt)) return
-  if (planetExplorer.render(dt)) return
+  if (interiorExplorer.render(dt)) { detailMaps.focus(null); return }
+  if (cinematicExplorer.render(dt)) { detailMaps.focus(null); return }
+  if (planetExplorer.render(dt)) { detailMaps.focus(null); return }
   realT += dt
   RT.value = realT
   if (!paused) WT.value += (dt * THREE.MathUtils.clamp(LADDER[rateIdx][0], -172800, 172800)) / 86400
@@ -4114,7 +4123,7 @@ renderer.setAnimationLoop((now) => {
   updateTDE(dt)
   updateCollapse(dt)
   updateMerger(dt)
-  updateCamera(dt)
+  if (!settle) updateCamera(dt)
   updateReplay(dt) // after the camera: the flash is placed just in front of it
   updateComets(realT)
   updatePlume()
@@ -4131,8 +4140,8 @@ renderer.setAnimationLoop((now) => {
   updateCityLabels()
   updateConstellations()
   const detailProfile = detailTextureProfile(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
-  const detailFile = detailProfile?.file
-  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, fallbacks: detailProfile.fallbacks, slot: focus.mat.uniforms.map } : null)
+  const detailFile = detailProfile?.file ?? moonDetailTexture(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
+  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, fallbacks: detailProfile?.fallbacks, slot: focus.mat.uniforms.map } : null)
   maybeLoadEarthHD()
   updateEarthSeason()
   updateTiles(dt)
@@ -4142,17 +4151,34 @@ renderer.setAnimationLoop((now) => {
   updateZoomUI()
   if ((uiTick += dt) > 0.12) { uiTick = 0; updateTimeUI(); updateLive(); if (!started) updateLandingFacts() }
   composer.render()
-})
+}
+
+// Deterministic capture for video: fixed time steps, and each frame waits until its surface detail has streamed in.
+const captureSettled = () => nodes.every((n) => !n.tiles || n.tiles.settled) && !(detailMaps.state() && !detailMaps.state()!.loaded && !detailMaps.state()!.failed)
+const capture = {
+  start(pixelRatio = 2) { capturing = true; TileLayer.instant = true; renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio) },
+  /** Advance by dt seconds of real time, then hold until tiles and detail maps are in (or timeout ms). Resolves to a PNG data URL. */
+  async step(dt: number, timeout = 60000) {
+    frame(dt)
+    for (const end = performance.now() + timeout; !captureSettled() && performance.now() < end;) {
+      await new Promise((ok) => setTimeout(ok, 50))
+      frame(0, true)
+    }
+    frame(0, true)
+    return canvas.toDataURL('image/png') // same task as the render: no preserveDrawingBuffer needed
+  },
+  stop() { capturing = false; TileLayer.instant = false; renderer.setPixelRatio(DPR); composer.setPixelRatio(DPR) },
+}
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 
 // Console / automation hook, e.g. atlas.go('saturn')
 function systemPresentationState() {
   const f = innerHeight / (2 * Math.tan(camera.fov * DEG / 2))
-  return { galactic: galT0 !== null, trails: trailGroup.visible, paused, rate: LADDER[rateIdx][0], scale: scKey(), bodies: nodes.filter(n => ['star', 'planet', 'dwarf', 'moon'].includes(n.b.kind)).map(n => {
+  return { galactic: galT0 !== null, trails: trailGroup.visible, paused, rate: LADDER[rateIdx][0], scale: scKey(), factors: { ...sc }, targetFactors: { ...scTarget }, bodies: nodes.filter(n => ['star', 'planet', 'dwarf', 'moon'].includes(n.b.kind)).map(n => {
     const p = n.vis.clone().applyMatrix4(camera.matrixWorldInverse), depth = -p.z
     p.applyMatrix4(camera.projectionMatrix)
-    return { id: n.b.id, radius: n.rVis, drawn: n.rDraw ?? n.rVis, pixels: (n.rDraw ?? n.rVis) / depth * f, screen: [p.x, p.y], position: n.vis.toArray(), physical: n.phys.toArray(), visible: n.shown && n.group.visible && depth > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }
+    return { id: n.b.id, physicalRadiusKm: n.b.radius, radius: n.rVis, drawn: n.rDraw ?? n.rVis, pixels: (n.rDraw ?? n.rVis) / depth * f, screen: [p.x, p.y], position: n.vis.toArray(), physical: n.phys.toArray(), visible: n.shown && n.group.visible && depth > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }
   }) }
 }
-Object.assign(window, { atlas: { go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, spacecraft: spacecraftExplorer.state(), mercuryMission: spacecraftExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { capture, go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, scale: setScale, inspect: () => inspectPlanet(focus), pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { visible: focus.shown, vertices: focus.mesh?.geometry.getAttribute('position')?.count ?? 0, ringsKm: ringBounds(focus.b) ?? null, model: focus.b.model ? { file: focus.b.model.url, loaded: !!focus.model } : null, terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, spacecraft: spacecraftExplorer.state(), mercuryMission: spacecraftExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
