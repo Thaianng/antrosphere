@@ -54,8 +54,30 @@ for (let i=0;i<3;i++) {
   const radiator=sx.add('V-groove thermal radiator',new T.CylinderGeometry(.62+i*.1,.53+i*.1,.065,64,1,true),metal,[0,-.2-i*.1,0]);radiator.material=metal.clone();radiator.material.side=T.DoubleSide
 }
 tube(sx,'20 cm infrared telescope',.12,.8,[0,.45,0],dark)
-const xmm=create('xmm');xmm.blanket([1.6,1.1,1.5],[0,-1.8,0]);tube(xmm,'Long X-ray telescope tube',.82,3.8,[0,.45,0],dark);arrays(xmm,4,1.4)
-for (const [x,z] of [[-.35,0],[.35,0],[0,.4]]) { xmm.add('Nested grazing-incidence mirror',new T.CylinderGeometry(.25,.25,.11,48,1,true),metal,[x,2.43,z]);xmm.add('X-ray mirror opening',new T.CylinderGeometry(.2,.2,.02,48),dark,[x,2.49,z]) }
+// XMM-Newton (ESA): service module with wings and sunshield, mirror support platform carrying three X-ray mirror modules
+// and the Optical Monitor, a long CFRP telescope tube, focal-plane assembly with EPIC and RGS cameras at the far end.
+const xmm=create('xmm'), xmmBlack=dark.clone(); xmmBlack.name='Black multilayer insulation'; xmmBlack.metalness=.22; xmmBlack.roughness=.65; xmmBlack.side=T.DoubleSide
+xmm.add('Service module',new T.CylinderGeometry(1.35,1.35,1,8),foil,[0,0,0]).rotation.y=Math.PI/8
+for (const side of [-1,1]) xmm.wing(side,5.5,1.8,4.4)
+xmm.add('Mirror support platform',new T.CylinderGeometry(1.25,1.25,.16,48),metal,[0,.58,0])
+for (const a of [Math.PI/2, Math.PI/2+2.1, Math.PI/2-2.1]) tube(xmm,'X-ray mirror module',.42,1.2,[Math.cos(a)*.62,1.26,Math.sin(a)*.62])
+tube(xmm,'Optical Monitor telescope',.17,1.3,[0,1.31,-.7],dark)
+xmm.box('Telescope sunshield',[2.7,1.6,.05],white,[0,1.3,-1.27])
+for (const x of [-.9,.9]) { xmm.rod('S-band antenna boom',[x,-.2,1.1],[x*1.5,-.2,1.9],.02); xmm.add('S-band antenna',new T.ConeGeometry(.12,.25,16),white,[x*1.5,-.2,2.0]).rotation.x=-Math.PI/2 }
+for (const x of [-.45,.45]) { xmm.box('Star tracker',[.2,.18,.2],metal,[x,.6,1.2]); xmm.jet('Star tracker baffle',[x,.69,1.2],[0,1,.6],.08,.18) }
+xmm.thrusters(1.05,.5,1.05)
+// telescope tube: two CFRP halves joined at a waist, black blankets, stiffening rings
+xmm.add('Telescope tube',new T.CylinderGeometry(.95,.95,7.6,64,1,true),xmmBlack,[0,-4.3,0])
+for (const y of [-.6,-2.2,-4.3,-6.4,-8]) xmm.add(y===-4.3?'Tube waist joint':'Tube stiffening ring',new T.TorusGeometry(.96,y===-4.3?.05:.025,8,64).rotateX(Math.PI/2),metal,[0,y,0])
+// focal-plane assembly
+xmm.add('Focal plane platform',new T.CylinderGeometry(1.08,1.08,.14,48),metal,[0,-8.15,0])
+for (const [x,z,name] of [[0,.45,'EPIC-pn camera'],[-.55,-.3,'EPIC-MOS camera'],[.55,-.3,'EPIC-MOS camera']]) {
+  xmm.box(name,[.42,.4,.42],white,[x,-8.42,z])
+  xmm.box(name+' radiator',[.5,.03,.5],metal,[x,-8.64,z])
+  for (let i=-2;i<=2;i++) xmm.box('Radiator fin',[.012,.08,.46],metal,[x+i*.1,-8.7,z])
+}
+for (const x of [-.6,.6]) xmm.box('RGS focal camera',[.22,.5,.3],dark,[x,-8.47,.45])
+xmm.add('Outgassing dome',new T.SphereGeometry(.32,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),metal,[0,-8.22,-.55])
 const nu=create('nustar');nu.blanket([1.2,.9,1],[0,-.4,0]);lattice(nu,[0,0,0],[0,10,0],.22,18);nu.box('Optics bench',[.9,.18,.65],white,[0,10,0]);arrays(nu,2.3,1)
 for (const x of [-.23,.23]) tube(nu,'Focusing hard-X-ray optic',.16,.35,[x,10.25,0],dark)
 const ix=create('ixpe');ix.blanket([1.2,.7,1.1],[0,-.3,0]);lattice(ix,[0,.04,0],[0,3.7,0],.23,9);arrays(ix,2.1,1)
