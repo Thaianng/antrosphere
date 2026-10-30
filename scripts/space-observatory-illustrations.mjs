@@ -1,15 +1,38 @@
 // Agency-referenced illustrative hardware; see OBSERVATORY-SOURCES.md. No live orbit is fabricated.
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { craft, exportCraft, solarPanel, metal, foil, white, dark } from './spacecraft-geometry.mjs'
 const models = []
 function create(id) { const c = craft(id); models.push([id,c.root]); return c }
 function arrays(c, span = 2.4, width = 1.1) {
   for (const side of [-1,1]) { c.rod('Array hinge', [side * .55,0,0], [side * (span / 2 + .8),0,0], .03); solarPanel(c,span,width,[side * (span / 2 + .8),0,0]) }
 }
+// Telescope barrel: stiffening rings, base flange, entrance rim; X-ray optics show nested mirror shells behind a spider,
+// others light-trap vanes; larger apertures carry a door hinged open.
 function tube(c,name,radius,length,at,mat = white) {
+  const [x,y,z] = at, top = y + length / 2, bottom = y - length / 2, ring = (r, tube, yy, m = metal, label = 'Tube stiffening ring') => { c.add(label,new T.TorusGeometry(r,tube,6,64),m,[x,yy,z]).rotation.x = Math.PI / 2 }
   const m = c.add(name,new T.CylinderGeometry(radius,radius,length,64,1,true),mat,at); m.material = mat.clone(); m.material.side = T.DoubleSide
-  c.add('Dark optical aperture',new T.CylinderGeometry(radius * .92,radius * .92,.015,64),dark,[at[0],at[1]+length / 2-.04,at[2]])
-  c.add('Optical entrance rim',new T.TorusGeometry(radius,.018,8,64),metal,[at[0],at[1]+length / 2,at[2]]).rotation.x = Math.PI / 2
+  const rings = Math.max(1, Math.round(length / (radius * 2.5)))
+  for (let i = 1; i <= rings; i++) ring(radius * 1.005, Math.max(.007, radius * .025), bottom + length * i / (rings + 1))
+  c.add('Tube mounting flange',new T.CylinderGeometry(radius * 1.12,radius * 1.12,Math.max(.02,radius * .08),64),metal,[x,bottom,z])
+  c.add('Dark optical aperture',new T.CylinderGeometry(radius * .92,radius * .92,.015,64),dark,[x,top-.04,z])
+  ring(radius, .018, top, metal, 'Optical entrance rim')
+  if (/x-ray/i.test(name)) {
+    for (let k = 1; k <= 6; k++) ring(radius * .15 * k, Math.max(.004, radius * .012), top - .03, metal, 'Nested grazing-incidence mirror shell')
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.rod('Mirror module spider',[x + Math.cos(a) * radius * .95,top - .025,z + Math.sin(a) * radius * .95],[x - Math.cos(a) * radius * .95,top - .025,z - Math.sin(a) * radius * .95],Math.max(.005, radius * .015),false) }
+  } else for (let k = 1; k <= 3; k++) ring(radius * .97, Math.max(.006, radius * .03), top - k * Math.min(.08, length * .06), dark, 'Light-trap baffle vane')
+  if (radius >= .15) {
+    const hinge = new T.Group(); hinge.name = 'Aperture door hinge'; hinge.position.set(x + radius, top, z); hinge.rotation.z = -1.9; c.root.add(hinge)
+    const door = new T.Mesh(new T.CylinderGeometry(radius * 1.02,radius * 1.02,.02,64),white); door.name = 'Aperture door'; door.position.x = -radius * 1.02; hinge.add(door)
+    c.add('Door hinge knuckle',new T.CylinderGeometry(.02,.02,radius * .5,16),metal,[x + radius,top,z]).rotation.x = Math.PI / 2
+  }
+}
+// Lobster-eye optic: a frame of square micropore plates.
+function lobster(c,at,size,n = 4) {
+  const [x,y,z] = at, bars = []
+  for (let i = 0; i <= n; i++) { const o = -size / 2 + size * i / n; bars.push(new T.BoxGeometry(size,.03,.012).translate(x,y,z + o), new T.BoxGeometry(.012,.03,size).translate(x + o,y,z)) }
+  c.add('Lobster-eye plate frame',mergeGeometries(bars),metal); bars.forEach(g => g.dispose())
+  c.add('Micropore optic plates',new T.BoxGeometry(size * .98,.012,size * .98),dark,[x,y - .004,z])
 }
 function lattice(c,from,to,width,bays = 10) {
   const a = from, b = to
@@ -83,6 +106,6 @@ const iras=create('iras');iras.blanket([1.4,.6,1.2],[0,-1,0]);tube(iras,'Cryogen
 const xr=create('xrism');xr.blanket([1.5,1.8,1.5],[0,0,0]);arrays(xr,3,1.7)
 for (const x of [-.42,.42]) tube(xr,'Resolve and Xtend X-ray telescope',.34,3.6,[x,2,0])
 const ep=create('einstein-probe');ep.blanket([1.7,1.2,1.5],[0,0,0]);arrays(ep,2.4,1.4)
-for(let i=0;i<12;i++){const x=(i%4-1.5)*.38,z=(Math.floor(i/4)-1)*.38;ep.box('Lobster-eye wide-field module',[.33,.28,.33],white,[x,.74,z]);ep.box('Lobster-eye entrance grid',[.27,.015,.27],dark,[x,.89,z])}
+for(let i=0;i<12;i++){const x=(i%4-1.5)*.38,z=(Math.floor(i/4)-1)*.38;ep.box('Lobster-eye wide-field module',[.33,.28,.33],white,[x,.74,z]);lobster(ep,[x,.89,z],.27)}
 for(const x of [-.45,.45]) tube(ep,'Follow-up X-ray telescope',.18,.9,[x,1,-.65])
 for (const [id,root] of models) await exportCraft(id,root)
