@@ -122,7 +122,26 @@ for(const y of[-.72,.68,1.7])gaia.add('Thermal tent binding ring',new T.TorusGeo
 gaia.box('Service module radiator',[.85,.85,.035],dark,[0,-.3,1.625])
 const eu=create('euclid');eu.blanket([2,1.8,1.7],[0,-.5,0]);tube(eu,'1.2 m survey telescope',.68,2.2,[0,1.15,0]);eu.box('Sunshield backplane',[2.45,3.9,.08],white,[0,.7,-.89]);solarPanel(eu,2.3,3.65,[0,.7,-.94],true)
 const planck=create('planck');planck.add('Thermal service module',new T.CylinderGeometry(1.2,1.2,.7,10),foil,[0,-.8,0]);planck.add('Solar and thermal disc',new T.CylinderGeometry(1.5,1.5,.08,96),dark,[0,-1.2,0]);planck.dish(1.05,[0,.1,0]);for(let i=0;i<3;i++) planck.add('V-groove radiator',new T.ConeGeometry(1.25-i*.1,.25,64,1,true),metal,[0,-.3+i*.2,0])
-const herschel=create('herschel');herschel.add('Cryostat',new T.CylinderGeometry(1.05,1.05,2.1,64),white,[0,-.5,0]);herschel.dish(1.75,[0,.85,0]);herschel.box('Tall sunshield',[3.3,5,.08],white,[0,.5,-1.8]);solarPanel(herschel,2.9,4.6,[0,.5,-1.86],true)
+// Herschel (ESA): 3.5 m silicon-carbide primary with the secondary on a tripod, carried on bipods above the superfluid-helium
+// cryostat; octagonal service module below; the tilted sunshade carries the solar cells.
+const herschel=create('herschel'), sic=new T.MeshStandardMaterial({name:'Silicon carbide mirror',color:0x9aa1a8,metalness:.95,roughness:.07,side:T.DoubleSide}), cryo=metal.clone(); cryo.name='Cryostat vacuum vessel'; cryo.roughness=.3
+herschel.add('Octagonal service module',new T.CylinderGeometry(1.55,1.55,1,8),white,[0,-2.6,0]).rotation.y=Math.PI/8
+for (let i=0;i<8;i++) { const a=i*Math.PI/4+Math.PI/8; if (Math.abs(Math.sin(a))>.9&&Math.sin(a)<0) continue; const p=herschel.box('Service module radiator',[1.05,.75,.03],metal,[Math.sin(a)*1.45,-2.6,Math.cos(a)*1.45]); p.rotation.y=a }
+herschel.add('Cryostat vacuum vessel',new T.CylinderGeometry(1.2,1.2,2.4,64),cryo,[0,-.9,0])
+herschel.add('Cryostat upper dome',new T.SphereGeometry(1.2,48,12,0,Math.PI*2,0,.45),cryo,[0,-.2,0])
+for (const y of [-1.9,-.9,.1]) herschel.add('Cryostat girth ring',new T.TorusGeometry(1.21,.03,8,64).rotateX(Math.PI/2),metal,[0,y,0])
+herschel.box('HIFI local oscillator unit',[.5,.6,.35],foil,[.9,-.8,.9]); herschel.box('Cryostat valve panel',[.4,.5,.12],metal,[-.6,-1.3,1.15])
+for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/6; for (const d of [-.25,.25]) herschel.rod('Telescope bipod',[Math.cos(a+d)*.75,.24,Math.sin(a+d)*.75],[Math.cos(a)*.95,.78,Math.sin(a)*.95],.03) }
+herschel.add('3.5 m primary mirror',new T.LatheGeometry(Array.from({length:24},(_,i)=>{const r=1.75*i/23;return new T.Vector2(r,r*r/7)}),96),sic,[0,.75,0])
+herschel.add('Primary mirror rim',new T.TorusGeometry(1.75,.035,8,96).rotateX(Math.PI/2),metal,[0,1.19,0])
+for (let i=0;i<12;i++) { const a=i*Math.PI/6; herschel.rod('Mirror back rib',[Math.cos(a)*.2,.64,Math.sin(a)*.2],[Math.cos(a)*1.7,1.03,Math.sin(a)*1.7],.022,false) }
+herschel.add('Mirror back hub',new T.CylinderGeometry(.32,.26,.16,32),metal,[0,.68,0])
+for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/2; herschel.rod('Secondary mirror tripod leg',[Math.cos(a)*1.7,1.19,Math.sin(a)*1.7],[Math.cos(a)*.12,2.3,Math.sin(a)*.12],.025) }
+herschel.add('Secondary mirror housing',new T.CylinderGeometry(.18,.2,.12,32),metal,[0,2.36,0]); herschel.add('Secondary mirror',new T.CylinderGeometry(.15,.15,.02,32),sic,[0,2.29,0])
+herschel.box('Sunshade',[3.4,5.2,.08],white,[0,-.3,-1.75]); solarPanel(herschel,3.1,4.8,[0,-.3,-1.81],true)
+for (const x of [-1.2,1.2]) herschel.rod('Sunshade strut',[x*.8,-2.2,-1.25],[x,-1.6,-1.71],.03)
+for (const x of [-.4,.4]) { herschel.box('Star tracker',[.18,.18,.18],metal,[x,-2.0,1.2]); herschel.jet('Star tracker baffle',[x,-1.91,1.2],[0,1,.5],.07,.15) }
+herschel.thrusters(1.25,3.1,1.25)
 const wise=create('wise');wise.blanket([1.4,.75,1.2],[0,-.8,0]);tube(wise,'40 cm cryogenic infrared telescope',.42,1.7,[0,.45,0]);solarPanel(wise,1.4,1.7,[0,.1,-.62],true);wise.dish(.27,[.7,-.1,0])
 const iras=create('iras');iras.blanket([1.4,.6,1.2],[0,-1,0]);tube(iras,'Cryogenic infrared telescope',.54,2.1,[0,.35,0]);arrays(iras,1.8,1.2)
 const xr=create('xrism');xr.blanket([1.5,1.8,1.5],[0,0,0]);arrays(xr,3,1.7)
