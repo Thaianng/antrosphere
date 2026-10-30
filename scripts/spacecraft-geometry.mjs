@@ -27,10 +27,15 @@ export function craft(name) {
     const geometry = minimum / Math.max(...size) < .12 ? new T.BoxGeometry(...size) : mergeVertices(new RoundedBoxGeometry(...size, minimum < .1 ? 1 : 2, Math.min(.035, minimum * .06)))
     return add(name, geometry, material, at)
   }
-  const rod = (name, from, to, radius = .025) => {
-    const a = new T.Vector3(...from), b = new T.Vector3(...to), d = b.clone().sub(a)
-    const mesh = add(name, new T.CylinderGeometry(radius, radius, d.length(), 10), metal, a.clone().add(b).multiplyScalar(.5).toArray())
-    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return mesh
+  const rod = (name, from, to, radius = .025, ends = true) => {
+    const a = new T.Vector3(...from), b = new T.Vector3(...to), d = b.clone().sub(a), length = d.length()
+    const mesh = add(name, new T.CylinderGeometry(radius, radius, length, 12), metal, a.clone().add(b).multiplyScalar(.5).toArray())
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())
+    // end fittings: tubes seat in collars instead of butting straight into the hardware
+    if (ends && length > radius * 10) for (const t of [radius * 1.5 / length, 1 - radius * 1.5 / length]) {
+      add(name + ' end fitting', new T.CylinderGeometry(radius * 1.6, radius * 1.6, radius * 3, 12), metal, a.clone().lerp(b, t).toArray()).quaternion.copy(mesh.quaternion)
+    }
+    return mesh
   }
   const blanket = (size, at) => {
     const radius = Math.min(...size) * .065
@@ -50,7 +55,10 @@ export function craft(name) {
     return mesh
   }
   const wing = (side, span, length, center, mirrorStrips = false) => {
-    rod('Solar array hinge', [side * .3, 0, 0], [side * (center - span / 2 + .02), 0, 0], .04)
+    // drive at the bus, a V yoke out to a hinge line along the panel's inner edge
+    const inner = side * (center - span / 2)
+    for (const z of [-length * .3, length * .3]) rod('Solar array yoke', [side * .3, 0, 0], [inner, 0, z], .03)
+    add('Solar array hinge', new T.CylinderGeometry(.035, .035, length * .75, 16), metal, [inner, 0, 0]).rotation.x = Math.PI / 2
     box('Solar array frame', [span, .055, length], metal, [side * center, 0, 0])
     const cells = [], reflectors = []
     const nx = Math.floor(span / .12), nz = Math.floor(length / .12)
@@ -65,10 +73,22 @@ export function craft(name) {
   }
   const dish = (radius, at, mount = radius * .5) => {
     // Mount column from the dish vertex down into the bus or mast below it.
-    if (mount) rod('Antenna mount', at, [at[0], at[1] - mount, at[2]], .035)
+    const [x, y, z] = at
+    if (mount) {
+      rod('Antenna mount', at, [x, y - mount, z], .035)
+      // two-axis gimbal under the reflector
+      add('Antenna gimbal elevation actuator', new T.CylinderGeometry(.055, .055, .2, 20), metal, [x, y - Math.min(.08, mount * .4), z]).rotation.z = Math.PI / 2
+      add('Antenna gimbal azimuth actuator', new T.CylinderGeometry(.065, .065, .08, 20), metal, [x, y - Math.min(.16, mount * .7), z])
+    }
+    // back structure: hub, ring frame and radial ribs just under the reflector
+    add('Reflector hub', new T.CylinderGeometry(radius * .14, radius * .09, radius * .08, 24), metal, [x, y - radius * .03, z])
+    const ringR = radius * .6, ringY = y + ringR * ringR / (radius * 2) - radius * .045
+    add('Reflector back ring', new T.TorusGeometry(ringR, Math.max(.005, radius * .012), 6, 48).rotateX(Math.PI / 2), metal, [x, ringY, z])
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; rod('Reflector back rib', [x, y - radius * .045, z], [x + Math.cos(a) * ringR, ringY, z + Math.sin(a) * ringR], Math.max(.005, radius * .012), false) }
     const profile = Array.from({ length: 20 }, (_, i) => { const r = radius * i / 19; return new T.Vector2(r, r * r / (radius * 2)) })
     const mesh = add('Parabolic high-gain antenna', new T.LatheGeometry(profile, 64), white, at)
     mesh.material = white.clone(); mesh.material.side = T.DoubleSide
+    add('Reflector rim', new T.TorusGeometry(radius, Math.max(.006, radius * .014), 8, 72).rotateX(Math.PI / 2), metal, [x, y + radius / 2, z])
     for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; rod('Antenna feed strut', [at[0] + Math.cos(a) * radius * .9, at[1] + radius * .4, at[2] + Math.sin(a) * radius * .9], [at[0], at[1] + radius * .88, at[2]], .012) }
     add('Antenna feed', new T.CylinderGeometry(.045, .07, .13, 16), metal, [at[0], at[1] + radius * .88, at[2]])
   }

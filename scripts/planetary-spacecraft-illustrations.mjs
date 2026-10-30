@@ -38,24 +38,82 @@ function optics(c, x, y, z, count = 2) {
 function legs(c, count, reach, deckY = -.3, groundY = -1.6, hub = .55, turn = Math.PI / 4) {
   for (let i = 0; i < count; i++) {
     const a = i * Math.PI * 2 / count + turn, x = Math.cos(a), z = Math.sin(a), mid = (hub + reach) / 2
-    c.rod('Landing leg main strut', [x * hub, deckY, z * hub], [x * reach, groundY, z * reach], .055)
+    const top = new T.Vector3(x * hub, deckY, z * hub), foot = new T.Vector3(x * reach, groundY + .07, z * reach)
+    c.box('Landing leg deck bracket', [.18, .12, .18], metal, [x * hub, deckY + .03, z * hub])
+    c.rod('Landing leg main strut', top.toArray(), foot.toArray(), .045)
+    // crushable shock absorber over the upper half of the strut
+    c.rod('Landing leg shock absorber', top.clone().lerp(foot, .06).toArray(), top.clone().lerp(foot, .52).toArray(), .075, false)
     // The brace runs from under the deck to the middle of the main strut.
     c.rod('Landing leg brace', [x * hub * .6, deckY - .3, z * hub * .6], [x * mid, (deckY + groundY) / 2, z * mid], .025)
-    c.add('Landing footpad', new T.CylinderGeometry(.25, .27, .055, 32), metal, [x * reach, groundY, z * reach])
+    c.add('Footpad ball joint', new T.SphereGeometry(.07, 20, 14), metal, foot.toArray())
+    c.add('Landing footpad', new T.LatheGeometry([[0, 0], [.24, 0], [.27, .045], [.25, .06], [.08, .06], [0, .05]].map(([r, y]) => new T.Vector2(r, y)), 40), metal, [x * reach, groundY - .03, z * reach])
   }
+}
+// Rover wheel: thin aluminium skin with chevron grousers, rim lips, flexure spokes on the open outer face, hub motor inboard.
+const wheelSkin = metal.clone(); wheelSkin.side = T.DoubleSide
+function roverWheel(c, side, wheel, at) {
+  const [x, y, z] = at, width = wheel * .7, grousers = [], spokes = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler()
+  const skin = c.add('Rover wheel skin', new T.CylinderGeometry(wheel, wheel, width, 48, 1, true), wheelSkin, at); skin.rotation.z = Math.PI / 2
+  for (const dx of [-1, 1]) c.add('Wheel rim lip', new T.TorusGeometry(wheel, wheel * .035, 8, 48).rotateY(Math.PI / 2), metal, [x + dx * width / 2, y, z])
+  const inner = c.add('Wheel inner disc', new T.CylinderGeometry(wheel * .98, wheel * .98, .01, 48), dark, [x - side * width * .45, y, z]); inner.rotation.z = Math.PI / 2
+  for (let i = 0; i < 18; i++) {
+    const a = i * Math.PI / 9, r = wheel + .008
+    for (const k of [-1, 1]) { // the two arms of one chevron meet on the centre line
+      m.compose(new T.Vector3(x + k * width * .24, y + Math.cos(a) * r, z + Math.sin(a) * r), q.setFromEuler(e.set(-a, k * .45, 0, 'XYZ')), new T.Vector3(1, 1, 1))
+      grousers.push(new T.BoxGeometry(width * .52, .016, wheel * .07).applyMatrix4(m))
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3
+    m.compose(new T.Vector3(x + side * width * .3, y + Math.cos(a) * wheel * .55, z + Math.sin(a) * wheel * .55), q.setFromEuler(e.set(-a, 0, 0)), new T.Vector3(1, 1, 1))
+    spokes.push(new T.BoxGeometry(.012, wheel * .9, wheel * .1).applyMatrix4(m))
+  }
+  c.add('Wheel grousers', mergeGeometries(grousers), metal); c.add('Wheel flexure spokes', mergeGeometries(spokes), metal)
+  ;[...grousers, ...spokes].forEach(g => g.dispose())
+  const hub = c.add('Wheel hub', new T.CylinderGeometry(wheel * .22, wheel * .22, width * 1.05, 24), metal, at); hub.rotation.z = Math.PI / 2
+  const motor = c.add('Wheel drive motor', new T.CylinderGeometry(wheel * .3, wheel * .3, width * .5, 24), dark, [x - side * width * .6, y, z]); motor.rotation.z = Math.PI / 2
+}
+// Robotic arm: tubes between joint actuators (axes across the arm's plane), a scoop with teeth at the end.
+function arm(c, name, points, r = .03) {
+  const P = points.map(p => new T.Vector3(...p)), Y = new T.Vector3(0, 1, 0)
+  for (let i = 0; i < P.length - 1; i++) c.rod(name + (i ? ' forearm' : ' upper arm'), points[i], points[i + 1], r)
+  const bend = new T.Vector3().crossVectors(P[1].clone().sub(P[0]), P[P.length - 1].clone().sub(P[0])).normalize()
+  P.forEach((p, i) => {
+    const j = c.add(name + ' joint actuator', new T.CylinderGeometry(r * 2, r * 2, r * 4.5, 24), i ? metal : dark, p.toArray()); j.quaternion.setFromUnitVectors(Y, bend)
+  })
+  const end = P[P.length - 1], down = end.clone().sub(P[P.length - 2]).normalize()
+  const scoop = new T.Group(); scoop.name = name + ' scoop'; scoop.position.copy(end).addScaledVector(down, r * 3); scoop.quaternion.setFromUnitVectors(Y, down.clone().negate())
+  const shell = new T.Mesh(new T.CylinderGeometry(r * 3, r * 3, r * 7, 20, 1, true, 0, Math.PI), wheelSkin); shell.rotation.z = Math.PI / 2; scoop.add(shell)
+  for (const dx of [-1, 1]) { const cap = new T.Mesh(new T.CircleGeometry(r * 3, 20, 0, Math.PI), wheelSkin); cap.position.x = dx * r * 3.5; cap.rotation.set(Math.PI / 2, dx * Math.PI / 2, 0); scoop.add(cap) }
+  for (let i = 0; i < 4; i++) { const tooth = new T.Mesh(new T.ConeGeometry(r * .5, r * 1.4, 8), metal); tooth.position.set((i - 1.5) * r * 1.7, -r * .7, r * 3); tooth.rotation.x = Math.PI / 2; scoop.add(tooth) }
+  scoop.traverse(o => { if (o.isMesh) o.name = name + ' scoop' })
+  c.root.add(scoop)
 }
 function rover(c, { w, length, wheel, mast, solar }) {
   c.blanket([w, .36, length], [0, .2, 0])
-  for (const side of [-1, 1]) for (const z of [-length * .44, 0, length * .44]) {
-    const x = side * (w * .6 + wheel * .25)
-    c.rod('Rocker bogie suspension', [side * w * .4, .1, 0], [x, -.15, z], .03)
-    const tire = c.add('Rover wheel', new T.CylinderGeometry(wheel, wheel, wheel * .7, 32), dark, [x, -.17, z]); tire.rotation.z = Math.PI / 2
-    const hub = c.add('Wheel hub', new T.CylinderGeometry(wheel * .4, wheel * .4, wheel * .75, 24), metal, [x, -.17, z]); hub.rotation.z = Math.PI / 2
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6, cleat = c.box('Wheel tread', [wheel * .76, .028, .04], metal, [x, -.17 + Math.cos(a) * wheel, z + Math.sin(a) * wheel]); cleat.rotation.x = -a
+  const hubY = -.17, beamY = .06
+  for (const side of [-1, 1]) {
+    const x = side * (w * .6 + wheel * .25), beamX = x - side * (wheel * .7 + .06)
+    // rocker-bogie: a rocker pivoting on the body, a bogie pivoting on the rocker, struts down to the wheels
+    c.box('Rocker beam', [.05, .06, length * .62], metal, [beamX, beamY, -length * .13])
+    c.box('Bogie beam', [.05, .06, length * .5], metal, [beamX, beamY - .05, length * .22])
+    for (const [z, name] of [[0, 'Rocker body pivot'], [length * .2, 'Bogie pivot']]) { const j = c.add(name, new T.CylinderGeometry(.045, .045, .12, 20), metal, [beamX, z ? beamY - .02 : beamY, z]); j.rotation.z = Math.PI / 2 }
+    c.rod('Differential link', [side * w * .5, beamY, 0], [beamX, beamY, 0], .03)
+    for (const z of [-length * .44, 0, length * .44]) {
+      c.box('Wheel strut', [.045, beamY - hubY + .03, .05], metal, [beamX, (beamY + hubY) / 2 - (z > 0 ? .025 : 0), z])
+      c.rod('Axle', [beamX, hubY, z], [x, hubY, z], .022, false)
+      roverWheel(c, side, wheel, [x, hubY, z])
     }
   }
-  if (mast) { c.rod('Camera mast', [0, .4, length * .3], [0, mast, length * .3], .035); optics(c, -.12, mast, length * .3, 2) }
+  if (mast) {
+    const at = length * .3
+    const knuckle = c.add('Mast deploy hinge', new T.CylinderGeometry(.05, .05, .14, 20), metal, [0, .4, at]); knuckle.rotation.z = Math.PI / 2
+    c.rod('Camera mast', [0, .4, at], [0, mast - .2, at], .035)
+    // pan joint, then a tilt bar carrying the camera pair
+    c.add('Mast pan actuator', new T.CylinderGeometry(.06, .06, .08, 24), metal, [0, mast - .19, at])
+    const tilt = c.add('Mast tilt actuator', new T.CylinderGeometry(.04, .04, .52, 20), metal, [0, mast - .14, at]); tilt.rotation.z = Math.PI / 2
+    optics(c, -.12, mast, at, 2)
+  }
   if (solar === 'wings') for (const side of [-1, 1]) panel(c, 'Deployed solar wing', w * .85, length * .85, [side * w * .9, .42, 0])
   if (solar === 'vertical') panel(c, 'Rover solar panel', w * .95, length * .9, [0, .37 + length * .45, -length * .35], true)
 }
@@ -115,7 +173,7 @@ for (let i = 0; i < 3; i++) {
 }
 surveyor.box('Electronics compartment', [.65, .45, .5], white, [0, .05, 0]); surveyor.rod('Antenna and array mast', [0, 0, 0], [0, 2, 0], .04)
 panel(surveyor, 'Solar panel', .9, .65, [0, 1.25, 0]); surveyor.dish(.35, [0, 2, 0]); optics(surveyor, .42, .7, .28, 1)
-surveyor.rod('Soil mechanics arm', [.3, -.1, .2], [1.5, -.95, 1]); surveyor.box('Soil scoop', [.2, .12, .3], metal, [1.5, -.95, 1])
+arm(surveyor, 'Soil mechanics arm', [[.3, -.1, .2], [1.1, -.2, .75], [1.5, -.85, 1]], .028)
 const vikram = create('chandrayaan3')
 vikram.blanket([1.7, 1.05, 1.7], [0, .05, 0]); legs(vikram, 4, 1.75, -.25, -1.4)
 for (const side of [-1, 1]) panel(vikram, 'Side-mounted photovoltaic panel', 1.45, .8, [0, .1, side * .88], true)
@@ -139,7 +197,7 @@ mom.blanket([1.5, 1.4, 1.5], [0, 0, 0]); mom.wing(1, 3.2, 1.5, 2.5); mom.dish(.8
 const phoenix = create('phoenix')
 phoenix.add('Lander deck', new T.CylinderGeometry(.9, .9, .22, 6), metal); phoenix.blanket([1.2, .45, .7], [0, .3, 0]); legs(phoenix, 3, 1.3, -.1, -1.1)
 for (const side of [-1, 1]) { phoenix.rod('Array deployment arm', [side * .7, 0, 0], [side * 1.6, 0, 0], .03); roundArray(phoenix, .85, [side * 1.7, .07, 0]) }
-phoenix.rod('Robotic sample arm', [.5, .3, .2], [1.5, .6, 1]); phoenix.rod('Arm forearm', [1.5, .6, 1], [1.8, -.5, 1.5]); phoenix.box('Sample scoop', [.25, .12, .25], metal, [1.8, -.5, 1.5]); optics(phoenix, -.3, .95, .25)
+arm(phoenix, 'Robotic sample arm', [[.5, .3, .2], [1.5, .6, 1], [1.8, -.35, 1.5]], .035); optics(phoenix, -.3, .95, .25)
 phoenix.rod('Stereo imager mast', [-.18, .5, .17], [-.18, .85, .17], .03); phoenix.rod('Meteorology mast', [-.5, .3, -.4], [-.5, 1.5, -.4], .025)
 const venera = create('venera13')
 venera.add('Circular landing crush ring', new T.TorusGeometry(.92, .1, 16, 96), metal, [0, -.65, 0]).rotation.x = Math.PI / 2
