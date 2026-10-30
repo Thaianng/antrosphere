@@ -180,7 +180,26 @@ for (const x of [-.5,.5]) { wise.rod('Solar panel strut',[x,-1.5,-.62],[x,-1.1,-
 wise.rod('Antenna boom',[.68,-1.3,.2],[1.15,-1.3,.2],.03); wise.dish(.22,[1.15,-1.19,.2],.11)
 for (const x of [-.35,.35]) { wise.box('Star tracker',[.16,.16,.16],metal,[x,-.82,.62]); wise.jet('Star tracker baffle',[x,-.74,.62],[0,1,.5],.06,.13) }
 wise.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[-.5,-1.77,.2])
-const iras=create('iras');iras.blanket([1.4,.6,1.2],[0,-1,0]);tube(iras,'Cryogenic infrared telescope',.54,2.1,[0,.35,0]);arrays(iras,1.8,1.2)
+// IRAS (NASA/NIVR/SERC): the superfluid-helium cryostat over an octagonal bus, a sunshade cut low on the anti-Sun side,
+// and a three-panel solar array wrapped around the sunward side.
+const iras=create('iras'), irasShell=metal.clone(); irasShell.name='Cryostat vacuum shell'; irasShell.roughness=.3
+iras.add('Spacecraft bus',new T.CylinderGeometry(.95,.95,.6,8),foil,[0,-1.6,0]).rotation.y=Math.PI/8
+iras.add('Bus top deck',new T.CylinderGeometry(.95,.95,.05,8),metal,[0,-1.28,0]).rotation.y=Math.PI/8
+iras.add('Cryostat vacuum shell',new T.CylinderGeometry(.72,.72,2,64),irasShell,[0,-.25,0])
+iras.add('Cryostat lower flange',new T.CylinderGeometry(.78,.78,.06,64),metal,[0,-1.24,0])
+for (const y of [-.9,-.25,.4]) iras.add('Cryostat girth ring',new T.TorusGeometry(.725,.02,8,64).rotateX(Math.PI/2),metal,[0,y,0])
+iras.box('Helium fill and vent panel',[.3,.35,.08],metal,[.45,-.6,.58]).rotation.y=.65
+const scoop=new T.CylinderGeometry(.74,.74,1,64,1,true), sp=scoop.attributes.position
+for (let i=0;i<sp.count;i++) if (sp.getY(i)>0) sp.setY(i,sp.getY(i)-.45*(sp.getZ(i)/.74+1)) // full height facing the Sun, cut low behind
+scoop.computeVertexNormals(); const scoopMesh=iras.add('Sunshade',scoop,white,[0,1.25,0]); scoopMesh.material=white.clone(); scoopMesh.material.side=T.DoubleSide
+iras.add('Telescope aperture',new T.CylinderGeometry(.66,.66,.015,48),dark,[0,.77,0])
+iras.add('Sunshade base ring',new T.TorusGeometry(.745,.02,8,64).rotateX(Math.PI/2),metal,[0,.75,0])
+for (const [a,x,z] of [[0,0,-1.12],[.8,-.78,-.86],[-.8,.78,-.86]]) {
+  const panel=solarPanel(iras,.95,1.9,[x,-.55,z],true); panel.rotation.x=-Math.PI/2; panel.rotation.y=a
+  iras.rod('Solar array strut',[x*.85,-1.55,z*.72],[x,-1.45,z],.025); iras.rod('Solar array strut',[x*.85,-1.3,z*.72],[x,-.9,z],.02)
+}
+for (const x of [-.3,.3]) { iras.box('Star sensor',[.16,.16,.16],metal,[x,-1.17,.75]); iras.jet('Star sensor baffle',[x,-1.09,.75],[0,1,.5],.06,.13) }
+iras.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[.5,-2.02,0])
 // XRISM (JAXA/NASA): a tall square optical bench as long as the 5.6 m focal length, the Resolve and Xtend X-ray mirror
 // assemblies on its top plate, solar paddles part-way up, the base module with the Resolve dewar at the foot.
 const xr=create('xrism')
