@@ -1787,6 +1787,7 @@ function updateTiles(dt: number) {
     const near = n.group.visible && distance < 4 && !atlasOverview && !(sky && n === earth)
     if (!near) { n.tiles.hide(); if (innerSphere[n.b.id]) n.mesh!.geometry = n.baseGeo!; continue }
     _camObj.copy(camera.position).applyMatrix4(_inv.copy(n.mesh!.matrixWorld).invert())
+    n.tiles.baseWidth = (n.mat!.uniforms.map?.value?.image as { width?: number } | undefined)?.width ?? 0
     n.tiles.update(_camObj, camera, n.mesh!, pxPerRad, dt)
     const inner = innerSphere[n.b.id]
     if (inner) n.mesh!.geometry = n.tiles.drawnCount ? n.groundGeo ?? inner : n.baseGeo!

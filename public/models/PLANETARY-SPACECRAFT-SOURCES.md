@@ -36,5 +36,21 @@ Perseverance was reduced from **199,521 to 143,608 triangles**, retaining its 44
 | Hera | Twin arrays, high-gain antenna and optical navigation cameras | [ESA mission](https://www.esa.int/Space_Safety/Hera) |
 | Giotto | Cylindrical spinning bus, body-mounted cells and dust shield | [ESA mission](https://www.esa.int/Science_Exploration/Space_Science/Giotto_overview) |
 | Luna 9 | Deployed surface capsule, stabilising petals and radio antennas | [NASA lunar history](https://science.nasa.gov/moon/missions/) |
+| Genesis | Twin solar wings, open sample-return capsule backshell, stacked hexagonal collector arrays and concentrator | [NASA mission](https://science.nasa.gov/mission/genesis/) |
+| Mariner 2 | Hexagonal bus, pyramidal truss, radiometer dish, two solar panels | [NASA mission](https://science.nasa.gov/mission/mariner-2/) |
+| Pioneer Venus Orbiter | Cell-covered spinning drum, despun dish mast, magnetometer boom | [NASA mission](https://science.nasa.gov/mission/pioneer-venus-1/) |
+| Vega | Venera-derived bus, descent sphere, twin wings, Whipple dust shield | [NASA Venus exploration](https://science.nasa.gov/venus/exploration/) |
+| Mariner 4 / 9 | Octagonal bus, four cross panels (Mariner 4 with solar pressure vanes), dish, scan platform | [Mariner 4](https://science.nasa.gov/mission/mariner-4/), [Mariner 9](https://science.nasa.gov/mission/mariner-9/) |
+| Mars Pathfinder | Opened tetrahedral petals, airbags, imager mast, Sojourner on a petal | [NASA mission](https://science.nasa.gov/mission/mars-pathfinder/) |
+| ExoMars TGO | Gold bus, 17.5 m wings, high-gain dish, nadir instrument deck | [ESA ExoMars](https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Exploration/ExoMars) |
+| Luna 2 / Luna 3 | Pressurised sphere with whip antennas; domed cylinder with cell band and camera port | [NASA lunar missions](https://science.nasa.gov/moon/missions/) |
+| Lunokhod 1 | Tub on eight wire wheels, hinged solar lid, conical and helical antennas | [NASA lunar missions](https://science.nasa.gov/moon/missions/) |
+| Lunar Prospector | Cell-covered drum, three instrument booms, helical antenna | [NASA mission](https://science.nasa.gov/mission/lunar-prospector/) |
+| GRAIL | Compact bus, canted fixed arrays, Ka-band ranging horn | [NASA mission](https://science.nasa.gov/mission/grail/) |
+| Kaguya | Tall bus, single paddle, gimballed dish, radar sounder and magnetometer masts | [JAXA mission](https://global.jaxa.jp/projects/sat/selene/) |
+| Chandrayaan-1 | Cuboid bus, single wing, gimballed dish, Moon Impact Probe | [ISRO mission](https://www.isro.gov.in/Chandrayaan_1.html) |
+| Chang’e 5 / 6 | Four-legged lander, stacked ascender, drill and sampling arm | [NASA lunar missions](https://science.nasa.gov/moon/missions/) |
+| SLIM | Compact lander, five crushable legs, thin-film side cells | [JAXA mission](https://global.jaxa.jp/projects/sas/slim/) |
+| Orion (Artemis I) | Crew module, heat shield, European Service Module, four X-wing arrays | [NASA Artemis I](https://www.nasa.gov/mission/artemis-i/) |
 
 No historical exhibit receives a fabricated current orbit. Positions in the main atlas still use the existing ephemeris data; seven previously unmodelled interplanetary craft receive their appropriate new illustrations. The inspection scene remains schematic and uses the shared renderer/decoder pool.

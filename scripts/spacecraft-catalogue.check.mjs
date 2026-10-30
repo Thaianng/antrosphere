@@ -37,3 +37,19 @@ for (const [id, asset] of Object.entries(originals)) {
  assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256, id + ': retain the attributed upstream asset')
  assert(asset.triangles < 150000, id + ': new source geometry fits the tighter browser budget')
 }
+
+// Generated illustrations: every part touches another (no floating hardware). Separate ground buildings are real.
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), T = await import('three')
+const separateBuildings = { icecube: 2, southpole: 2 }
+let illustrations = 0
+for (const model of audited) {
+ const bytes = readFileSync('public/' + model), scene = (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '').catch(() => null))?.scene
+ if (!/illustrative/.test(scene?.children[0]?.name ?? '')) continue
+ scene.updateMatrixWorld(true); illustrations++
+ const boxes = []; scene.traverse(o => { if (o.isMesh) boxes.push(new T.Box3().setFromObject(o, true).expandByScalar(.015)) })
+ const parent = boxes.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]))
+ for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (boxes[i].intersectsBox(boxes[j])) parent[find(i)] = find(j)
+ const id = model.replace(/^models\/|\.glb$/g, ''), parts = new Set(boxes.map((_, i) => find(i))).size
+ assert(parts <= (separateBuildings[id] ?? 1), id + ': ' + parts + ' disconnected parts')
+}
+console.log(`PASS: ${illustrations} illustrative models have no floating parts.`)

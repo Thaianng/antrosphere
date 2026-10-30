@@ -25,6 +25,33 @@ function disposeObject(root: THREE.Object3D): void {
   resources.forEach(value => value.dispose()); root.removeFromParent()
 }
 
+/** Wire antennas tens of metres long shrink the hardware to a speck. Frame the bulky triangles instead; null when wires do not dominate. */
+function wireFreeFrame(root: THREE.Object3D): { box: THREE.Box3; points: Float32Array } | null {
+  root.updateMatrixWorld(true)
+  const full = new THREE.Box3(), box = new THREE.Box3(), kept: number[] = []
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3()
+  const triangles = (visit: (area: number, longest: number) => void): void => root.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return
+    const position = object.geometry.attributes.position, index = object.geometry.index
+    const count = index ? index.count : position.count
+    for (let i = 0; i + 2 < count; i += 3) {
+      a.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(object.matrixWorld)
+      b.fromBufferAttribute(position, index ? index.getX(i + 1) : i + 1).applyMatrix4(object.matrixWorld)
+      c.fromBufferAttribute(position, index ? index.getX(i + 2) : i + 2).applyMatrix4(object.matrixWorld)
+      visit(ab.subVectors(b, a).cross(ac.subVectors(c, a)).length() / 2, Math.max(a.distanceToSquared(b), b.distanceToSquared(c), c.distanceToSquared(a)))
+    }
+  })
+  let total = 0
+  triangles(area => { total += area; full.expandByPoint(a).expandByPoint(b).expandByPoint(c) })
+  // Wires are slender strips (a 1:50 strip has area / longest² of .01) or chains of tiny beads.
+  triangles((area, longest) => {
+    if (area < longest * .01 || area < total * 3e-4) return
+    box.expandByPoint(a).expandByPoint(b).expandByPoint(c); kept.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+  })
+  const extent = (v: THREE.Box3) => Math.max(...v.getSize(new THREE.Vector3()).toArray())
+  return box.isEmpty() || extent(full) < extent(box) * 4 ? null : { box, points: new Float32Array(kept) }
+}
+
 /** The existing renderer is borrowed only while the modal is open. No second WebGL context. */
 export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction: HTMLElement, onStatus: (status: 'loading' | 'ready' | 'error') => void, loadSpacecraft: (url: string) => Promise<THREE.Group>) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .05, 200)
@@ -72,6 +99,7 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
   }
   const composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera)); const output = new OutputPass(); composer.addPass(output)
+  let framePoints: Float32Array | null = null
   let model: THREE.Group | null = null, disposed = false, generation = 0, loaded = false, ready = false, id = '', triangles = 0
   let glass: THREE.MeshPhysicalMaterial[] = []
   const transmissionTargets = new Set<THREE.RenderTarget>()
@@ -93,14 +121,19 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
       const inverse = camera.quaternion.clone().invert(), point = new THREE.Vector3()
       const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
       distance = 0
-      for (const exhibit of ground.visible ? [model, ground] : [model]) {
+      const margin = framePoints && !ground.visible ? 1.2 : 1.06
+      const fit = (): void => { distance = Math.max(distance, point.z + Math.max(Math.abs(point.x) * innerHeight / (tangent * availableW), Math.abs(point.y) * innerHeight / (tangent * availableH)) * margin) }
+      if (framePoints && !ground.visible) {
+        model.updateMatrixWorld(true)
+        const offset = model.children[0].position
+        for (let i = 0; i < framePoints.length; i += 3) { point.fromArray(framePoints, i).add(offset).applyMatrix4(model.matrixWorld).applyQuaternion(inverse); fit() }
+      } else for (const exhibit of ground.visible ? [model, ground] : [model]) {
         exhibit.updateMatrixWorld(true)
         exhibit.traverse(object => {
           if (!(object instanceof THREE.Mesh)) return
           const positions = object.geometry.attributes.position
           for (let i = 0; i < positions.count; i++) {
-            point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).applyQuaternion(inverse)
-            distance = Math.max(distance, point.z + Math.max(Math.abs(point.x) * innerHeight / (tangent * availableW), Math.abs(point.y) * innerHeight / (tangent * availableH)) * 1.06)
+            point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).applyQuaternion(inverse); fit()
           }
         })
       }
@@ -117,7 +150,8 @@ export function createSpacecraftScene(renderer: THREE.WebGLRenderer, interaction
     void loadSpacecraft(mission.model).then(root => {
       if (disposed || request !== generation) { disposeObject(root); return }
       if (mission.rotation) root.rotation.set(...mission.rotation)
-      const box = new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
+      const frame = mission.setting === 'ground' ? null : wireFreeFrame(root); framePoints = frame?.points ?? null
+      const box = frame?.box ?? new THREE.Box3().setFromObject(root), extent = box.getSize(new THREE.Vector3())
       root.position.sub(box.getCenter(new THREE.Vector3()))
       model = new THREE.Group(); model.add(root); model.scale.setScalar(6.2 / Math.max(extent.x, extent.y, extent.z))
       triangles = prepareSpacecraft(root, mission.id, mission.setting !== 'ground').triangles

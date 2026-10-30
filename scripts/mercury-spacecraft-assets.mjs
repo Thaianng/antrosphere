@@ -109,6 +109,7 @@ for (const x of [-.23, .23]) {
   const camera = add('Television camera', new T.CylinderGeometry(.145, .145, .48, 24), metal, [x, .57, .38]); camera.rotation.x = Math.PI / 2
   const lens = add('Camera aperture', new T.CylinderGeometry(.115, .115, .025, 24), dark, [x, .57, .63]); lens.rotation.x = Math.PI / 2
 }
+box('Television scan platform', [.75, .06, .5], metal, [0, .4, .33]); rod('Scan platform support', [0, .1, .15], [0, .4, .3], .035)
 box('Ultraviolet spectrometer', [.2, .16, .32], white, [.43, .51, .1])
 const nozzle = add('Rocket motor nozzle', new T.CylinderGeometry(.06, .14, .26, 20, 1, true), dark, [0, -.5, -.43]); nozzle.rotation.z = Math.PI
 await exportModel('mariner10', root)

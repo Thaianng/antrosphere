@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
-type Surface = 'foil' | 'fabric'
-const size = 256
+type Surface = 'foil' | 'fabric' | 'brushed' | 'coating'
+const size = 1024
 const pixels = new Map<Surface, { normal: Uint8Array; roughness: Uint8Array }>()
 
 // Periodic, deterministic fields: no texture seam or random change on model switch.
@@ -24,13 +24,19 @@ function surfacePixels(kind: Surface) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = x / size, v = y / size
     const warpX = noise(u * 5, v * 5, 5) * .7, warpY = noise(u * 5 + 1.3, v * 5 + 2.7, 5) * .7
+    let brushed = 0
+    // Integer frequencies keep the streaks seamless when the tile repeats.
+    if (kind === 'brushed') for (let k = 1; k <= 12; k++) brushed += Math.sin(2 * Math.PI * (v * (k * 13 % 97 + 20) + k * .37) + Math.sin(2 * Math.PI * u) * .4) / (k + 2)
     height[y * size + x] = kind === 'foil'
-      ? .5 * ridge(noise(u * 11 + warpX, v * 11 + warpY, 11)) + .22 * ridge(noise(u * 23, v * 23, 23)) + .28 * noise(u * 4, v * 4, 4)
-      : .13 * noise(u * 16, v * 16, 16) + .012 * Math.sin(u * Math.PI * 64) * Math.sin(v * Math.PI * 64)
+      ? .5 * ridge(noise(u * 11 + warpX, v * 11 + warpY, 11)) + .22 * ridge(noise(u * 23, v * 23, 23)) + .28 * noise(u * 4, v * 4, 4) + .06 * ridge(noise(u * 61, v * 61, 61))
+      : kind === 'brushed' ? .025 * brushed + .04 * noise(u * 8, v * 8, 8) + .008 * noise(u * 4, v * 160, 160)
+      : kind === 'coating' ? .06 * noise(u * 48, v * 48, 48) + .05 * noise(u * 6, v * 6, 6)
+      : .13 * noise(u * 16, v * 16, 16) + .012 * Math.sin(u * Math.PI * 64) * Math.sin(v * Math.PI * 64) + .006 * Math.sin(u * Math.PI * 256) * Math.sin(v * Math.PI * 256)
   }
+  const slope = size / 32 // same relief at any resolution
   const sample = (x: number, y: number) => height[((y + size) % size) * size + (x + size) % size]
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = (y * size + x) * 4, dx = (sample(x + 1, y) - sample(x - 1, y)) * 8, dy = (sample(x, y + 1) - sample(x, y - 1)) * 8
+    const i = (y * size + x) * 4, dx = (sample(x + 1, y) - sample(x - 1, y)) * slope, dy = (sample(x, y + 1) - sample(x, y - 1)) * slope
     const length = Math.hypot(dx, dy, 1)
     normal.set([Math.round((.5 - dx / length * .5) * 255), Math.round((.5 - dy / length * .5) * 255), Math.round((.5 + .5 / length) * 255), 255], i)
     const value = Math.round(255 * (.72 + sample(x, y) * .28))
@@ -42,7 +48,7 @@ function surfacePixels(kind: Surface) {
 function texture(data: Uint8Array): THREE.DataTexture {
   const map = new THREE.DataTexture(data, size, size)
   map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter
-  map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true
+  map.minFilter = THREE.LinearMipmapLinearFilter; map.anisotropy = 16; map.generateMipmaps = true; map.needsUpdate = true
   return map
 }
 
@@ -51,7 +57,8 @@ export function createSpacecraftSurfaceDetail() {
   const maps = new Map<Surface, { normal: THREE.Texture; roughness: THREE.Texture }>()
   return (material: THREE.MeshStandardMaterial, lunarFoil = false): void => {
     if (material.map || material.normalMap || material.bumpMap || material.roughnessMap || /binding/i.test(material.name)) return
-    const kind: Surface | null = lunarFoil || /foil|insulation|gold/i.test(material.name) ? 'foil' : /thermal blanket/i.test(material.name) ? 'fabric' : null
+    const kind: Surface | null = lunarFoil || /foil|insulation|gold/i.test(material.name) ? 'foil' : /thermal blanket/i.test(material.name) ? 'fabric'
+      : /brushed|alumin/i.test(material.name) ? 'brushed' : /baffle|black coating|calcium-phosphate/i.test(material.name) ? 'coating' : null
     if (!kind) return
     let pair = maps.get(kind)
     if (!pair) {
@@ -59,8 +66,8 @@ export function createSpacecraftSurfaceDetail() {
       pair = { normal: texture(data.normal), roughness: texture(data.roughness) }; maps.set(kind, pair)
     }
     material.normalMap = pair.normal; material.roughnessMap = pair.roughness
-    let strength = kind === 'foil' ? .55 : .45
-    if (/black/i.test(material.name)) strength = .2
+    let strength = { foil: .55, fabric: .45, brushed: .35, coating: .3 }[kind]
+    if (kind === 'foil' && /black/i.test(material.name)) strength = .2
     else if (/silver/i.test(material.name)) strength = .3
     material.normalScale.setScalar(strength)
     material.needsUpdate = true

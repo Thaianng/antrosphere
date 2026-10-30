@@ -47,7 +47,7 @@ export function craft(name) {
     return mesh
   }
   const wing = (side, span, length, center, mirrorStrips = false) => {
-    rod('Solar array hinge', [side * .58, 0, 0], [side * (center - span / 2), 0, 0], .04)
+    rod('Solar array hinge', [side * .3, 0, 0], [side * (center - span / 2 + .02), 0, 0], .04)
     box('Solar array frame', [span, .055, length], metal, [side * center, 0, 0])
     const cells = [], reflectors = []
     const nx = Math.floor(span / .12), nz = Math.floor(length / .12)
@@ -60,7 +60,9 @@ export function craft(name) {
     }
     for (let x = -1; x <= 1; x++) box('Array crossbar', [.025, .065, length], metal, [side * center + x * span / 3, -.015, 0])
   }
-  const dish = (radius, at) => {
+  const dish = (radius, at, mount = radius * .5) => {
+    // Mount column from the dish vertex down into the bus or mast below it.
+    if (mount) rod('Antenna mount', at, [at[0], at[1] - mount, at[2]], .035)
     const profile = Array.from({ length: 20 }, (_, i) => { const r = radius * i / 19; return new T.Vector2(r, r * r / (radius * 2)) })
     const mesh = add('Parabolic high-gain antenna', new T.LatheGeometry(profile, 64), white, at)
     mesh.material = white.clone(); mesh.material.side = T.DoubleSide
@@ -90,6 +92,7 @@ export function solarPanel(craft, width, length, at, upright = false) {
   const nx = Math.max(2, Math.round(width / .13)), nz = Math.max(2, Math.round(length / .13)), cells = []
   for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) cells.push(new T.PlaneGeometry(width / nx * .94, length / nz * .94).rotateX(-Math.PI / 2).translate((x + .5) * width / nx - width / 2, .023, (z + .5) * length / nz - length / 2))
   group.add(new T.Mesh(mergeGeometries(cells), blue)); cells.forEach(g => g.dispose())
-  if (upright) group.rotation.x = Math.PI / 2
+  // YXZ: a later rotation.y yaws the standing panel instead of tilting it.
+  if (upright) { group.rotation.order = 'YXZ'; group.rotation.x = Math.PI / 2 }
   craft.root.add(group); return group
 }

@@ -141,6 +141,8 @@ export class TileLayer {
   readonly group = new THREE.Group()
   drawnCount = 0
   exaggeration = 1
+  /** Width of the base map currently on the sphere; tiles start at the first level sharper than it. */
+  baseWidth = 0
   private tiles = new Map<string, Tile>()
   private loading = 0
   private frame = 0
@@ -169,6 +171,8 @@ export class TileLayer {
   /** camObj: camera in the planet's object space (unit sphere). pxPerRad: screen pixels per radian at distance 1. */
   update(camObj: THREE.Vector3, camera: THREE.Camera, mesh: THREE.Object3D, pxPerRad: number, dt: number) {
     this.frame++
+    // Level z spans 2^(z+9) px around the globe: a 4K base starts at level 4, an 8K base at level 5.
+    const minLevel = Math.max(this.src.minLevel, Math.floor(Math.log2(Math.max(1, this.baseWidth))) - 8)
     const d = camObj.length()
     const camDir = camObj.clone().normalize()
     const horizon = Math.acos(Math.min(1, 1 / d)) + 0.05 // a little past the horizon: mountains poke over it
@@ -192,10 +196,10 @@ export class TileLayer {
       if (!visible(t)) return
       t.wantedAt = this.frame
       if (split(t)) { kids(t).forEach(leaves); return }
-      if (t.z < this.src.minLevel) return
+      if (t.z < minLevel) return
       if (t.state === 0) want.push(t)
       let a = t, has = t.state === 2
-      for (let k = 0; k < 3 && !has && a.z > this.src.minLevel; k++) { a = this.tile(a.z - 1, a.row >> 1, a.col >> 1); has = a.state === 2 }
+      for (let k = 0; k < 3 && !has && a.z > minLevel; k++) { a = this.tile(a.z - 1, a.row >> 1, a.col >> 1); has = a.state === 2 }
       if (!has && a.state === 0) want.push(a)
     }
     for (const col of [0, 1]) leaves(this.tile(0, 0, col))
@@ -206,7 +210,7 @@ export class TileLayer {
     const draw = (t: Tile) => {
       if (!visible(t)) return
       if (split(t) && kids(t).every((k) => !visible(k) || covered(k))) { kids(t).forEach(draw); return }
-      if (t.state === 2 && t.z >= this.src.minLevel) drawn.push(t)
+      if (t.state === 2 && t.z >= minLevel) drawn.push(t)
     }
     for (const col of [0, 1]) draw(this.tile(0, 0, col))
 
@@ -348,9 +352,10 @@ export async function globalHeights(dem: Exclude<DemSource, { kind: 'terrarium' 
     if (!hm) throw new Error('dem')
     return { hm, W, H } // image row 0 = north
   }
-  const W = 2048, H = 1024, z = 2, hm = new Float32Array(W * H), k = (dem.max - dem.min) / 255
-  await Promise.all([...Array(8).keys()].map(async (i) => {
-    const r = i >> 2, c = i & 3
+  // Level 2 of the CRS84 grid is 8 × 4 tiles; all 32 are needed to cover the globe.
+  const W = 2048, H = 1024, z = 2, cols = 2 ** (z + 1), hm = new Float32Array(W * H), k = (dem.max - dem.min) / 255
+  await Promise.all([...Array(cols * 2 ** z).keys()].map(async (i) => {
+    const r = Math.floor(i / cols), c = i % cols
     const px = await pixels(dem.url(z, r, c), ctrl.signal)
     if (!px) return // missing tile: that part stays flat
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) hm[(r * 256 + y) * W + c * 256 + x] = dem.min + px[(y * 256 + x) * 4] * k
@@ -370,10 +375,13 @@ export function demNormalMap({ hm, W, H }: { hm: Float32Array; W: number; H: num
   const out = new Uint8Array(W * H * 4)
   const step = (Math.PI * radiusM) / H // metres per pixel north–south
   for (let y = 0; y < H; y++) {
-    const lat = Math.PI / 2 - ((y + 0.5) / H) * Math.PI, ew = step * Math.max(Math.cos(lat), 0.05)
+    const lat = Math.PI / 2 - ((y + 0.5) / H) * Math.PI, cos = Math.max(Math.cos(lat), 1e-3)
+    // Near the poles a pixel spans only step·cos(lat) east–west; differencing across ~1/cos(lat) pixels keeps the
+    // ground baseline near `step`, so 8-bit DEM noise is not magnified into streaks converging on the pole.
+    const n = Math.min(64, Math.max(1, Math.round(1 / cos))), ew = step * cos * n
     const yn = Math.max(y - 1, 0), ys = Math.min(y + 1, H - 1)
     for (let x = 0; x < W; x++) {
-      const xe = (x + 1) % W, xw = (x - 1 + W) % W
+      const xe = (x + n) % W, xw = (x - n + W) % W
       const dx = ((sm[y * W + xe] - sm[y * W + xw]) / (2 * ew)) * strength // east slope
       const dy = ((sm[yn * W + x] - sm[ys * W + x]) / (2 * step)) * strength // north slope
       const l = Math.hypot(dx, dy, 1), o = ((H - 1 - y) * W + x) * 4 // row 0 = south (v = 0)
