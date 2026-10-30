@@ -120,7 +120,25 @@ for(const a of directions){
 }
 for(const y of[-.72,.68,1.7])gaia.add('Thermal tent binding ring',new T.TorusGeometry(1.61,.018,8,96),metal,[0,y,0]).rotation.x=Math.PI/2
 gaia.box('Service module radiator',[.85,.85,.035],dark,[0,-.3,1.625])
-const eu=create('euclid');eu.blanket([2,1.8,1.7],[0,-.5,0]);tube(eu,'1.2 m survey telescope',.68,2.2,[0,1.15,0]);eu.box('Sunshield backplane',[2.45,3.9,.08],white,[0,.7,-.89]);solarPanel(eu,2.3,3.65,[0,.7,-.94],true)
+// Euclid (ESA): hexagonal gold service module, payload baseplate with the black-blanketed VIS and NISP instruments, the 1.2 m
+// Korsch telescope inside a silver baffle cut at a slant, and the large sunshield carrying the solar cells.
+const eu=create('euclid'), euSilver=metal.clone(); euSilver.name='Sunshield multilayer silver foil'; euSilver.roughness=.38; euSilver.side=T.DoubleSide
+eu.add('Hexagonal service module',new T.CylinderGeometry(1.5,1.5,.9,6),foil,[0,-1.6,0])
+eu.add('Payload baseplate',new T.CylinderGeometry(1.35,1.35,.15,48),metal,[0,-1.08,0])
+eu.box('VIS imager housing',[.8,.6,.55],dark,[-.55,-.7,.85]); eu.box('NISP spectrometer housing',[.75,.7,.6],dark,[.5,-.66,.85])
+const baffle=new T.CylinderGeometry(.72,.72,2.4,72,1,true), bp=baffle.attributes.position
+for (let i=0;i<bp.count;i++) if (bp.getY(i)>0) bp.setY(i,bp.getY(i)-.35*bp.getZ(i)/.72) // slanted aperture, high on the sunshield side
+baffle.computeVertexNormals(); eu.add('Telescope baffle',baffle,euSilver,[0,.2,0])
+eu.add('Baffle base ring',new T.TorusGeometry(.73,.03,8,72).rotateX(Math.PI/2),metal,[0,-.95,0])
+for (const y of [-.4,.4]) eu.add('Baffle stiffening ring',new T.TorusGeometry(.73,.02,8,72).rotateX(Math.PI/2),metal,[0,y,0])
+eu.add('Primary mirror',new T.CylinderGeometry(.6,.6,.06,48),new T.MeshStandardMaterial({name:'Silicon carbide mirror',color:0x9aa1a8,metalness:.95,roughness:.07}),[0,-.9,0])
+for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/2; eu.rod('Secondary mirror spider',[Math.cos(a)*.7,1.15,Math.sin(a)*.7],[0,1.15,0],.015,false) }
+eu.add('Secondary mirror unit',new T.CylinderGeometry(.13,.13,.12,32),metal,[0,1.15,0])
+const shield=eu.box('Sunshield',[3,3.9,.08],white,[0,.25,-1.55]); shield.rotation.x=.05
+const cells=solarPanel(eu,2.8,3.7,[0,.25,-1.61],true); cells.rotation.x=Math.PI/2+.05
+for (const x of [-1,1]) eu.rod('Sunshield strut',[x*.9,-1.5,-.7],[x*1.1,-.9,-1.48],.03)
+for (const x of [-.4,.4]) { eu.box('Star tracker',[.18,.18,.18],metal,[x,-.92,-.9]); eu.jet('Star tracker baffle',[x,-.83,-.9],[0,1,.5],.07,.15) }
+eu.thrusters(1.15,2.05,1.15)
 const planck=create('planck');planck.add('Thermal service module',new T.CylinderGeometry(1.2,1.2,.7,10),foil,[0,-.8,0]);planck.add('Solar and thermal disc',new T.CylinderGeometry(1.5,1.5,.08,96),dark,[0,-1.2,0]);planck.dish(1.05,[0,.1,0]);for(let i=0;i<3;i++) planck.add('V-groove radiator',new T.ConeGeometry(1.25-i*.1,.25,64,1,true),metal,[0,-.3+i*.2,0])
 // Herschel (ESA): 3.5 m silicon-carbide primary with the secondary on a tripod, carried on bipods above the superfluid-helium
 // cryostat; octagonal service module below; the tilted sunshade carries the solar cells.
