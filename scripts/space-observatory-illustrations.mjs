@@ -139,7 +139,32 @@ const cells=solarPanel(eu,2.8,3.7,[0,.25,-1.61],true); cells.rotation.x=-Math.PI
 for (const x of [-1,1]) eu.rod('Sunshield strut',[x*.9,-1.5,-.7],[x*1.1,-.9,-1.48],.03)
 for (const x of [-.4,.4]) { eu.box('Star tracker',[.18,.18,.18],metal,[x,-.92,-.9]); eu.jet('Star tracker baffle',[x,-.83,-.9],[0,1,.5],.07,.15) }
 eu.thrusters(1.15,2.05,1.15)
-const planck=create('planck');planck.add('Thermal service module',new T.CylinderGeometry(1.2,1.2,.7,10),foil,[0,-.8,0]);planck.add('Solar and thermal disc',new T.CylinderGeometry(1.5,1.5,.08,96),dark,[0,-1.2,0]);planck.dish(1.05,[0,.1,0]);for(let i=0;i<3;i++) planck.add('V-groove radiator',new T.ConeGeometry(1.25-i*.1,.25,64,1,true),metal,[0,-.3+i*.2,0])
+// Planck (ESA): Sun-facing solar disc under an octagonal service module, three conical V-groove radiators on struts,
+// and the off-axis Gregorian telescope inside an open-sided baffle with the focal plane at its centre.
+const planck=create('planck'), plMirror=new T.MeshStandardMaterial({name:'Carbon-fibre reflector',color:0xa8adb2,metalness:.9,roughness:.3,side:T.DoubleSide})
+const plCells=new T.MeshStandardMaterial({name:'Solar cells',color:0x14234a,metalness:.5,roughness:.3}), plShield=metal.clone(); plShield.name='Baffle and V-groove aluminium'; plShield.side=T.DoubleSide; plShield.roughness=.25
+planck.add('Solar array disc',new T.CylinderGeometry(2.1,2.1,.08,96),dark,[0,-2.1,0])
+planck.add('Solar cells',new T.CircleGeometry(2.05,96).rotateX(Math.PI/2),plCells,[0,-2.145,0])
+planck.add('Octagonal service module',new T.CylinderGeometry(1.35,1.35,1.1,8),foil,[0,-1.5,0]).rotation.y=Math.PI/8
+for (let i=0;i<8;i++) { const a=i*Math.PI/4; const p=planck.box('Service module radiator',[.85,.8,.03],metal,[Math.sin(a)*1.25,-1.5,Math.cos(a)*1.25]); p.rotation.y=a }
+for (let i=0;i<8;i++) { const a=i*Math.PI/4+Math.PI/8; planck.rod('Thermal isolation strut',[Math.cos(a)*.9,-.95,Math.sin(a)*.9],[Math.cos(a)*.65,.05,Math.sin(a)*.65],.025) }
+for (let i=0;i<3;i++) {
+  const r0=.55, r1=2-i*.05, y=-.75+i*.22, slope=.18+i*.07
+  planck.add('V-groove radiator',new T.LatheGeometry([new T.Vector2(r0,0),new T.Vector2(r1,(r1-r0)*slope)],64),plShield,[0,y,0])
+}
+planck.add('Telescope platform',new T.CylinderGeometry(.7,.7,.08,48),metal,[0,.08,0])
+const plBaffle=new T.CylinderGeometry(1.55,1.55,2,64,1,true,Math.PI*.35,Math.PI*1.3), pb=plBaffle.attributes.position
+for (let i=0;i<pb.count;i++) if (pb.getY(i)>0) pb.setY(i,pb.getY(i)+.25*pb.getZ(i)/1.55)
+plBaffle.computeVertexNormals(); planck.add('Telescope baffle',plBaffle,plShield,[0,1.1,0])
+planck.add('Baffle base ring',new T.TorusGeometry(1.56,.025,8,64,Math.PI*1.3).rotateX(Math.PI/2).rotateY(-Math.PI*.15),metal,[0,.1,0])
+const dishGeom=r=>new T.LatheGeometry(Array.from({length:16},(_,i)=>{const x=r*i/15;return new T.Vector2(x,x*x/(r*3))}),64)
+const primary=planck.add('1.5 m primary reflector',dishGeom(.8),plMirror,[0,1.05,-.85]); primary.scale.set(1,1,1.25); primary.rotation.x=.75
+const secondary=planck.add('Secondary reflector',dishGeom(.42),plMirror,[0,1.45,.75]); secondary.rotation.x=Math.PI+.9
+for (const [m,r] of [[primary,.8],[secondary,.42]]) { const rim=new T.Mesh(new T.TorusGeometry(r,.025,8,64).rotateX(Math.PI/2),metal); rim.name='Reflector rim'; rim.position.y=r/3; m.add(rim) }
+planck.box('Focal plane unit',[.55,.5,.5],foil,[0,.38,.15]); planck.add('Feed horn array',new T.CylinderGeometry(.22,.22,.08,32),metal,[0,.67,.15]).rotation.x=-.5
+for (const [x,z] of [[-.55,-.45],[.55,-.45]]) planck.rod('Primary reflector strut',[x,.12,z],[x*.9,.85,-.7],.03)
+for (const x of [-.4,.4]) planck.rod('Secondary reflector strut',[x,.12,.55],[x*.6,1.32,.7],.025)
+for (const x of [-.4,.4]) { planck.box('Star tracker',[.18,.18,.18],metal,[x,-.85,1.0]); planck.jet('Star tracker baffle',[x,-.76,1.0],[0,1,.5],.07,.15) }
 // Herschel (ESA): 3.5 m silicon-carbide primary with the secondary on a tripod, carried on bipods above the superfluid-helium
 // cryostat; octagonal service module below; the tilted sunshade carries the solar cells.
 const herschel=create('herschel'), sic=new T.MeshStandardMaterial({name:'Silicon carbide mirror',color:0x9aa1a8,metalness:.95,roughness:.07,side:T.DoubleSide}), cryo=metal.clone(); cryo.name='Cryostat vacuum vessel'; cryo.roughness=.3
