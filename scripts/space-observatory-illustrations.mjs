@@ -120,9 +120,22 @@ for (let k=0;k<3;k++) { const b=ast.box('Scanning sky monitor camera',[.12,.22,.
 for (const x of [-1,1]) ast.wing(x,2.6,1.4,2.3)
 for (const x of [-.4,.4]) { ast.box('Star tracker',[.18,.18,.18],metal,[x,.2,1.04]); ast.jet('Star tracker baffle',[x,.29,1.1],[0,.5,1],.07,.15) }
 ast.thrusters(.85,1.1,.85)
-const hx=create('hxmt');hx.blanket([1.6,1,1.4],[0,0,0]);arrays(hx,2.3,1.4)
-for (let i=0;i<18;i++) {const x=(i%6-2.5)*.22,z=(Math.floor(i/6)-1)*.3;tube(hx,'High-energy detector collimator',.085,.48,[x,.75,z],white)}
-for (const x of [-.5,0,.5]) hx.box('Medium and low energy detector',[.35,.2,.25],dark,[x,.59,.58])
+// Insight-HXMT (CNSA/IHEP): service module below an octagonal payload cabin; the 18 High Energy collimators stand in two
+// rings at its centre, the Medium and Low Energy detector boxes alternate around the rim.
+const hx=create('hxmt')
+hx.blanket([1.8,1.2,1.8],[0,-.8,0])
+hx.add('Payload cabin',new T.CylinderGeometry(1.1,1.1,.7,8),white,[0,.15,0]).rotation.y=Math.PI/8
+hx.add('Payload deck',new T.CylinderGeometry(1.12,1.12,.05,8),metal,[0,.52,0]).rotation.y=Math.PI/8
+hx.add('High Energy detector frame',new T.CylinderGeometry(.66,.66,.12,48),metal,[0,.6,0])
+for (const [n,r] of [[6,.2],[12,.48]]) for (let k=0;k<n;k++) { const a=k*2*Math.PI/n; tube(hx,'High-energy detector collimator',.1,.55,[Math.cos(a)*r,.93,Math.sin(a)*r],white) }
+for (let k=0;k<6;k++) {
+  const a=k*Math.PI/3+Math.PI/6, x=Math.cos(a)*.88, z=Math.sin(a)*.88, medium=k%2===0
+  const b=hx.box(medium?'Medium energy detector':'Low energy detector',medium?[.3,.38,.34]:[.28,.3,.28],medium?dark:metal,[x,medium?.74:.7,z]); b.rotation.y=-a
+  lobster(hx,[x,medium?.94:.86,z],.24,3)
+}
+for (const x of [-1,1]) hx.wing(x,2.3,1.4,2.2)
+for (const x of [-.4,.4]) { hx.box('Star tracker',[.18,.18,.18],metal,[x,-.5,.94]); hx.jet('Star tracker baffle',[x,-.41,1],[0,.5,1],.07,.15) }
+hx.thrusters(.8,1.4,.8)
 // Cylindrical thermal tent and deployed shield, from ESA spacecraft illustrations.
 const gaia=create('gaia'),silverFoil=metal.clone(),blackBlanket=dark.clone()
 silverFoil.name='Sunshield multilayer silver foil';silverFoil.roughness=.38
