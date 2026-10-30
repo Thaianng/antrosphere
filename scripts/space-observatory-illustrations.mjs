@@ -135,7 +135,7 @@ eu.add('Primary mirror',new T.CylinderGeometry(.6,.6,.06,48),new T.MeshStandardM
 for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/2; eu.rod('Secondary mirror spider',[Math.cos(a)*.7,1.15,Math.sin(a)*.7],[0,1.15,0],.015,false) }
 eu.add('Secondary mirror unit',new T.CylinderGeometry(.13,.13,.12,32),metal,[0,1.15,0])
 const shield=eu.box('Sunshield',[3,3.9,.08],white,[0,.25,-1.55]); shield.rotation.x=.05
-const cells=solarPanel(eu,2.8,3.7,[0,.25,-1.61],true); cells.rotation.x=Math.PI/2+.05
+const cells=solarPanel(eu,2.8,3.7,[0,.25,-1.61],true); cells.rotation.x=-Math.PI/2+.05
 for (const x of [-1,1]) eu.rod('Sunshield strut',[x*.9,-1.5,-.7],[x*1.1,-.9,-1.48],.03)
 for (const x of [-.4,.4]) { eu.box('Star tracker',[.18,.18,.18],metal,[x,-.92,-.9]); eu.jet('Star tracker baffle',[x,-.83,-.9],[0,1,.5],.07,.15) }
 eu.thrusters(1.15,2.05,1.15)
@@ -156,11 +156,30 @@ for (let i=0;i<12;i++) { const a=i*Math.PI/6; herschel.rod('Mirror back rib',[Ma
 herschel.add('Mirror back hub',new T.CylinderGeometry(.32,.26,.16,32),metal,[0,.68,0])
 for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/2; herschel.rod('Secondary mirror tripod leg',[Math.cos(a)*1.7,1.19,Math.sin(a)*1.7],[Math.cos(a)*.12,2.3,Math.sin(a)*.12],.025) }
 herschel.add('Secondary mirror housing',new T.CylinderGeometry(.18,.2,.12,32),metal,[0,2.36,0]); herschel.add('Secondary mirror',new T.CylinderGeometry(.15,.15,.02,32),sic,[0,2.29,0])
-herschel.box('Sunshade',[3.4,5.2,.08],white,[0,-.3,-1.75]); solarPanel(herschel,3.1,4.8,[0,-.3,-1.81],true)
+herschel.box('Sunshade',[3.4,5.2,.08],white,[0,-.3,-1.75]); solarPanel(herschel,3.1,4.8,[0,-.3,-1.81],true).rotation.x=-Math.PI/2
 for (const x of [-1.2,1.2]) herschel.rod('Sunshade strut',[x*.8,-2.2,-1.25],[x,-1.6,-1.71],.03)
 for (const x of [-.4,.4]) { herschel.box('Star tracker',[.18,.18,.18],metal,[x,-2.0,1.2]); herschel.jet('Star tracker baffle',[x,-1.91,1.2],[0,1,.5],.07,.15) }
 herschel.thrusters(1.25,3.1,1.25)
-const wise=create('wise');wise.blanket([1.4,.75,1.2],[0,-.8,0]);tube(wise,'40 cm cryogenic infrared telescope',.42,1.7,[0,.45,0]);solarPanel(wise,1.4,1.7,[0,.1,-.62],true);wise.dish(.27,[.7,-.1,0])
+// WISE (NASA/JPL): Ball bus with the solid-hydrogen cryostat on bipods above it, a slanted aperture sunshade on top,
+// one fixed solar panel facing the Sun and no propulsion.
+const wise=create('wise'), wiseShell=metal.clone(); wiseShell.name='Cryostat vacuum shell'; wiseShell.roughness=.32
+wise.add('Spacecraft bus',new T.CylinderGeometry(.8,.8,.7,6),foil,[0,-1.3,0])
+wise.add('Bus top deck',new T.CylinderGeometry(.8,.8,.05,6),metal,[0,-.93,0])
+for (let i=0;i<3;i++) { const a=i*2*Math.PI/3+Math.PI/6; for (const d of [-.3,.3]) wise.rod('Cryostat bipod',[Math.cos(a+d)*.55,-.92,Math.sin(a+d)*.55],[Math.cos(a)*.42,-.66,Math.sin(a)*.42],.022) }
+wise.add('Cryostat vacuum shell',new T.CylinderGeometry(.55,.55,1.5,64),wiseShell,[0,.1,0])
+wise.add('Cryostat lower dome',new T.SphereGeometry(.55,48,8,0,Math.PI*2,Math.PI/2,Math.PI/2),wiseShell,[0,-.65,0]).scale.y=.2
+for (const y of [-.55,.1,.75]) wise.add('Cryostat girth ring',new T.TorusGeometry(.555,.018,8,64).rotateX(Math.PI/2),metal,[0,y,0])
+wise.box('Cryostat vent valve panel',[.25,.3,.08],metal,[.3,-.2,.47]).rotation.y=.55
+const shade=new T.CylinderGeometry(.56,.56,.6,64,1,true), shp=shade.attributes.position
+for (let i=0;i<shp.count;i++) if (shp.getY(i)>0) shp.setY(i,shp.getY(i)-.22*shp.getZ(i)/.56) // high on the sun side
+shade.computeVertexNormals(); const shadeMesh=wise.add('Aperture sunshade',shade,white,[0,1.15,0]); shadeMesh.material=white.clone(); shadeMesh.material.side=T.DoubleSide
+wise.add('Telescope aperture',new T.CylinderGeometry(.5,.5,.015,48),dark,[0,.88,0])
+wise.add('Sunshade base ring',new T.TorusGeometry(.565,.02,8,64).rotateX(Math.PI/2),metal,[0,.86,0])
+const wisePanel=solarPanel(wise,1.5,1.8,[0,-.35,-1.05],true); wisePanel.rotation.x=-Math.PI/2
+for (const x of [-.5,.5]) { wise.rod('Solar panel strut',[x,-1.5,-.62],[x,-1.1,-1.03],.025); wise.rod('Solar panel strut',[x,-.95,-.62],[x,-.6,-1.03],.02) }
+wise.rod('Antenna boom',[.68,-1.3,.2],[1.15,-1.3,.2],.03); wise.dish(.22,[1.15,-1.19,.2],.11)
+for (const x of [-.35,.35]) { wise.box('Star tracker',[.16,.16,.16],metal,[x,-.82,.62]); wise.jet('Star tracker baffle',[x,-.74,.62],[0,1,.5],.06,.13) }
+wise.add('Omni antenna',new T.CylinderGeometry(.03,.03,.25,12),metal,[-.5,-1.77,.2])
 const iras=create('iras');iras.blanket([1.4,.6,1.2],[0,-1,0]);tube(iras,'Cryogenic infrared telescope',.54,2.1,[0,.35,0]);arrays(iras,1.8,1.2)
 // XRISM (JAXA/NASA): a tall square optical bench as long as the 5.6 m focal length, the Resolve and Xtend X-ray mirror
 // assemblies on its top plate, solar paddles part-way up, the base module with the Resolve dewar at the foot.
