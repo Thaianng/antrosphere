@@ -29,6 +29,8 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 ## 2. Ít chữ — lời đã nói thì hình không viết lại
 
 - Trên hình chỉ còn: **một con số lớn** đang được nói (+ đơn vị/1 dòng phụ nhỏ), nhãn chỉ vật thể, ngày tháng khi nhảy thời gian, thẻ chương.
+- Thẻ số tối đa 2 dòng (số + 1 dòng); dòng nhãn nhỏ phía trên chỉ khi là ngày/địa điểm. Thẻ mà chữ "to" chỉ là lời đọc (không có số) → bỏ. Thẻ số không hiện cùng tiêu đề chương. Chữ trên nền sáng (cận Mặt Trời) phải có nền tối đậm phía sau.
+- Nhãn ≤ ~4 từ. Soát rối: ảnh tổng duyệt 8 s/khung — khung nào có > 2 khối chữ hoặc chữ đè nhau là phải dọn (bài học TT-01 bản đầu: 61 thẻ, quá rối).
 - Không viết lại câu thoại thành chữ. Không đoạn văn. Không quá 2 khối chữ cùng lúc.
 - Chữ không đè chủ thể, không đè nhau; Reels: tránh 20% đáy và cột nút bên phải.
 - Hình minh hoạ (không phải ảnh thật) ghi "minh hoạ" nhỏ.
