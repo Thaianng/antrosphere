@@ -57,6 +57,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
 - Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
+- Giới thiệu tàu/vật thể: **không để đứng yên** — quay bàn xoay chậm (~6°/giây). Cận từng bộ phận thì camera quay theo vật để bộ phận vẫn giữa khung, nhãn gắn vào bộ phận (không gắn toạ độ màn hình).
 
 ## 5. Kỹ thuật project (three.js)
 
@@ -82,5 +83,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 Sau mỗi lần bạn góp ý một video và mỗi lần sửa theo góp ý: nếu bài học dùng lại được cho tập sau, sửa thẳng vào mục liên quan ở file này (gộp, không chỉ nối thêm), commit + push, báo bạn một dòng. Lỗi chỉ riêng một tập thì không đưa vào.
 
 ## Tham khảo sâu
+
+Bài học dùng được cho mọi video cũng ghi vào bộ chung `video-skills/` (repo riêng `Thaianng/video-skills`: sửa `references/`, tăng version ở mọi manifest + README, chạy `npm ci && npm run check && PATH=<tt-ffmpeg>:$PATH npm test`, commit + push).
 
 Bộ chung `video-skills:video-motion-design` (đọc `references/editorial-continuity.md`, `motion-direction.md`, `short-form.md`) khi cần kỹ thuật chi tiết; bộ này thắng khi hai bên khác nhau.
