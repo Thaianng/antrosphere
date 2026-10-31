@@ -10,7 +10,7 @@ Quy trình và cổng kiểm tra: `content-plan/02-PIPELINE.md`. Quy chuẩn hì
 
 ## Luật kênh (không thương lượng)
 
-- Bạn (chủ kênh) duyệt và tự đăng. Không bao giờ đăng thay.
+- Bạn (chủ kênh) duyệt mọi video. Sau khi bạn duyệt, Claude hẹn giờ đăng Facebook theo `content-plan/LICH.csv` (`scripts/fb_schedule_video.py`, caption ở `out/captions/`); chưa duyệt thì không đăng. YouTube bạn tự đăng.
 - Không commit `videos/` và `content-plan/`. Việc khác commit + push main.
 - Giọng Jessica (ElevenLabs, key `ELEVENLAB_API` trong `.env`, không in ra). Nhạc Cosmic Drift. −14 LUFS, đỉnh ≤ −1 dBTP.
 - Nhạc nền được kéo dài/lặp tuỳ ý miễn hay hơn: `tools/mix.py` lặp câu nhạc 60 s khớp phổ (Cosmic Drift: 40 s → 100 s) và giữ đoạn kết thật (100–120 s) rơi đúng giây cuối phim. Không nối nhạc ở điểm tùy tiện; bài nhạc mới thì tìm điểm lặp bằng tự tương quan phổ trước.
