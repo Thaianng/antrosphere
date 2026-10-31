@@ -1,5 +1,5 @@
 """Flicker scan: 6x6 blocks that change then change back. Usage: /usr/bin/python3 flicker.py video.mp4 /path/to/ffmpeg
-Pass = 0 isolated strong hits (amp > 40, no hit on neighbour frames). Clustered hits are normal motion."""
+Pass = 0 isolated strong hits (amp > 40, no hit on neighbour frames). Clustered hits are normal motion; hits stacked on a running clock/date/counter are digit changes — crop and confirm."""
 import sys,subprocess,numpy as np
 f=sys.argv[1];W,H=480,270
 p=subprocess.Popen([sys.argv[2],'-v','error','-i',f,'-vf',f'scale={W}:{H},format=gray','-f','rawvideo','-'],stdout=subprocess.PIPE)
