@@ -69,7 +69,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Chuyển cảnh nằm ở `src/main.ts` (`HANDOFF` theo cảnh vào: kiểu + giây). Reels render từng cảnh với `--query xf=0`; Reels ghép nhiều cảnh nối bằng `xfade` trong `tools/reels.py`, ẩn thẻ chương giữa Reel bằng `chapter=0`.
 - **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
-- ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell).
+- ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
 - Python có numpy: `/usr/bin/python3`.
 
 ## 6. QC — trước khi gửi bạn
