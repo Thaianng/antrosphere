@@ -43,7 +43,7 @@ Chọn cách chuyển theo ý nghĩa, không rải một kiểu cho tất cả:
 | Kiểu | Dùng khi |
 |---|---|
 | **Máy bay liên tục** (tốt nhất) | Cùng không gian, đổi tỷ lệ: kéo lùi từ tàu ra toàn hệ, lao từ chấm vào tàu. Thiết kế camera hai cảnh khớp nhau (vị trí, hướng, tốc độ) |
-| **Kéo ra – trả về** (bạn thích nhất) | Cần xem rõ vật nhỏ trên bản đồ: lao vào chấm để "kéo" tàu ra cận cảnh; xem xong thu nhỏ tàu về **đúng chỗ** của nó ở cảnh sau (quỹ đạo, cạnh hành tinh). Luôn đi thành cặp; neo tính từ vị trí tàu trên màn hình (`HANDOFF` kiểu 2 = kéo ra, 4 = trả về) |
+| **Kéo ra – trả về** (bạn thích nhất) | Cần xem rõ vật nhỏ trên bản đồ: lao vào chấm để "kéo" tàu ra cận cảnh; xem xong thu nhỏ tàu về **đúng chỗ** của nó ở cảnh sau (quỹ đạo, cạnh hành tinh). Luôn đi thành cặp; neo tính từ vị trí tàu trên màn hình (`HANDOFF` kiểu 2 = kéo ra, 4 = trả về). Chỉ dùng khi hình bị thu/phóng có **nền tối** quanh vật; hình sáng phủ kín khung (cận Mặt Trời) sẽ lộ khung chữ nhật → dùng hòa hình |
 | Lao vào điểm (zoom-through) | Đổi tỷ lệ một chiều: từ chấm trên bản đồ vào vật thật |
 | Lia máy (whip) | Lời nói có chuyển động/hướng ("ném", "lao về") |
 | Tối dần–sáng lại (dip) | Nhảy thời gian, đổi giọng (vào đoạn kết) |
