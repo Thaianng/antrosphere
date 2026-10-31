@@ -76,6 +76,10 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 6. Reels: mở bằng hình mạnh ngay giây 0, chủ thể lấp khung dọc, kết trọn ý.
 7. Bản xem thử < 30 MB (540p, ~650 kbps, chia phần) gửi bạn; cập nhật TRACKER "Chờ duyệt". Báo cả lỗi nhỏ còn lại.
 
+## Giữ skill sống
+
+Sau mỗi lần bạn góp ý một video và mỗi lần sửa theo góp ý: nếu bài học dùng lại được cho tập sau, sửa thẳng vào mục liên quan ở file này (gộp, không chỉ nối thêm), commit + push, báo bạn một dòng. Lỗi chỉ riêng một tập thì không đưa vào.
+
 ## Tham khảo sâu
 
 Bộ chung `video-skills:video-motion-design` (đọc `references/editorial-continuity.md`, `motion-direction.md`, `short-form.md`) khi cần kỹ thuật chi tiết; bộ này thắng khi hai bên khác nhau.
