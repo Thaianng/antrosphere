@@ -60,6 +60,10 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 Đồ họa là thế mạnh của kênh: ở **mỗi nhịp kể**, hỏi "cảnh này có thể ấn tượng hơn không?" rồi làm. Cho người xem **thấy cơ chế thật** thay vì nói suông, ví dụ HS-01: vòng tròn phóng to trên Trái Đất → ăng ten Goldstone ngước lên trời phát lệnh → xung bay qua các hành tinh → rơi đúng vào chảo Voyager, chảo lóe sáng.
 - Vòng tròn phóng to (kính lúp): nối vĩ mô và vi mô trong cùng khung; render camera thứ hai vào `insetRT`, ghép trong post trước tone map (`View.inset`).
 
+- **Vòng nâng cấp đồ họa (look-dev) trước khi render, bắt buộc**: mỗi vật chính (tàu, vệ tinh, tiểu hành tinh, hành tinh) render cận cảnh đặt cạnh **ảnh thật/ảnh chính thức** rồi sửa tới khi đứng cạnh được. Hình khối hộp trơn = chưa xong (bài học HS-02: bạn chê tàu "xấu", đá "tròn mịn như thiên thạch").
+  - Ưu tiên mô hình thật: NASA 3D Resources (`github.com/nasa/NASA-3D-Resources`, phạm vi công cộng, có DART, Bennu, Itokawa…), PDS shape model. STL không có màu: tách phần (thân / tấm pin / khung) theo vị trí + pháp tuyến, gán vật liệu riêng.
+  - Tự dựng thì theo ảnh tham chiếu: tỷ lệ, màu chăn cách nhiệt, số tấm pin, đĩa ăng ten, thiết bị nhỏ rải trên boong; vật liệu có vân (nhiễu theo toạ độ vật thể + bump đạo hàm, đường dán băng, lưới pin mảnh tối bóng). Mặt sau tấm pin không trắng tinh (cháy sáng).
+  - Tiểu hành tinh: shape model thật vẫn quá mịn → thêm gồ ghề ridged + hố + vài nghìn đá tảng (phân bố luỹ thừa, lún một phần) + bump chi tiết nhỏ; màu **xám trung tính**, ánh sáng gắt, bóng sâu.
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
 - Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
