@@ -78,6 +78,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Đổi đơn vị giữa hai nhánh (km → AU khi kéo lùi): đặt lại `near/far` theo khoảng cách camera ở **nhánh mới** (near < khoảng cách tới vật gần nhất). Near cũ lớn hơn khoảng cách → vật bị cắt mất, khung đen giữa cú kéo (bài học HS-02 chấm Trái Đất).
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
 - ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
+- Render dài (phim **và** Reels) luôn chia khúc ≤ 1.500–6.000 khung, mỗi khúc một trang mới, có `.done`/thử lại rồi ghép `-c copy`: một trang chạy liền có thể treo GPU ở đúng một chỗ (HS-02: Reel "Cú đâm" treo 2 lần tại cùng khung, render khúc mới thì qua). Có timeout thì chạy tiến trình trong **process group riêng** và kill cả nhóm, không thì node con giữ khoá GPU và lần thử lại chờ mãi.
 - Python có numpy: `/usr/bin/python3`.
 
 ## 6. QC — trước khi gửi bạn
