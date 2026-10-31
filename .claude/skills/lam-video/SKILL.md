@@ -63,6 +63,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - **Vòng nâng cấp đồ họa (look-dev) trước khi render, bắt buộc**: mỗi vật chính (tàu, vệ tinh, tiểu hành tinh, hành tinh) render cận cảnh đặt cạnh **ảnh thật/ảnh chính thức** rồi sửa tới khi đứng cạnh được. Hình khối hộp trơn = chưa xong (bài học HS-02: bạn chê tàu "xấu", đá "tròn mịn như thiên thạch").
   - Ưu tiên mô hình thật: NASA 3D Resources (`github.com/nasa/NASA-3D-Resources`, phạm vi công cộng, có DART, Bennu, Itokawa…), PDS shape model. STL không có màu: tách phần (thân / tấm pin / khung) theo vị trí + pháp tuyến, gán vật liệu riêng.
   - Tự dựng thì theo ảnh tham chiếu: tỷ lệ, màu chăn cách nhiệt, số tấm pin, đĩa ăng ten, thiết bị nhỏ rải trên boong; vật liệu có vân (nhiễu theo toạ độ vật thể + bump đạo hàm, đường dán băng, lưới pin mảnh tối bóng). Mặt sau tấm pin không trắng tinh (cháy sáng).
+  - Đá/thiên thạch tự dựng từ `IcosahedronGeometry`: `mergeVertices` trước khi làm gồ ghề, không thì pháp tuyến theo từng tam giác, đá ra khối gồ ghề kiểu low-poly. Thêm `bumpMap` hạt mịn; mặt vỡ (cắt phẳng) tô màu lõi sáng hơn vỏ cháy sẫm.
   - Tiểu hành tinh: shape model thật vẫn quá mịn → thêm gồ ghề ridged + hố + vài nghìn đá tảng (phân bố luỹ thừa, lún một phần) + bump chi tiết nhỏ; màu **xám trung tính**, ánh sáng gắt, bóng sâu.
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
