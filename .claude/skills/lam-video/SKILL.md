@@ -70,6 +70,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Project mới: chép tooling từ tập gần nhất (`videos/<ĐỀ-TÀI>/<MÃ>/`: `tools/`, `src/main.ts`, `vite.config.ts` đổi port + cache). `Film.set(t,camera,vertical,force?)` trả View; HUD vẽ canvas.
 - Chuyển cảnh nằm ở `src/main.ts` (`HANDOFF` theo cảnh vào: kiểu + giây). Reels render từng cảnh với `--query xf=0`; Reels ghép nhiều cảnh nối bằng `xfade` trong `tools/reels.py`, ẩn thẻ chương giữa Reel bằng `chapter=0`.
 - **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
+- Mỗi nhánh cảnh: gọi `track(c,…)` **trước** mọi thứ đọc camera (`system()`, cỡ `sunGlow`/`vdot`/sprite theo khoảng cách). Gọi sau thì khung đầu sau cú cắt và cả quãng hòa hình (hai cảnh dùng chung camera) bị phóng sai một khung (bài học HS-01 Sao Thổ/chấm xanh).
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
 - ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
 - Python có numpy: `/usr/bin/python3`.
