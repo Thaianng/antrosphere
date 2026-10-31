@@ -67,6 +67,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
 - Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
+- Camera **giữ chủ thể trong khung suốt hành động** (đốt máy, thả vệ tinh, đáp): đặt keyframe nhìn vào chủ thể ở **cuối** hành động rồi mới lia sang cảnh kế; nhìn-vào nội suy từ đầu hành động sẽ làm chủ thể trượt khỏi khung (HS-02 phanh lần 2: khung dọc đen). Reel về vật gì thì vật đó phải thấy rõ trong khung dọc.
+- Vật đặt lên bề mặt gồ ghề (tàu đáp, cờ, vệ tinh) lấy vị trí bằng raycast vào mesh thật, không toạ độ tay (bị chôn sau khi làm gồ ghề bề mặt).
 - Giới thiệu tàu/vật thể: **không để đứng yên** — quay bàn xoay chậm (~6°/giây). Cận từng bộ phận thì camera quay theo vật để bộ phận vẫn giữa khung, nhãn gắn vào bộ phận (không gắn toạ độ màn hình).
 
 ## 5. Kỹ thuật project (three.js)
@@ -78,7 +80,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Đổi đơn vị giữa hai nhánh (km → AU khi kéo lùi): đặt lại `near/far` theo khoảng cách camera ở **nhánh mới** (near < khoảng cách tới vật gần nhất). Near cũ lớn hơn khoảng cách → vật bị cắt mất, khung đen giữa cú kéo (bài học HS-02 chấm Trái Đất).
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
 - ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
-- Render dài (phim **và** Reels) luôn chia khúc ≤ 1.500–6.000 khung, mỗi khúc một trang mới, có `.done`/thử lại rồi ghép `-c copy`: một trang chạy liền có thể treo GPU ở đúng một chỗ (HS-02: Reel "Cú đâm" treo 2 lần tại cùng khung, render khúc mới thì qua). Có timeout thì chạy tiến trình trong **process group riêng** và kill cả nhóm, không thì node con giữ khoá GPU và lần thử lại chờ mãi.
+- Render dài (phim **và** Reels) luôn chia khúc (Reels dọc ≤ 500 khung: trang dọc treo sau ~1.000–1.450 khung liền; phim 16:9 ≤ 6.000), mỗi khúc một trang mới, có `.done`/thử lại rồi ghép `-c copy`: một trang chạy liền có thể treo GPU ở đúng một chỗ (HS-02: Reel "Cú đâm" treo 2 lần tại cùng khung, render khúc mới thì qua). Có timeout thì chạy tiến trình trong **process group riêng** và kill cả nhóm, không thì node con giữ khoá GPU và lần thử lại chờ mãi.
 - Python có numpy: `/usr/bin/python3`.
 
 ## 6. QC — trước khi gửi bạn
