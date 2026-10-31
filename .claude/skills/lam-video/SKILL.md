@@ -1,0 +1,81 @@
+---
+name: lam-video
+description: Làm video cho kênh Một Chút Vũ Trụ (phim dài 16:9 + Reels 9:16, three.js render, giọng Jessica). Dùng khi lên ý tưởng, viết kịch bản, storyboard, dựng, render, QC, cắt Reels hoặc sửa một video của kênh.
+---
+
+# Làm video Một Chút Vũ Trụ
+
+Làm video như làm phim: **một câu chuyện liền mạch, truyền tải đúng điều cần nói, ít chữ vì đã có lời, hình đẹp choáng ngợp.**
+Quy trình và cổng kiểm tra: `content-plan/02-PIPELINE.md`. Quy chuẩn hình/giọng/nhạc: `content-plan/01-STYLE-CHUNG.txt`. Trạng thái: `content-plan/TRACKER.md`.
+
+## Luật kênh (không thương lượng)
+
+- Bạn (chủ kênh) duyệt và tự đăng. Không bao giờ đăng thay.
+- Không commit `videos/` và `content-plan/`. Việc khác commit + push main.
+- Giọng Jessica (ElevenLabs, key `ELEVENLAB_API` trong `.env`, không in ra). Nhạc Cosmic Drift. −14 LUFS, đỉnh ≤ −1 dBTP.
+- Mọi con số có nguồn trong `research/claims.json`; số tự suy ra thì ghi chú; lời nói "khoảng/có lẽ" khi nguồn yếu.
+- Trả lời người dùng bằng tiếng Việt.
+
+## 1. Câu chuyện trước, hình sau
+
+Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/cảm thấy điều gì. Rồi:
+
+- Mỗi cảnh có **một việc** và một lý do khiến cảnh sau phải đến. Nếu lý do duy nhất là "mục tiếp theo trong danh sách" thì sửa mạch hoặc bỏ cảnh.
+- Mở bằng câu hỏi/hình ảnh mạnh (≤ 10 giây), kết **trả lời** câu mở (đóng vòng), rồi mới thẻ tập sau.
+- Câu cuối mỗi cảnh nên móc sang cảnh sau (thời gian, hành động, câu hỏi). Ví dụ HS-01: "lực hấp dẫn **ném** nó về phía Sao Thổ" → cú lia máy sang Sao Thổ.
+- Đọc kịch bản một lượt như người lần đầu xem: có chỗ nào phải đoán "nó" là gì, so với cái gì không?
+
+## 2. Ít chữ — lời đã nói thì hình không viết lại
+
+- Trên hình chỉ còn: **một con số lớn** đang được nói (+ đơn vị/1 dòng phụ nhỏ), nhãn chỉ vật thể, ngày tháng khi nhảy thời gian, thẻ chương.
+- Không viết lại câu thoại thành chữ. Không đoạn văn. Không quá 2 khối chữ cùng lúc.
+- Chữ không đè chủ thể, không đè nhau; Reels: tránh 20% đáy và cột nút bên phải.
+- Hình minh hoạ (không phải ảnh thật) ghi "minh hoạ" nhỏ.
+
+## 3. Bảng nối cảnh — bắt buộc trước khi dựng
+
+Với **mỗi** ranh giới, ghi vào `BRIEF.md` một dòng:
+
+| Ranh giới | Cảnh trước chốt điều gì → vì sao cần cảnh sau | Vật/vị trí mang qua | Cách chuyển | Lý do |
+
+Chọn cách chuyển theo ý nghĩa, không rải một kiểu cho tất cả:
+
+| Kiểu | Dùng khi |
+|---|---|
+| **Máy bay liên tục** (tốt nhất) | Cùng không gian, đổi tỷ lệ: kéo lùi từ tàu ra toàn hệ, lao từ chấm vào tàu. Thiết kế camera hai cảnh khớp nhau (vị trí, hướng, tốc độ) |
+| Lao vào điểm (zoom-through) | Đổi tỷ lệ mà chưa dựng được máy liên tục: từ chấm trên bản đồ vào vật thật |
+| Lia máy (whip) | Lời nói có chuyển động/hướng ("ném", "lao về") |
+| Tối dần–sáng lại (dip) | Nhảy thời gian, đổi giọng (vào đoạn kết) |
+| Hòa hình chậm | Cùng góc nhìn, chỉ thời gian trôi |
+| Cắt thẳng | Cùng chủ thể đổi góc máy; sau màn đen chủ ý. **Không** hòa hai cảnh cùng có một vật (ra hình đôi) |
+
+Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu chuyện trước.
+
+## 4. Hình xịn
+
+- Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
+- Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
+- Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
+
+## 5. Kỹ thuật project (three.js)
+
+- Project mới: chép tooling từ tập gần nhất (`videos/<ĐỀ-TÀI>/<MÃ>/`: `tools/`, `src/main.ts`, `vite.config.ts` đổi port + cache). `Film.set(t,camera,vertical,force?)` trả View; HUD vẽ canvas.
+- Chuyển cảnh nằm ở `src/main.ts` (`HANDOFF` theo cảnh vào: kiểu + giây). Reels render từng cảnh với `--query xf=0`; Reels ghép nhiều cảnh nối bằng `xfade` trong `tools/reels.py`, ẩn thẻ chương giữa Reel bằng `chapter=0`.
+- **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
+- Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
+- ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell).
+- Python có numpy: `/usr/bin/python3`.
+
+## 6. QC — trước khi gửi bạn
+
+1. Giọng: Scribe (`scribe_v1`, `vi`) nghe lại, đối chiếu mọi tên riêng/số.
+2. Ảnh tổng duyệt 10 giây/khung: chữ đè, cảnh đen, sai vật thể.
+3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
+4. Chớp nháy: `/usr/bin/python3 .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 <ffmpeg>` → `ISOLATED_STRONG 0`.
+5. `mix.py`: final −14 ±0,5 LUFS, peak ≤ −1. Phụ đề `srt.py`.
+6. Reels: mở bằng hình mạnh ngay giây 0, chủ thể lấp khung dọc, kết trọn ý.
+7. Bản xem thử < 30 MB (540p, ~650 kbps, chia phần) gửi bạn; cập nhật TRACKER "Chờ duyệt". Báo cả lỗi nhỏ còn lại.
+
+## Tham khảo sâu
+
+Bộ chung `video-skills:video-motion-design` (đọc `references/editorial-continuity.md`, `motion-direction.md`, `short-form.md`) khi cần kỹ thuật chi tiết; bộ này thắng khi hai bên khác nhau.
