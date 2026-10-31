@@ -53,7 +53,10 @@ Chọn cách chuyển theo ý nghĩa, không rải một kiểu cho tất cả:
 
 Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu chuyện trước.
 
-## 4. Hình xịn
+## 4. Hình xịn — chỗ nào choáng ngợp được thì làm
+
+Đồ họa là thế mạnh của kênh: ở **mỗi nhịp kể**, hỏi "cảnh này có thể ấn tượng hơn không?" rồi làm. Cho người xem **thấy cơ chế thật** thay vì nói suông, ví dụ HS-01: vòng tròn phóng to trên Trái Đất → ăng ten Goldstone ngước lên trời phát lệnh → xung bay qua các hành tinh → rơi đúng vào chảo Voyager, chảo lóe sáng.
+- Vòng tròn phóng to (kính lúp): nối vĩ mô và vi mô trong cùng khung; render camera thứ hai vào `insetRT`, ghép trong post trước tone map (`View.inset`).
 
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
