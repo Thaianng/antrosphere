@@ -82,7 +82,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
 4. Chớp nháy: `/usr/bin/python3 .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 <ffmpeg>` → `ISOLATED_STRONG 0`. Hit chụm ở chỗ đồng hồ/ngày/số đang chạy là chữ số đổi, không phải lỗi; cắt cận vài khung để xác nhận, mọi hit ngoài vùng đó phải xem.
 5. `mix.py`: final −14 ±0,5 LUFS, peak ≤ −1. Phụ đề `srt.py`.
-6. Reels: mở bằng hình mạnh ngay giây 0, chủ thể lấp khung dọc, kết trọn ý. **Không in phụ đề** vào Reels (bạn muốn hình sạch). Cắt bỏ câu đọc "Chương n." ở đầu mỗi cảnh (`lead()` trong `tools/reels.py`): Reel đứng riêng không có chương.
+6. Reels: mở bằng hình mạnh ngay giây 0, chủ thể lấp khung dọc, kết trọn ý. **Không in phụ đề** vào Reels (bạn muốn hình sạch). Reel đứng riêng không có chương: cắt câu đọc "Chương n." ở đầu cảnh (`lead()` trong `tools/reels.py`), thẻ tiêu đề khung dọc chỉ giữ tên chương, bỏ dòng "CHƯƠNG n" (`hud.ts`).
 7. Bản xem thử < 30 MB (540p, ~650 kbps, chia phần) gửi bạn; cập nhật TRACKER "Chờ duyệt". Báo cả lỗi nhỏ còn lại.
 
 ## Giữ skill sống
