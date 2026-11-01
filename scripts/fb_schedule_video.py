@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Lên lịch một video dọc lên Page Facebook (đọc FB_PAGE_TOKEN, PAGE_ID từ .env).
-Dùng: python3 scripts/fb_schedule_video.py <file.mp4> "<giờ VN YYYY-MM-DD HH:MM>" <caption.txt>
+"""Lên lịch một video dọc hoặc ảnh đơn (.png/.jpg) lên Page Facebook (đọc FB_PAGE_TOKEN, PAGE_ID từ .env).
+Dùng: python3 scripts/fb_schedule_video.py <file.mp4|.png> "<giờ VN YYYY-MM-DD HH:MM>" <caption.txt>
 ≤90 giây đi đường Reels; dài hơn đi /videos (Reels API giới hạn 90 giây). In ra id video.
 """
 import json, os, subprocess, sys, urllib.parse, urllib.request
@@ -25,6 +25,13 @@ def post(url, data=None, headers=None, body=None):
 
 path, when, caption = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]).read_text().strip()
 ts = int(datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=timezone(timedelta(hours=7))).timestamp())
+if path.suffix.lower() in (".png", ".jpg", ".jpeg"):  # ảnh đơn: /photos, hẹn giờ bằng published=false
+    bnd = "----mcvt" + os.urandom(8).hex()
+    fields = {"caption": caption, "published": "false", "scheduled_publish_time": str(ts)}
+    body = b"".join(f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items())
+    body += f'--{bnd}\r\nContent-Disposition: form-data; name="source"; filename="{path.name}"\r\nContent-Type: image/{"png" if path.suffix.lower() == ".png" else "jpeg"}\r\n\r\n'.encode() + path.read_bytes() + f"\r\n--{bnd}--\r\n".encode()
+    res = post(f"{G}/{PAGE}/photos", headers={"Content-Type": f"multipart/form-data; boundary={bnd}"}, body=body)
+    sys.exit(print(json.dumps({"file": path.name, "route": "photo", "at": when, "res": res}, ensure_ascii=False)))
 dur = float(subprocess.check_output([FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]))
 size = path.stat().st_size
 
