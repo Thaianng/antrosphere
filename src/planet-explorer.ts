@@ -17,7 +17,7 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
   const button = document.getElementById('info-environment') as HTMLButtonElement
   const status = document.getElementById('environment-status')!
   const label = language === 'vi' ? 'Khám phá môi trường' : 'Explore this environment'
-  let selected: EnvironmentTarget | null = null, view: PlanetExperience | null = null, generation = 0
+  let selected: EnvironmentTarget | null = null, view: PlanetExperience | null = null, generation = 0, moon = false
   const weather = new Map<string, WeatherPlayback>()
   const showWeather = (): void => {
     const playback = selected ? weather.get(selected.id) : undefined
@@ -37,6 +37,19 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
   }
   button.textContent = label
   button.onclick = async (): Promise<void> => {
+    if (moon && !button.disabled && !view) {
+      const request = ++generation
+      button.disabled = true; button.setAttribute('aria-busy', 'true')
+      status.hidden = false; status.textContent = language === 'vi' ? 'Đang tải mặt đất Mặt Trăng…' : 'Loading the lunar surface…'
+      try {
+        const { openMoonSurfaceExperience } = await import('./moon-surface-experience')
+        if (request !== generation) return
+        view = await openMoonSurfaceExperience({ renderer, language, onClose: () => { view = null; button.focus({ preventScroll: true }) } })
+        onOpen(); status.hidden = true
+      } catch (error) { if (request === generation) reportError('moon', error instanceof Error ? error : new Error(String(error))) }
+      finally { if (request === generation) { button.disabled = false; button.removeAttribute('aria-busy') } }
+      return
+    }
     if (!selected || button.disabled || view) return
     const target = selected, request = ++generation
     button.disabled = true; button.setAttribute('aria-busy', 'true')
@@ -64,7 +77,9 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
       if (body.kind === 'exoplanet' && !body.exoplanet) throw new TypeError(`Exoplanet ${body.id} is missing its NASA catalogue reference.`)
       selected = ['planet', 'dwarf', 'exoplanet'].includes(body.kind) ? { id: body.id, name: body.name, radiusKm: body.radius, exoplanet: body.exoplanet ?? null } : null
       button.textContent = body.id === 'uranus' || body.id === 'neptune' ? language === 'vi' ? 'Khám phá khí quyển ngoài' : 'Explore the outer atmosphere' : label
-      button.hidden = !selected; button.dataset.planet = selected?.id ?? ''
+      moon = body.id === 'moon'
+      if (moon) button.textContent = language === 'vi' ? 'Đứng trên Mặt Trăng' : 'Stand on the Moon'
+      button.hidden = !selected && !moon; button.dataset.planet = selected?.id ?? (moon ? 'moon' : '')
       button.disabled = false; button.removeAttribute('aria-busy'); showWeather()
     },
     render(dt: number): boolean {

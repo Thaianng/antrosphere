@@ -72,6 +72,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
 - Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
 - Camera **giữ chủ thể trong khung suốt hành động** (đốt máy, thả vệ tinh, đáp): đặt keyframe nhìn vào chủ thể ở **cuối** hành động rồi mới lia sang cảnh kế; nhìn-vào nội suy từ đầu hành động sẽ làm chủ thể trượt khỏi khung (HS-02 phanh lần 2: khung dọc đen). Reel về vật gì thì vật đó phải thấy rõ trong khung dọc.
+- Mặt đất dùng normal map lặp (vd. regolith 3 m) **ra sọc ngang khi nắng xiên** (R-009 bình minh Mặt Trăng): trộn thêm một mẫu xoay + phóng to và giảm độ mạnh theo khoảng cách. Vá shader trong `onBeforeCompile` phải thay **cả** `#include <normal_fragment_maps>` bằng `THREE.ShaderChunk…` đã sửa (lúc đó chunk chưa được mở, `replace` dòng bên trong không khớp mà không báo lỗi).
+- Cảnh cần dựng mới (bề mặt hành tinh, vật thể) làm thành module trong Antrosphere `src/` (vd. `src/moon-surface.ts`: dùng cho cả phim lẫn trải nghiệm "Đứng trên Mặt Trăng"), project video import qua `/@fs/`. `ShaderMaterial` tự viết phải có `#include <tonemapping_fragment>` + `<colorspace_fragment>`; phim có post riêng nên không thấy lỗi, nhưng trong app vẽ thẳng ra màn hình thì thiếu exposure.
 - Vật đặt lên bề mặt gồ ghề (tàu đáp, cờ, vệ tinh) lấy vị trí bằng raycast vào mesh thật, không toạ độ tay (bị chôn sau khi làm gồ ghề bề mặt).
 - Giới thiệu tàu/vật thể: **không để đứng yên** — quay bàn xoay chậm (~6°/giây). Cận từng bộ phận thì camera quay theo vật để bộ phận vẫn giữa khung, nhãn gắn vào bộ phận (không gắn toạ độ màn hình).
 
@@ -85,6 +87,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
 - ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
 - Render dài (phim **và** Reels) luôn chia khúc (Reels dọc ≤ 500 khung: trang dọc treo sau ~1.000–1.450 khung liền; phim 16:9 ≤ 6.000), mỗi khúc một trang mới, có `.done`/thử lại rồi ghép `-c copy`: một trang chạy liền có thể treo GPU ở đúng một chỗ (HS-02: Reel "Cú đâm" treo 2 lần tại cùng khung, render khúc mới thì qua). Có timeout thì chạy tiến trình trong **process group riêng** và kill cả nhóm, không thì node con giữ khoá GPU và lần thử lại chờ mãi.
+- `tools/cdp.mjs` lấy Chromium mới nhất trong `~/.cache/ms-playwright` (`npx playwright install` xoá bản cũ; đường dẫn ghim cứng làm render chết với "Browser exited").
 - Python có numpy: `/usr/bin/python3` (không có scipy/PIL; đọc/ghi ảnh qua ffmpeg `rawvideo`).
 - `setsid bash tools/render-reel.sh` trong lệnh nền **trả về ngay** (setsid fork) → job nền báo xong trong khi render còn chạy. Chờ dòng `DONE out/picture.mp4` trong log rồi mới mix (R-003 suýt mix hình cũ).
 

@@ -187,6 +187,27 @@ test('opens every exoplanet scene family, including an uncached system and missi
   expect(errors).toEqual([])
 })
 
+test('the Moon opens a walkable surface with a lunar-day clock and disposes cleanly', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|moon/i.test(message.text())) errors.push(message.text()) })
+  await page.goto('/#moon')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
+  await page.locator('#info-environment').click()
+  await expect(page.locator('#moon-time')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0)).toBeGreaterThan(2)
+  for (const [day, sun] of [['7.38', /^(8[0-9]|90)°$/], ['22.1', /^-/]] as const) {
+    await page.locator(`[data-day="${day}"]`).click()
+    await expect(page.locator('#moon-sun')).toHaveText(sun)
+  }
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: '/tmp/antrosphere-moon-surface.png' })
+  await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('a failed download is visible and leaves the Atlas running', async ({ page, context }) => {
   await page.goto('/#venus')
   await expect(page.locator('body')).not.toHaveClass(/intro/)
