@@ -44,7 +44,7 @@ import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTextureProfile, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
 import { PLANET_RINGS, ringTextureData } from './planet-rings'
-import { createMoonGeometry, moonPreviewTexture, moonDetailTexture } from './moon-visuals'
+import { createMoonGeometry, createShapedMoonGeometry, moonShape, MOON_SHAPE_URL, moonPreviewTexture, moonDetailTexture } from './moon-visuals'
 import { createSolarEffects } from './solar-effects'
 import { presentationRadius, inertialDays, SCALES, isScaleMode, type Scale, type ScaleMode } from './system-presentation'
 import './style.css'
@@ -415,6 +415,13 @@ for (const b of BODIES) {
     n.mat = planetMaterial(b)
     const geometry = b.kind === 'planet' || b.kind === 'dwarf' || (b.kind === 'moon' && QUALITY === 'cinematic') ? sphereHi : sphereLo
     n.mesh = new THREE.Mesh(b.kind === 'moon' ? createMoonGeometry(b.id, b.radius, geometry) : geometry, n.mat)
+    // Measured shape replaces the reference ellipsoid once its radius grid arrives; the ellipsoid stays if it never does.
+    if (b.kind === 'moon' && Object.hasOwn(MOON_SHAPE_URL, b.id)) {
+      const mesh = n.mesh
+      fetch(MOON_SHAPE_URL[b.id]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(buffer => {
+        const old = mesh.geometry; mesh.geometry = createShapedMoonGeometry(moonShape(buffer), b.radius, geometry); old.dispose()
+      }).catch(() => {})
+    }
     if (b.tex === 'earth') {
       const cm = new THREE.ShaderMaterial({
         vertexShader: S.planetVert, fragmentShader: S.planetFrag, defines: { CLOUDS: '', FLOW: '', ...(QUALITY === 'cinematic' ? { CINEMATIC: '' } : {}) }, transparent: true, depthWrite: false,

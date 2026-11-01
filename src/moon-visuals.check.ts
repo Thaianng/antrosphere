@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { SphereGeometry, Vector3 } from 'three'
-import { createMoonGeometry, moonPreviewTexture, moonDetailTexture } from './moon-visuals.ts'
+import { createMoonGeometry, createShapedMoonGeometry, moonShape, MOON_SHAPE_URL, moonPreviewTexture, moonDetailTexture } from './moon-visuals.ts'
 
 const sphere = new SphereGeometry(1, 64, 32)
 const positions = Array.from(sphere.getAttribute('position').array)
@@ -55,4 +55,15 @@ for (const [name, width, height] of [['phobos', 1440, 720], ['deimos', 1440, 720
   assert.equal(bytes.readUInt16LE(28) & 0x3fff, height, `${name}: actual encoded height`)
 }
 sphere.dispose()
+// Measured Phobos: bounding box ~26 × 23 × 19 km around the 26.0 × 22.8 × 18.1 km best-fit ellipsoid (Willner et al. 2014), maps and normals intact.
+{
+  const bytes = readFileSync(new URL('../public/' + MOON_SHAPE_URL.phobos, import.meta.url))
+  const shaped = createShapedMoonGeometry(moonShape(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), 11.27, sphere)
+  const size = shaped.boundingBox!.getSize(new Vector3()).multiplyScalar(11.27)
+  assert(size.x > 25 && size.x < 27 && size.z > 21.5 && size.z < 24 && size.y > 17.5 && size.y < 20.5, `phobos extents ${size.toArray()}`)
+  assert.deepEqual(shaped.getAttribute('uv').array, sphere.getAttribute('uv').array, 'Preserve map coordinates')
+  const p = shaped.getAttribute('position'), n = shaped.getAttribute('normal')
+  for (let i = 0; i < p.count; i += 17) { const v = new Vector3().fromBufferAttribute(n, i); assert(Math.abs(v.length() - 1) < 1e-5 && v.dot(new Vector3().fromBufferAttribute(p, i)) > 0, 'unit outward normals') }
+  shaped.dispose()
+}
 console.log('PASS: moon reference ellipsoids, correct normals/UVs, shared geometry safety, bounded cost, native image dimensions, preview coverage and honest fallback.')

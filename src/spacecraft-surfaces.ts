@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-type Surface = 'foil' | 'fabric' | 'brushed' | 'coating'
+type Surface = 'foil' | 'fabric' | 'brushed' | 'coating' | 'cells'
 const size = 1024
 const pixels = new Map<Surface, { normal: Uint8Array; roughness: Uint8Array }>()
 
@@ -31,6 +31,9 @@ function surfacePixels(kind: Surface) {
       ? .5 * ridge(noise(u * 11 + warpX, v * 11 + warpY, 11)) + .22 * ridge(noise(u * 23, v * 23, 23)) + .28 * noise(u * 4, v * 4, 4) + .06 * ridge(noise(u * 61, v * 61, 61))
       : kind === 'brushed' ? .025 * brushed + .04 * noise(u * 8, v * 8, 8) + .008 * noise(u * 4, v * 160, 160)
       : kind === 'coating' ? .06 * noise(u * 48, v * 48, 48) + .05 * noise(u * 6, v * 6, 6)
+      // One tile = one solar cell: sunken gap at the edge, two busbars, fine silver fingers across the cell.
+      : kind === 'cells' ? (Math.min(u, 1 - u, v, 1 - v) < .025 ? -.5 : 0) + (Math.abs(v - .3) < .012 || Math.abs(v - .7) < .012 ? .35 : 0)
+        + .12 * Math.max(0, Math.cos(2 * Math.PI * u * 48) - .8) * 5 + .01 * noise(u * 32, v * 32, 32)
       : .13 * noise(u * 16, v * 16, 16) + .012 * Math.sin(u * Math.PI * 64) * Math.sin(v * Math.PI * 64) + .006 * Math.sin(u * Math.PI * 256) * Math.sin(v * Math.PI * 256)
   }
   const slope = size / 32 // same relief at any resolution
@@ -61,6 +64,7 @@ export function createSpacecraftSurfaceDetail() {
     const painted = !!material.map
     if (painted && material.metalness > 0) return // authored PBR stays as made
     const kind: Surface | null = lunarFoil || /foil|insulation|gold/i.test(material.name) ? 'foil' : /thermal blanket/i.test(material.name) ? 'fabric'
+      : /photovoltaic|solar.*cell/i.test(material.name) ? 'cells'
       : /brushed|alumin/i.test(material.name) ? 'brushed' : /baffle|black coating|calcium-phosphate/i.test(material.name) || painted ? 'coating' : null
     if (!kind) return
     let pair = maps.get(kind + painted)
@@ -70,7 +74,7 @@ export function createSpacecraftSurfaceDetail() {
       for (const map of [pair.normal, pair.roughness]) map.repeat.setScalar(painted ? 8 : 1) // painted maps span the model's 0-1 atlas
     }
     material.normalMap = pair.normal; material.roughnessMap = pair.roughness
-    let strength = painted ? (kind === 'foil' ? .4 : .2) : { foil: .55, fabric: .45, brushed: .35, coating: .3 }[kind]
+    let strength = painted ? (kind === 'foil' ? .4 : .2) : { foil: .55, fabric: .45, brushed: .35, coating: .3, cells: .35 }[kind]
     if (kind === 'foil' && /black/i.test(material.name)) strength = .2
     else if (/silver/i.test(material.name)) strength = .3
     material.normalScale.setScalar(strength)

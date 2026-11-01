@@ -33,6 +33,7 @@ Perseverance was reduced from **199,521 to 143,608 triangles**, retaining its 44
 | Mangalyaan | Asymmetric single solar wing, bus, dish and instruments | [ISRO spacecraft](https://www.isro.gov.in/MarsOrbiterMissionSpacecraft.html) |
 | Phoenix | Round solar arrays, robotic arm and meteorology mast | [NASA mission](https://science.nasa.gov/mission/phoenix/) |
 | Venera 13 | Surface module, landing ring, pressure vessel, braking disc, mast and camera | [NASA Venus history](https://science.nasa.gov/venus/exploration/) |
+| MMX | Phobos configuration: gold return module, two three-panel wings, side dish, capsule; exploration module with four A-frame legs, C-SMP arm, rover | [JAXA MMX mission](https://www.mmx.jaxa.jp/en/mission/) |
 | Hera | Twin arrays, high-gain antenna and optical navigation cameras | [ESA mission](https://www.esa.int/Space_Safety/Hera) |
 | Giotto | Cylindrical spinning bus, body-mounted cells and dust shield | [ESA mission](https://www.esa.int/Science_Exploration/Space_Science/Giotto_overview) |
 | Luna 9 | Deployed surface capsule, stabilising petals and radio antennas | [NASA lunar history](https://science.nasa.gov/moon/missions/) |

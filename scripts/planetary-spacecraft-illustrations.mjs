@@ -2,7 +2,7 @@
 // Hardware silhouettes follow the agency references in PLANETARY-SPACECRAFT-SOURCES.md.
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { craft, metal, foil, white, dark, blue, exportCraft } from './spacecraft-geometry.mjs'
+import { craft, metal, foil, white, dark, blue, exportCraft, solarPanel } from './spacecraft-geometry.mjs'
 const models = []
 const create = id => { const c = craft(id); models.push([id, c.root]); return c }
 function panel(c, name, sx, sz, at, upright = false) {
@@ -482,4 +482,55 @@ turnedDish(tgo, 'High-gain antenna', 1.1, [0, 0, -1.0], -Math.PI / 2)
 optics(tgo, -.6, .2, 1.15, 3); tgo.box('CaSSIS stereo camera', [.35, .35, .5], white, [.6, .2, 1.15]); tgo.box('NOMAD spectrometer', [.5, .35, .3], metal, [.6, -.4, 1.1]); tgo.box('FREND neutron detector', [.3, .3, .3], white, [-.6, -.5, 1.1])
 tgo.add('Electra UHF relay antenna', new T.CylinderGeometry(.15, .15, .4, 32), white, [-1.2, 1.2, .6])
 tgo.engine('Main engine', [0, -1.25, 0], .3, .5); tgo.thrusters(1.5, 1.0, .95)
-for (const [id, root] of models) await exportCraft(id, root)
+
+// MMX in its Phobos configuration (propulsion module already jettisoned), after JAXA's mission-page renders:
+// return module = yellow-gold bus with two three-panel wings, a side dish and the capsule on top;
+// exploration module below it with four black A-frame landing legs, the C-SMP coring arm and the rover. +y points away from Phobos.
+const mmx = create('mmx')
+const mmxGold = foil.clone(); mmxGold.color.set(0xc9a838)
+const mmxCopper = foil.clone(); mmxCopper.name = 'Copper insulation foil'; mmxCopper.color.set(0xb8673a)
+const mmxLeg = dark.clone(); mmxLeg.name = 'Black wrapped landing leg'; mmxLeg.color.set(0x16171a); mmxLeg.roughness = .8
+const mmxCells = blue.clone(); mmxCells.color.set(0x111419)
+mmx.blanket([1.9, 1.3, 1.7], [0, .9, 0]).material = mmxGold
+mmx.blanket([1.7, .4, 1.7], [0, .05, 0]).material = mmxGold
+mmx.add('Module interface ring', new T.TorusGeometry(.62, .035, 8, 64).rotateX(Math.PI / 2), metal, [0, .25, 0])
+mmx.add('Upper interface copper cover', new T.CylinderGeometry(.6, .6, .03, 64), mmxCopper, [-.2, 1.565, .1])
+mmx.add('Upper interface ring', new T.TorusGeometry(.6, .03, 8, 64).rotateX(Math.PI / 2), dark, [-.2, 1.58, .1])
+// Sample return capsule: blunt heat-shield cone on the return module's upper deck.
+mmx.add('Sample return capsule', new T.LatheGeometry([[0, .3], [.2, .27], [.36, .17], [.4, .08], [.4, 0], [.3, -.05], [0, -.05]].map(([r, y]) => new T.Vector2(r, y)), 48), mmxGold, [.5, 1.6, -.45])
+for (const [x, z] of [[-.75, -.6], [-.55, -.7]]) { mmx.box('Star tracker', [.14, .14, .14], dark, [x, 1.62, z]); mmx.add('Star tracker baffle', new T.CylinderGeometry(.05, .07, .16, 20), dark, [x, 1.77, z]) }
+mmx.rod('Antenna boom', [0, .95, -.85], [0, .95, -1.13], .05)
+turnedDish(mmx, 'High-gain antenna', .55, [0, .95, -1.12], -Math.PI / 2)
+mmx.add('Medium-gain antenna', new T.CylinderGeometry(.16, .16, .16, 32), mmxGold, [-.45, 1.0, .93]).rotation.x = Math.PI / 2
+mmx.add('Medium-gain antenna radome', new T.SphereGeometry(.15, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), white, [-.45, 1.0, 1.01]).rotation.x = Math.PI / 2
+for (const x of [-1, 1]) for (const z of [-1, 1]) mmx.jet('Return module thruster', [x * .85, .3, z * .78], [x * .3, -1, z * .3], .07, .16)
+// Wings: drive on the bus side, yoke, three hinged panels standing in the xy plane (cells face +z).
+for (const side of [-1, 1]) {
+  mmx.rod('Solar array drive', [side * .95, .9, 0], [side * 1.25, .9, 0], .05)
+  for (const y of [.45, 1.35]) mmx.rod('Solar array yoke', [side * 1.25, .9, 0], [side * 1.5, y, 0], .025)
+  for (let k = 0; k < 3; k++) {
+    const p = solarPanel(mmx, 1.1, 1.6, [side * (2.07 + k * 1.14), .9, 0], true)
+    p.children[1].material = mmxCells
+    if (k) mmx.rod('Panel hinge', [side * (1.5 + k * 1.14), .2, 0], [side * (1.5 + k * 1.14), 1.6, 0], .018, false)
+  }
+}
+// Four legs on the diagonals, each an A-frame of two black struts to a white footpad below the exploration module.
+const feet = []
+for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+  const foot = [x * 1.75, -1.55, z * 1.75]; feet.push(foot)
+  for (const top of [[x * .85, -.1, z * .3], [x * .3, -.1, z * .85]]) mmx.rod('Landing leg strut', top, foot, .055).material = mmxLeg
+  mmx.rod('Landing leg brace', [x * .6, -.15, z * .6], [x * 1.2, -.95, z * 1.2], .035).material = mmxLeg
+  mmx.add('Landing footpad', new T.CylinderGeometry(.22, .19, .06, 40), white, [foot[0], foot[1] - .02, foot[2]])
+}
+mmx.add('P-SMP pneumatic sampler', new T.CylinderGeometry(.06, .06, .18, 20), metal, [feet[0][0] - .1, feet[0][1] + .09, feet[0][2] - .1])
+// C-SMP coring sampler on a two-segment arm under the exploration deck, reaching toward the surface.
+mmx.add('Sampler arm shoulder', new T.CylinderGeometry(.08, .08, .14, 24), metal, [.35, -.2, -.2]).rotation.z = Math.PI / 2
+mmx.rod('Sampler arm upper link', [.35, -.2, -.2], [.65, -.75, -.55], .045)
+mmx.add('Sampler arm elbow', new T.SphereGeometry(.07, 20, 14), metal, [.65, -.75, -.55])
+mmx.rod('Sampler arm lower link', [.65, -.75, -.55], [.45, -1.2, -.75], .04)
+mmx.add('C-SMP coring sampler', new T.CylinderGeometry(.075, .075, .28, 24), mmxCopper, [.45, -1.3, -.75])
+mmx.add('Coring bit', new T.CylinderGeometry(.05, .03, .1, 20), metal, [.45, -1.48, -.75])
+for (const [x, z] of [[-.5, -.4], [.1, .45]]) mmx.box('Exploration deck instrument', [.3, .2, .25], mmxCopper, [x, -.25, z])
+optics(mmx, -.3, -.05, .85, 2)
+mmx.box('IDEFIX rover', [.5, .26, .42], white, [-.98, .05, .2]); panel(mmx, 'Rover solar panel', .44, .36, [-1.0, .2, .2])
+for (const [id, root] of models) if (process.argv.length < 3 || process.argv.includes(id)) await exportCraft(id, root)

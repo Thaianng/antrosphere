@@ -65,3 +65,7 @@ The moon texture directory also contains non-moon atlases `ceres.webp` (4096 × 
 ## Reference ellipsoids
 
 `src/moon-visuals.ts` supplies bulk reference ellipsoids from the [NASA NSSDCA Mars Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html). Semiaxes in km: Phobos 13.0 subplanetary × 11.4 along-orbit × 9.1 polar; Deimos 7.8 × 6.0 × 5.1. They are not detailed terrain/shape reconstructions, and no crater is modelled. Main renderer local axes are +X toward the parent, +Y north, +Z along orbit. The helper intersects each original planetocentric sphere direction with the ellipsoid, preserving mapped longitude/latitude, and computes analytic gradient normals. It clones only the two affected meshes and adds no vertices at any quality tier. Scale stays relative to the catalogue's mean-radius values.
+
+## Phobos measured shape
+
+`public/textures/moons/phobos-radius.bin`: planetocentric radius grid, 720 × 360 cells (0.5°), uint16 metres, rows south→north, columns 0→360°E at cell centres. Sampled by ray casting the NAIF DSK `phobos_2014_09_22.bds` (Willner, K., Shi, X., Oberst, J., "Phobos shape and topography models", Planetary and Space Science 102 (2014) 51–59; T. Roatsch & K. Willner, DLR), https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/satellites/. `src/moon-visuals.ts` deforms the map sphere along each map direction, so the NASA Phobos mosaic stays registered (Stickney at ~310°E in both).
