@@ -208,6 +208,27 @@ test('the Moon opens a walkable surface with a lunar-day clock and disposes clea
   expect(errors).toEqual([])
 })
 
+test('Mars opens Jezero crater beside Perseverance with a sol clock and disposes cleanly', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|mars|draco/i.test(message.text())) errors.push(message.text()) })
+  await page.goto('/#mars')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
+  await expect(page.locator('#info-tides')).toHaveText(/Perseverance/)
+  await page.locator('#info-tides').click()
+  await expect(page.locator('#moon-time')).toBeVisible({ timeout: 90_000 })
+  await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0)).toBeGreaterThan(2)
+  // Noon at 18°N on an equinox path: the Sun stands ~72° high.
+  await page.locator('[data-day="0.25"]').click()
+  await expect(page.locator('#moon-sun')).toHaveText(/^7[0-4]°$/)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: '/tmp/antrosphere-mars-surface.png', timeout: 120_000 }) // the rover is slow on the software renderer
+  await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('Earth tides switch the Moon and Sun parts and dispose cleanly', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createSpacecraftSurfaceDetail } from './spacecraft-surfaces.ts'
+import { addSherlocTarget } from './rover-details.ts'
 
 const environments = new WeakMap<THREE.WebGLRenderer, THREE.Texture>()
 /** One shared reflection map per renderer, generated only when a spacecraft is opened. */
@@ -69,5 +70,7 @@ export function prepareSpacecraft(root: THREE.Object3D, id = '', surfaceDetail =
       if (object.geometry.attributes.uv) detail?.(material, lunarMetal || goldFoil)
     }
   })
+  // Hardware the NASA mesh only carries as a flat texture, rebuilt from mission images.
+  if (id === 'perseverance') addSherlocTarget(root)
   return { triangles }
 }

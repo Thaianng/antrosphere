@@ -69,3 +69,9 @@ The moon texture directory also contains non-moon atlases `ceres.webp` (4096 × 
 ## Phobos measured shape
 
 `public/textures/moons/phobos-radius.bin`: planetocentric radius grid, 720 × 360 cells (0.5°), uint16 metres, rows south→north, columns 0→360°E at cell centres. Sampled by ray casting the NAIF DSK `phobos_2014_09_22.bds` (Willner, K., Shi, X., Oberst, J., "Phobos shape and topography models", Planetary and Space Science 102 (2014) 51–59; T. Roatsch & K. Willner, DLR), https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/satellites/. `src/moon-visuals.ts` deforms the map sphere along each map direction, so the NASA Phobos mosaic stays registered (Stickney at ~310°E in both).
+
+## Mars surface (Jezero) — `mars-ground/`
+
+- `gravelly_sand_{diff,nor_gl,rough}_2k.jpg`: Poly Haven "Gravelly Sand", CC0 (https://polyhaven.com/a/gravelly_sand), re-encoded at JPEG q4. Used by `src/moon-surface.ts` with `body: 'mars'`; rocks are the same scanned Poly Haven CC0 set as the Moon, tinted.
+- Site, sol length: Perseverance landing site 18.44°N 77.45°E; 1 sol = 1.0275 Earth days (NASA NSSDCA Mars fact sheet). Terrain, crater rim and sky are illustrative.
+- SHERLOC calibration target on Perseverance (`src/rover-details.ts`): layout from NASA/JPL-Caltech PIA26520 (on Mars) and NASA PIA24033 (sample key: polycarbonate, Vectran, Ortho-Fabric, Teflon, coated Teflon; 20 mm swatches).

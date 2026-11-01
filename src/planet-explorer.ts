@@ -50,9 +50,13 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
     } catch (error) { if (request === generation) reportError(id, error instanceof Error ? error : new Error(String(error))) }
     finally { if (request === generation) { trigger.disabled = false; trigger.removeAttribute('aria-busy') } }
   }
-  tides.textContent = language === 'vi' ? 'Xem thủy triều' : 'See the tides'
-  tides.onclick = () => openSpecial(tides, language === 'vi' ? 'Đang tải mô hình thủy triều…' : 'Loading the tide model…', 'tides',
-    async onClose => (await import('./tide-experience')).openTideExperience({ renderer, language, onClose }))
+  // The second button: Earth's tides, or standing beside Perseverance on Mars.
+  let special: 'tides' | 'jezero' = 'tides'
+  tides.onclick = () => special === 'tides'
+    ? openSpecial(tides, language === 'vi' ? 'Đang tải mô hình thủy triều…' : 'Loading the tide model…', 'tides',
+      async onClose => (await import('./tide-experience')).openTideExperience({ renderer, language, onClose }))
+    : openSpecial(tides, language === 'vi' ? 'Đang tải hố Jezero…' : 'Loading Jezero crater…', 'mars',
+      async onClose => (await import('./moon-surface-experience')).openMoonSurfaceExperience({ renderer, language, onClose, body: 'mars' }))
   button.onclick = async (): Promise<void> => {
     if (moon) {
       return openSpecial(button, language === 'vi' ? 'Đang tải mặt đất Mặt Trăng…' : 'Loading the lunar surface…', 'moon',
@@ -87,7 +91,9 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
       button.textContent = body.id === 'uranus' || body.id === 'neptune' ? language === 'vi' ? 'Khám phá khí quyển ngoài' : 'Explore the outer atmosphere' : label
       moon = body.id === 'moon'
       if (moon) button.textContent = language === 'vi' ? 'Đứng trên Mặt Trăng' : 'Stand on the Moon'
-      tides.hidden = body.id !== 'earth'
+      special = body.id === 'mars' ? 'jezero' : 'tides'
+      tides.textContent = special === 'jezero' ? language === 'vi' ? 'Đứng cạnh Perseverance' : 'Stand beside Perseverance' : language === 'vi' ? 'Xem thủy triều' : 'See the tides'
+      tides.hidden = body.id !== 'earth' && body.id !== 'mars'
       button.hidden = !selected && !moon; button.dataset.planet = selected?.id ?? (moon ? 'moon' : '')
       button.disabled = false; button.removeAttribute('aria-busy'); showWeather()
     },

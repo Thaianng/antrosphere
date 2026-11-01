@@ -8,10 +8,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
  * World frame at the observer: +y up, east = -z, north = -x, metres. */
 export const SYNODIC_DAYS = 29.530589
 export const SITE = { latitude: -5, longitude: -80 }
+/** Mars variant: Jezero crater floor near Perseverance's landing site (18.44°N, 77.45°E). One sol is 1.0275 Earth days
+ * (NASA NSSDCA Mars fact sheet). The Sun follows an equinox path; the crater rim on the horizon is illustrative. */
+export const SOL_DAYS = 1.0275
+export const MARS_SITE = { latitude: 18.44, longitude: 77.45 }
 export const EAST = new THREE.Vector3(0, 0, -1), NORTH = new THREE.Vector3(-1, 0, 0), UP = new THREE.Vector3(0, 1, 0)
-const MOON_RADIUS = 1737400, DEG = Math.PI / 180, EXTENT = 6000
+const MOON_RADIUS = 1737400, MARS_RADIUS = 3389500, DEG = Math.PI / 180
 
-export type MoonSurfaceOptions = { base?: string; quality?: 'cinematic' | 'balanced' }
+export type MoonSurfaceOptions = { base?: string; quality?: 'cinematic' | 'balanced'; body?: 'moon' | 'mars' }
 export type MoonSurface = {
   readonly root: THREE.Group
   /** Sky, Sun and Earth as seen from the ground; hide them when a film leaves the surface. */
@@ -23,10 +27,12 @@ export type MoonSurface = {
   readonly bodyToWorld: THREE.Matrix4
   readonly sunDir: THREE.Vector3
   readonly earthDir: THREE.Vector3
-  /** Days since local sunrise; any real number, wraps each synodic month. */
+  /** Days since local sunrise; any real number, wraps each synodic month (each sol on Mars). */
   setTime(days: number, smear?: number, spinDays?: number): void
   /** Keeps the sky, Sun, Earth and shadow box centred on the camera. */
   update(camera: THREE.Camera): void
+  /** Half-width of the sun's shadow box in metres around the camera's ground point (default 80); shrink it for close-ups of hardware. */
+  setShadowExtent(half: number, focus?: THREE.Vector3): void
   heightAt(x: number, z: number): number
   sunElevation(): number
   /** Exposure that keeps the earthshine-lit night readable (an auto-exposing camera, not the eye). */
@@ -46,10 +52,10 @@ function valueNoise(x: number, y: number): number {
 
 type Crater = { x: number; z: number; r: number; depth: number; rim: number; fresh: number }
 /** Size-frequency N(>R) ≈ 3000·R⁻² per km² (R in metres), a saturated mare surface; denser bands near the observer. */
-function craterField(): { list: Crater[]; cells: Map<number, Crater[]> } {
+function craterField(EXTENT: number, density: number): { list: Crater[]; cells: Map<number, Crater[]> } {
   const random = mulberry(9), list: Crater[] = [], cells = new Map<number, Crater[]>(), CELL = 25
   const add = (minR: number, maxR: number, radius: number): void => {
-    const areaKm2 = Math.PI * radius * radius / 1e6, count = Math.round(3000 * (minR ** -2 - maxR ** -2) * areaKm2)
+    const areaKm2 = Math.PI * radius * radius / 1e6, count = Math.round(density * 3000 * (minR ** -2 - maxR ** -2) * areaKm2)
     for (let i = 0; i < count; i++) {
       const r = 1 / Math.sqrt(minR ** -2 - random() * (minR ** -2 - maxR ** -2)), a = random() * Math.PI * 2, d = radius * Math.sqrt(random())
       const x = Math.cos(a) * d, z = Math.sin(a) * d
@@ -71,9 +77,11 @@ function craterField(): { list: Crater[]; cells: Map<number, Crater[]> } {
   return { list, cells }
 }
 
-export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = '/', quality = 'cinematic' }: MoonSurfaceOptions = {}): Promise<MoonSurface> {
-  const fine = quality === 'cinematic'
-  const { cells } = craterField()
+export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = '/', quality = 'cinematic', body = 'moon' }: MoonSurfaceOptions = {}): Promise<MoonSurface> {
+  const fine = quality === 'cinematic', mars = body === 'mars'
+  // Mars: an older, wind-filled crater floor (far fewer small craters), the crater rim rising beyond ~8 km.
+  const EXTENT = mars ? 16000 : 6000, RADIUS = mars ? MARS_RADIUS : MOON_RADIUS, PERIOD = mars ? SOL_DAYS : SYNODIC_DAYS, site = mars ? MARS_SITE : SITE
+  const { cells } = craterField(EXTENT, mars ? 0.18 : 1)
   /** Height and albedo boost (fresh ejecta) at a point. */
   const sample = (x: number, z: number): [number, number] => {
     let h = (valueNoise(x / 420, z / 420) - 0.5) * 9 + (valueNoise(x / 90 + 7, z / 90) - 0.5) * 2.2 + (valueNoise(x / 17 + 3, z / 17 + 5) - 0.5) * 0.45
@@ -86,7 +94,8 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
       else h += c.rim * d ** -3 * Math.min(1, (2.4 - d) / 0.6)
       if (d < 1.9) bright = Math.max(bright, c.fresh * (1 - Math.max(0, d - 0.8) / 1.1))
     }
-    return [h - (x * x + z * z) / (2 * MOON_RADIUS), bright] // curvature: the horizon is only ~2.4 km away at eye height
+    if (mars) { const r = Math.hypot(x, z); if (r > 6000) h += 420 * THREE.MathUtils.smoothstep(r, 7000, 15000) * (0.45 + valueNoise(x / 2600 + 3, z / 2600 + 9) + 0.35 * valueNoise(x / 700, z / 700)) }
+    return [h - (x * x + z * z) / (2 * RADIUS), mars ? bright * 0.4 : bright] // curvature: the horizon is only ~2.4 km away at eye height on the Moon
   }
   const heightAt = (x: number, z: number): number => sample(x, z)[0]
 
@@ -125,7 +134,8 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
   }
   const NEAR_EXTENT = 620, nearField = field(1024, NEAR_EXTENT), farField = field(1024, EXTENT * 2)
-  const shared = { hNear: { value: nearField }, hFar: { value: farField }, sunW: { value: new THREE.Vector3(0, 1, 0) }, extents: { value: new THREE.Vector2(NEAR_EXTENT, EXTENT * 2) } }
+  const shared = { hNear: { value: nearField }, hFar: { value: farField }, sunW: { value: new THREE.Vector3(0, 1, 0) }, extents: { value: new THREE.Vector2(NEAR_EXTENT, EXTENT * 2) },
+    hazeC: { value: new THREE.Color(0) }, hazeK: { value: mars ? 1 / 6500 : 0 } } // Mars: dust veils the distance (aerial perspective toward the horizon sky)
   /** Multiplies the Sun (directional light 0) by the terrain's own shadow; penumbra from the 0.27° solar radius. */
   const terrainShadows = (material: THREE.MeshStandardMaterial): void => {
     material.onBeforeCompile = shader => {
@@ -138,7 +148,7 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
         #endif
         vMoonW = (modelMatrix * moonW).xyz;`)
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vMoonW; uniform sampler2D hNear; uniform sampler2D hFar; uniform vec3 sunW; uniform vec2 extents;
+        varying vec3 vMoonW; uniform sampler2D hNear; uniform sampler2D hFar; uniform vec3 sunW; uniform vec2 extents; uniform vec3 hazeC; uniform float hazeK;
         float moonHeight(vec2 p) {
           vec2 a = p / extents.x + 0.5;
           if (all(greaterThan(a, vec2(0.002))) && all(lessThan(a, vec2(0.998)))) return texture2D(hNear, a).r;
@@ -159,6 +169,7 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
         }`).replace('#include <lights_fragment_begin>', 'float terrSh = terrainShadow(vMoonW);\n' + THREE.ShaderChunk.lights_fragment_begin.replace(
         'getDirectionalLightInfo( directionalLight, directLight );',
         'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= ( UNROLLED_LOOP_INDEX == 0 ? terrSh : 1.0 );'))
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, hazeC, 1.0 - exp(-length(vMoonW - cameraPosition) * hazeK));')
     }
     material.customProgramCacheKey = () => 'moon-terrain-shadow'
   }
@@ -168,10 +179,11 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
     if (srgb) t.colorSpace = THREE.SRGBColorSpace
     return t
   }
+  const ground_ = mars ? 'textures/mars-ground/gravelly_sand_' : 'textures/moon-ground/moon_01_'
   const [diffuse, normal, rough, stars, earthDay, earthNight, earthClouds] = await Promise.all([
-    load('textures/moon-ground/moon_01_diff_grey_2k.jpg', true), load('textures/moon-ground/moon_01_nor_gl_2k.jpg'), load('textures/moon-ground/moon_01_rough_2k.jpg'),
+    load(ground_ + (mars ? 'diff_2k.jpg' : 'diff_grey_2k.jpg'), true), load(ground_ + 'nor_gl_2k.jpg'), load(ground_ + 'rough_2k.jpg'),
     load('textures/8k_stars_milky_way.webp', true), load('textures/earth/11.webp', true), load('textures/8k_earth_nightmap.webp', true), load('textures/8k_earth_clouds.webp')])
-  const groundMaterial = new THREE.MeshStandardMaterial({ map: diffuse, normalMap: normal, normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: rough, roughness: 1, metalness: 0, vertexColors: true, color: new THREE.Color(0.58, 0.6, 0.64) })
+  const groundMaterial = new THREE.MeshStandardMaterial({ map: diffuse, normalMap: normal, normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: rough, roughness: 1, metalness: 0, vertexColors: true, color: mars ? new THREE.Color(0.95, 0.74, 0.6) : new THREE.Color(0.58, 0.6, 0.64) })
   terrainShadows(groundMaterial)
   // Break the 3 m tiling (it lines up into horizontal bands at grazing light): blend a second, rotated 8 m sample, soften with distance.
   const withShadows = groundMaterial.onBeforeCompile
@@ -196,7 +208,7 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
     scene.traverse(o => { if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh })
     if (!mesh) throw new Error(`No mesh in ${name}`)
     const source = mesh.material as THREE.MeshStandardMaterial
-    const material = new THREE.MeshStandardMaterial({ map: source.map, normalMap: source.normalMap, roughnessMap: source.roughnessMap, roughness: 1, metalness: 0, color: new THREE.Color(0.74, 0.76, 0.8) })
+    const material = new THREE.MeshStandardMaterial({ map: source.map, normalMap: source.normalMap, roughnessMap: source.roughnessMap, roughness: 1, metalness: 0, color: mars ? new THREE.Color(0.62, 0.46, 0.36) : new THREE.Color(0.74, 0.76, 0.8) })
     terrainShadows(material)
     const geometry = mesh.geometry.clone(); geometry.computeBoundingBox()
     const box = geometry.boundingBox!, size = box.getSize(new THREE.Vector3())
@@ -220,10 +232,17 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
   })
 
   // Black sky with the Milky Way, shown only when the auto-exposing camera opens up for the night.
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { map: { value: stars }, gain: { value: 0 } },
+  // Mars by day: a butterscotch dusty sky, brightest at the horizon, with a cool blue-white glow hugging the Sun (forward scattering).
+  const skyDay = { sun: { value: new THREE.Vector3(0, 1, 0) }, day: { value: mars ? 1 : 0 } }
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { map: { value: stars }, gain: { value: 0 }, ...skyDay },
     vertexShader: 'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}',
-    fragmentShader: `uniform sampler2D map;uniform float gain;varying vec3 vDir;void main(){vec3 d=normalize(vDir);vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);
-      vec3 c=texture2D(map,uv).rgb;c=max(c-.02,0.)*1.4;gl_FragColor=vec4(c*gain,1.);
+    fragmentShader: `uniform sampler2D map;uniform float gain;uniform vec3 sun;uniform float day;varying vec3 vDir;
+      vec3 marsSky(vec3 d,vec3 s){float up=max(d.y,0.),lit=smoothstep(-.12,.25,s.y),cosA=dot(d,s);
+        vec3 c=mix(vec3(.62,.42,.27),vec3(.26,.17,.11),pow(up,.55))*(.35+.65*lit);
+        float halo=exp(-acos(clamp(cosA,-1.,1.))*5.);c=mix(c,vec3(.55,.66,.85)*(1.4+2.*(1.-lit)),halo*smoothstep(-.15,.05,s.y)*.85);
+        return c*smoothstep(-.2,.02,s.y)*1.6;}
+      void main(){vec3 d=normalize(vDir);vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);
+      vec3 c=texture2D(map,uv).rgb;c=max(c-.02,0.)*1.4*gain;if(day>0.)c+=marsSky(d,normalize(sun));gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }))
@@ -236,7 +255,7 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
     g.fillStyle = gradient; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(canvas)
   })()
   const DISTANCE = 4e6
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(DISTANCE * Math.tan(0.267 * DEG), 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 57, 52), depthWrite: false, toneMapped: true }))
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(DISTANCE * Math.tan((mars ? 0.175 : 0.267) * DEG), 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 57, 52), depthWrite: false, toneMapped: true }))
   const sunGlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: new THREE.Color(3, 2.85, 2.6), blending: THREE.AdditiveBlending, depthWrite: false }))
   sunGlare.scale.setScalar(DISTANCE * Math.tan(5 * DEG)); sunDisc.renderOrder = -60; sunGlare.renderOrder = -59
 
@@ -252,27 +271,27 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }))
-  earth.renderOrder = -55
+  earth.renderOrder = -55; earth.visible = !mars
 
   const sunLight = new THREE.DirectionalLight(0xfff6ea, 3.4), earthLight = new THREE.DirectionalLight(0xb9ccff, 0)
   sunLight.castShadow = true; sunLight.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048)
   const box = sunLight.shadow.camera as THREE.OrthographicCamera
   box.left = box.bottom = -80; box.right = box.top = 80; box.near = 1; box.far = 2000
   sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.03
-  const fill = new THREE.HemisphereLight(0x8090a0, 0x504a44, 0.015)
+  const fill = mars ? new THREE.HemisphereLight(0xd9a477, 0x6b4630, 0.9) : new THREE.HemisphereLight(0x8090a0, 0x504a44, 0.015)
   const root = new THREE.Group(), celestial = new THREE.Group(), groundGroup = new THREE.Group()
   celestial.add(sky, sunDisc, sunGlare, earth); groundGroup.add(terrain, ...rocks)
   root.add(celestial, groundGroup, sunLight, sunLight.target, earthLight, earthLight.target, fill)
   const fading = [groundMaterial, ...kits.map(k => k.material)]
 
   // Selenographic axes → world, so the Sun and Earth stay consistent with the globe used in films.
-  const lat = SITE.latitude * DEG, lon = SITE.longitude * DEG
+  const lat = site.latitude * DEG, lon = site.longitude * DEG
   const upB = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon))
   const eastB = new THREE.Vector3(-Math.sin(lon), 0, -Math.cos(lon)), northB = new THREE.Vector3().crossVectors(upB, eastB)
   const bodyToWorld = new THREE.Matrix4().makeBasis(EAST, NORTH, UP).multiply(new THREE.Matrix4().makeBasis(eastB, northB, upB).transpose())
   const earthDir = new THREE.Vector3(1, 0, 0).applyMatrix4(bodyToWorld).normalize(), sunDir = new THREE.Vector3()
   const earthNorth = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), 23.4 * DEG).transformDirection(bodyToWorld)
-  let days = 0, night = 0
+  let days = 0, night = 0, shadowFocus: THREE.Vector3 | null = null
 
   const surface: MoonSurface = {
     root, celestial, ground: groundGroup, bodyToWorld, sunDir, earthDir, heightAt,
@@ -282,9 +301,9 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
     },
     setTime(d: number, smear = 0, spinDays = d): void {
       days = d
-      const subsolar = (SITE.longitude + 90) * DEG - 2 * Math.PI * d / SYNODIC_DAYS
+      const subsolar = (site.longitude + 90) * DEG - 2 * Math.PI * d / PERIOD
       sunDir.set(Math.cos(subsolar), 0.02, -Math.sin(subsolar)).applyMatrix4(bodyToWorld).normalize()
-      shared.sunW.value.copy(sunDir); earthUniforms.sun.value.copy(sunDir)
+      shared.sunW.value.copy(sunDir); earthUniforms.sun.value.copy(sunDir); skyDay.sun.value.copy(sunDir)
       earthUniforms.spin.value = 2 * Math.PI * spinDays * (SYNODIC_DAYS + 1) / SYNODIC_DAYS; earthUniforms.smear.value = Math.min(Math.PI * 2, smear)
       const elevation = Math.asin(sunDir.y)
       night = THREE.MathUtils.smoothstep(-elevation, -0.004, 0.006)
@@ -292,19 +311,26 @@ export async function createMoonSurface(renderer: THREE.WebGLRenderer, { base = 
       const phase = (1 - sunDir.dot(earthDir)) / 2
       sunLight.intensity = 3.4 * THREE.MathUtils.smoothstep(elevation, -0.0047, 0.0047)
       earthLight.intensity = 3.4 * 2.5e-3 * phase
-      fill.intensity = 0.004 + 0.012 * (1 - night)
+      fill.intensity = mars ? 0.9 * THREE.MathUtils.smoothstep(elevation, -0.15, 0.3) : 0.004 + 0.012 * (1 - night)
+      // Haze takes the horizon sky's colour and brightness (matches marsSky at d.y = 0).
+      const lit = THREE.MathUtils.smoothstep(sunDir.y, -0.12, 0.25)
+      shared.hazeC.value.setRGB(0.62, 0.42, 0.27).multiplyScalar((0.35 + 0.65 * lit) * THREE.MathUtils.smoothstep(sunDir.y, -0.2, 0.02) * 1.6)
       ;(sky.material as THREE.ShaderMaterial).uniforms.gain.value = night * 0.02
       earthUniforms.gain.value = 2 / (1 + night * 24)
       const visible = THREE.MathUtils.smoothstep(elevation, -0.0105, 0.005)
       sunGlare.material.opacity = visible; sunGlare.visible = sunDisc.visible = visible > 0
+    },
+    setShadowExtent(half: number, focus?: THREE.Vector3): void {
+      box.left = box.bottom = -half; box.right = box.top = half; box.near = Math.min(1, half / 20); box.far = Math.max(40, half * 25); box.updateProjectionMatrix()
+      sunLight.shadow.normalBias = 0.03 * half / 80; shadowFocus = focus ?? null
     },
     update(camera: THREE.Camera): void {
       const eye = camera.getWorldPosition(new THREE.Vector3())
       sky.position.copy(eye); sky.scale.setScalar(1000)
       sunDisc.position.copy(eye).addScaledVector(sunDir, DISTANCE); sunDisc.lookAt(eye); sunGlare.position.copy(sunDisc.position)
       earth.position.copy(eye).addScaledVector(earthDir, DISTANCE); earth.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), earthDir, earthNorth))
-      const focus = new THREE.Vector3(eye.x, heightAt(eye.x, eye.z), eye.z)
-      sunLight.target.position.copy(focus); sunLight.position.copy(focus).addScaledVector(sunDir, 1000)
+      const focus = shadowFocus?.clone() ?? new THREE.Vector3(eye.x, heightAt(eye.x, eye.z), eye.z)
+      sunLight.target.position.copy(focus); sunLight.position.copy(focus).addScaledVector(sunDir, Math.min(1000, box.far * 0.5))
       earthLight.target.position.copy(focus); earthLight.position.copy(focus).addScaledVector(earthDir, 1000)
     },
     sunElevation: () => Math.asin(sunDir.y) / DEG,
