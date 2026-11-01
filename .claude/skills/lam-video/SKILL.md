@@ -25,6 +25,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Mở bằng câu hỏi/hình ảnh mạnh (≤ 10 giây), kết **trả lời** câu mở (đóng vòng), rồi mới thẻ tập sau.
 - Câu cuối mỗi cảnh nên móc sang cảnh sau (thời gian, hành động, câu hỏi). Ví dụ HS-01: "lực hấp dẫn **ném** nó về phía Sao Thổ" → cú lia máy sang Sao Thổ.
 - Đọc kịch bản một lượt như người lần đầu xem: có chỗ nào phải đoán "nó" là gì, so với cái gì không?
+- Hai phép so sánh liền nhau phải **nói rõ đại lượng** mỗi câu (đường kính / khối lượng / thể tích). TT-01: "Sao Mộc rộng bằng 1/10… gom hết lại chưa nổi 1/100" (câu sau là khối lượng nhưng không nói) → khán giả comment "bằng 1/10 mà gom lại được 1/100?".
 
 ## 2. Ít chữ — lời đã nói thì hình không viết lại
 
@@ -61,7 +62,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Vòng tròn phóng to (kính lúp): nối vĩ mô và vi mô trong cùng khung; render camera thứ hai vào `insetRT`, ghép trong post trước tone map (`View.inset`).
 
 - **Vòng nâng cấp đồ họa (look-dev) trước khi render, bắt buộc**: mỗi vật chính (tàu, vệ tinh, tiểu hành tinh, hành tinh) render cận cảnh đặt cạnh **ảnh thật/ảnh chính thức** rồi sửa tới khi đứng cạnh được. Hình khối hộp trơn = chưa xong (bài học HS-02: bạn chê tàu "xấu", đá "tròn mịn như thiên thạch").
-  - Ưu tiên mô hình thật: NASA 3D Resources (`github.com/nasa/NASA-3D-Resources`, phạm vi công cộng, có DART, Bennu, Itokawa…), PDS shape model. STL không có màu: tách phần (thân / tấm pin / khung) theo vị trí + pháp tuyến, gán vật liệu riêng.
+  - **Ảnh thật trước hình vẽ tay**: thiên hà/tinh vân dùng ảnh Hubble/Webb (ESA/Hubble, ESA/Webb CC BY 4.0, ghi credit nhỏ trên hình + `claims.json`) và hạt/tinh vân có sẵn trong Antrosphere (`src/galaxy.ts`: `spiralGalaxy` Ngân Hà có dải bụi; `public/nebulae` M16 3D). R-003: mở bằng HUDF đúng cỡ thật (~2,6′) rồi zoom lùi log ra bầu trời; thiên hà nền = các thiên hà cắt từ HUDF (atlas, bỏ ô dính sao có gai). Ảnh nền trời 8k vỡ ô khi fov < ~15° → tắt dần nó trong lúc zoom hẹp.
+- Ưu tiên mô hình thật: NASA 3D Resources (`github.com/nasa/NASA-3D-Resources`, phạm vi công cộng, có DART, Bennu, Itokawa…), PDS shape model. STL không có màu: tách phần (thân / tấm pin / khung) theo vị trí + pháp tuyến, gán vật liệu riêng.
   - Tự dựng thì theo ảnh tham chiếu: tỷ lệ, màu chăn cách nhiệt, số tấm pin, đĩa ăng ten, thiết bị nhỏ rải trên boong; vật liệu có vân (nhiễu theo toạ độ vật thể + bump đạo hàm, đường dán băng, lưới pin mảnh tối bóng). Mặt sau tấm pin không trắng tinh (cháy sáng).
   - Đá/thiên thạch tự dựng từ `IcosahedronGeometry`: `mergeVertices` trước khi làm gồ ghề, không thì pháp tuyến theo từng tam giác, đá ra khối gồ ghề kiểu low-poly. Thêm `bumpMap` hạt mịn; mặt vỡ (cắt phẳng) tô màu lõi sáng hơn vỏ cháy sẫm.
   - Tiểu hành tinh: shape model thật vẫn quá mịn → thêm gồ ghề ridged + hố + vài nghìn đá tảng (phân bố luỹ thừa, lún một phần) + bump chi tiết nhỏ; màu **xám trung tính**, ánh sáng gắt, bóng sâu.
@@ -82,7 +84,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Giữ chặn NaN/Inf trong shader blur + post (NaN loang qua bloom thành lưới ô đen chớp nháy). Shader mới: chuẩn hoá vector có kiểm `length>1e-5`.
 - ffmpeg: viết `d=0.3`, không `d=.3`. Kill tiến trình bằng PID (`ps … | awk | xargs kill`), không `pkill -f` (tự giết shell). Chờ job khác bằng **file đánh dấu hoặc PID**, không `ps | grep tên-script` (dòng lệnh của chính vòng chờ chứa tên đó → chờ mãi). Nối các bước vào **một** chuỗi `&&` thay vì nhiều vòng chờ.
 - Render dài (phim **và** Reels) luôn chia khúc (Reels dọc ≤ 500 khung: trang dọc treo sau ~1.000–1.450 khung liền; phim 16:9 ≤ 6.000), mỗi khúc một trang mới, có `.done`/thử lại rồi ghép `-c copy`: một trang chạy liền có thể treo GPU ở đúng một chỗ (HS-02: Reel "Cú đâm" treo 2 lần tại cùng khung, render khúc mới thì qua). Có timeout thì chạy tiến trình trong **process group riêng** và kill cả nhóm, không thì node con giữ khoá GPU và lần thử lại chờ mãi.
-- Python có numpy: `/usr/bin/python3`.
+- Python có numpy: `/usr/bin/python3` (không có scipy/PIL; đọc/ghi ảnh qua ffmpeg `rawvideo`).
+- `setsid bash tools/render-reel.sh` trong lệnh nền **trả về ngay** (setsid fork) → job nền báo xong trong khi render còn chạy. Chờ dòng `DONE out/picture.mp4` trong log rồi mới mix (R-003 suýt mix hình cũ).
 
 ## 6. QC — trước khi gửi bạn
 
