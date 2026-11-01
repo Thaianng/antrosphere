@@ -2349,7 +2349,7 @@ function select(n: Node) {
     moonSystem = n
     $('info').hidden = true
   }
-  $('info-explore').hidden = ![fb, impactButton, detailButton, systemButton, $('info-environment'), $('info-interior'), $('info-missions')].some(button => !button.hidden)
+  $('info-explore').hidden = ![fb, impactButton, detailButton, systemButton, $('info-environment'), $('info-tides'), $('info-interior'), $('info-missions')].some(button => !button.hidden)
   const about = (LANG === 'vi' && ABOUT_VI[n.b.id]) || ABOUT[n.b.id]
   $('info-about-sec').hidden = !about
   if (about) {

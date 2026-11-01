@@ -15,6 +15,7 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
   close(): void
 } {
   const button = document.getElementById('info-environment') as HTMLButtonElement
+  const tides = document.getElementById('info-tides') as HTMLButtonElement
   const status = document.getElementById('environment-status')!
   const label = language === 'vi' ? 'Khám phá môi trường' : 'Explore this environment'
   let selected: EnvironmentTarget | null = null, view: PlanetExperience | null = null, generation = 0, moon = false
@@ -36,19 +37,26 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
     console.error('Planet environment failed', { planet, error })
   }
   button.textContent = label
+  // Body-specific scenes outside the planet-environment family (standing on the Moon, Earth's tides).
+  const openSpecial = async (trigger: HTMLButtonElement, loading: string, id: string, open: (onClose: () => void) => Promise<PlanetExperience>): Promise<void> => {
+    if (trigger.disabled || view) return
+    const request = ++generation
+    trigger.disabled = true; trigger.setAttribute('aria-busy', 'true')
+    status.hidden = false; status.textContent = loading
+    try {
+      const opened = await open(() => { view = null; trigger.focus({ preventScroll: true }) })
+      if (request !== generation) { opened.dispose(); return }
+      view = opened; onOpen(); status.hidden = true
+    } catch (error) { if (request === generation) reportError(id, error instanceof Error ? error : new Error(String(error))) }
+    finally { if (request === generation) { trigger.disabled = false; trigger.removeAttribute('aria-busy') } }
+  }
+  tides.textContent = language === 'vi' ? 'Xem thủy triều' : 'See the tides'
+  tides.onclick = () => openSpecial(tides, language === 'vi' ? 'Đang tải mô hình thủy triều…' : 'Loading the tide model…', 'tides',
+    async onClose => (await import('./tide-experience')).openTideExperience({ renderer, language, onClose }))
   button.onclick = async (): Promise<void> => {
-    if (moon && !button.disabled && !view) {
-      const request = ++generation
-      button.disabled = true; button.setAttribute('aria-busy', 'true')
-      status.hidden = false; status.textContent = language === 'vi' ? 'Đang tải mặt đất Mặt Trăng…' : 'Loading the lunar surface…'
-      try {
-        const { openMoonSurfaceExperience } = await import('./moon-surface-experience')
-        if (request !== generation) return
-        view = await openMoonSurfaceExperience({ renderer, language, onClose: () => { view = null; button.focus({ preventScroll: true }) } })
-        onOpen(); status.hidden = true
-      } catch (error) { if (request === generation) reportError('moon', error instanceof Error ? error : new Error(String(error))) }
-      finally { if (request === generation) { button.disabled = false; button.removeAttribute('aria-busy') } }
-      return
+    if (moon) {
+      return openSpecial(button, language === 'vi' ? 'Đang tải mặt đất Mặt Trăng…' : 'Loading the lunar surface…', 'moon',
+        async onClose => (await import('./moon-surface-experience')).openMoonSurfaceExperience({ renderer, language, onClose }))
     }
     if (!selected || button.disabled || view) return
     const target = selected, request = ++generation
@@ -79,6 +87,7 @@ export function initPlanetExplorer({ renderer, language, steps, pixelBudget, onO
       button.textContent = body.id === 'uranus' || body.id === 'neptune' ? language === 'vi' ? 'Khám phá khí quyển ngoài' : 'Explore the outer atmosphere' : label
       moon = body.id === 'moon'
       if (moon) button.textContent = language === 'vi' ? 'Đứng trên Mặt Trăng' : 'Stand on the Moon'
+      tides.hidden = body.id !== 'earth'
       button.hidden = !selected && !moon; button.dataset.planet = selected?.id ?? (moon ? 'moon' : '')
       button.disabled = false; button.removeAttribute('aria-busy'); showWeather()
     },

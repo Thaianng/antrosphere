@@ -208,6 +208,26 @@ test('the Moon opens a walkable surface with a lunar-day clock and disposes clea
   expect(errors).toEqual([])
 })
 
+test('Earth tides switch the Moon and Sun parts and dispose cleanly', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|tide/i.test(message.text())) errors.push(message.text()) })
+  await page.goto('/#earth')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
+  await page.locator('#info-tides').click()
+  await expect(page.locator('#tide-angle')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0)).toBeGreaterThan(2)
+  await page.locator('#tide-moon').click()
+  await expect(page.locator('#tide-moon')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('#tide-note')).toContainText(/Sun only|Chỉ còn Mặt Trời/)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: '/tmp/antrosphere-tides.png' })
+  await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('a failed download is visible and leaves the Atlas running', async ({ page, context }) => {
   await page.goto('/#venus')
   await expect(page.locator('body')).not.toHaveClass(/intro/)
