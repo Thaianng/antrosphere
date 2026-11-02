@@ -27,9 +27,11 @@ export interface StarLook {
 export const STAR_LOOKS: Record<string, StarLook> = {
   sun: { T: 5772, cells: 90, contrast: 0.06, limb: 0.6, rough: 0, atmo: 0.15, mol: 0, dust: 0 },
   sirius: { T: 9940, cells: 0, contrast: 0, limb: 0.65, sat: 1.6, gain: 1.4, rough: 0, atmo: 0.12, mol: 0, dust: 0 },
-  arcturus: { T: 4286, cells: 5, contrast: 0.05, sat: 3.2, limb: 0.75, rough: 0.004, atmo: 0.35, mol: 0.1, dust: 0 },
+  // Cell size scales with the pressure scale height, ∝ R²/M: Arcturus (25 R☉, ~1.1 M☉) has ~150–200 cells around its
+  // circumference, so it looks almost smooth from afar; Betelgeuse (~1000 R☉, ~18 M☉) only a handful.
+  arcturus: { T: 4286, cells: 32, contrast: 0.025, sat: 3.1, limb: 0.7, rough: 0, atmo: 0.2, mol: 0, dust: 0 },
   rigel: { T: 12100, cells: 0, contrast: 0, limb: 0.7, sat: 1.9, gain: 1.5, rough: 0, atmo: 0.25, mol: 0, dust: 0 },
-  betelgeuse: { T: 3600, cells: 2.6, contrast: 0.11, limb: 0.9, rough: 0.02, atmo: 1, mol: 0.45, dust: 0 },
+  betelgeuse: { T: 3600, cells: 2.4, contrast: 0.14, sat: 3.2, limb: 0.95, rough: 0.035, atmo: 1.2, mol: 0.6, dust: 0 },
   vycma: { T: 3490, cells: 2.2, contrast: 0.12, limb: 0.95, rough: 0.03, atmo: 1.2, mol: 0.6, dust: 1 },
 }
 
