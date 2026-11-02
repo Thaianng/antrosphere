@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 G = "https://graph.facebook.com/v26.0"
-FFPROBE = os.path.expanduser("~/.local/share/tt-ffmpeg/usr/bin/ffprobe")
+FFPROBE = "ffprobe"
 env = dict(l.split("=", 1) for l in Path(__file__).resolve().parents[1].joinpath(".env").read_text().splitlines() if "=" in l)
 TOKEN, PAGE = env["FB_PAGE_TOKEN"], env["PAGE_ID"]
 
