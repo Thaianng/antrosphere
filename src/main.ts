@@ -9,6 +9,7 @@ import { BODIES, FEATURES, OBSERVATORIES, type Body } from './bodies'
 import { ABOUT } from './about'
 import * as G from './galaxy'
 import { pillars, PILLARS_RADIUS_LY } from './pillars'
+import { createStellarBody, STAR_LOOKS } from './stellar-surface'
 import { BLACK_HOLES, NEBULAE, GALAXIES, MILKY_WAY_ABOUT, NOTABLE_SYSTEMS, WHITE_DWARFS, STRUCTURES, STAR_SURFACES, type StarSurface } from './deepsky'
 import * as S from './shaders'
 import { loadData } from './pack'
@@ -981,7 +982,15 @@ const starRadiusKm = (absMag: number, K: number) => SUN_R * Math.sqrt(Math.pow(1
 function addStarBody(n: Node, K: number, radiusKm: number, at = V3(), look?: StarSurface) {
   // an imaged fast rotator: its pole tipped `incl` from our line of sight (the direction of the tip is not modelled)
   const los = n.phys.clone().normalize(), axis = look?.incl !== undefined ? los.clone().applyAxisAngle(V3().crossVectors(los, Y_UP).normalize(), look.incl * DEG) : undefined
-  const s = G.starBody(kelvinToRgb(K), (radiusKm / UNIT) * SCALES.explore.sun, look && { ...look, axis })
+  const r = (radiusKm / UNIT) * SCALES.explore.sun, hi = QUALITY === 'cinematic' ? STAR_LOOKS[n.b.name.toLowerCase().replace(/\s+/g, '')] : undefined
+  if (hi) { // cinematic: Planck colour, convection cells by star type, extended atmosphere
+    const b = createStellarBody({ ...hi, flat: look?.flat }) // literature temperature, not the B−V estimate
+    b.root.scale.setScalar(r); b.root.position.copy(at); b.autoUpdate(G.TIME)
+    if (axis) b.root.quaternion.setFromUnitVectors(Y_UP, axis)
+    b.surface.userData.node = n; n.group.add(b.root); deepMeshes.push(b.surface)
+    return { group: b.root, surf: b.surface }
+  }
+  const s = G.starBody(kelvinToRgb(K), r, look && { ...look, axis })
   s.group.position.copy(at)
   s.surf.userData.node = n
   n.group.add(s.group)
