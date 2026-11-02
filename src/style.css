@@ -94,6 +94,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .land-live { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; margin: 0; max-width: 240px; font: 10px var(--mono); color: #a3b5c9; }
 .land-live .live-dot { width: 5px; height: 5px; }
 .land-data { display: block; width: 100%; text-align: right; font-size: 9px; color: #8696a9; }
+.land-legal a { color: #a3b5c9; text-decoration: none; } .land-legal a:hover { color: #e8eef7; } .land-legal svg { vertical-align: -1px; }
 /* Movement stays on decorative layers, leaving the copy steady and easy to read. */
 .land-header, .land-footer, .land-subject { z-index: 2; }
 .land-header { animation: rise var(--motion-enter) var(--motion-ease) .1s both; }
