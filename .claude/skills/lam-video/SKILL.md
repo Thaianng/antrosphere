@@ -101,7 +101,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 
 ## 6. QC — trước khi gửi bạn
 
-1. Giọng: Scribe (`scribe_v1`, `vi`) nghe lại, đối chiếu mọi tên riêng/số.
+1. Giọng: Whisper chạy trên máy (`~/.local/venvs/whisper/bin/python tools/whisper_check.py voice.wav [đầu cuối]`, GPU, không tốn credit) nghe lại, đối chiếu mọi tên riêng/số. **Không** dùng Scribe/API trả phí để QC (bạn dặn). Sửa đoạn nào chỉ nghe lại đoạn đó (truyền giây đầu–cuối). Giọng Bắc: tr/ch, s/x, gi/d/r nghe lẫn là bình thường, không thu lại vì thế.
 2. Ảnh tổng duyệt 10 giây/khung: chữ đè, cảnh đen, sai vật thể.
 3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
 4. Chớp nháy: `/usr/bin/python3 .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 <ffmpeg>` → `ISOLATED_STRONG 0`. Hit chụm ở chỗ đồng hồ/ngày/số đang chạy là chữ số đổi, không phải lỗi; cắt cận vài khung để xác nhận, mọi hit ngoài vùng đó phải xem.
