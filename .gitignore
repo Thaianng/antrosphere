@@ -15,3 +15,6 @@ videos/
 Cosmic_Drift_2026-10-26T075526.wav
 .cache/
 .tiles/
+
+.yt-client.json
+.yt-token.json
