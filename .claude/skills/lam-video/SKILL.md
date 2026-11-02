@@ -89,6 +89,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 
 - Project mới: chép tooling từ tập gần nhất (`videos/<ĐỀ-TÀI>/<MÃ>/`: `tools/`, `src/main.ts`, `vite.config.ts` đổi port + cache). `Film.set(t,camera,vertical,force?)` trả View; HUD vẽ canvas.
 - Chuyển cảnh nằm ở `src/main.ts` (`HANDOFF` theo cảnh vào: kiểu + giây). Reels render từng cảnh với `--query xf=0`; Reels ghép nhiều cảnh nối bằng `xfade` trong `tools/reels.py`, ẩn thẻ chương giữa Reel bằng `chapter=0`.
+  - Reel cắt theo **câu**, không theo cả cảnh (NEU-01 `tools/reels.py`: mỗi Reel là các khoảng giây tuyệt đối lấy từ `scene-words.json`, render đúng khoảng đó). Bỏ câu mở/kết dựa vào ngữ cảnh phim ("trở lại…", "vị khách đầu phim", câu móc sang chương sau). Đổi lời phim thì tính lại các khoảng và kiểm khung đầu mỗi Reel (NEU-01 R06 bản đầu mở bằng thẻ của câu tóm tắt trước đó).
+  - Khung dọc từ phim 16:9: kính lúp `inset.x` đặt vào giữa (0,5), không thì bị cắt mép; vật nhỏ sát chân trời thì `zoom>1`, sơ đồ quỹ đạo tràn khung thì `zoom<1` (query riêng từng đoạn). Chụp ảnh dọc thử mọi đoạn trước khi render; `chapter=0` cũng tắt fade-in đầu phim để khung 0 không đen.
 - **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
 - `cue()` so khớp **không dấu**: "những hạt" và "nhưng hạt" trùng nhau → cue trả về chỗ nói đầu tiên, cảnh chạy sai giờ (R-005). Chọn cụm 3–4 từ chỉ xuất hiện một lần.
 - Mô hình GLB: GLTFLoader bỏ dấu chấm khỏi tên node (`arm.003` → `arm003`), và một node nhiều primitive thành Group (đo hộp bao qua `traverse`). Tàu NASA nén Draco: `setDRACOLoader(new DRACOLoader().setDecoderPath(PUB+'draco/'))`. Cánh tay/khớp: lấy trục quay từ animation có sẵn trong file, rồi giải tư thế bằng coordinate descent (R-005 `solveArm`).
