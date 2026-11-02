@@ -8,7 +8,7 @@ The `4k_*.webp`, `8k_mercury.webp` and `8k_mars.webp` planetary albedo/cloud map
 | `4k_mercury.webp` | 4096 × 2048 | same Mercury source | 8192 × 4096 | 1,571,938 |
 | `8k_mars.webp` | 8192 × 4096 | [8k_mars.jpg](https://www.solarsystemscope.com/textures/download/8k_mars.jpg) | 8192 × 4096 | 1,946,476 |
 | `4k_mars.webp` | 4096 × 2048 | same Mars source | 8192 × 4096 | 535,896 |
-| `4k_jupiter.webp` | 4096 × 2048 | [8k_jupiter.jpg](https://www.solarsystemscope.com/textures/download/8k_jupiter.jpg) | **4096 × 2048** | 229,488 |
+| `4k_jupiter.webp`, `2k_jupiter.webp` | 4096 × 2048 | [Hubble OPAL 2025a, F395N/F502N/F631N global map](https://archive.stsci.edu/hlsp/opal) (Simon et al., HLSP; public) | 3600 × 1800 (10 px/deg) | resampled |
 | `4k_saturn.webp` | 4096 × 2048 | [8k_saturn.jpg](https://www.solarsystemscope.com/textures/download/8k_saturn.jpg) | **4096 × 2048** | 66,048 |
 | `4k_venus_atmosphere.webp` | 4096 × 2048 | [4k_venus_atmosphere.jpg](https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg) | 4096 × 2048 | 74,010 |
 
@@ -52,3 +52,8 @@ SHA-256 of the shipped new WebP files:
 
 - `8k_mercury.webp`: `810bac87cdcd529ce274390cc50e0356ba99e1e052d95e0bef1e0de594c002cb`
 - `8k_mars.webp`: `a5272d8f8983ce14515e146b0147677b4ddf228aa4966350e7322df4fee71e9d`
+
+
+## Jupiter (2026-11-02)
+
+Hubble OPAL 2025a colour map (`hlsp_opal_hst_wfc3-uvis_jupiter-2025a_f395n-f502n-f631n_v1_globalmap.tif`). Rows converted from planetographic latitude to the flattened sphere's parametric latitude (a = 71,492 km, b = 66,854 km); columns rolled from System III east longitude 0–360° to the app's −180–180°. Beyond OPAL's coverage minus 4° (to drop the colour fringe) the previous solarsystemscope map fills the poles, matched in mean and spread per channel and feathered over 5°. Great Red Spot measured at u 0.6039, row 0.6238.

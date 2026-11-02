@@ -162,7 +162,7 @@ export const BODIES: Body[] = [
       // Belt/zone edges measured on this texture; speeds are band means of the Cassini/Hubble wind profile.
       bands: [[-90, 0], [-62, 20], [-52, 10], [-43, 20], [-36, 5], [-31, 25], [-24.5, -5], [-18.5, 10], [-7.5, 50], [7, 30], [16.5, 0], [22.5, 150], [25.5, 10], [30.5, 20], [35, 5], [50, 15], [66, 0]],
       edge: 0.7,
-      vort: [imageVortex(0.366, 0.609, 0.03, 0.024, 1.0)], // Source-image row → southern-hemisphere UV
+      vort: [imageVortex(0.6039, 0.6238, 0.026, 0.03, 1.0)], // Source-image row → southern-hemisphere UV (Hubble OPAL 2025)
       turb: 0.012, period: 0.5,
     },
     desc: '5th planet · gas giant',
