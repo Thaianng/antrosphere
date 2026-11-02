@@ -15,7 +15,8 @@ import * as S from './shaders'
 import { loadData } from './pack'
 import { TileLayer, demNormalMap, globalHeights, shapeGeometry } from './tiles'
 import { TILE_SOURCES, TILE_BASE } from './tile-sources'
-import { SKY_IMAGES, SkyImage } from './sky-images'
+import { SKY_IMAGES, SkyImage, skyFrame as pictureFrame } from './sky-images'
+import { orion, ORION } from './orion'
 import { SAT_GROUPS, loadGroup, propagateSat, type Sat, type SatGroup } from './satellites'
 import { upcomingEvents, starEvents, type SkyEvent } from './events'
 import { tonight, runs, altAz as altAzAt, planetMag as magOf, type Seen, type Src } from './tonight'
@@ -1354,7 +1355,7 @@ function updateDeep() {
   for (const e of skyImgs) {
     if (!e.asked && dSun > 0.3) {
       e.asked = true
-      SkyImage.load(TILE_BASE!, e.name, e.n.phys, e.n.phys.length() / LYU, LYU).then((img) => { e.img = img; e.n.group.add(img.group) }).catch((err) => console.warn('sky image', err))
+      SkyImage.load(TILE_BASE!, e.name, e.n.phys, e.n.phys.length() / LYU, LYU, e.n.b.id === 'm42' ? [0.975, 0.995] : undefined).then((img) => { e.img = img; e.n.group.add(img.group) }).catch((err) => console.warn('sky image', err))
     }
     if (!e.img) continue
     const w = e.img.meta.fov[0] * DEG * (e.n.phys.length() / LYU), d = camera.position.distanceTo(e.n.vis) / LYU
@@ -1377,8 +1378,14 @@ function updateDeep() {
           toast(LANG === 'vi' ? 'Không tải được mô hình M16. Hãy tải lại trang để thử lại.' : 'M16 geometry failed to load. Reload the page to retry.')
           throw error
         })
+      } else if (e.d.id === 'm42') { // the Hubble mosaic built into an orbitable volume (src/orion.ts)
+        const model = orion()
+        e.neb = model
+        model.object.matrixAutoUpdate = false
+        model.object.matrix.copy(pictureFrame(ORION.ra, ORION.dec, 0, ORION.fov, ORION.fov, e.n.phys.length() / LYU, LYU, e.n.phys))
+        model.ready.catch(error => { console.warn('M42 volume', error); e.neb = null })
       } else e.neb = G.nebula(e.d.size, e.d.a, e.d.b, e.seed, e.d.id === 'm1' ? 'plerion' : e.d.kind === 'Supernova remnant' && e.d.id !== 'sn1987a' ? 'snr' : e.d.ring ? 'ring' : e.d.kind === 'Star cluster' ? 'cluster' : e.d.kind === 'Globular cluster' ? 'globular' : e.d.kind === 'Star cloud' ? 'starcloud' : 'cloud', e.n.phys.clone().normalize().negate().toArray())
-      e.neb.object.scale.setScalar(LYU)
+      if (e.neb.object.matrixAutoUpdate) e.neb.object.scale.setScalar(LYU)
       if (e.d.ring) e.neb.object.quaternion.setFromUnitVectors(Z_AXIS, e.n.phys.clone().normalize().negate()) // we look down the ring's axis
       e.n.group.add(e.neb.object)
     }

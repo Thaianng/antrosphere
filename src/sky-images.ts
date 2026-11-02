@@ -48,6 +48,18 @@ const eq = (x: number, y: number, z: number) => { const [a, b, c] = eqToEcl(x, y
 const MAX_LOADS = 8, KEEP = 600
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _c = new THREE.Vector3(), _sph = new THREE.Sphere(), _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4()
 
+/** Frame of a picture hung on the sky at `ly` (AVM centre, field and roll; rotation: north this far left of up, degrees):
+ *  columns are image right and up scaled to the field (fovW/fovH in degrees), and the direction toward Earth. */
+export function skyFrame(ra: number, dec: number, rotation: number, fovW: number, fovH: number, ly: number, lyu: number, at: THREE.Vector3) {
+  const a = ra * DEG, d = dec * DEG, pa = -rotation * DEG
+  const dir = eq(Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d))
+  const east = eq(-Math.sin(a), Math.cos(a), 0), north = eq(-Math.sin(d) * Math.cos(a), -Math.sin(d) * Math.sin(a), Math.cos(d))
+  const up = north.clone().multiplyScalar(Math.cos(pa)).addScaledVector(east, Math.sin(pa))
+  const right = north.clone().multiplyScalar(Math.sin(pa)).addScaledVector(east, -Math.cos(pa)) // east is on the left, as seen from Earth
+  const w = fovW * DEG * ly * lyu, h = fovH * DEG * ly * lyu
+  return new THREE.Matrix4().makeBasis(right.multiplyScalar(w), up.multiplyScalar(h), dir.clone().negate().multiplyScalar(w)).setPosition(dir.multiplyScalar(ly * lyu).sub(at))
+}
+
 export class SkyImage {
   readonly group = new THREE.Group()
   opacity = 0
@@ -59,21 +71,16 @@ export class SkyImage {
   private frame = 0
 
   /** `at`: the host node's position in its parent frame; `ly`: its distance; `lyu`: scene units per light year. */
-  constructor(readonly meta: Meta, private base: string, at: THREE.Vector3, ly: number, lyu: number) {
-    const a = meta.ra * DEG, d = meta.dec * DEG, pa = -meta.rotation * DEG // AVM rotation: north is this far left of up
-    const dir = eq(Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d))
-    const east = eq(-Math.sin(a), Math.cos(a), 0), north = eq(-Math.sin(d) * Math.cos(a), -Math.sin(d) * Math.sin(a), Math.cos(d))
-    const up = north.clone().multiplyScalar(Math.cos(pa)).addScaledVector(east, Math.sin(pa))
-    const right = north.clone().multiplyScalar(Math.sin(pa)).addScaledVector(east, -Math.cos(pa)) // east is on the left, as seen from Earth
-    const w = meta.fov[0] * DEG * ly * lyu, h = meta.fov[1] * DEG * ly * lyu
+  constructor(readonly meta: Meta, private base: string, at: THREE.Vector3, ly: number, lyu: number, private window: [number, number] = [0.55, 0.85]) {
     this.group.matrixAutoUpdate = false
-    this.group.matrix.makeBasis(right.multiplyScalar(w), up.multiplyScalar(h), dir.clone().negate()).setPosition(dir.multiplyScalar(ly * lyu).sub(at))
+    this.group.matrix.copy(skyFrame(meta.ra, meta.dec, meta.rotation, meta.fov[0], meta.fov[1], ly, lyu, at))
   }
 
-  static async load(base: string, name: string, at: THREE.Vector3, ly: number, lyu: number) {
+  /** window: the |cos| range of the off-axis angle over which the flat picture fades in. */
+  static async load(base: string, name: string, at: THREE.Vector3, ly: number, lyu: number, window?: [number, number]) {
     const r = await fetch(`${base}/sky/${name}/meta.json`)
     if (!r.ok) throw new Error(`${name}: ${r.status}`)
-    return new SkyImage(await r.json(), `${base}/sky/${name}`, at, ly, lyu)
+    return new SkyImage(await r.json(), `${base}/sky/${name}`, at, ly, lyu, window)
   }
 
   /** Tile (z, r, c) in plane units: x, y in [-0.5, 0.5] across the image, y up. */
@@ -113,7 +120,7 @@ export class SkyImage {
     // off-axis the flat picture gives itself away: show it only looking roughly the way the telescope did
     const n = _c.setFromMatrixColumn(m, 2).normalize(), front = _v.copy(camera.position).sub(_v2.setFromMatrixPosition(m)).dot(n) > 0
     const facing = front ? -camera.getWorldDirection(_v).dot(n) : 0
-    const alpha = this.opacity * THREE.MathUtils.smoothstep(facing, 0.55, 0.85)
+    const alpha = this.opacity * THREE.MathUtils.smoothstep(facing, this.window[0], this.window[1])
     this.shown = alpha
     this.group.visible = alpha > 0.002
     if (!this.group.visible) return
