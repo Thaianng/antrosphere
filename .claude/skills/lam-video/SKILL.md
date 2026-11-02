@@ -21,6 +21,11 @@ Quy trình và cổng kiểm tra: `content-plan/02-PIPELINE.md`. Quy chuẩn hì
 
 Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/cảm thấy điều gì. Rồi:
 
+- **Không được để người xem thấy "tào lao"** (bạn nhắc khi xem NEU-01):
+  - **Reel**: một ý tưởng rõ, mạch lạc từ đầu đến cuối, cắt được ra mà vẫn trọn ý. Không mở lửng, không nhắc "đầu phim / chương sau". Câu cuối là câu trả lời hoặc con số chốt.
+  - **Phim dài**: hàm lượng thông tin phải đủ lớn. Mỗi chương mang về ít nhất một điều người xem chưa biết (cơ chế, con số có so sánh, hệ quả), không chỉ "trông thế này". Đề bài giả định ("Nếu…") phải đi tới hệ quả vật lý thật và trả đủ lời hứa ở câu mở cho mọi đối tượng đã hứa.
+  - Soát kịch bản bằng câu hỏi: "Xem xong, người xem kể lại được điều gì mới?" Trả lời không được thì thêm nội dung hoặc bỏ cảnh.
+
 - Mỗi cảnh có **một việc** và một lý do khiến cảnh sau phải đến. Nếu lý do duy nhất là "mục tiếp theo trong danh sách" thì sửa mạch hoặc bỏ cảnh.
 - Mở bằng câu hỏi/hình ảnh mạnh (≤ 10 giây), kết **trả lời** câu mở (đóng vòng), rồi mới thẻ tập sau.
 - Câu cuối mỗi cảnh nên móc sang cảnh sau (thời gian, hành động, câu hỏi). Ví dụ HS-01: "lực hấp dẫn **ném** nó về phía Sao Thổ" → cú lia máy sang Sao Thổ.
