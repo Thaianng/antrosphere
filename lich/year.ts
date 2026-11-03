@@ -143,8 +143,8 @@ export function initYear(ctx: Ctx) {
   q.placeholder = L('e.g. Is this a good year to move house?', 'Ví dụ: Năm nay có hợp chuyển nhà không?')
   $('yr-go').textContent = L('Read my year', 'Xem vận hạn')
   $('yr-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('yr-ai-intro').textContent = L('A reading of your year written by a language model from all of the above: the year at a glance, work and money, love and family, quarter by quarter, and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
-    'Bài luận cả năm do mô hình ngôn ngữ viết từ tất cả dữ kiện ở trên: tổng quan, công việc và tiền bạc, tình cảm và gia đình, nhịp từng quý, lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
+  $('yr-ai-intro').textContent = L('A reading of your year written by a language model from all of the above: the year at a glance, work and money, love and family, quarter by quarter, and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
+    'Bài luận cả năm do mô hình ngôn ngữ viết từ tất cả dữ kiện ở trên: tổng quan, công việc và tiền bạc, tình cảm và gia đình, nhịp từng quý, lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
 
   // the account's profile fills an empty form; else what was entered last time
   addEventListener('profile', (e) => {

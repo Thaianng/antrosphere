@@ -1,6 +1,6 @@
 // AI readings, for any chart on the page (the birth chart, the Tử Vi chart): ask for one, follow it through the server's
 // queue (oldest first), show it as a lead and cards with its sources set quieter, and list the ones kept in the account.
-// Under a finished reading, up to five follow-up questions on it (src/ask.ts), answered through the same queue.
+// Readings and follow-up questions share the account's five AI calls per 24 hours.
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Birth = Record<string, any> & { name: string; date: string; time: string }
@@ -106,21 +106,22 @@ export function aiReadings(o: AiOptions) {
     h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
     const tarot = o.kind === 'tarot', iching = o.kind === 'iching', pair = o.kind === 'couple', num = o.kind === 'numerology'
     h.append(num ? L('Ask about your numbers', 'Hỏi thêm về các chỉ số của bạn') : pair ? L('Ask about the two of you', 'Hỏi thêm về hai bạn') : tarot ? L('Ask about this spread', 'Hỏi thêm về trải bài này') : iching ? L('Ask about this hexagram', 'Hỏi thêm về quẻ này') : L('Ask about this chart', 'Hỏi thêm về lá số này'))
-    // today's questions left, as dots and in words
+    // The account's remaining AI calls across every feature, as dots and in words.
     const quota = el('p', 'ai-quota'), dots = el('span', 'dots')
     dots.setAttribute('aria-hidden', 'true')
     dots.append(...Array.from({ length: per }, (_, i) => el('i', i < left ? 'on' : '')))
-    quota.append(dots, L(`${left}/${per} left today`, `Hôm nay còn ${left}/${per} câu`))
+    quota.append(dots, L(`${left}/${per} AI calls left · shared across all features (24h)`, `Còn ${left}/${per} lượt AI · dùng chung mọi chức năng (24 giờ)`))
     head.append(h, quota)
     const intro = el('p', 'note', num
-      ? L('The AI answers from your numbers and the reading above, and remembers what you asked before. Each kind of reading has its own questions a day.', 'AI trả lời dựa trên các chỉ số và bài luận ở trên, nhớ cả những câu bạn đã hỏi. Mỗi loại có lượt hỏi riêng mỗi ngày.')
+      ? L('The AI answers from your numbers and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên các chỉ số và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
       : pair
-      ? L('The AI answers from the two birth dates and the reading above, and remembers what you asked before. Each kind of reading has its own questions a day.', 'AI trả lời dựa trên ngày sinh hai người và bài luận ở trên, nhớ cả những câu bạn đã hỏi. Mỗi loại có lượt hỏi riêng mỗi ngày.')
+      ? L('The AI answers from the two birth dates and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên ngày sinh hai người và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
       : iching
-      ? L('The AI answers from the hexagram cast and the reading above, and remembers what you asked before. Each kind of reading has its own questions a day.', 'AI trả lời dựa trên quẻ đã lập và bài luận ở trên, nhớ cả những câu bạn đã hỏi. Mỗi loại (lá số, tarot, Kinh Dịch) có lượt hỏi riêng mỗi ngày.')
+      ? L('The AI answers from the hexagram cast and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên quẻ đã lập và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
       : tarot
-      ? L('The AI answers from the cards drawn and the reading above, and remembers what you asked before. Tarot, birth charts and Tử Vi each have their own questions a day.', 'AI trả lời dựa trên các lá đã rút và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi. Tarot, chiêm tinh và Tử Vi có lượt hỏi riêng mỗi ngày.')
-      : L('The AI answers from this chart and the reading above, and remembers what you asked before. Birth charts, Tử Vi and tarot each have their own questions a day.', 'AI trả lời dựa trên lá số và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi. Chiêm tinh, Tử Vi và tarot có lượt hỏi riêng mỗi ngày.'))
+      ? L('The AI answers from the cards drawn and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên các lá đã rút và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi.')
+      : L('The AI answers from this chart and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên lá số và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi.'))
+    intro.append(' ', L('Every AI reading and follow-up uses one call from the same account pool.', 'Mỗi bài luận giải và câu hỏi thêm đều trừ một lượt dùng chung của tài khoản.'))
     box.append(head, intro)
     if (qs.length) {
       const thread = el('div', 'ai-thread')
@@ -157,7 +158,7 @@ export function aiReadings(o: AiOptions) {
     }, 3000)
     const status = el('p', 'ai-left')
     status.setAttribute('aria-live', 'polite')
-    const used = L(`You've asked today's ${per} questions; come back tomorrow.`, `Bạn đã hỏi đủ ${per} câu hôm nay, mai quay lại nhé.`)
+    const used = L(`You've used all ${per} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${per} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`)
     if (!left && !waiting) { status.textContent = used; status.classList.add('done'); box.append(status); return box }
     if (!qs.length) {
       const ex = el('div', 'ai-ex')
@@ -223,7 +224,7 @@ export function aiReadings(o: AiOptions) {
     if (r?.status === 401) { say(L('Your session has ended: sign in again. What you entered is kept.', 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé. Thông tin vừa nhập được giữ.')); if (o.login) out.append(action(L('Sign in', 'Đăng nhập'), o.login)); return }
     if (!r) { say(L("Couldn't reach the server; check the connection.", 'Chưa kết nối được tới máy chủ, bạn kiểm tra mạng nhé.')); out.append(retry()); return }
     say(r?.status === 401 ? L('Sign in to get an AI reading.', 'Đăng nhập để dùng luận giải AI.')
-      : r?.status === 429 ? L(`You've used today's ${d?.limit} readings; come back tomorrow. Saved readings still open.`, `Hôm nay đã dùng hết ${d?.limit} lượt. Bài đã lưu vẫn mở được.`)
+      : r?.status === 429 ? L(`You've used all ${d?.limit} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${d?.limit} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`)
       : d?.error === 'busy' ? L('One of your readings is still in the queue; wait for it to finish.', 'Một lời giải của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
       : d?.error === 'too many' ? L(`You have ${d.limit} saved readings; delete some first.`, `Bạn đã lưu ${d.limit} lời giải, hãy xoá bớt trước.`)
       : r?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')

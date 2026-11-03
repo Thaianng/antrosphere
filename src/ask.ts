@@ -9,8 +9,6 @@ import { coupleFacts, type CoupleBirth } from './couple.ts'
 import { numerologyFacts, type NumerologyBirth } from './numerology.ts'
 import { yearFacts, YEAR_RULES, type YearBirth } from './year.ts'
 
-/** Follow-up questions a day, for each kind of reading (Tử Vi, birth chart, tarot, I Ching). */
-export const QUESTIONS_PER_DAY = 5
 /** The earlier questions and answers passed back with a new one: a reading's latest ones. */
 const HISTORY = 10
 export const MAX_QUESTION = 500

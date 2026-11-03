@@ -135,8 +135,8 @@ export function initCouple(ctx: Ctx) {
   $('cp-gender-note').textContent = L('The Eight Mansions reading needs one man and one woman; everything else works for any couple.', 'Cung phi bát trạch cần một nam một nữ; các phần khác dùng được cho mọi cặp đôi.')
   go.textContent = L('See how you match', 'Xem hợp đôi')
   $('cp-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('cp-ai-intro').textContent = L('A reading of the two of you and your question, written by a language model: the answer or overview, where you meet, what needs care and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
-    'Bài luận về hai bạn theo câu hỏi, do mô hình ngôn ngữ viết: trả lời câu hỏi, điểm hợp nhau, điểm cần dung hòa và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
+  $('cp-ai-intro').textContent = L('A reading of the two of you and your question, written by a language model: the answer or overview, where you meet, what needs care and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
+    'Bài luận về hai bạn theo câu hỏi, do mô hình ngôn ngữ viết: trả lời câu hỏi, điểm hợp nhau, điểm cần dung hòa và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
 
   // the first person is the account's profile, unless someone else was put there
   addEventListener('profile', (e) => {

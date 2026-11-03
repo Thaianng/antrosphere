@@ -299,8 +299,8 @@ export function initNatal(ctx: Ctx) {
   })
   for (const [id, en, vi] of [['tb-big', 'Sun, Moon, Rising', 'Bộ ba chính'], ['tb-planets', 'Planets', 'Hành tinh'], ['tb-houses', 'Houses', 'Các nhà'], ['tb-aspects', 'Aspects', 'Góc chiếu'], ['tb-ai', '✦ AI reading', '✦ Luận giải AI']]) $(id).textContent = L(en, vi)
   $('ph-big').textContent = L('Sun, Moon and Ascendant', 'Mặt Trời, Mặt Trăng và Cung Mọc')
-  $('nt-ai-intro').textContent = L('A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (signed in, 5 a day).',
-    'Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập, 5 lượt mỗi ngày).')
+  $('nt-ai-intro').textContent = L('A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
+    'Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
 
   /** PDF, made here and downloaded (lich/pdf.ts): the chart, the sky at birth, the traditional meanings, the AI reading. */
   $('t-nt-pdf').textContent = L('Download PDF', 'Tải PDF')

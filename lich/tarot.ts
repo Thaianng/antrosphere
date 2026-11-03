@@ -295,8 +295,8 @@ export function initTarot(ctx: Ctx) {
   undo.textContent = L('Put back the last card', 'Bỏ lá vừa chọn')
   $('t-tr-list').textContent = L('The cards, position by position', 'Ý nghĩa từng lá theo vị trí')
   $('tr-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('tr-ai-intro').textContent = L('A reading of this spread and your question, written by a language model: an overview, what the cards say, what to watch and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
-    'Bài luận giải trải bài này theo câu hỏi của bạn, do mô hình ngôn ngữ viết: tổng quan, các lá nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
+  $('tr-ai-intro').textContent = L('A reading of this spread and your question, written by a language model: an overview, what the cards say, what to watch and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
+    'Bài luận giải trải bài này theo câu hỏi của bạn, do mô hình ngôn ngữ viết: tổng quan, các lá nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
 
   const steps = [['Prepare', 'Chuẩn bị'], ['Shuffle & draw', 'Xáo & rút'], ['Reveal', 'Lật bài'], ['Read', 'Đọc trải bài']]
   for (const [i, li] of [...$('tr-steps').children].entries()) li.textContent = L(steps[i][0], steps[i][1])

@@ -6,7 +6,7 @@
 import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
 import { tuviRequest, tuviChart, cleanChoices, TUVI_HEADINGS, type TuViBirth } from '../src/tuvi-reading.ts'
 import { HOUR_RANGES, fromRange } from '../src/tuvi.ts'
-import { askRequest, cleanQuestion, QUESTIONS_PER_DAY } from '../src/ask.ts'
+import { askRequest, cleanQuestion } from '../src/ask.ts'
 import { cleanTarot, tarotRequest, type TarotBirth } from '../src/tarot.ts'
 import { cleanIChing, ichingRequest, type IChingBirth } from '../src/iching.ts'
 import { cleanCouple, coupleRequest, type CoupleBirth } from '../src/couple.ts'
@@ -64,7 +64,7 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 
 const MAX_STAR_MAPS = 50
 const MAX_PUSH = 5 // devices a person can get the morning note on
-const READINGS_PER_DAY = 5
+const AI_CALLS_PER_DAY = 5
 const MAX_READINGS = 100
 /** A request for an AI reading and its language. A birth chart's: a name, date, time, time zone and place with coordinates;
  *  a Tử Vi chart's (kind 'tuvi'): a name, date, time (Vietnam time), gender and the year to read; a tarot draw's (kind
@@ -152,6 +152,7 @@ export default {
       env.DB.prepare('DELETE FROM usage_days WHERE day < ?').bind(cutoff),
       env.DB.prepare('DELETE FROM usage_visitors WHERE NOT EXISTS (SELECT 1 FROM usage_days WHERE visitor_id = usage_visitors.id AND site = usage_visitors.site)'),
     ]).catch(() => {}) // existing push remains available before the additive migration has been applied
+    await env.DB.prepare('DELETE FROM ai_usage WHERE created <= ?').bind(Date.now() - DAY * 1000).run()
     if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return
     const subs = (await env.DB.prepare('SELECT endpoint FROM push_subs').all<{ endpoint: string }>()).results
     // ponytail: one at a time from one cron run; batch them through the queue if the list grows past a few thousand
@@ -204,12 +205,17 @@ type QRow = { id: number; question: string; section: string | null; status: stri
 const ahead = async (env: Env, created: number) => (await env.DB.prepare(
   "SELECT (SELECT COUNT(*) FROM ai_readings WHERE status IN ('queued', 'running') AND created < ?1) + (SELECT COUNT(*) FROM ai_questions WHERE status IN ('queued', 'running') AND created < ?1) AS n")
   .bind(created).first<{ n: number }>())!.n
-/** The follow-up questions a user has asked in the last day on charts of one kind ('tuvi' or 'natal'); failed ones don't count. */
-const askedToday = async (env: Env, uid: number, kind: string) => (await env.DB.prepare(
-  "SELECT COUNT(*) AS n FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.user_id = ? AND q.created > ? AND q.status != 'failed' AND COALESCE(json_extract(r.birth, '$.kind'), 'natal') = ?")
-  .bind(uid, Date.now() - DAY * 1000, kind).first<{ n: number }>())!.n
+const AI_USAGE_COUNT = "SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = ? AND created > ? AND status != 'failed'"
+/** All AI calls share the account's last 24 hours; queued calls reserve a slot and failed calls release it. */
+const aiUsedToday = async (env: Env, uid: number): Promise<number> => (await env.DB.prepare(AI_USAGE_COUNT)
+  .bind(uid, Date.now() - DAY * 1000).first<{ n: number }>())!.n
+/** Checking the quota and inserting are one write, so concurrent requests cannot spend the same remaining slot. */
+async function createReading(env: Env, uid: number, birth: string, lang: 'vi' | 'en', created: number): Promise<{ id: number } | null> {
+  return env.DB.prepare(`INSERT INTO ai_readings (user_id, birth, lang, created) SELECT ?, ?, ?, ? WHERE (${AI_USAGE_COUNT}) < ? RETURNING id`)
+    .bind(uid, birth, lang, created, uid, created - DAY * 1000, AI_CALLS_PER_DAY).first<{ id: number }>()
+}
 /** One reading and its follow-up questions, each with its place in the queue while it waits (1 = next), and how many more
- *  questions on this kind of chart can be asked today. */
+ *  AI calls the account can make across all features. */
 async function reading(env: Env, uid: number, id: number) {
   const r = await env.DB.prepare('SELECT id, birth, lang, status, text, created FROM ai_readings WHERE id = ? AND user_id = ?').bind(id, uid).first<Row>()
   if (!r) return null
@@ -217,7 +223,7 @@ async function reading(env: Env, uid: number, id: number) {
   const { results } = await env.DB.prepare('SELECT id, question, section, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
   const place = async (x: { status: string; created: number }) => x.status === 'queued' ? await ahead(env, x.created) + 1 : 0
   return { ...r, birth, position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))),
-    asksLeft: Math.max(0, QUESTIONS_PER_DAY - await askedToday(env, uid, birth.kind ?? 'natal')), asksPerDay: QUESTIONS_PER_DAY }
+    asksLeft: Math.max(0, AI_CALLS_PER_DAY - await aiUsedToday(env, uid)), asksPerDay: AI_CALLS_PER_DAY }
 }
 async function ask(env: Env, body: object) {
   const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: llmHeaders(env), body: JSON.stringify(body) })
@@ -378,16 +384,17 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
     const r = cleanReading(await req.json().catch(() => null))
     if (!r) return json({ error: 'bad reading' }, 400)
-    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(created > ? AND status != 'failed'), 0) AS today, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ? AND COALESCE(json_extract(birth, '$.kind'), '') NOT IN ('daily', 'journal')")
-      .bind(Date.now() - DAY * 1000, user.id).first<{ total: number; today: number; open: number }>()
-    if (n!.today >= READINGS_PER_DAY) return json({ error: 'limit', limit: READINGS_PER_DAY }, 429)
+    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ? AND COALESCE(json_extract(birth, '$.kind'), '') NOT IN ('daily', 'journal')")
+      .bind(user.id).first<{ total: number; open: number }>()
     if (n!.open) return json({ error: 'busy' }, 409) // one in the queue at a time
     if (n!.total >= MAX_READINGS) return json({ error: 'too many', limit: MAX_READINGS }, 409)
-    const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id').bind(user.id, JSON.stringify(r.birth), r.lang, Date.now()).first<{ id: number }>()
-    await env.READINGS.send({ id: row!.id })
-    return json({ reading: await reading(env, user.id, row!.id), left: READINGS_PER_DAY - n!.today - 1 })
+    const row = await createReading(env, user.id, JSON.stringify(r.birth), r.lang, Date.now())
+    if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
+    await env.READINGS.send({ id: row.id })
+    const result = await reading(env, user.id, row.id)
+    return json({ reading: result, left: result!.asksLeft })
   }
-  // today's short AI reading in "Your day": one a day for each birth date, outside the daily limit; the last week's kept
+  // Today's short AI reading shares the account quota; reopening it is free, and the last week is kept.
   if (path === '/api/daily' && (method === 'GET' || method === 'POST')) {
     const raw = (method === 'GET' ? { date: url.searchParams.get('date') ?? '' } : (await req.json().catch(() => null)) ?? {}) as Record<string, unknown>, b = cleanDaily(raw)
     if (!b) return json({ error: 'bad date' }, 400)
@@ -396,9 +403,10 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (had || method === 'GET') return json({ reading: had ? await reading(env, user.id, had.id) : null })
     if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
     await env.DB.prepare("DELETE FROM ai_readings WHERE user_id = ? AND json_extract(birth, '$.kind') = 'daily' AND created < ?").bind(user.id, Date.now() - 7 * DAY * 1000).run()
-    const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id').bind(user.id, JSON.stringify(b), raw.lang === 'en' ? 'en' : 'vi', Date.now()).first<{ id: number }>()
-    await env.READINGS.send({ id: row!.id })
-    return json({ reading: await reading(env, user.id, row!.id) })
+    const row = await createReading(env, user.id, JSON.stringify(b), raw.lang === 'en' ? 'en' : 'vi', Date.now())
+    if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
+    await env.READINGS.send({ id: row.id })
+    return json({ reading: await reading(env, user.id, row.id) })
   }
   // tarot spreads drawn while signed in: the latest 50 to look back on, one kept per draw (the latest MAX_DRAWS), one deleted
   if (path === '/api/tarot' && method === 'GET') return json({ draws: await draws(env, user.id, 50) })
@@ -412,7 +420,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const tm = path.match(/^\/api\/tarot\/(\d+)$/)
   if (tm && method === 'DELETE') { await env.DB.prepare('DELETE FROM tarot_draws WHERE id = ? AND user_id = ?').bind(+tm[1], user.id).run(); return json({ ok: true }) }
   // the journal: a month's entries; one entry a day, written or cleared; and a look back at a month by the model (at
-  // least MIN_ENTRIES entries; outside the daily limit; asked again at most once a day, replacing the last)
+  // least MIN_ENTRIES entries; shares the account quota; asked again at most once a day, replacing the last)
   if (path === '/api/journal' && method === 'GET') {
     const month = cleanMonth(url.searchParams.get('month'))
     return month ? json({ entries: (await env.DB.prepare('SELECT day, text, mood FROM journal WHERE user_id = ? AND day LIKE ? ORDER BY day').bind(user.id, `${month}-%`).all<Entry>()).results }) : json({ error: 'bad month' }, 400)
@@ -437,11 +445,11 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM journal WHERE user_id = ? AND day LIKE ? AND text != ''").bind(user.id, `${month}-%`).first<{ n: number }>())!.n
     if (n < MIN_ENTRIES) return json({ error: 'few', need: MIN_ENTRIES }, 409)
     const [y, mo] = month.split('-').map(Number), lang = raw.lang === 'en' ? 'en' : 'vi'
-    const row = await env.DB.prepare('INSERT INTO ai_readings (user_id, birth, lang, created) VALUES (?, ?, ?, ?) RETURNING id')
-      .bind(user.id, JSON.stringify({ kind: 'journal', name: lang === 'vi' ? `Nhật ký tháng ${mo}/${y}` : `Journal, ${mo}/${y}`, month, date: '', time: '' }), lang, Date.now()).first<{ id: number }>()
+    const row = await createReading(env, user.id, JSON.stringify({ kind: 'journal', name: lang === 'vi' ? `Nhật ký tháng ${mo}/${y}` : `Journal, ${mo}/${y}`, month, date: '', time: '' }), lang, Date.now())
+    if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     if (had) await env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(had.id, user.id).run()
-    await env.READINGS.send({ id: row!.id })
-    return json({ reading: await reading(env, user.id, row!.id) })
+    await env.READINGS.send({ id: row.id })
+    return json({ reading: await reading(env, user.id, row.id) })
   }
   const rm = path.match(/^\/api\/readings\/(\d+)$/)
   if (rm && method === 'GET') {
@@ -465,11 +473,13 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const r = await env.DB.prepare("SELECT status, COALESCE(json_extract(birth, '$.kind'), 'natal') AS kind FROM ai_readings WHERE id = ? AND user_id = ?").bind(+qm[1], user.id).first<{ status: string; kind: string }>()
     if (!r || r.kind === 'daily' || r.kind === 'journal') return json({ error: 'not found' }, 404) // today's short reading and a month's look back take no questions
     if (r.status !== 'done') return json({ error: 'not ready' }, 409)
-    if (await askedToday(env, user.id, r.kind) >= QUESTIONS_PER_DAY) return json({ error: 'limit', limit: QUESTIONS_PER_DAY }, 429)
     const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_questions WHERE user_id = ? AND status IN ('queued', 'running')").bind(user.id).first<{ n: number }>()
     if (open!.n) return json({ error: 'busy' }, 409) // one question in the queue at a time
-    const row = await env.DB.prepare('INSERT INTO ai_questions (reading_id, user_id, question, section, created) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, Date.now()).first<{ id: number }>()
-    await env.READINGS.send({ q: row!.id })
+    const created = Date.now()
+    const row = await env.DB.prepare(`INSERT INTO ai_questions (reading_id, user_id, question, section, created) SELECT ?, ?, ?, ?, ? WHERE (${AI_USAGE_COUNT}) < ? RETURNING id`)
+      .bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, created, user.id, created - DAY * 1000, AI_CALLS_PER_DAY).first<{ id: number }>()
+    if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
+    await env.READINGS.send({ q: row.id })
     return json({ reading: await reading(env, user.id, +qm[1]) })
   }
   if (path === '/api/export' && method === 'GET') {
@@ -491,6 +501,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       env.DB.prepare('DELETE FROM star_maps WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_questions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM ai_readings WHERE user_id = ?').bind(user.id),
+      env.DB.prepare('DELETE FROM ai_usage WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
     ])

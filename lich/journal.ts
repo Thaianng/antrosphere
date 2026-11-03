@@ -94,6 +94,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     const root = el('div', 'jr-back'), head = el('h3', 'jr-h', L('Look back on a month', 'Nhìn lại một tháng')), row = el('div', 'jr-back-row'), pick = el('select'), btn = el('button', 'pill jr-ai', L('Look back with AI', 'AI nhìn lại tháng này')), out = el('div', 'jr-out')
     const now = vnDay(), [y, m] = now.split('-').map(Number), prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
     root.id = 'journal-lookback'
+    btn.title = L('Uses one of your account’s 5 shared AI calls per 24 hours.', 'Dùng một trong 5 lượt AI chung của tài khoản trong 24 giờ.')
     for (const [v, t] of [[now.slice(0, 7), L('This month', 'Tháng này')], [prev, L('Last month', 'Tháng trước')]]) pick.add(new Option(`${t} (${+v.slice(5)}/${v.slice(0, 4)})`, v))
     const askedMonth = new URLSearchParams(location.search).get('month')
     if (askedMonth === now.slice(0, 7) || askedMonth === prev) pick.value = askedMonth
@@ -130,6 +131,10 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       btn.disabled = false
       if (!r) return say(L('No connection; try again.', 'Mất kết nối, bạn thử lại nhé.'))
       if (r.status === 401) return login()
+      if (r.status === 429) {
+        const { limit } = await r.json() as { limit: number }
+        return say(L(`You've used all ${limit} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${limit} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`))
+      }
       if (r.status === 409) return say(L(`Write at least ${MIN} entries in that month first.`, `Cần ít nhất ${MIN} trang nhật ký trong tháng đó.`))
       if (!r.ok) return say(L('AI readings are unavailable right now.', 'Luận giải AI đang tạm dừng.'))
       render((await r.json() as { reading: R }).reading)

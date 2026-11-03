@@ -239,8 +239,8 @@ export function initIChing(ctx: Ctx) {
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')
-  $('ic-ai-intro').textContent = L('A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (signed in; 5 AI readings a day in all), and you can ask follow-up questions.',
-    'Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; tổng cộng 5 lượt luận giải AI mỗi ngày), và bạn có thể hỏi thêm.')
+  $('ic-ai-intro').textContent = L('A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
+    'Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
 
   setMethod(localStorage.getItem('iching-method') === 'time' ? 'time' : 'coins'); render(null, [])
   const stored = JSON.parse(localStorage.getItem('iching-cast') ?? 'null') as Cast | null
