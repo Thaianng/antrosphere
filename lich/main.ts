@@ -23,6 +23,7 @@ import { readAccount, readHome } from '../src/home-context.ts'
 import { startVisit } from '../src/visits.ts'
 import { TARGETS } from '../src/usage-schema.ts'
 import { calendarDate } from '../src/home.ts'
+import { initAiQuota } from './ai-quota.ts'
 import './style.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
@@ -72,6 +73,7 @@ const L = (en: string, vi: string) => (VI ? vi : en)
 const LOCALE = VI ? 'vi-VN' : 'en-US'
 document.documentElement.lang = VI ? 'vi' : 'en'
 const $ = (id: string) => document.getElementById(id)!
+const aiQuota = initAiQuota({ L })
 
 /** [lunar day, month, English, Vietnamese, short label, note en, note vi] */
 const FEASTS: [number, number, string, string, string, string, string][] = [
@@ -183,6 +185,7 @@ async function initAccount() {
   const context = await readAccount()
   if (!context.available) return
   me = context.user
+  if (me) aiQuota.load().catch(error => console.error('AI quota initialization failed', { error }))
   star.account(!!me)
   tv.account(!!me)
   account(!!me, login) // the card of the day turns over

@@ -5,6 +5,7 @@ type Ctx = { VI: boolean; L: (en: string, vi: string) => string; api: (path: str
 type R = { id: number; status: string; text?: string | null; position?: number }
 type E = { text: string; mood: number | null }
 import { moodTests, MIN_PER_GROUP, type Test } from '../src/mood.ts'
+import { postAi, refreshAiQuota } from './ai-quota.ts'
 
 const MAX = 2000, MIN = 3
 const vnDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
@@ -94,6 +95,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     const root = el('div', 'jr-back'), head = el('h3', 'jr-h', L('Look back on a month', 'Nhìn lại một tháng')), row = el('div', 'jr-back-row'), pick = el('select'), btn = el('button', 'pill jr-ai', L('Look back with AI', 'AI nhìn lại tháng này')), out = el('div', 'jr-out')
     const now = vnDay(), [y, m] = now.split('-').map(Number), prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
     root.id = 'journal-lookback'
+    btn.id = 'journal-ai'
     btn.title = L('Uses one of your account’s 5 shared AI calls per 24 hours.', 'Dùng một trong 5 lượt AI chung của tài khoản trong 24 giờ.')
     for (const [v, t] of [[now.slice(0, 7), L('This month', 'Tháng này')], [prev, L('Last month', 'Tháng trước')]]) pick.add(new Option(`${t} (${+v.slice(5)}/${v.slice(0, 4)})`, v))
     const askedMonth = new URLSearchParams(location.search).get('month')
@@ -106,7 +108,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       watching = r && (r.status === 'queued' || r.status === 'running') ? r.id : 0
       btn.textContent = r?.status === 'done' ? L('Write it again', 'Viết lại') : L('Look back with AI', 'AI nhìn lại tháng này')
       if (!r) return out.replaceChildren()
-      if (r.status === 'failed') return say(L("The model couldn't write it; try again.", 'Mô hình chưa viết được, bạn thử lại nhé.'))
+      if (r.status === 'failed') { refreshAiQuota(); return say(L("The model couldn't write it; try again.", 'Mô hình chưa viết được, bạn thử lại nhé.')) }
       if (r.status !== 'done' || !r.text) {
         say(r.status === 'running' ? L('Reading your month…', 'AI đang đọc tháng của bạn…') : L(`In the queue (${r.position ?? '…'})…`, `Đang xếp hàng (thứ ${r.position ?? '…'})…`))
         const id = r.id
@@ -127,7 +129,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     pick.onchange = load
     btn.onclick = async () => {
       btn.disabled = true
-      const r = await api('journal/summary', 'POST', { month: pick.value, lang: VI ? 'vi' : 'en' }).catch(() => null)
+      const r = await postAi('journal/summary', JSON.stringify({ month: pick.value, lang: VI ? 'vi' : 'en' })).catch(() => null)
       btn.disabled = false
       if (!r) return say(L('No connection; try again.', 'Mất kết nối, bạn thử lại nhé.'))
       if (r.status === 401) return login()

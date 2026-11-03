@@ -1,6 +1,7 @@
 // AI readings, for any chart on the page (the birth chart, the Tử Vi chart): ask for one, follow it through the server's
 // queue (oldest first), show it as a lead and cards with its sources set quieter, and list the ones kept in the account.
 // Readings and follow-up questions share the account's five AI calls per 24 hours.
+import { postAi, refreshAiQuota } from './ai-quota.ts'
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Birth = Record<string, any> & { name: string; date: string; time: string }
@@ -59,7 +60,7 @@ export function aiReadings(o: AiOptions) {
       setTimeout(async () => { if (watching !== r.id) return; const d = await (await api(`readings/${r.id}`))?.json().catch(() => null); if (d?.reading && watching === r.id) { show(d.reading); if (d.reading.status === 'done') list() } }, 3000)
       return
     }
-    if (r.status === 'failed' || !r.text) { say(L("The model couldn't finish this reading (a fault on our side). It doesn't count against today's readings.", 'Chưa viết xong do lỗi hệ thống. Lượt này không bị tính.')); out.append(retry()); return }
+    if (r.status === 'failed' || !r.text) { refreshAiQuota(); say(L("The model couldn't finish this reading (a fault on our side). It doesn't count against today's readings.", 'Chưa viết xong do lỗi hệ thống. Lượt này không bị tính.')); out.append(retry()); return }
     dispatchEvent(new CustomEvent('usage-complete', { detail: o.kind === 'numerology' ? 'num' : o.kind }))
     // the five parts: the overview as a lead, the other four as cards; the sources in brackets set quieter
     const parts: { title: string; paras: string[] }[] = []
@@ -106,12 +107,7 @@ export function aiReadings(o: AiOptions) {
     h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
     const tarot = o.kind === 'tarot', iching = o.kind === 'iching', pair = o.kind === 'couple', num = o.kind === 'numerology'
     h.append(num ? L('Ask about your numbers', 'Hỏi thêm về các chỉ số của bạn') : pair ? L('Ask about the two of you', 'Hỏi thêm về hai bạn') : tarot ? L('Ask about this spread', 'Hỏi thêm về trải bài này') : iching ? L('Ask about this hexagram', 'Hỏi thêm về quẻ này') : L('Ask about this chart', 'Hỏi thêm về lá số này'))
-    // The account's remaining AI calls across every feature, as dots and in words.
-    const quota = el('p', 'ai-quota'), dots = el('span', 'dots')
-    dots.setAttribute('aria-hidden', 'true')
-    dots.append(...Array.from({ length: per }, (_, i) => el('i', i < left ? 'on' : '')))
-    quota.append(dots, L(`${left}/${per} AI calls left · shared across all features (24h)`, `Còn ${left}/${per} lượt AI · dùng chung mọi chức năng (24 giờ)`))
-    head.append(h, quota)
+    head.append(h)
     const intro = el('p', 'note', num
       ? L('The AI answers from your numbers and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên các chỉ số và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
       : pair
@@ -136,7 +132,7 @@ export function aiReadings(o: AiOptions) {
         who.append('Atlas AI')
         ans.append(who)
         if (q.status === 'done' && q.answer) ans.append(...q.answer.split('\n').map((x) => x.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()).filter(Boolean).map(para))
-        else if (q.status === 'failed') { ans.classList.add('failed'); ans.append(el('p', 'note', L("The model couldn't answer this one; it doesn't count, ask again.", 'Mô hình chưa trả lời được câu này (không tính lượt), bạn hỏi lại nhé.'))) }
+        else if (q.status === 'failed') { refreshAiQuota(); ans.classList.add('failed'); ans.append(el('p', 'note', L("The model couldn't answer this one; it doesn't count, ask again.", 'Mô hình chưa trả lời được câu này (không tính lượt), bạn hỏi lại nhé.'))) }
         else {
           ans.setAttribute('aria-busy', 'true')
           const t = el('p', 'note ai-typing')
@@ -174,6 +170,7 @@ export function aiReadings(o: AiOptions) {
     drop.onclick = () => { about = null; tag.hidden = true; ta.focus() }
     askAbout = (s) => { about = s; tag.replaceChildren(L(`About “${s}”:`, `Về phần “${s}”:`), drop); tag.hidden = false; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus({ preventScroll: true }) }
     ta.maxLength = MAX_QUESTION; ta.rows = 1; ta.required = true; ta.enterKeyHint = 'send'
+    ta.id = `${o.kind}-ai-question`; send.id = `${o.kind}-ai-send`
     ta.placeholder = waiting ? L('Waiting for the answer…', 'Đang đợi câu trả lời…') : num ? L('Ask anything about your numbers…', 'Hỏi bất cứ điều gì về các chỉ số của bạn…') : pair ? L('Ask anything about the two of you…', 'Hỏi bất cứ điều gì về hai bạn…') : tarot ? L('Ask anything about these cards…', 'Hỏi bất cứ điều gì về các lá bài này…') : iching ? L('Ask anything about this hexagram…', 'Hỏi bất cứ điều gì về quẻ này…') : L('Ask anything about this chart…', 'Hỏi bất cứ điều gì về lá số này…')
     ta.setAttribute('aria-label', L('Your question', 'Câu hỏi của bạn'))
     send.type = 'submit'; send.setAttribute('aria-label', L('Send', 'Gửi'))
@@ -188,7 +185,7 @@ export function aiReadings(o: AiOptions) {
       const question = ta.value.trim()
       if (!question) return
       ta.disabled = send.disabled = true; form.classList.add('sending')
-      const res = await api(`readings/${r.id}/questions`, 'POST', { question, ...(about && { section: about }) })
+      const res = await postAi(`readings/${r.id}/questions`, JSON.stringify({ question, ...(about && { section: about }) })).catch(() => null)
       const d = await res?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
       if (res?.ok && d?.reading) { redraw(d.reading).querySelector('.ai-qa:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return }
       ta.disabled = false; form.classList.remove('sending'); fit()
@@ -212,7 +209,7 @@ export function aiReadings(o: AiOptions) {
     if (!b) return
     if (btn.disabled) return
     btn.disabled = true
-    const r = await api('readings', 'POST', { lang: VI ? 'vi' : 'en', ...b })
+    const r = await postAi('readings', JSON.stringify({ lang: VI ? 'vi' : 'en', ...b })).catch(() => null)
     const d = await r?.json().catch(() => null) as { reading?: Reading; limit?: number; error?: string } | null
     // no answer (the connection dropped) or one already waiting: it may be on its way, so look before asking again
     const open = !r || d?.error === 'busy' ? (await (await api('readings'))?.json().catch(() => null) as { readings?: Reading[] } | null)?.readings

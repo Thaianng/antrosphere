@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, readdirSync } from 'node:fs'
 import worker, { type Env } from '../worker/index.ts'
+import { sqliteBinding } from './sqlite-binding.ts'
 
 const db = new DatabaseSync(':memory:')
 const migrations = readdirSync(new URL('../migrations/', import.meta.url)).filter(file => file.endsWith('.sql')).sort()
@@ -14,15 +15,9 @@ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = 99')
 db.exec("UPDATE ai_questions SET status = 'failed' WHERE id = 31")
 assert.equal(db.prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = 99 AND status != 'failed'").get()!.n, 1)
 db.exec('DELETE FROM users WHERE id = 99')
-const statement = (sql: string, args: SQLInputValue[]) => ({
-  bind: (...values: SQLInputValue[]) => statement(sql, values),
-  async first<T>(): Promise<T | null> { return (db.prepare(sql).get(...args) ?? null) as T | null },
-  async all<T>(): Promise<{ results: T[] }> { return { results: db.prepare(sql).all(...args) as T[] } },
-  async run(): Promise<{ results: never[] }> { db.prepare(sql).run(...args); return { results: [] } },
-})
 const jobs: Parameters<NonNullable<Env['READINGS']>['send']>[0][] = []
 const env: Env = {
-  DB: { prepare: sql => statement(sql, []), batch: statements => Promise.all(statements.map(statement => statement.all<never>())) },
+  DB: sqliteBinding(db),
   ASSETS: { fetch: async () => { throw new Error('Quota checks must only request API routes.') } },
   GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', LLM_URL: 'https://model.example', LLM_TOKEN: 'fixture',
   READINGS: { send: async job => { jobs.push(job) } },
@@ -41,16 +36,22 @@ type Reading = { id: number; asksLeft: number; asksPerDay: number }
 const create = async (path: string, body: object): Promise<Reading> => {
   const response = await request(path, 'POST', body, 1)
   assert.equal(response.status, 200, `${path}: ${await response.clone().text()}`)
+  assert.equal(response.headers.get('X-AI-Consumed'), '1', 'A newly accepted AI request must identify its quota charge.')
   const { reading } = await response.json() as { reading: Reading }
   db.prepare("UPDATE ai_readings SET status = 'done', text = 'Saved reading' WHERE id = ?").run(reading.id)
   return reading
 }
 const tarot = { kind: 'tarot', lang: 'vi', spread: 'three', cards: [[0, false], [1, false], [2, false]], question: '' }
 const numbers = { kind: 'numerology', lang: 'vi', name: 'Nguyen An', date: '1990-01-01', question: '' }
+const initialQuota = await request('ai-quota', 'GET', null, 1)
+assert.equal(initialQuota.status, 200)
+assert.equal(initialQuota.headers.get('Cache-Control'), 'no-store')
+assert.deepEqual(await initialQuota.json(), { left: 5, limit: 5 })
 const first = await create('readings', tarot)
 assert.equal(first.asksLeft, 4, 'A reading must consume one call from the account pool.')
 const followup = await request(`readings/${first.id}/questions`, 'POST', { question: 'Tôi nên hiểu điều này thế nào?' }, 1)
 assert.equal(followup.status, 200)
+assert.equal(followup.headers.get('X-AI-Consumed'), '1')
 assert.equal(((await followup.json()) as { reading: Reading }).reading.asksLeft, 3)
 db.exec("UPDATE ai_questions SET status = 'done', answer = 'Saved answer'")
 await create('readings', numbers)
@@ -59,6 +60,7 @@ const summary = await create('journal/summary', { month: '2026-01', lang: 'vi' }
 assert.equal(summary.asksLeft, 0)
 assert.equal(summary.asksPerDay, 5)
 assert.equal(jobs.length, 5)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 0, limit: 5 })
 
 for (const [path, body] of [
   ['readings', tarot], ['daily', { date: '1991-01-01', lang: 'vi' }],
@@ -71,6 +73,7 @@ for (const [path, body] of [
 }
 assert.equal(jobs.length, 5, 'Rejected requests must not enter the queue.')
 assert.equal((await request('daily', 'POST', { date: '1990-01-01' }, 1)).status, 200, 'Reopening a cached daily reading is free.')
+assert.equal((await request('daily', 'POST', { date: '1990-01-01' }, 1)).headers.get('X-AI-Consumed'), null)
 assert.equal((await request('journal/summary', 'POST', { month: '2026-01' }, 1)).status, 200, 'Reopening a cached summary is free.')
 assert.equal((await request(`readings/${first.id}`, 'GET', null, 1)).status, 200)
 assert.equal((await request('readings', 'POST', tarot, 2)).status, 200, 'Accounts must have independent pools.')

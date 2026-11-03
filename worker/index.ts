@@ -287,6 +287,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const user = await currentUser(req, env)
   if (path === '/api/me' && method === 'GET') return json({ user: user && { name: user.name, email: user.email, picture: user.picture } })
   if (!user) return json({ error: 'signed out' }, 401)
+  if (path === '/api/ai-quota' && method === 'GET') return json({ left: Math.max(0, AI_CALLS_PER_DAY - await aiUsedToday(env, user.id)), limit: AI_CALLS_PER_DAY })
 
   // Landing metadata only; no journal text or AI generation, and no profile setup side effects.
   if (path === '/api/home' && method === 'GET') {
@@ -392,7 +393,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     await env.READINGS.send({ id: row.id })
     const result = await reading(env, user.id, row.id)
-    return json({ reading: result, left: result!.asksLeft })
+    return json({ reading: result, left: result!.asksLeft }, 200, { 'X-AI-Consumed': '1' })
   }
   // Today's short AI reading shares the account quota; reopening it is free, and the last week is kept.
   if (path === '/api/daily' && (method === 'GET' || method === 'POST')) {
@@ -406,7 +407,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const row = await createReading(env, user.id, JSON.stringify(b), raw.lang === 'en' ? 'en' : 'vi', Date.now())
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     await env.READINGS.send({ id: row.id })
-    return json({ reading: await reading(env, user.id, row.id) })
+    return json({ reading: await reading(env, user.id, row.id) }, 200, { 'X-AI-Consumed': '1' })
   }
   // tarot spreads drawn while signed in: the latest 50 to look back on, one kept per draw (the latest MAX_DRAWS), one deleted
   if (path === '/api/tarot' && method === 'GET') return json({ draws: await draws(env, user.id, 50) })
@@ -449,7 +450,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     if (had) await env.DB.prepare('DELETE FROM ai_readings WHERE id = ? AND user_id = ?').bind(had.id, user.id).run()
     await env.READINGS.send({ id: row.id })
-    return json({ reading: await reading(env, user.id, row.id) })
+    return json({ reading: await reading(env, user.id, row.id) }, 200, { 'X-AI-Consumed': '1' })
   }
   const rm = path.match(/^\/api\/readings\/(\d+)$/)
   if (rm && method === 'GET') {
@@ -480,7 +481,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       .bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, created, user.id, created - DAY * 1000, AI_CALLS_PER_DAY).first<{ id: number }>()
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     await env.READINGS.send({ q: row.id })
-    return json({ reading: await reading(env, user.id, +qm[1]) })
+    return json({ reading: await reading(env, user.id, +qm[1]) }, 200, { 'X-AI-Consumed': '1' })
   }
   if (path === '/api/export' && method === 'GET') {
     const s = await env.DB.prepare('SELECT data, updated FROM settings WHERE user_id = ?').bind(user.id).first<{ data: string; updated: number }>()

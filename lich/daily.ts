@@ -1,6 +1,7 @@
 // "Reading by AI for today" in "Your day": a short reading of the day, the card and the person's age and numbers, one a
 // day for each birth date and kept for the day (src/daily.ts writes the prompt; the server's queue writes the text). It
 // shares the account's quota with every other AI feature.
+import { postAi, refreshAiQuota } from './ai-quota.ts'
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string }
 type R = { id: number; status: string; text?: string | null; position?: number }
 
@@ -8,6 +9,7 @@ export function dailyAi({ VI, L }: Ctx) {
   const box = document.createElement('div'), out = document.createElement('div'), btn = document.createElement('button')
   box.className = 'td-ai'; out.className = 'td-ai-out'; out.setAttribute('aria-live', 'polite')
   btn.type = 'button'; btn.className = 'pill td-ai-btn'; btn.textContent = L('Reading by AI for today', 'AI đọc cho hôm nay')
+  btn.id = 'td-ai'
   btn.title = L('Uses one of your account’s 5 shared AI calls per 24 hours.', 'Dùng một trong 5 lượt AI chung của tài khoản trong 24 giờ.')
   box.append(out, btn)
   const api = (path: string, method = 'GET', body?: unknown) => fetch(`/api/${path}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null)
@@ -22,14 +24,14 @@ export function dailyAi({ VI, L }: Ctx) {
       out.append(Object.assign(document.createElement('small'), { className: 'note', textContent: L('Written by a language model, so it can be wrong; for reflection, not prediction.', 'Do mô hình ngôn ngữ viết nên có thể sai; để suy ngẫm, không phải tiên đoán.') }))
       return
     }
-    if (r.status === 'failed') return say(L("The model couldn't write it; try again.", 'Mô hình chưa viết được, bạn thử lại nhé.'))
+    if (r.status === 'failed') { refreshAiQuota(); return say(L("The model couldn't write it; try again.", 'Mô hình chưa viết được, bạn thử lại nhé.')) }
     say(r.status === 'running' ? L('Writing your day…', 'AI đang viết cho hôm nay của bạn…') : L(`In the queue (${r.position ?? '…'}); it'll be here in a moment.`, `Đang xếp hàng (thứ ${r.position ?? '…'}), chờ một chút nhé.`))
     const id = r.id
     setTimeout(async () => { if (watching !== id) return; const d = await (await api(`readings/${id}`))?.json().catch(() => null); if (watching === id && d?.reading) show(d.reading) }, 3000)
   }
   btn.onclick = async () => {
     btn.disabled = true
-    const res = await api('daily', 'POST', { date: birth, lang: VI ? 'vi' : 'en' })
+    const res = await postAi('daily', JSON.stringify({ date: birth, lang: VI ? 'vi' : 'en' })).catch(() => null)
     btn.disabled = false
     if (!res) return say(L('No connection; try again.', 'Mất kết nối, bạn thử lại nhé.'))
     if (res.status === 401) return say(L('Sign in to get a reading of your day.', 'Hãy đăng nhập để AI đọc cho bạn.'))
