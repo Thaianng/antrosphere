@@ -49,6 +49,7 @@ import { PLANET_RINGS, ringTextureData } from './planet-rings'
 import { createMoonGeometry, createShapedMoonGeometry, moonShape, MOON_SHAPE_URL, moonPreviewTexture, moonDetailTexture } from './moon-visuals'
 import { createSolarEffects } from './solar-effects'
 import { presentationRadius, inertialDays, SCALES, isScaleMode, type Scale, type ScaleMode } from './system-presentation'
+import { SCOPES, SEEING, EYEPIECES, optics, usableEyepieces, orientation, cameraFov, createEyepiecePass } from './telescope'
 import './style.css'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -124,6 +125,8 @@ composer.addPass(new RenderPass(scene, camera))
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), QUALITY === 'cinematic' ? .55 : .45, .4, 1.0)
 if (GRAPHICS.bloom) composer.addPass(bloom)
 if (QUALITY === 'cinematic') composer.addPass(createCinematicGrade(.24))
+const eyepiece = createEyepiecePass() // telescope view under the night sky (off otherwise)
+composer.addPass(eyepiece)
 composer.addPass(new OutputPass())
 
 addEventListener('resize', () => {
@@ -2334,7 +2337,7 @@ function select(n: Node) {
   planetExplorer.select(n.b)
   interiorExplorer.select(n.b.id)
   spacecraftExplorer.select(n.b.id)
-  if (sky) skyPick = n
+  if (sky) { skyPick = n; if (scope) { scope.track = true; scopeUI() } }
   $('info').hidden = !$('events').hidden || !$('settings').hidden // an open side panel keeps the slot
   $('info-kind').textContent = kindLabel(n)
   $('info-name').textContent = n.b.name
@@ -3240,6 +3243,27 @@ const skyPlanets = (() => {
   return p
 })()
 const planetMag = (n: Node) => magOf(n.b.id, toJD(simMs))
+// Bright moons for the telescope: sub-pixel discs that rasterise to nothing, drawn as points at their mean opposition
+// magnitude (drawn before the planets, so one passing behind its planet's disc is hidden by it).
+const SCOPE_MOONS: [string, number][] = [['io', 5.0], ['europa', 5.3], ['ganymede', 4.6], ['callisto', 5.7], ['titan', 8.4], ['rhea', 9.7], ['tethys', 10.2], ['dione', 10.4], ['iapetus', 11.0], ['enceladus', 11.7], ['titania', 13.9], ['oberon', 14.1], ['triton', 13.5], ['phobos', 11.3], ['deimos', 12.4]]
+const scopeMoons = (() => {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SCOPE_MOONS.length * 3), 3))
+  g.setAttribute('mag', new THREE.BufferAttribute(Float32Array.from(SCOPE_MOONS.map(([, m]) => m)), 1))
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SCOPE_MOONS.length * 3).fill(1), 3))
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `attribute float mag; attribute vec3 color; uniform float scale; uniform float limit; varying vec3 vCol; varying float vA;
+void main(){ vec3 d = (viewMatrix * vec4(position, 0.0)).xyz; gl_Position = projectionMatrix * vec4(d, 1.0); gl_Position.z = gl_Position.w * 0.999998;
+  float m = limit - mag; gl_PointSize = scale * clamp(1.4 + 0.32 * m, 1.3, 4.0); vA = clamp(0.12 + 0.11 * m, 0.0, 1.0); vCol = color; }`,
+    fragmentShader: S.starFrag, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { scale: { value: DPR }, limit: { value: 12 }, fade: { value: 1 } },
+  }))
+  p.renderOrder = -8
+  p.frustumCulled = false
+  p.visible = false
+  scene.add(p)
+  return p
+})()
 
 // Compass points on the horizon.
 const COMPASS = LANG === 'vi' ? ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
@@ -3454,6 +3478,19 @@ function updateSky() {
   const s = sky!
   skyFrame()
   camera.position.copy(earth.vis).addScaledVector(s.up, earth.rVis * 1.0002)
+  if (scope) updateScope(s)
+  scopeMoons.visible = !!scope
+  if (scope) {
+    const P = scopeMoons.geometry.attributes.position.array as Float32Array, C = scopeMoons.geometry.attributes.color.array as Float32Array
+    SCOPE_MOONS.forEach(([id], i) => {
+      const n = byId.get(id)
+      if (!n) { C.fill(0, i * 3, i * 3 + 3); return }
+      vC.subVectors(n.vis, camera.position).normalize().toArray(P, i * 3)
+      C.fill(1, i * 3, i * 3 + 3)
+    })
+    scopeMoons.geometry.attributes.position.needsUpdate = scopeMoons.geometry.attributes.color.needsUpdate = true
+    ;(scopeMoons.material as THREE.ShaderMaterial).uniforms.limit.value = 2.7 + 5 * Math.log10(scope.s.D) // telescopic limiting magnitude
+  }
   controls.target.copy(camera.position).add(skyDir(s.az * DEG, s.alt * DEG, vA))
   setUp(s.up)
   camera.lookAt(controls.target)
@@ -3474,8 +3511,13 @@ function updateSky() {
   SKY_PLANETS.forEach(([id], i) => {
     if (id === 'iss') return
     const n = byId.get(id)!
-    vC.subVectors(n.vis, camera.position).normalize().toArray(P, i * 3)
+    const dist = vC.subVectors(n.vis, camera.position).length()
+    vC.divideScalar(dist).toArray(P, i * 3)
     M[i] = planetMag(n)
+    // once the real disc is resolved (through a telescope), the point gives way to it
+    const discPx = (n.rVis / dist) * innerHeight / (2 * Math.tan(camera.fov * DEG / 2)), k = 1 - THREE.MathUtils.smoothstep(discPx, 1.2, 3.5)
+    const Cc = skyPlanets.geometry.attributes.color.array as Float32Array, base = SKY_PLANETS[i][1]
+    Cc[i * 3] = base[0] * k; Cc[i * 3 + 1] = base[1] * k; Cc[i * 3 + 2] = base[2] * k
   })
   // the ISS: bright (magnitude ~ −1.8 at 1,000 km) only while sunlit above a dark sky
   const iss = issRec && passes ? passes.lookAt(issRec, s.lat, s.lon, simMs) : null, k = SKY_PLANETS.length - 1
@@ -3514,6 +3556,100 @@ function skyHud(sunAlt: number) {
   })
   up.sort((a, b) => a[0] - b[0])
   $('sky-now').textContent = `${state} · ` + (up.length ? (vi ? 'Đang ở trên trời: ' : 'Up now: ') + up.map((u) => u[1]).join(', ') : vi ? 'Không có hành tinh nào trên đường chân trời' : 'No planets above the horizon')
+}
+
+// ───────────── Telescope ─────────────
+// Look through a real instrument: the eyepiece sets the true field, the aperture the finest detail, the air the blur and
+// shimmer. With something picked, the mount tracks it (a motor drive); dragging nudges the view and lets it drift again.
+const ALBEDO: Record<string, number> = { mercury: 0.14, venus: 0.69, mars: 0.17, jupiter: 0.54, saturn: 0.5, uranus: 0.49, neptune: 0.44 } // geometric albedo
+type ScopeState = { s: (typeof SCOPES)[number]; e: number; seeing: number; track: boolean }
+let scope: ScopeState | null = null
+let wheelAt = 0, scopeFovBefore = 70
+const _buf = new THREE.Vector2()
+function scopePrefs(): { id?: string; f?: number; seeing?: string } { try { return JSON.parse(localStorage.getItem('scope') ?? '{}') ?? {} } catch { return {} } }
+function setScope(on: boolean, opt: { scope?: string; eyepiece?: number; seeing?: string; track?: boolean } = {}) {
+  if (on && !sky) return
+  if (on) {
+    const pref = scopePrefs(), was = scope
+    const s = SCOPES.find((x) => x.id === (opt.scope ?? was?.s.id ?? pref.id)) ?? SCOPES[3], eps = usableEyepieces(s)
+    const wantF = opt.eyepiece ?? (was && was.s === s ? eps[was.e]?.f : pref.f)
+    let e = eps.findIndex((x) => x.f === wantF)
+    if (e < 0) e = Math.min(2, eps.length - 1)
+    const sv = SEEING.findIndex((x) => x.id === (opt.seeing ?? (was ? SEEING[was.seeing].id : pref.seeing)))
+    if (!was) scopeFovBefore = sky!.fov
+    scope = { s, e, seeing: sv < 0 ? 1 : sv, track: opt.track ?? (was ? was.track : !!skyPick) }
+    try { localStorage.setItem('scope', JSON.stringify({ id: s.id, f: eps[e].f, seeing: SEEING[scope.seeing].id })) } catch {}
+  } else {
+    if (scope && sky) sky.fov = scopeFovBefore
+    scope = null
+  }
+  eyepiece.enabled = !!scope
+  eyepiece.uniforms.on.value = scope ? 1 : 0
+  document.body.classList.toggle('scope', !!scope)
+  scopeUI()
+}
+function stepEyepiece(d: number) {
+  if (!scope) return
+  const eps = usableEyepieces(scope.s), e = THREE.MathUtils.clamp(scope.e + d, 0, eps.length - 1)
+  if (e === scope.e) return
+  setScope(true, { eyepiece: eps[e].f })
+  toast(scopeLine())
+}
+function scopeLine() {
+  const sc = scope!, ep = usableEyepieces(sc.s)[sc.e], o = optics(sc.s, ep), vi = LANG === 'vi'
+  const num = (x: number, d: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: d, minimumFractionDigits: d })
+  const fieldTxt = o.field >= 1 ? `${num(o.field, 1)}°` : `${Math.round(o.field * 60)}′`
+  return `×${Math.round(o.mag)}${sc.s.fixedMag ? '' : ` (${num(ep.f, ep.f < 10 ? 1 : 0)} mm)`} · ${vi ? 'trường nhìn' : 'field'} ${fieldTxt} · ${vi ? 'đồng tử ra' : 'exit pupil'} ${num(o.exitPupil, 1)} mm · ${vi ? 'phân giải' : 'resolves'} ${num(o.dawes, 1)}″`
+}
+function scopeUI() {
+  const b = $('sky-scope'), panel = $('scope-panel'), vi = LANG === 'vi'
+  b.setAttribute('aria-pressed', String(!!scope))
+  panel.hidden = !scope
+  if (!scope) return
+  const sc = scope, inst = $('scope-inst') as HTMLSelectElement, ep = $('scope-ep') as HTMLSelectElement, see = $('scope-seeing') as HTMLSelectElement
+  const opt = (sel: HTMLSelectElement, items: [string, string][], v: string) => {
+    if (sel.options.length !== items.length || [...sel.options].some((o, i) => o.value !== items[i][0])) sel.replaceChildren(...items.map(([val, txt]) => Object.assign(document.createElement('option'), { value: val, textContent: txt })))
+    sel.value = v
+  }
+  opt(inst, SCOPES.map((x) => [x.id, x.name[vi ? 1 : 0]]), sc.s.id)
+  const eps = usableEyepieces(sc.s)
+  opt(ep, eps.map((x) => [String(x.f), sc.s.fixedMag ? `×${sc.s.fixedMag}` : `${x.f} mm · ×${Math.round(sc.s.F / x.f)}`]), String(eps[sc.e].f))
+  ep.disabled = !!sc.s.fixedMag
+  opt(see, SEEING.map((x) => [x.id, x.name[vi ? 1 : 0]]), SEEING[sc.seeing].id)
+  const tr = $('scope-track') as HTMLInputElement
+  tr.checked = sc.track; tr.disabled = !skyPick
+  const o = optics(sc.s, eps[sc.e]), read = $('scope-read')
+  read.textContent = scopeLine() + (skyPick ? ` · ${skyPick.b.name}` : '')
+  if (o.mag > o.maxUseful) read.append(Object.assign(document.createElement('span'), { className: 'warn', textContent: vi ? ' · vượt độ phóng đại hữu ích (×' + o.maxUseful + ')' : ` · beyond useful power (×${o.maxUseful})` }))
+}
+$('sky-scope').onclick = () => setScope(!scope)
+$('scope-inst').onchange = (e) => setScope(true, { scope: (e.target as HTMLSelectElement).value })
+$('scope-ep').onchange = (e) => setScope(true, { eyepiece: +(e.target as HTMLSelectElement).value })
+$('scope-seeing').onchange = (e) => setScope(true, { seeing: (e.target as HTMLSelectElement).value })
+$('scope-track').onchange = (e) => { if (scope) { scope.track = (e.target as HTMLInputElement).checked; scopeUI() } }
+/** Each frame under the scope: follow the target, set the true field, and degrade the image as the optics and air would. */
+function updateScope(s: NonNullable<typeof sky>) {
+  const sc = scope!, ep = usableEyepieces(sc.s)[sc.e], o = optics(sc.s, ep)
+  if (sc.track && skyPick) {
+    const [alt, az] = altAz(vA.subVectors(skyPick.vis, camera.position).normalize())
+    if (alt > -2) { s.az = az; s.alt = Math.min(alt, 89.5) }
+  }
+  s.fov = cameraFov(o.field, innerWidth, innerHeight)
+  renderer.getDrawingBufferSize(_buf)
+  const ppa = (0.9 * Math.min(_buf.x, _buf.y)) / (o.field * 3600) // pixels per arcsecond inside the field stop
+  const seeSigma = SEEING[sc.seeing].fwhm / 2.355, share = THREE.MathUtils.clamp(sc.s.D / 250, 0.3, 0.9) // small apertures see the image dance, large ones see it blur
+  const u = eyepiece.uniforms
+  u.res.value.copy(_buf)
+  u.time.value = realT
+  u.sigma.value = THREE.MathUtils.clamp(Math.hypot(o.airySigma, seeSigma * share) * ppa, 0.45, 14)
+  u.wobble.value = Math.min(seeSigma * (1.2 - share) * ppa, 18)
+  u.flip.value = orientation(sc.s.kind)
+  u.fringe.value = sc.s.kind === 'refractor' ? Math.min(0.35 * ppa, 2.5) : 0
+  // The renderer lights every world alike; in the eyepiece surface brightness goes as albedo / (distance from the Sun)².
+  // Relative to Jupiter, compressed the way the eye adapts (Venus dazzles, Saturn is mellower).
+  const alb = skyPick ? ALBEDO[skyPick.b.id] : undefined, rAU = skyPick ? (skyPick.parent?.phys ?? skyPick.phys).length() * UNIT / 1.495978707e8 : 0
+  const surf = alb && rAU > 0.05 ? THREE.MathUtils.clamp(Math.pow((alb / 0.54) * (5.2 / rAU) ** 2, 0.3), 0.55, 3.2) : 1
+  u.gain.value = THREE.MathUtils.clamp(0.55 + 0.25 * o.exitPupil, 0.6, 1.4) * surf // high power spreads the light: a dimmer image
 }
 
 function enterSky() {
@@ -3557,6 +3693,7 @@ function skyButton(on: boolean) {
 function exitSky() {
   if (!sky) return
   const s = sky
+  if (scope) setScope(false)
   sky = skyPick = null
   scTarget = s.saved.scale
   Object.assign(sc, scTarget) // snap back: a fly-out sized at real scale would end inside the re-enlarged Earth
@@ -3565,7 +3702,7 @@ function exitSky() {
   controls.enabled = true
   earth.mat!.visible = true
   earth.mesh!.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.defines?.CLOUDS !== undefined) o.visible = true })
-  groundMesh.visible = skyPlanets.visible = altazGrid.visible = eqGrid.visible = false
+  groundMesh.visible = skyPlanets.visible = altazGrid.visible = eqGrid.visible = scopeMoons.visible = false
   skyStarFade.value = 1
   compassEls.forEach((el) => (el.style.display = 'none'))
   issEl.style.display = 'none'
@@ -3596,15 +3733,19 @@ function exitSky() {
     pts.set(e.pointerId, [e.clientX, e.clientY])
     if (pts.size === 2) {
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1])
+      if (pinch && scope) { if (Math.abs(Math.log(d / pinch)) > 0.25) { stepEyepiece(d > pinch ? 1 : -1); pinch = d } return }
       if (pinch) sky.fov = THREE.MathUtils.clamp((sky.fov * pinch) / d, 5, 100)
       pinch = d
       return
     }
-    const k = sky.fov / innerHeight
-    sky.az = (sky.az - (e.clientX - last[0]) * k + 360) % 360
-    sky.alt = THREE.MathUtils.clamp(sky.alt + (e.clientY - last[1]) * k, -10, 89.5)
+    const k = sky.fov / innerHeight, fl = scope ? orientation(scope.s.kind) : 0 // drag moves the image the way it looks in the eyepiece
+    const dx = (e.clientX - last[0]) * (fl === 0 ? 1 : -1), dy = (e.clientY - last[1]) * (fl === 1 ? -1 : 1)
+    if (scope && (dx || dy)) scope.track = false, scopeUI()
+    sky.az = (sky.az - dx * k + 360) % 360
+    sky.alt = THREE.MathUtils.clamp(sky.alt + dy * k, -10, 89.5)
   })
-  canvas.addEventListener('wheel', (e) => { if (sky) { e.preventDefault(); sky.fov = THREE.MathUtils.clamp(sky.fov * Math.exp(e.deltaY * 0.001), 5, 100) } }, { passive: false })
+  canvas.addEventListener('wheel', (e) => { if (sky && scope) { e.preventDefault(); if (performance.now() - wheelAt > 250 && Math.abs(e.deltaY) > 2) { wheelAt = performance.now(); stepEyepiece(e.deltaY < 0 ? 1 : -1) } return }
+    if (sky) { e.preventDefault(); sky.fov = THREE.MathUtils.clamp(sky.fov * Math.exp(e.deltaY * 0.001), 5, 100) } }, { passive: false })
 }
 
 // Where you are: the browser's location (with permission) or a city from the list.
@@ -3970,6 +4111,8 @@ addEventListener('keydown', (e) => {
   else if (e.key === '+' || e.key === '=') zoomStep(90)
   else if (e.key === '-' || e.key === '_') zoomStep(-90)
   else if (e.key === 'Escape' && (!eventsEl.hidden || !settingsEl.hidden)) { openEvents(false); openSettings(false) }
+  else if (sky && scope && (e.key === ']' || e.key === '[')) stepEyepiece(e.key === ']' ? 1 : -1)
+  else if (sky && (e.key === 'k' || e.key === 'K')) setScope(!scope)
   else if (e.key === 'n' || e.key === 'N') $('btn-sky').click()
   else if (e.key === 'Escape' && !$('skyloc').hidden) openSkyLoc(false)
   else if (e.key === 'Escape' && sky) exitSky()
@@ -4204,4 +4347,4 @@ function systemPresentationState() {
     return { id: n.b.id, physicalRadiusKm: n.b.radius, radius: n.rVis, drawn: n.rDraw ?? n.rVis, pixels: (n.rDraw ?? n.rVis) / depth * f, screen: [p.x, p.y], position: n.vis.toArray(), physical: n.phys.toArray(), visible: n.shown && n.group.visible && depth > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }
   }) }
 }
-Object.assign(window, { atlas: { capture, go: (id: string) => goTo(id), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, scale: setScale, inspect: () => inspectPlanet(focus), pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { visible: focus.shown, vertices: focus.mesh?.geometry.getAttribute('position')?.count ?? 0, ringsKm: ringBounds(focus.b) ?? null, model: focus.b.model ? { file: focus.b.model.url, loaded: !!focus.model } : null, terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, spacecraft: spacecraftExplorer.state(), mercuryMission: spacecraftExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })
+Object.assign(window, { atlas: { capture, go: (id: string) => goTo(id), sky: (p: Place) => { skyPlace = p; startSky(p) }, look: (id: string) => { const n = byId.get(id); if (n && sky) lookInSky(n) }, telescope: (o: Parameters<typeof setScope>[1] & { on?: boolean } = {}) => setScope(o.on ?? true, o), time: (iso: string) => setTime(Date.parse(iso)), layer: setLayer, scale: setScale, inspect: () => inspectPlanet(focus), pause: (p = true) => { paused = p; renderRate() }, cosmic: (yr: number) => (cosmicYr = yr), solarTime: (seconds: number) => solarEffects.seek(seconds), state: () => ({ focus: focus.b.id, flying: !!flight, dist: camera.position.distanceTo(controls.target), view: atlasView(), simMs, quality: QUALITY, weatherDays: WT.value, system: systemPresentationState(), solar: solarEffects.state(), surface: { visible: focus.shown, vertices: focus.mesh?.geometry.getAttribute('position')?.count ?? 0, ringsKm: ringBounds(focus.b) ?? null, model: focus.b.model ? { file: focus.b.model.url, loaded: !!focus.model } : null, terrainTiles: focus.tiles?.drawnCount ?? 0, detail: detailMaps.state(), width: focus.mat?.uniforms.map.value?.image?.width ?? 0, height: focus.mat?.uniforms.map.value?.image?.height ?? 0, inspection: planetInspection ? { id: planetInspection.node.b.id, latitude: planetInspection.latitude, longitude: planetInspection.longitude } : null }, spacecraft: spacecraftExplorer.state(), mercuryMission: spacecraftExplorer.state(), interior: interiorExplorer.state(), cinematic: cinematicExplorer.state(), environment: planetExplorer.state(), weather: planetExplorer.weather(focus.b.id), gpu: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures } }) } })

@@ -468,8 +468,8 @@ body.sky .zoom, body.sky #crumbs { display: none; }
 #skybar .sky-back { order: 10; flex-basis: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; margin-top: 4px; border: 1px solid rgba(127, 227, 255, 0.45); border-radius: 8px; background: rgba(127, 227, 255, 0.08); color: var(--accent); font-size: 12.5px; letter-spacing: 0.04em; }
 #skybar .sky-back:hover { background: rgba(127, 227, 255, 0.16); box-shadow: var(--glow); }
 #skybar .sky-back svg { width: 14px; height: 14px; }
-#sky-iss, #sky-tonight { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); }
-#sky-iss svg, #sky-tonight svg { width: 14px; height: 14px; }
+#sky-iss, #sky-tonight, #sky-scope { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); }
+#sky-iss svg, #sky-tonight svg, #sky-scope svg { width: 14px; height: 14px; }
 #skybar .sky-list { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
 #skybar .sky-list[hidden] { display: none; }
 #skybar .sky-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--faint); font-size: 12px; }
@@ -518,3 +518,13 @@ body.sky .zoom, body.sky #crumbs { display: none; }
 @media (max-height: 500px) and (orientation: landscape) { #planet-detail-card { width: min(280px, calc(50vw - 24px)); max-height: calc(100dvh - var(--atlas-header-bottom, 80px) - 12px); overflow: auto; } }
 
 body.planet-inspecting .atlas-header > .tl { padding: 8px 12px; border: 1px solid var(--faint); border-radius: 8px; background: #08101bf2; }
+
+/* Telescope eyepiece under the night sky */
+#sky-scope[aria-pressed="true"] { color: #ffd38a; }
+#scope-panel { flex-basis: 100%; display: grid; grid-template-columns: 1fr; gap: 6px; padding: 8px 0 2px; border-top: 1px solid var(--faint); }
+#scope-panel[hidden] { display: none; }
+#scope-panel label:not(.tog) { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+#scope-panel select { min-width: 0; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--faint); background: rgba(0, 0, 0, 0.35); color: var(--fg); font: inherit; font-size: 12px; }
+#scope-read { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg); font-variant-numeric: tabular-nums; }
+#scope-read .warn { color: #ffb36b; }
+body.scope #labels { display: none; }

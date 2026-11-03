@@ -50,6 +50,7 @@
       <symbol id="i-sat" viewBox="0 0 24 24"><rect x="9.5" y="9.5" width="5" height="5" rx="1" transform="rotate(45 12 12)"/><path d="m5.5 5.5 3 3M15.5 15.5l3 3"/><rect x="2" y="2" width="5" height="5" rx="1" transform="rotate(45 4.5 4.5)"/><rect x="17" y="17" width="5" height="5" rx="1" transform="rotate(45 19.5 19.5)"/></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17"/></symbol>
       <symbol id="i-exo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-25 12 12)"/><circle cx="19.5" cy="8.6" r="1.6"/></symbol>
+      <symbol id="i-scope" viewBox="0 0 24 24"><path d="M3.5 12.5l13-6 1.6 3.6-13 6z"/><path d="M18.1 10.1l2.3-1-1.6-3.6-2.3 1"/><path d="M10 14.5l-2.5 7M11.5 13.8l3 7.7"/></symbol>
       <symbol id="i-sky" viewBox="0 0 24 24"><path d="M2.5 19.5h19"/><path d="M5 19.5a7 7 0 0 1 14 0"/><path d="M8 5.5l.6 1.4 1.4.6-1.4.6L8 9.5l-.6-1.4-1.4-.6 1.4-.6zM16.5 3.5l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4z" fill="currentColor" stroke="none"/></symbol>
       <symbol id="i-scale" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.5"/><circle cx="17" cy="12" r="1.5"/><path d="M11 12h2" stroke-dasharray="1 2"/></symbol>
       <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></symbol>
@@ -241,10 +242,18 @@
       <label class="tog"><span>RA/Dec grid</span><input type="checkbox" role="switch" data-layer="eqgrid" /></label>
       <p id="sky-now" aria-live="polite"></p>
       <button id="sky-tonight" aria-expanded="false" aria-controls="tonight-list"><svg aria-hidden="true"><use href="#i-sky"/></svg><span>Tonight</span></button>
+      <button id="sky-scope" aria-pressed="false" title="Look through a telescope (K)"><svg aria-hidden="true"><use href="#i-scope"/></svg><span>Telescope</span></button>
       <button id="sky-iss" aria-expanded="false" aria-controls="iss-list"><svg aria-hidden="true"><use href="#i-sat"/></svg><span>ISS passes</span></button>
       <button id="sky-back" class="sky-back"><svg aria-hidden="true"><use href="#i-orbit"/></svg><span>Back to the Solar System</span></button>
       <ul id="iss-list" class="sky-list" hidden></ul>
       <ul id="tonight-list" class="sky-list" hidden></ul>
+      <div id="scope-panel" hidden>
+        <label><span>Instrument</span><select id="scope-inst"></select></label>
+        <label><span>Eyepiece</span><select id="scope-ep"></select></label>
+        <label><span>Air</span><select id="scope-seeing"></select></label>
+        <label class="tog"><span>Track the target</span><input type="checkbox" role="switch" id="scope-track" /></label>
+        <p id="scope-read" aria-live="polite"></p>
+      </div>
       <button class="close" id="sky-exit" aria-label="Leave the night sky"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
 

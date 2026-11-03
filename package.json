@@ -8,7 +8,7 @@
     "build": "node scripts/pack-data.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "data": "node scripts/pack-data.ts",
-    "check": "node src/astro.check.ts && node src/tuvi.check.ts && node src/bazi.check.ts && node src/bazi.accuracy.check.ts",
+    "check": "node src/astro.check.ts && node src/telescope.check.ts && node src/tuvi.check.ts && node src/bazi.check.ts && node src/bazi.accuracy.check.ts",
     "check:bazi": "node src/bazi.check.ts && node src/bazi.accuracy.check.ts",
     "test:bazi": "node scripts/bazi.browser.check.mjs",
     "check:home": "node scripts/home.check.ts",
