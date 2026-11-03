@@ -1,6 +1,7 @@
 // AI readings, for any chart on the page (the birth chart, the Tử Vi chart): ask for one, follow it through the server's
 // queue (oldest first), show it as a lead and cards with its sources set quieter, and list the ones kept in the account.
-// Readings and follow-up questions share the account's five AI calls per 24 hours.
+// Readings and follow-up questions share the account's daily free AI calls.
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { postAi, refreshAiQuota } from './ai-quota.ts'
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,7 +102,7 @@ export function aiReadings(o: AiOptions) {
    *  its place in the queue), then the box to ask the next one; while one waits, look again every few seconds and redraw
    *  just this part. */
   const chat = (r: Reading): HTMLElement => {
-    const qs = r.questions ?? [], left = r.asksLeft ?? 0, per = r.asksPerDay ?? 5, waiting = qs.some((q) => q.status === 'queued' || q.status === 'running')
+    const qs = r.questions ?? [], left = r.asksLeft ?? 0, per = r.asksPerDay ?? AI_CALLS_PER_DAY, waiting = qs.some((q) => q.status === 'queued' || q.status === 'running')
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
     const box = el('section', 'ai-chat'), head = el('header', 'ai-chat-head'), h = el('h3')
     h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
@@ -154,7 +155,7 @@ export function aiReadings(o: AiOptions) {
     }, 3000)
     const status = el('p', 'ai-left')
     status.setAttribute('aria-live', 'polite')
-    const used = L(`You've used all ${per} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${per} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`)
+    const used = L(`You've used all ${per} free AI calls today; they reset at 00:00 Vietnam time. Saved readings remain available.`, `Bạn đã dùng hết ${per} lượt AI miễn phí hôm nay; cấp lại lúc 00:00 giờ Việt Nam. Bài đã lưu vẫn mở được.`)
     if (!left && !waiting) { status.textContent = used; status.classList.add('done'); box.append(status); return box }
     if (!qs.length) {
       const ex = el('div', 'ai-ex')
@@ -221,7 +222,7 @@ export function aiReadings(o: AiOptions) {
     if (r?.status === 401) { say(L('Your session has ended: sign in again. What you entered is kept.', 'Phiên đăng nhập đã hết, bạn đăng nhập lại nhé. Thông tin vừa nhập được giữ.')); if (o.login) out.append(action(L('Sign in', 'Đăng nhập'), o.login)); return }
     if (!r) { say(L("Couldn't reach the server; check the connection.", 'Chưa kết nối được tới máy chủ, bạn kiểm tra mạng nhé.')); out.append(retry()); return }
     say(r?.status === 401 ? L('Sign in to get an AI reading.', 'Đăng nhập để dùng luận giải AI.')
-      : r?.status === 429 ? L(`You've used all ${d?.limit} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${d?.limit} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`)
+      : r?.status === 429 ? L(`You've used all ${d?.limit} free AI calls today; they reset at 00:00 Vietnam time. Saved readings remain available.`, `Bạn đã dùng hết ${d?.limit} lượt AI miễn phí hôm nay; cấp lại lúc 00:00 giờ Việt Nam. Bài đã lưu vẫn mở được.`)
       : d?.error === 'busy' ? L('One of your readings is still in the queue; wait for it to finish.', 'Một lời giải của bạn vẫn đang xếp hàng, đợi nó xong đã nhé.')
       : d?.error === 'too many' ? L(`You have ${d.limit} saved readings; delete some first.`, `Bạn đã lưu ${d.limit} lời giải, hãy xoá bớt trước.`)
       : r?.status === 503 ? L('AI readings are not switched on yet.', 'Luận giải AI chưa được bật.')

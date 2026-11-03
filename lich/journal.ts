@@ -4,6 +4,7 @@
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; api: (path: string, method?: string, body?: unknown) => Promise<Response>; login: () => void }
 type R = { id: number; status: string; text?: string | null; position?: number }
 type E = { text: string; mood: number | null }
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { moodTests, MIN_PER_GROUP, type Test } from '../src/mood.ts'
 import { postAi, refreshAiQuota } from './ai-quota.ts'
 
@@ -96,7 +97,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
     const now = vnDay(), [y, m] = now.split('-').map(Number), prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
     root.id = 'journal-lookback'
     btn.id = 'journal-ai'
-    btn.title = L('Uses one of your account’s 5 shared AI calls per 24 hours.', 'Dùng một trong 5 lượt AI chung của tài khoản trong 24 giờ.')
+    btn.title = L(`Uses one of your account’s ${AI_CALLS_PER_DAY} free AI calls today. Resets at 00:00 Vietnam time.`, `Dùng một trong ${AI_CALLS_PER_DAY} lượt AI miễn phí hôm nay. Cấp lại lúc 00:00 giờ Việt Nam.`)
     for (const [v, t] of [[now.slice(0, 7), L('This month', 'Tháng này')], [prev, L('Last month', 'Tháng trước')]]) pick.add(new Option(`${t} (${+v.slice(5)}/${v.slice(0, 4)})`, v))
     const askedMonth = new URLSearchParams(location.search).get('month')
     if (askedMonth === now.slice(0, 7) || askedMonth === prev) pick.value = askedMonth
@@ -135,7 +136,7 @@ export function initJournal({ VI, L, api, login }: Ctx, onChange: () => void) {
       if (r.status === 401) return login()
       if (r.status === 429) {
         const { limit } = await r.json() as { limit: number }
-        return say(L(`You've used all ${limit} shared AI calls in the last 24 hours. Saved readings remain available.`, `Bạn đã dùng hết ${limit} lượt AI chung trong 24 giờ qua. Bài đã lưu vẫn mở được.`))
+        return say(L(`You've used all ${limit} free AI calls today; they reset at 00:00 Vietnam time. Saved readings remain available.`, `Bạn đã dùng hết ${limit} lượt AI miễn phí hôm nay; cấp lại lúc 00:00 giờ Việt Nam. Bài đã lưu vẫn mở được.`))
       }
       if (r.status === 409) return say(L(`Write at least ${MIN} entries in that month first.`, `Cần ít nhất ${MIN} trang nhật ký trong tháng đó.`))
       if (!r.ok) return say(L('AI readings are unavailable right now.', 'Luận giải AI đang tạm dừng.'))

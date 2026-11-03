@@ -1,6 +1,7 @@
 // I Ching (Kinh Dịch): ask a question (or not), cast a hexagram by tossing three coins six times or by the present moment
 // (Mai Hoa), and see the primary hexagram build up line by line from the bottom, then the one it changes into and the
 // nuclear one, with the texts to read. The AI reading and follow-up questions come from lich/ai.ts, as for tarot.
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, coinLine, cleanIChing, lineName, focus, theDung, TRIGRAMS, MAX_ICHING_QUESTION, type Coins, type Line, type Hexagram } from '../src/iching.ts'
 import { HEX_TEXT, ALL_MOVING } from '../src/iching-text.ts'
 import { CHI } from '../src/lunar.ts'
@@ -239,8 +240,8 @@ export function initIChing(ctx: Ctx) {
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')
-  $('ic-ai-intro').textContent = L('A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
-    'Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
+  $('ic-ai-intro').textContent = L(`A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
+    `Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
 
   setMethod(localStorage.getItem('iching-method') === 'time' ? 'time' : 'coins'); render(null, [])
   const stored = JSON.parse(localStorage.getItem('iching-cast') ?? 'null') as Cast | null

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { mock } from 'node:test'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -9,6 +10,8 @@ import worker, { type Env } from '../worker/index.ts'
 import { sqliteBinding } from './sqlite-binding.ts'
 import { vietnamDay } from '../src/home.ts'
 
+const midnight = Date.parse('2026-11-03T17:00:00Z')
+mock.timers.enable({ apis: ['Date'], now: midnight - 1000 })
 const db = new DatabaseSync(':memory:')
 for (const file of readdirSync(new URL('../migrations/', import.meta.url)).filter(file => file.endsWith('.sql')).sort()) db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'))
 for (const user of [1, 2]) {
@@ -60,9 +63,10 @@ const account = async (context: BrowserContext, user: number): Promise<Page> => 
   await context.addCookies([{ name: 'sid', value: `browser-${user}`, url: origin }])
   await context.addInitScript(() => localStorage.setItem('lang', 'vi'))
   const page = await context.newPage()
+  await page.clock.setFixedTime(Date.now())
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${origin}/cua-toi#num`)
-  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '5')
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '3')
   await expect(page.locator('#b-list')).toBeVisible()
   return page
 }
@@ -82,19 +86,15 @@ try {
   }
   await page.locator('#nu-name').fill('Nguyen An'); await page.locator('#nu-date').fill('1990-01-01'); await page.locator('#nu-go').click()
   await page.locator('#nu-ai').click()
-  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '4')
-  await expect(page.locator('#ai-energy-dots [data-energy-dot].on')).toHaveCount(4)
-  await expect(page.locator('#ai-energy-announcement')).toContainText('4/5')
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '2')
+  await expect(page.locator('#ai-energy-dots [data-energy-dot].on')).toHaveCount(2)
+  await expect(page.locator('#ai-energy-announcement')).toContainText('2/3')
   await expect(page.locator('#ai-energy-debit')).toBeVisible()
   await expect(page.locator('#ai-energy')).toBeInViewport()
   await page.screenshot({ path: '/tmp/antrosphere-calendar-energy-spent.png' })
   await page.locator('#numerology-ai-question').fill('Can you explain this?'); await page.locator('#numerology-ai-send').click()
-  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '3')
-  await page.locator('#td-ai').click()
-  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '2')
-  await page.locator('#journal-ai').click()
   await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '1')
-  await page.locator('#nu-date').fill('1991-01-01'); await page.locator('#nu-go').click(); await page.locator('#nu-ai').click()
+  await page.locator('#td-ai').click()
   await expect(page.locator('#ai-energy')).toHaveAttribute('data-state', 'empty')
   await expect(page.locator('#ai-energy-dots [data-energy-dot].on')).toHaveCount(0)
   await page.waitForFunction(() => !document.getElementById('ai-energy-debit'))
@@ -104,12 +104,22 @@ try {
   await expect(page.locator('#ai-energy-debit')).toHaveCount(0)
   await page.reload(); await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '0')
   await page.goto(`${origin}/kham-pha#tarot`); await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '0')
+  mock.timers.setTime(midnight)
+  await page.clock.setFixedTime(midnight)
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '3', { timeout: 10000 })
+  await expect(page.locator('#ai-energy-dots [data-energy-dot].on')).toHaveCount(3)
+  await page.goto(`${origin}/cua-toi#num`)
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '3')
+  await page.locator('#journal-ai').click()
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '2')
+  await page.locator('#nu-date').fill('1991-01-01'); await page.locator('#nu-go').click(); await page.locator('#nu-ai').click()
+  await expect(page.locator('#ai-energy')).toHaveAttribute('data-left', '1')
   await context.close()
 
   const reduced = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
   const still = await account(reduced, 2)
   await still.locator('#nu-go').click(); await still.locator('#nu-ai').click()
-  await expect(still.locator('#ai-energy')).toHaveAttribute('data-left', '4')
+  await expect(still.locator('#ai-energy')).toHaveAttribute('data-left', '2')
   await expect(still.locator('#ai-energy-debit')).toHaveCount(0)
   assert.equal(await still.locator('#ai-energy').evaluate(element => element.getAnimations({ subtree: true }).length), 0)
   await reduced.close()
@@ -120,7 +130,8 @@ try {
   await expect(signedOut.locator('#ai-energy')).toBeHidden()
   await guest.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: real Worker + SQLite browser flows; header at 320/768/1024/1440px; consumption, follow-ups, daily, journal, exhaustion, reload/navigation, reduced motion and signed-out state.')
+  console.log('PASS: real Worker + SQLite browser flows; header at 320/768/1024/1440px; three free calls, consumption, follow-ups, daily, journal, exhaustion, reload/navigation, automatic Vietnam midnight refill, reduced motion and signed-out state.')
 } finally {
   await browser.close(); await Promise.all([close(server), close(assets.httpServer)]); db.close()
+  mock.timers.reset()
 }

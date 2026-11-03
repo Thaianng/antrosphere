@@ -1,5 +1,6 @@
 // The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { tuvi, tuviDay, toVietnamTime, fromRange, HOUR_RANGES, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, palaceRelations, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { basic, BASIC_VERSION } from '../src/tuvi-basic.ts'
 import { TUVI_HEADINGS } from '../src/tuvi-reading.ts'
@@ -346,7 +347,7 @@ export function initTuVi(ctx: Ctx) {
   $('tv-opts-note').textContent = L('The books agree on almost every star; these are the places they don’t. The defaults are Thái Thứ Lang’s, which Lyso and most Vietnamese charts use. A star an option moves is dashed; the AI reading uses the chart as set here.',
     'Các sách thống nhất gần hết cách an sao; đây là những chỗ còn khác nhau. Mặc định theo Thái Thứ Lang, như Lyso và phần lớn lá số Việt Nam. Sao bị đổi chỗ so với mặc định có viền nét đứt; luận giải AI dùng đúng lá số đang chọn ở đây.')
   $('tv-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
-  $('tv-ai-intro').textContent = L('An AI reading of this chart in five parts, kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).', 'AI viết 5 phần từ lá số này, lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
+  $('tv-ai-intro').textContent = L(`An AI reading of this chart in five parts, kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`, `AI viết 5 phần từ lá số này, lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
   $('tv-need').textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
   $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
     'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')

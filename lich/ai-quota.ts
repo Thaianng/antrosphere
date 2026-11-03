@@ -1,4 +1,4 @@
-type Quota = { left: number; limit: number }
+import { type AiQuota } from '../src/ai-quota.ts'
 type Context = { L: (en: string, vi: string) => string }
 
 /** A POST never retries: a second request could spend a second AI call. The server identifies actual charges. */
@@ -8,12 +8,12 @@ export async function postAi(path: string, body: string): Promise<Response> {
   return response
 }
 
-async function readQuota(): Promise<Quota> {
+async function readQuota(): Promise<AiQuota> {
   const response = await quotaResponse()
   if (!response.ok) throw new Error(`GET /api/ai-quota failed: HTTP ${response.status}; ${await response.text()}`)
-  const quota = await response.json() as Partial<Quota> | null
-  if (!quota || !Number.isInteger(quota.left) || !Number.isInteger(quota.limit) || quota.left! < 0 || quota.limit! < 1 || quota.left! > quota.limit!) throw new TypeError(`GET /api/ai-quota returned an invalid quota: ${JSON.stringify(quota)}`)
-  return { left: quota.left!, limit: quota.limit! }
+  const quota = await response.json() as Partial<AiQuota> | null
+  if (!quota || !Number.isInteger(quota.left) || !Number.isInteger(quota.limit) || quota.left! < 0 || quota.limit! < 1 || quota.left! > quota.limit! || !Number.isInteger(quota.resetAfterMs) || quota.resetAfterMs! <= 0 || quota.resetAfterMs! > 864e5) throw new TypeError(`GET /api/ai-quota returned an invalid quota: ${JSON.stringify(quota)}`)
+  return { left: quota.left!, limit: quota.limit!, resetAfterMs: quota.resetAfterMs! }
 }
 
 async function quotaResponse(): Promise<Response> {
@@ -38,8 +38,9 @@ export function refreshAiQuota(): void {
 export function initAiQuota({ L }: Context): { load(): Promise<void> } {
   const root = document.getElementById('ai-energy')!, dots = document.getElementById('ai-energy-dots')!, count = document.getElementById('ai-energy-count')!
   const announcement = document.getElementById('ai-energy-announcement')!
-  const note = L('AI calls shared across every feature, including follow-up questions. Each call returns after 24 hours; failed jobs are refunded.', 'Lượt AI dùng chung mọi chức năng, kể cả hỏi thêm. Mỗi lượt hồi lại sau 24 giờ; tác vụ lỗi được hoàn lượt.')
-  const paint = ({ left, limit }: Quota): void => {
+  let resetTimer = 0
+  const note = L('Free AI calls shared across every feature, including follow-up questions. Resets at 00:00 Vietnam time (UTC+7); unused calls do not carry over. Failed jobs are refunded.', 'Lượt AI miễn phí dùng chung mọi chức năng, kể cả hỏi thêm. Cấp lại lúc 00:00 giờ Việt Nam; lượt chưa dùng không cộng dồn. Tác vụ lỗi được hoàn lượt.')
+  const paint = ({ left, limit }: Pick<AiQuota, 'left' | 'limit'>): void => {
     root.dataset.left = String(left); root.dataset.limit = String(limit); root.dataset.state = left ? 'ready' : 'empty'
     count.textContent = `${left}/${limit}`
     root.title = note
@@ -71,7 +72,11 @@ export function initAiQuota({ L }: Context): { load(): Promise<void> } {
     root.dataset.request = request; root.hidden = false; root.setAttribute('aria-busy', 'true')
     try {
       const quota = await readQuota()
-      if (root.dataset.request === request) paint(quota) // An older refresh must not overwrite a newer account snapshot.
+      if (root.dataset.request === request) { // An older refresh must not overwrite a newer account snapshot.
+        paint(quota)
+        window.clearTimeout(resetTimer)
+        resetTimer = window.setTimeout(refresh, quota.resetAfterMs + 100)
+      }
     } catch (error) {
       if (root.dataset.request === request) {
         root.dataset.state = 'error'; count.textContent = '!'

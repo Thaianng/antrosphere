@@ -1,6 +1,7 @@
 // Two people's compatibility (hợp đôi): each one's name, birth date, time (optional) and gender (optional), then the folk
 // reading of their ages and the aspects between their charts, each marked favourable, neutral or needing care, and an AI
 // reading of the pair with follow-up questions (lich/ai.ts). The form is kept on this device only.
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { couple, planetName, signName, MAX_COUPLE_QUESTION, type Person } from '../src/couple.ts'
 import { aiReadings } from './ai.ts'
 import { toLunar } from '../src/lunar.ts'
@@ -135,8 +136,8 @@ export function initCouple(ctx: Ctx) {
   $('cp-gender-note').textContent = L('The Eight Mansions reading needs one man and one woman; everything else works for any couple.', 'Cung phi bát trạch cần một nam một nữ; các phần khác dùng được cho mọi cặp đôi.')
   go.textContent = L('See how you match', 'Xem hợp đôi')
   $('cp-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('cp-ai-intro').textContent = L('A reading of the two of you and your question, written by a language model: the answer or overview, where you meet, what needs care and advice. Kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
-    'Bài luận về hai bạn theo câu hỏi, do mô hình ngôn ngữ viết: trả lời câu hỏi, điểm hợp nhau, điểm cần dung hòa và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
+  $('cp-ai-intro').textContent = L(`A reading of the two of you and your question, written by a language model: the answer or overview, where you meet, what needs care and advice. Kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
+    `Bài luận về hai bạn theo câu hỏi, do mô hình ngôn ngữ viết: trả lời câu hỏi, điểm hợp nhau, điểm cần dung hòa và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
 
   // the first person is the account's profile, unless someone else was put there
   addEventListener('profile', (e) => {

@@ -16,6 +16,7 @@ import { cleanYear, yearRequest, type YearBirth } from '../src/year.ts'
 import { cleanDay, cleanMonth, cleanText, cleanMood, journalRequest, vnDay, MIN_ENTRIES, type Entry } from '../src/journal.ts'
 import { pushEndpoint, sendPush } from './push.ts'
 import { cleanUsage } from '../src/usage-schema.ts'
+import { AI_CALLS_PER_DAY, aiQuotaWindow, type AiQuota } from '../src/ai-quota.ts'
 
 interface Stmt { bind(...v: unknown[]): Stmt; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Env {
@@ -64,7 +65,6 @@ export function cleanBirthday(b: unknown): Omit<Birthday, 'id'> | null {
 
 const MAX_STAR_MAPS = 50
 const MAX_PUSH = 5 // devices a person can get the morning note on
-const AI_CALLS_PER_DAY = 5
 const MAX_READINGS = 100
 /** A request for an AI reading and its language. A birth chart's: a name, date, time, time zone and place with coordinates;
  *  a Tử Vi chart's (kind 'tuvi'): a name, date, time (Vietnam time), gender and the year to read; a tarot draw's (kind
@@ -152,7 +152,7 @@ export default {
       env.DB.prepare('DELETE FROM usage_days WHERE day < ?').bind(cutoff),
       env.DB.prepare('DELETE FROM usage_visitors WHERE NOT EXISTS (SELECT 1 FROM usage_days WHERE visitor_id = usage_visitors.id AND site = usage_visitors.site)'),
     ]).catch(() => {}) // existing push remains available before the additive migration has been applied
-    await env.DB.prepare('DELETE FROM ai_usage WHERE created <= ?').bind(Date.now() - DAY * 1000).run()
+    await env.DB.prepare('DELETE FROM ai_usage WHERE created < ?').bind(aiQuotaWindow(Date.now()).start).run()
     if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return
     const subs = (await env.DB.prepare('SELECT endpoint FROM push_subs').all<{ endpoint: string }>()).results
     // ponytail: one at a time from one cron run; batch them through the queue if the list grows past a few thousand
@@ -205,14 +205,17 @@ type QRow = { id: number; question: string; section: string | null; status: stri
 const ahead = async (env: Env, created: number) => (await env.DB.prepare(
   "SELECT (SELECT COUNT(*) FROM ai_readings WHERE status IN ('queued', 'running') AND created < ?1) + (SELECT COUNT(*) FROM ai_questions WHERE status IN ('queued', 'running') AND created < ?1) AS n")
   .bind(created).first<{ n: number }>())!.n
-const AI_USAGE_COUNT = "SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = ? AND created > ? AND status != 'failed'"
-/** All AI calls share the account's last 24 hours; queued calls reserve a slot and failed calls release it. */
-const aiUsedToday = async (env: Env, uid: number): Promise<number> => (await env.DB.prepare(AI_USAGE_COUNT)
-  .bind(uid, Date.now() - DAY * 1000).first<{ n: number }>())!.n
+const AI_USAGE_COUNT = "SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = ? AND created >= ? AND created < ? AND status != 'failed'"
+/** All features share three free calls per Vietnam day; queued calls reserve a slot and failed calls release it. */
+async function readAiQuota(env: Env, uid: number, now: number): Promise<AiQuota> {
+  const day = aiQuotaWindow(now), used = await env.DB.prepare(AI_USAGE_COUNT).bind(uid, day.start, day.end).first<{ n: number }>()
+  return { left: Math.max(0, AI_CALLS_PER_DAY - used!.n), limit: AI_CALLS_PER_DAY, resetAfterMs: day.end - now }
+}
 /** Checking the quota and inserting are one write, so concurrent requests cannot spend the same remaining slot. */
 async function createReading(env: Env, uid: number, birth: string, lang: 'vi' | 'en', created: number): Promise<{ id: number } | null> {
+  const day = aiQuotaWindow(created)
   return env.DB.prepare(`INSERT INTO ai_readings (user_id, birth, lang, created) SELECT ?, ?, ?, ? WHERE (${AI_USAGE_COUNT}) < ? RETURNING id`)
-    .bind(uid, birth, lang, created, uid, created - DAY * 1000, AI_CALLS_PER_DAY).first<{ id: number }>()
+    .bind(uid, birth, lang, created, uid, day.start, day.end, AI_CALLS_PER_DAY).first<{ id: number }>()
 }
 /** One reading and its follow-up questions, each with its place in the queue while it waits (1 = next), and how many more
  *  AI calls the account can make across all features. */
@@ -221,9 +224,10 @@ async function reading(env: Env, uid: number, id: number) {
   if (!r) return null
   const birth = JSON.parse(r.birth)
   const { results } = await env.DB.prepare('SELECT id, question, section, status, answer, created FROM ai_questions WHERE reading_id = ? ORDER BY id').bind(id).all<QRow>()
+  const quota = await readAiQuota(env, uid, Date.now())
   const place = async (x: { status: string; created: number }) => x.status === 'queued' ? await ahead(env, x.created) + 1 : 0
   return { ...r, birth, position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))),
-    asksLeft: Math.max(0, AI_CALLS_PER_DAY - await aiUsedToday(env, uid)), asksPerDay: AI_CALLS_PER_DAY }
+    asksLeft: quota.left, asksPerDay: quota.limit }
 }
 async function ask(env: Env, body: object) {
   const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: llmHeaders(env), body: JSON.stringify(body) })
@@ -287,7 +291,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const user = await currentUser(req, env)
   if (path === '/api/me' && method === 'GET') return json({ user: user && { name: user.name, email: user.email, picture: user.picture } })
   if (!user) return json({ error: 'signed out' }, 401)
-  if (path === '/api/ai-quota' && method === 'GET') return json({ left: Math.max(0, AI_CALLS_PER_DAY - await aiUsedToday(env, user.id)), limit: AI_CALLS_PER_DAY })
+  if (path === '/api/ai-quota' && method === 'GET') return json(await readAiQuota(env, user.id, Date.now()))
 
   // Landing metadata only; no journal text or AI generation, and no profile setup side effects.
   if (path === '/api/home' && method === 'GET') {
@@ -477,8 +481,9 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_questions WHERE user_id = ? AND status IN ('queued', 'running')").bind(user.id).first<{ n: number }>()
     if (open!.n) return json({ error: 'busy' }, 409) // one question in the queue at a time
     const created = Date.now()
+    const day = aiQuotaWindow(created)
     const row = await env.DB.prepare(`INSERT INTO ai_questions (reading_id, user_id, question, section, created) SELECT ?, ?, ?, ?, ? WHERE (${AI_USAGE_COUNT}) < ? RETURNING id`)
-      .bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, created, user.id, created - DAY * 1000, AI_CALLS_PER_DAY).first<{ id: number }>()
+      .bind(+qm[1], user.id, text, r.kind === 'tuvi' ? section : null, created, user.id, day.start, day.end, AI_CALLS_PER_DAY).first<{ id: number }>()
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
     await env.READINGS.send({ q: row.id })
     return json({ reading: await reading(env, user.id, +qm[1]) }, 200, { 'X-AI-Consumed': '1' })

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { mock } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, readdirSync } from 'node:fs'
 import worker, { type Env } from '../worker/index.ts'
 import { sqliteBinding } from './sqlite-binding.ts'
 
+const midnight = Date.parse('2026-11-03T17:00:00Z')
+mock.timers.enable({ apis: ['Date'], now: midnight - 1000 })
 const db = new DatabaseSync(':memory:')
 const migrations = readdirSync(new URL('../migrations/', import.meta.url)).filter(file => file.endsWith('.sql')).sort()
 for (const file of migrations.filter(file => file !== '0014_ai_usage.sql')) db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'))
@@ -25,7 +28,7 @@ const env: Env = {
 db.exec("INSERT INTO users (id, google_sub, name, created) VALUES (1, 'quota-a', 'An', 0), (2, 'quota-b', 'Binh', 0)")
 for (const id of [1, 2]) {
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`quota-${id}`)))].map(x => x.toString(16).padStart(2, '0')).join('')
-  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(hash, id, Date.now() + 864e5)
+  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(hash, id, Date.now() + 3 * 864e5)
 }
 for (const day of ['2026-01-01', '2026-01-02', '2026-01-03']) db.prepare('INSERT INTO journal (user_id, day, text, updated) VALUES (1, ?, ?, 0)').run(day, 'A day to remember.')
 
@@ -46,21 +49,19 @@ const numbers = { kind: 'numerology', lang: 'vi', name: 'Nguyen An', date: '1990
 const initialQuota = await request('ai-quota', 'GET', null, 1)
 assert.equal(initialQuota.status, 200)
 assert.equal(initialQuota.headers.get('Cache-Control'), 'no-store')
-assert.deepEqual(await initialQuota.json(), { left: 5, limit: 5 })
+assert.deepEqual(await initialQuota.json(), { left: 3, limit: 3, resetAfterMs: 1000 })
 const first = await create('readings', tarot)
-assert.equal(first.asksLeft, 4, 'A reading must consume one call from the account pool.')
+assert.equal(first.asksLeft, 2, 'A reading must consume one call from the account pool.')
 const followup = await request(`readings/${first.id}/questions`, 'POST', { question: 'Tôi nên hiểu điều này thế nào?' }, 1)
 assert.equal(followup.status, 200)
 assert.equal(followup.headers.get('X-AI-Consumed'), '1')
-assert.equal(((await followup.json()) as { reading: Reading }).reading.asksLeft, 3)
+assert.equal(((await followup.json()) as { reading: Reading }).reading.asksLeft, 1)
 db.exec("UPDATE ai_questions SET status = 'done', answer = 'Saved answer'")
-await create('readings', numbers)
-await create('daily', { date: '1990-01-01', lang: 'vi' })
-const summary = await create('journal/summary', { month: '2026-01', lang: 'vi' })
-assert.equal(summary.asksLeft, 0)
-assert.equal(summary.asksPerDay, 5)
-assert.equal(jobs.length, 5)
-assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 0, limit: 5 })
+const daily = await create('daily', { date: '1990-01-01', lang: 'vi' })
+assert.equal(daily.asksLeft, 0)
+assert.equal(daily.asksPerDay, 3)
+assert.equal(jobs.length, 3)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 0, limit: 3, resetAfterMs: 1000 })
 
 for (const [path, body] of [
   ['readings', tarot], ['daily', { date: '1991-01-01', lang: 'vi' }],
@@ -69,12 +70,11 @@ for (const [path, body] of [
   if (path === 'journal/summary') for (const day of ['2026-02-01', '2026-02-02', '2026-02-03']) db.prepare('INSERT INTO journal (user_id, day, text, updated) VALUES (1, ?, ?, 0)').run(day, 'Another day.')
   const response = await request(path, 'POST', body, 1)
   assert.equal(response.status, 429, `${path} must share the exhausted pool: ${await response.clone().text()}`)
-  assert.deepEqual(await response.json(), { error: 'limit', limit: 5 })
+  assert.deepEqual(await response.json(), { error: 'limit', limit: 3 })
 }
-assert.equal(jobs.length, 5, 'Rejected requests must not enter the queue.')
+assert.equal(jobs.length, 3, 'Rejected requests must not enter the queue.')
 assert.equal((await request('daily', 'POST', { date: '1990-01-01' }, 1)).status, 200, 'Reopening a cached daily reading is free.')
 assert.equal((await request('daily', 'POST', { date: '1990-01-01' }, 1)).headers.get('X-AI-Consumed'), null)
-assert.equal((await request('journal/summary', 'POST', { month: '2026-01' }, 1)).status, 200, 'Reopening a cached summary is free.')
 assert.equal((await request(`readings/${first.id}`, 'GET', null, 1)).status, 200)
 assert.equal((await request('readings', 'POST', tarot, 2)).status, 200, 'Accounts must have independent pools.')
 db.exec("UPDATE ai_readings SET status = 'done', text = 'Other account reading' WHERE user_id = 2")
@@ -82,11 +82,11 @@ const other = db.prepare('SELECT id FROM ai_readings WHERE user_id = 2').get()!.
 assert.equal((await request(`readings/${other}/questions`, 'POST', { question: 'Can you explain this?' }, 2)).status, 200)
 db.exec("UPDATE ai_questions SET status = 'failed' WHERE user_id = 2")
 const refunded = await (await request(`readings/${other}`, 'GET', null, 2)).json() as { reading: Reading }
-assert.equal(refunded.reading.asksLeft, 4, 'A failed follow-up must refund the same account pool.')
+assert.equal(refunded.reading.asksLeft, 2, 'A failed follow-up must refund the same account pool.')
 assert.equal((await request(`readings/${first.id}`, 'DELETE', null, 1)).status, 200)
 assert.equal((await request('readings', 'POST', tarot, 1)).status, 429, 'Deleting a reading or its questions must not restore quota.')
 
-db.prepare("UPDATE ai_readings SET status = 'failed' WHERE id = ?").run(summary.id)
+db.prepare("UPDATE ai_readings SET status = 'failed' WHERE id = ?").run(daily.id)
 const concurrent = await Promise.all([
   request('daily', 'POST', { date: '1992-01-01' }, 1),
   request('daily', 'POST', { date: '1993-01-01' }, 1),
@@ -94,15 +94,29 @@ const concurrent = await Promise.all([
 assert.deepEqual(concurrent.map(response => response.status).sort(), [200, 429], 'A failed job restores one slot; concurrent requests cannot spend it twice.')
 const restored = await concurrent.find(response => response.status === 200)!.json() as { reading: Reading }
 db.prepare("UPDATE ai_readings SET status = 'failed' WHERE id = ?").run(restored.reading.id)
+const summary = await create('journal/summary', { month: '2026-01', lang: 'vi' })
+assert.equal(summary.asksLeft, 0)
+const cached = await request('journal/summary', 'POST', { month: '2026-01' }, 1)
+assert.equal(cached.status, 200, 'Reopening a cached summary is free.')
+assert.equal(cached.headers.get('X-AI-Consumed'), null)
+db.prepare("UPDATE ai_readings SET status = 'failed' WHERE id = ?").run(summary.id)
 const afterFailure = await create('readings', numbers)
 assert.equal(afterFailure.asksLeft, 0)
 const question = await request(`readings/${afterFailure.id}/questions`, 'POST', { question: 'Tôi muốn biết thêm?' }, 1)
 assert.equal(question.status, 429)
 
-db.exec(`UPDATE ai_usage SET created = ${Date.now() - 864e5 - 1000} WHERE user_id = 1`)
+mock.timers.setTime(midnight - 1)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 0, limit: 3, resetAfterMs: 1 }, 'The pool stays exhausted until Vietnam midnight.')
+mock.timers.setTime(midnight)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 3, limit: 3, resetAfterMs: 864e5 }, 'All three free calls return exactly at 00:00 in Vietnam.')
 const renewed = await create('daily', { date: '1994-01-01' })
-assert.equal(renewed.asksLeft, 4, 'Calls older than 24 hours must leave the pool.')
+assert.equal(renewed.asksLeft, 2, 'A request exactly at midnight belongs to the new day.')
+db.prepare("UPDATE ai_readings SET status = 'failed' WHERE id = ?").run(afterFailure.id)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 2, limit: 3, resetAfterMs: 864e5 }, 'A late refund for yesterday must not add calls to today.')
+mock.timers.setTime(midnight + 864e5)
+assert.deepEqual(await (await request('ai-quota', 'GET', null, 1)).json(), { left: 3, limit: 3, resetAfterMs: 864e5 }, 'Unused free calls do not accumulate.')
 assert.equal((await request('me', 'DELETE', null, 1)).status, 200)
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ai_usage WHERE user_id = 1').get()!.n, 0)
 db.close()
-console.log('PASS: one account pool across readings, follow-ups, daily and journal; cache hits, isolation, deletion, failures, concurrent requests, 24-hour expiry and account cleanup.')
+mock.timers.reset()
+console.log('PASS: three shared calls per Vietnam day; readings, follow-ups, daily and journal; cache hits, isolation, deletion, failures, concurrent requests, exact midnight reset, late refunds, no carryover and account cleanup.')

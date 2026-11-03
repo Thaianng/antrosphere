@@ -1,6 +1,7 @@
 // A birth chart the way astrologers print one (the wheel, the positions, the aspect grid) as an A4 PNG, plus the planets
 // right now. The numbers come from src/natal.ts and match astro.com to about an arcminute; the page says plainly that
 // astrology isn't science and reads nothing into the chart.
+import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { chart, aspects, ASPECTS, BODIES, dms, signOf, type Chart } from '../src/natal.ts'
 import { SIGNS } from '../src/birth.ts'
 import { cityField, tzLabel, drawStarMap } from './starmap.ts'
@@ -299,8 +300,8 @@ export function initNatal(ctx: Ctx) {
   })
   for (const [id, en, vi] of [['tb-big', 'Sun, Moon, Rising', 'Bộ ba chính'], ['tb-planets', 'Planets', 'Hành tinh'], ['tb-houses', 'Houses', 'Các nhà'], ['tb-aspects', 'Aspects', 'Góc chiếu'], ['tb-ai', '✦ AI reading', '✦ Luận giải AI']]) $(id).textContent = L(en, vi)
   $('ph-big').textContent = L('Sun, Moon and Ascendant', 'Mặt Trời, Mặt Trăng và Cung Mọc')
-  $('nt-ai-intro').textContent = L('A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (sign in; 5 AI calls per 24 hours shared by all features, including follow-up questions).',
-    'Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; 5 lượt AI trong 24 giờ dùng chung mọi chức năng, kể cả hỏi thêm).')
+  $('nt-ai-intro').textContent = L(`A full reading written by a language model from this chart: an overview, personality, feelings and relationships, work, and growth. It takes a few seconds to a minute and is kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
+    `Bài luận giải đầy đủ do mô hình ngôn ngữ viết từ lá số này: tổng quan, tính cách, cảm xúc và các mối quan hệ, công việc, cách phát triển. Mất vài giây đến một phút, được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
 
   /** PDF, made here and downloaded (lich/pdf.ts): the chart, the sky at birth, the traditional meanings, the AI reading. */
   $('t-nt-pdf').textContent = L('Download PDF', 'Tải PDF')
