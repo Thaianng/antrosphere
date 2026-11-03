@@ -533,4 +533,39 @@ mmx.add('Coring bit', new T.CylinderGeometry(.05, .03, .1, 20), metal, [.45, -1.
 for (const [x, z] of [[-.5, -.4], [.1, .45]]) mmx.box('Exploration deck instrument', [.3, .2, .25], mmxCopper, [x, -.25, z])
 optics(mmx, -.3, -.05, .85, 2)
 mmx.box('IDEFIX rover', [.5, .26, .42], white, [-.98, .05, .2]); panel(mmx, 'Rover solar panel', .44, .36, [-1.0, .2, .2])
+
+// Starship HLS (SpaceX lunar lander for Artemis), true metres, base at y = 0: 9 m stainless body ≈ 50 m tall, no flaps or tiles,
+// white upper hull, a band of body-mounted solar arrays, a ring of landing thrusters below the crew deck, windows,
+// the docking port on the nose (NASA: Orion docks at Starship's nose port in the Artemis III Earth-orbit test), six landing legs.
+const hls = create('starship-hls'), R9 = 4.5
+const steel = metal.clone(); steel.name = 'Brushed stainless steel hull'; steel.color.set(0xb9bec4); steel.roughness = .3
+const hlsWhite = white.clone(); hlsWhite.name = 'White thermal coating'; hlsWhite.color.set(0xeceae4); hlsWhite.roughness = .6
+const cells = blue.clone(); cells.name = 'Photovoltaic cells (body-mounted band)'
+hls.add('Stainless booster-interface section', new T.CylinderGeometry(R9, R9, 22, 96, 1, true), steel, [0, 11, 0])
+hls.add('White upper hull', new T.CylinderGeometry(R9, R9, 19, 96, 1, true), hlsWhite, [0, 31.5, 0])
+hls.add('Solar array band', new T.CylinderGeometry(R9 + .03, R9 + .03, 4.2, 96, 1, true), cells, [0, 26.5, 0])
+for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24; hls.box('Array band rib', [.05, 4.2, .08], metal, [Math.cos(a) * (R9 + .05), 26.5, Math.sin(a) * (R9 + .05)]).rotation.y = -a }
+for (const y of [22.02, 40.98]) hls.add('Weld ring', new T.TorusGeometry(R9 + .01, .05, 6, 96).rotateX(Math.PI / 2), steel, [0, y, 0])
+hls.add('Nose cone', new T.LatheGeometry([[R9, 0], [4.45, 1.6], [4.2, 3.4], [3.7, 5.2], [2.9, 6.8], [1.9, 8.1], [1.2, 8.8]].map(([r, y]) => new T.Vector2(r, y)), 96), hlsWhite, [0, 41, 0])
+// docking port on the nose tip: adapter ring, soft-capture ring, guide petals
+hls.add('Docking adapter', new T.CylinderGeometry(1.2, 1.25, .8, 48), steel, [0, 50.2, 0])
+hls.add('Docking system soft-capture ring', new T.TorusGeometry(.85, .09, 10, 48).rotateX(Math.PI / 2), foil, [0, 50.65, 0])
+for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3, p = hls.box('Docking guide petal', [.5, .55, .08], foil, [Math.cos(a) * .72, 50.85, Math.sin(a) * .72]); p.rotation.y = -a + Math.PI / 2 }
+// crew deck windows and the landing-thruster ring below them
+for (let i = 0; i < 6; i++) { const a = -.5 + i * .2; hls.box('Crew cabin window', [.5, .9, .1], dark, [Math.cos(a) * (R9 + .02), 37.5, Math.sin(a) * (R9 + .02)]).rotation.y = -a + Math.PI / 2 }
+for (let i = 0; i < 12; i++) {
+  const a = i * Math.PI / 6
+  hls.box('Landing thruster pod', [.9, 1.6, 1.0], steel, [Math.cos(a) * (R9 + .35), 33.6, Math.sin(a) * (R9 + .35)]).rotation.y = -a
+  hls.add('Landing thruster nozzle', new T.CylinderGeometry(.22, .34, .5, 20), dark, [Math.cos(a) * (R9 + .45), 32.6, Math.sin(a) * (R9 + .45)])
+}
+// six landing legs folded along the aft skirt, footpads at the base
+for (let i = 0; i < 6; i++) {
+  const a = i * Math.PI / 3 + Math.PI / 6, x = Math.cos(a), z = Math.sin(a)
+  hls.rod('Landing leg (stowed)', [x * (R9 + .25), 9, z * (R9 + .25)], [x * (R9 + .55), .6, z * (R9 + .55)], .22)
+  hls.add('Landing leg footpad', new T.CylinderGeometry(.75, .8, .25, 24), steel, [x * (R9 + .6), .35, z * (R9 + .6)])
+}
+// aft dome and Raptor bells
+hls.add('Aft skirt floor', new T.CircleGeometry(R9, 96).rotateX(Math.PI / 2), dark, [0, .01, 0])
+for (const [x, z, r] of [[0, 1.3, .65], [1.13, -.65, .65], [-1.13, -.65, .65], [2.9, 0, .9], [-1.45, 2.51, .9], [-1.45, -2.51, .9]]) hls.engine('Raptor engine', [x, .05, z], r, 1.6)
+hls.root.traverse(o => { if (o.isMesh && o.material === white) o.material = hlsWhite })
 for (const [id, root] of models) if (process.argv.length < 3 || process.argv.includes(id)) await exportCraft(id, root)

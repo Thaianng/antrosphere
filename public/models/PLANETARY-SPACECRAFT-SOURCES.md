@@ -52,6 +52,7 @@ Perseverance was reduced from **199,521 to 143,608 triangles**, retaining its 44
 | Chandrayaan-1 | Cuboid bus, single wing, gimballed dish, Moon Impact Probe | [ISRO mission](https://www.isro.gov.in/Chandrayaan_1.html) |
 | Chang’e 5 / 6 | Four-legged lander, stacked ascender, drill and sampling arm | [NASA lunar missions](https://science.nasa.gov/moon/missions/) |
 | SLIM | Compact lander, five crushable legs, thin-film side cells | [JAXA mission](https://global.jaxa.jp/projects/sas/slim/) |
+| Starship HLS (Artemis III) | 9 m stainless body ≈ 50 m tall, white upper hull, body-mounted solar band, landing-thruster ring, windows, nose docking port, six legs, Raptor bells; illustrative silhouette, not a CAD model | [NASA Artemis III plan, 23/10/2026](https://www.nasa.gov/missions/artemis/nasas-artemis-iii-mission-to-test-future-moon-lander-operations/) |
 | Orion (Artemis I) | Crew module, heat shield, European Service Module, four X-wing arrays | [NASA Artemis I](https://www.nasa.gov/mission/artemis-i/) |
 
 No historical exhibit receives a fabricated current orbit. Positions in the main atlas still use the existing ephemeris data; seven previously unmodelled interplanetary craft receive their appropriate new illustrations. The inspection scene remains schematic and uses the shared renderer/decoder pool.
