@@ -8,7 +8,9 @@
     "build": "node scripts/pack-data.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "data": "node scripts/pack-data.ts",
-    "check": "node src/astro.check.ts && node src/tuvi.check.ts",
+    "check": "node src/astro.check.ts && node src/tuvi.check.ts && node src/bazi.check.ts && node src/bazi.accuracy.check.ts",
+    "check:bazi": "node src/bazi.check.ts && node src/bazi.accuracy.check.ts",
+    "test:bazi": "node scripts/bazi.browser.check.mjs",
     "check:home": "node scripts/home.check.ts",
     "check:nebula": "node src/pillars.check.ts",
     "check:planet-catalogue": "node scripts/planet-catalogue.check.ts",
@@ -26,6 +28,7 @@
     "test:planet-graphics": "playwright test -c playwright.graphics.config.ts"
   },
   "dependencies": {
+    "lunar-typescript": "1.8.6",
     "satellite.js": "^7.1.0",
     "three": "^0.186.0"
   },

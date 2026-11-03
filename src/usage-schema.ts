@@ -2,7 +2,7 @@
 export const SITES = ['atlas', 'calendar'] as const
 export const PAGES = ['landing', 'atlas', 'calendar', 'personal', 'explore'] as const
 export const EVENTS = ['view', 'enter', 'feature', 'complete'] as const
-export const TARGETS = ['none', 'calendar', 'today', 'journal', 'lookback', 'birthdays', 'natal', 'tuvi', 'year', 'num', 'tarot', 'iching', 'couple', 'map', 'sky', 'events', 'iss', 'resume', 'earth', 'saturn', 'milkyway', 'tour', 'other'] as const
+export const TARGETS = ['none', 'calendar', 'today', 'journal', 'lookback', 'birthdays', 'natal', 'tuvi', 'bazi', 'year', 'num', 'tarot', 'iching', 'couple', 'map', 'sky', 'events', 'iss', 'resume', 'earth', 'saturn', 'milkyway', 'tour', 'other'] as const
 export type UsageEvent = { page: typeof PAGES[number]; event: typeof EVENTS[number]; target: typeof TARGETS[number] }
 export function cleanUsage(input: unknown): { id: string; site: typeof SITES[number]; events: UsageEvent[] } | null {
   const b = input as Record<string, unknown> | null

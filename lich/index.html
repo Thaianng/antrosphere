@@ -109,11 +109,13 @@
       <section class="sidep day" id="day" aria-live="polite"></section>
       <section class="sidep me-today" id="me-today" hidden></section>
       <a class="go-tuvi" id="go-tuvi" href="/cua-toi#tuvi" hidden></a>
+      <a class="go-tuvi" id="go-bazi" href="/cua-toi#bazi" hidden></a>
     </aside>
     <details class="card sidep pick calendar-extra" id="pick-days"></details>
     <details class="card tet calendar-extra" id="tet"><summary id="tet-toggle"></summary><div class="calendar-extra-content" id="tet-content"></div></details>
     <div class="tabs tools" role="tablist" id="tools">
       <button role="tab" id="tt-tuvi" aria-controls="tuvi" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span></span></button>
+      <button role="tab" id="tt-bazi" aria-controls="bazi" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 19h18M5 5v14M10 5v14M15 5v14M20 5v14M3 12h18"/></svg><span></span></button>
       <button role="tab" id="tt-year" aria-controls="year" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2.2"/></svg><span></span></button>
       <button role="tab" id="tt-natal" aria-controls="natal" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 3v18M3 12h18"/></svg><span></span></button>
       <button role="tab" id="tt-num" aria-controls="num" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span></span></button>
@@ -187,6 +189,55 @@
           <div id="nt-ai-saved" class="ai-saved" hidden></div>
         </div>
         <p class="note" id="nt-read-note"></p>
+      </div>
+    </section>
+    <section class="card smap bazi" id="bazi" role="tabpanel" aria-labelledby="tt-bazi" aria-busy="true" hidden>
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 19h18M5 5v14M10 5v14M15 5v14M20 5v14M3 12h18"/></svg><span id="t-bz">Bát tự · Tứ trụ</span></h2>
+      <p class="bz-lead" id="bz-lead"></p>
+      <form id="bz-form" class="bz-form" inert>
+        <label class="field"><span id="l-bz-name"></span><input id="bz-name" type="text" maxlength="60" autocomplete="off" /></label>
+        <label class="field"><span id="l-bz-cal"></span><select id="bz-cal"></select></label>
+        <label class="field" id="bz-date-field"><span id="l-bz-date"></span><input id="bz-date" type="date" min="1900-01-01" max="2099-12-31" required aria-describedby="bz-error" /></label>
+        <fieldset id="bz-lunar" class="bz-lunar" hidden>
+          <legend id="l-bz-lunar"></legend>
+          <input id="bz-ld" type="number" min="1" max="30" required inputmode="numeric" />
+          <select id="bz-lm"></select>
+          <input id="bz-ly" type="number" min="1900" max="2099" required inputmode="numeric" />
+          <label class="chk"><input id="bz-leap" type="checkbox" /><span id="l-bz-leap"></span></label>
+        </fieldset>
+        <label class="field"><span id="l-bz-time"></span><input id="bz-time" type="time" aria-describedby="bz-time-note" /></label>
+        <label class="field"><span id="l-bz-tz"></span><select id="bz-tz"></select></label>
+        <label class="field"><span id="l-bz-gender"></span><select id="bz-gender"></select></label>
+        <label class="field"><span id="l-bz-view"></span><input id="bz-view" type="number" min="1900" max="2199" required inputmode="numeric" /></label>
+        <details class="bz-options" id="bz-options">
+          <summary id="bz-options-title"></summary>
+          <div class="bz-options-grid">
+            <label class="field"><span id="l-bz-boundary"></span><select id="bz-boundary"></select></label>
+            <label class="field"><span id="l-bz-clock"></span><select id="bz-clock"></select></label>
+            <label class="field"><span id="l-bz-place"></span><input id="bz-place" type="text" list="bz-cities" maxlength="100" autocomplete="off" /><datalist id="bz-cities"></datalist></label>
+            <label class="field" id="bz-longitude-field" hidden><span id="l-bz-longitude"></span><input id="bz-longitude" type="number" min="-180" max="180" step="any" inputmode="decimal" /></label>
+            <p class="note keep" id="bz-time-note"></p>
+          </div>
+        </details>
+        <div class="bz-actions"><button id="bz-go" type="submit" class="pill"></button><button id="bz-example" type="button" class="pill alt"></button></div>
+      </form>
+      <p id="bz-error" class="bz-error" role="alert" hidden></p>
+      <p id="bz-status" class="bz-message" role="status" hidden></p>
+      <p id="bz-empty" class="bz-empty"></p>
+      <div id="bz-result" hidden>
+        <div class="bz-result-head"><div><h3 id="bz-result-title" tabindex="-1"></h3><p id="bz-birth-summary"></p></div><div id="bz-share"></div></div>
+        <div class="bz-master" id="bz-master"></div>
+        <div id="bz-notices" class="bz-message" hidden></div>
+        <h3 id="bz-pillars-title"></h3>
+        <div class="bz-pillars" id="bz-pillars"></div>
+        <div class="bz-overview">
+          <section class="bz-block"><h3 id="bz-elements-title"></h3><div id="bz-elements"></div><p class="note keep" id="bz-elements-note"></p></section>
+          <section class="bz-block"><h3 id="bz-relations-title"></h3><ul class="bz-relation-list" id="bz-relations"></ul><p class="note keep" id="bz-relations-note"></p></section>
+        </div>
+        <section class="bz-block"><h3 id="bz-year-title"></h3><div id="bz-annual"></div><div id="bz-luck"></div></section>
+        <details class="bz-details"><summary id="bz-glossary-title"></summary><dl class="bz-glossary" id="bz-glossary"></dl></details>
+        <details class="bz-details"><summary id="bz-method-title"></summary><ul class="bz-method-facts" id="bz-method-facts"></ul><p class="note keep" id="bz-method-note"></p><p class="bz-sources"><a href="https://www.hko.gov.hk/en/gts/time/24solarterms.htm" target="_blank" rel="noopener">Hong Kong Observatory · Solar terms ↗</a><a href="https://6tail.cn/calendar/lunar.bazi.html" target="_blank" rel="noopener">6tail · Bát tự / BaZi ↗</a></p></details>
+        <button type="button" class="bz-forget" id="bz-forget"></button>
       </div>
     </section>
     <section class="card smap tuvi" id="tuvi" role="tabpanel" aria-labelledby="tt-tuvi" hidden>

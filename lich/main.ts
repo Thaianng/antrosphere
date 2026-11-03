@@ -34,7 +34,7 @@ const ATLAS = host.endsWith('.workers.dev') ? `https://${host.replace(/^antrosph
 // the things to try (/kham-pha). One page and one script; the address says which part shows.
 type Area = 'cal' | 'me' | 'explore'
 const PATHS: Record<Area, string> = { cal: '/', me: '/cua-toi', explore: '/kham-pha' }
-const TOOLS: Record<string, Area> = { year: 'me', tuvi: 'me', natal: 'me', num: 'me', tarot: 'explore', iching: 'explore', couple: 'explore', map: 'explore' }
+const TOOLS: Record<string, Area> = { year: 'me', tuvi: 'me', bazi: 'me', natal: 'me', num: 'me', tarot: 'explore', iching: 'explore', couple: 'explore', map: 'explore' }
 const AREA: Area = location.pathname.startsWith('/cua-toi') ? 'me' : location.pathname.startsWith('/kham-pha') ? 'explore' : 'cal'
 const visit = startVisit('calendar')
 const usagePage = AREA === 'cal' ? 'calendar' : AREA === 'me' ? 'personal' : 'explore'
@@ -322,12 +322,12 @@ function renderBirth() {
 // static text
 $('t-brand').textContent = 'Atlas Calendar'
 for (const id of ['b-gender', 'pf-gender']) $(id).replaceChildren(...[['', L('Not given', 'Không nêu')], ['male', L('Male', 'Nam')], ['female', L('Female', 'Nữ')]].map(([v, t]) => new Option(t, v)))
-$('pf-note').textContent = L('Enter your birth once and every tool starts from it: your birthday sky, birth chart, Tử Vi, "Your day" and Couple. You can still look up anyone else, and change or delete this any time in "Birthday sky".',
-  'Nhập ngày sinh một lần, mọi công cụ sẽ mặc định dùng nó: bầu trời ngày sinh, lá số chiêm tinh, Tử Vi, "Hôm nay của bạn" và Hợp đôi. Bạn vẫn xem cho người khác được, và sửa hay xoá bất cứ lúc nào ở mục "Bầu trời ngày sinh".')
+$('pf-note').textContent = L('Enter your birth once and every tool starts from it: your birthday sky, birth chart, Tử Vi, BaZi, "Your day" and Couple. You can still look up anyone else, and change or delete this any time in "Birthday sky".',
+  'Nhập ngày sinh một lần, mọi công cụ sẽ mặc định dùng nó: bầu trời ngày sinh, lá số chiêm tinh, Tử Vi, Bát tự, "Hôm nay của bạn" và Hợp đôi. Bạn vẫn xem cho người khác được, và sửa hay xoá bất cứ lúc nào ở mục "Bầu trời ngày sinh".')
 $('l-pf-ok').textContent = L('Keep my birth date and time in my account to personalise the site (see the privacy page).', 'Tôi đồng ý lưu ngày giờ sinh vào tài khoản để cá nhân hoá trang (xem trang quyền riêng tư).')
 document.title = {
   cal: L('Atlas Calendar · Vietnamese lunar calendar, good days and solar terms', 'Atlas Calendar · Lịch âm, ngày tốt xấu và tiết khí'),
-  me: L('About you · Tử Vi, your year, birth chart and numerology · Atlas Calendar', 'Của tôi · Tử Vi, vận hạn năm, chiêm tinh và thần số học · Atlas Calendar'),
+  me: L('About you · Tử Vi, BaZi, your year, birth chart and numerology · Atlas Calendar', 'Của tôi · Tử Vi, Bát tự, vận hạn năm, chiêm tinh và thần số học · Atlas Calendar'),
   explore: L('Explore · Tarot, I Ching, couples and star maps · Atlas Calendar', 'Khám phá · Tarot, Kinh Dịch, hợp đôi và bản đồ sao · Atlas Calendar'),
 }[AREA]
 // what each area shows: the month and the day (/), your day and the birthday sky with your tools (/cua-toi), the rest (/kham-pha)
@@ -342,6 +342,8 @@ $('tools').hidden = AREA === 'cal'
 { // on the calendar, a way into the Tử Vi chart (it opens there whatever tool was used last)
   const go = $('go-tuvi') as HTMLAnchorElement
   go.hidden = AREA !== 'cal'; go.textContent = L('Set up your Tử Vi chart →', 'Lập lá số Tử Vi →')
+  const bazi = $('go-bazi') as HTMLAnchorElement
+  bazi.hidden = AREA !== 'cal'; bazi.textContent = L('Explore your BaZi · Four Pillars →', 'Lập lá số Bát tự · Tứ trụ →')
 }
 $('lang').textContent = VI ? 'English' : 'Tiếng Việt'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
@@ -407,18 +409,33 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
   }
 }
 
-// The three chart tools as tabs, one shown at a time: the one in the address (#map, #natal, #tuvi, #tarot, #iching, #couple, #num, #year), else the last one used
+// Chart tools as tabs, one shown at a time: the address selects one, otherwise the last tool used.
 {
+  let baziLoad: Promise<void> | null = null
+  const loadBazi = () => {
+    baziLoad ??= import('./bazi.ts').then(({ initBazi }) => {
+      initBazi({ VI, L, LOCALE }); announce()
+      const form = $('bz-form') as HTMLFormElement
+      form.inert = false
+      $('bazi').removeAttribute('aria-busy')
+    }).catch(error => {
+      console.error('BaZi initialization failed', error)
+      baziLoad = null
+      $('bz-error').textContent = L('Could not load BaZi. Select the BaZi tab again to retry.', 'Chưa tải được Bát tự. Chọn lại tab Bát tự để thử lại.')
+      $('bz-error').hidden = false
+    })
+  }
   const all = [...document.querySelectorAll<HTMLButtonElement>('#tools [role=tab]')]
   for (const t of all) t.hidden = TOOLS[t.getAttribute('aria-controls')!] !== AREA
   const tabs = all.filter((t) => !t.hidden)
-  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'], 'tt-year': ['Your year', 'Vận hạn năm'] }
+  const names: Record<string, [string, string]> = { 'tt-map': ['Star map', 'Bản đồ sao'], 'tt-natal': ['Birth chart', 'Chiêm tinh'], 'tt-tuvi': ['Tử Vi chart', 'Tử Vi'], 'tt-bazi': ['BaZi', 'Bát tự'], 'tt-tarot': ['Tarot', 'Tarot'], 'tt-iching': ['I Ching', 'Kinh Dịch'], 'tt-couple': ['Couple', 'Hợp đôi'], 'tt-num': ['Numerology', 'Thần số học'], 'tt-year': ['Your year', 'Vận hạn năm'] }
   $('tools').setAttribute('aria-label', AREA === 'me' ? L('For you', 'Dành cho bạn') : L('Explore', 'Khám phá'))
   for (const t of all) t.querySelector('span')!.textContent = L(...names[t.id])
   const pick = (id: string, keep = true) => {
     for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')!).hidden = !on }
-    if (!keep) return
     const panel = $(id).getAttribute('aria-controls')!
+    if (panel === 'bazi') loadBazi()
+    if (!keep) return
     history.replaceState(null, '', `#${panel}`)
     try { localStorage.setItem('tool', panel) } catch { /* not kept */ }
   }
