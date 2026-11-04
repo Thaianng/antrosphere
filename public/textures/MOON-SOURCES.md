@@ -13,6 +13,8 @@ The three 1440 × 720 source TIFFs were decoded and their dimensions verified be
 | `moons/umbriel.webp` | [NASA Uranus–Umbriel](https://science.nasa.gov/3d-resources/uranus-umbriel/), USGS/Tammy Becker & JPL/Caltech; Voyager imagery | 1440 × 720 / 1440 × 720 | Partial southern hemisphere. Exactly black source no-data pixels replaced with uniform RGB 125,125,125. The source's 58.71% black map-pixel fraction is **not** a fraction of spherical surface area. Unknown areas contain no invented terrain. |
 | `moons/luna-4k.webp` | [NASA SVS CGI Moon Kit, 2019 colour product](https://svs.gsfc.nasa.gov/4720/), NASA's Scientific Visualization Studio / Ernie Wright; LRO LROC WAC and LOLA | 4096 × 2048 / 4096 × 2048 | Longitude 0 centred. LROC colour covers 70°N–70°S; the producer fills the poles from lower-resolution LOLA albedo and inpaints small dropouts. Colour/exposure is processed for visual rendering. This is the 2019 product, not the separately published 2025 revision. WebP quality 93. Cinematic focus only; 2K base map retained in lite/balanced. |
 
+`moons/luna-8k.webp` (8192 × 4096, WebP q90, 6,488,608 bytes, SHA-256 `429740c38660fe1be6fe6b387b83be497420e3e9f6b076d6473698cfbbf4e386`) comes from the same NASA SVS CGI Moon Kit product (`lroc_color_poles_8k.tif`), native size, longitude 0 centred, same caveats as the 4K map. Cinematic devices with `maxTextureSize >= 8192` request it and fall back to the 4K map.
+
 Original download URLs:
 
 - [Phobos source TIFF](https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars---phobos/Mars%20-%20Phobos.tif)

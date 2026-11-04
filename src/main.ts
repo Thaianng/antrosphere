@@ -46,7 +46,7 @@ import { PHYSICAL_BODIES } from './body-physics'
 import { PLANET_VISUALS, TEXTURE_CREDIT, TEXTURE_SOURCE, detailTextureProfile, visualSite } from './planet-visuals'
 import { createDetailTextureSlot } from './planet-detail-texture'
 import { PLANET_RINGS, ringTextureData } from './planet-rings'
-import { createMoonGeometry, createShapedMoonGeometry, moonShape, MOON_SHAPE_URL, moonPreviewTexture, moonDetailTexture } from './moon-visuals'
+import { createMoonGeometry, createShapedMoonGeometry, moonShape, MOON_SHAPE_URL, moonPreviewTexture, moonDetailTexture, MOON_DETAIL_FALLBACKS } from './moon-visuals'
 import { createSolarEffects } from './solar-effects'
 import { presentationRadius, inertialDays, SCALES, isScaleMode, type Scale, type ScaleMode } from './system-presentation'
 import { SCOPES, SEEING, EYEPIECES, optics, usableEyepieces, orientation, cameraFov, createEyepiecePass } from './telescope'
@@ -4307,7 +4307,7 @@ function frame(dt: number, settle = false) {
   updateConstellations()
   const detailProfile = detailTextureProfile(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
   const detailFile = detailProfile?.file ?? moonDetailTexture(focus.b.id, QUALITY, !!nav.connection?.saveData, renderer.capabilities.maxTextureSize)
-  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, fallbacks: detailProfile?.fallbacks, slot: focus.mat.uniforms.map } : null)
+  detailMaps.focus(detailFile && focus.mat && camera.position.distanceTo(focus.vis) < focus.rVis * 8 ? { id: focus.b.id, file: detailFile, fallbacks: detailProfile?.fallbacks ?? MOON_DETAIL_FALLBACKS[detailFile], slot: focus.mat.uniforms.map } : null)
   maybeLoadEarthHD()
   updateEarthSeason()
   updateTiles(dt)

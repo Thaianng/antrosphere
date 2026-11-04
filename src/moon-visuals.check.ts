@@ -43,11 +43,12 @@ const moonHelper = bodies.slice(bodies.indexOf('function moon('), bodies.indexOf
 assert(!moonHelper.includes('2k_moon.webp'), 'An unmapped moon must never inherit terrestrial lunar landmarks')
 assert(bodies.includes("tex: 'moons/titan-haze.webp'"), 'Visible Titan must not show the infrared ground mosaic')
 assert.equal(moonDetailTexture('moon', 'cinematic', false, 4096), 'moons/luna-4k.webp')
+assert.equal(moonDetailTexture('moon', 'cinematic', false, 8192), 'moons/luna-8k.webp')
 for (const quality of ['lite', 'balanced']) assert.equal(moonDetailTexture('moon', quality, false, 8192), null)
 assert.equal(moonDetailTexture('moon', 'cinematic', true, 8192), null)
 assert.equal(moonDetailTexture('moon', 'cinematic', false, 2048), null)
 assert.equal(moonDetailTexture('europa', 'cinematic', false, 8192), null)
-for (const [name, width, height] of [['phobos', 1440, 720], ['deimos', 1440, 720], ['umbriel', 1440, 720], ['luna-4k', 4096, 2048]] as const) {
+for (const [name, width, height] of [['phobos', 1440, 720], ['deimos', 1440, 720], ['umbriel', 1440, 720], ['luna-4k', 4096, 2048], ['luna-8k', 8192, 4096]] as const) {
   const bytes = readFileSync(new URL(`../public/textures/moons/${name}.webp`, import.meta.url))
   assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
   assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8 ', 'These delivered maps are standalone lossy VP8 WebP frames')

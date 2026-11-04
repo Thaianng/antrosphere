@@ -82,5 +82,8 @@ export function moonPreviewTexture(file: string): string | null {
 
 /** Genuine LRO map detail, requested only for a focused cinematic Moon. */
 export function moonDetailTexture(id: string, quality: string, metered: boolean, maxTextureSize: number): string | null {
-  return id === 'moon' && quality === 'cinematic' && !metered && maxTextureSize >= 4096 ? 'moons/luna-4k.webp' : null
+  if (id !== 'moon' || quality !== 'cinematic' || metered) return null
+  return maxTextureSize >= 8192 ? 'moons/luna-8k.webp' : maxTextureSize >= 4096 ? 'moons/luna-4k.webp' : null
 }
+/** The 8K map falls back to the 4K one if it fails to load. */
+export const MOON_DETAIL_FALLBACKS: Readonly<Record<string, readonly string[]>> = { 'moons/luna-8k.webp': ['moons/luna-4k.webp'] }

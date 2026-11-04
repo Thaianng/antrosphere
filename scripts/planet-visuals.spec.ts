@@ -22,7 +22,7 @@ const quality = (page: Page, value: string) => page.addInitScript(value => { if 
 test('cinematic detail maps and inspection views reveal all eight planets and the Moon without moving the date', async ({ page }) => {
   test.setTimeout(360000)
   const errors = failures(page), requested: string[] = []
-  page.on('request', request => { if (/(?:[48]k_(jupiter|mercury|mars|saturn|venus_atmosphere)|luna-4k)\.webp/.test(request.url())) requested.push(request.url()) })
+  page.on('request', request => { if (/(?:[48]k_(jupiter|mercury|mars|saturn|venus_atmosphere)|luna-[48]k)\.webp/.test(request.url())) requested.push(request.url()) })
   await quality(page, 'cinematic'); await page.goto('/#jupiter'); await ready(page)
   for (const [id, label, width] of [
     ['jupiter', 'Vết Đỏ Lớn', 4096], ['neptune', 'thời Voyager', 2048], ['saturn', 'lục giác', 4096], ['uranus', 'vùng cực', 2048],
@@ -95,7 +95,7 @@ test('inspection survives quality changes, falls back offline and stays accessib
 
 test('Lite keeps correct storm navigation without requesting high-resolution maps', async ({ page }) => {
   const errors = failures(page), hd: string[] = []
-  page.on('request', request => { if (/(?:[48]k_(jupiter|mercury|mars|saturn|venus_atmosphere)|luna-4k)\.webp/.test(request.url())) hd.push(request.url()) })
+  page.on('request', request => { if (/(?:[48]k_(jupiter|mercury|mars|saturn|venus_atmosphere)|luna-[48]k)\.webp/.test(request.url())) hd.push(request.url()) })
   await quality(page, 'lite'); await page.goto('/#jupiter'); await ready(page)
   await page.locator('#info-detail-view').click(); await ready(page)
   expect((await read(page)).surface.inspection!.latitude).toBeLessThan(0)
