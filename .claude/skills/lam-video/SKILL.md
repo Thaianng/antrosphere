@@ -118,8 +118,9 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
 4. Chớp nháy: `python .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 ffmpeg` → `ISOLATED_STRONG 0`. Hit chụm ở chỗ đồng hồ/ngày/số đang chạy là chữ số đổi, không phải lỗi; cắt cận vài khung để xác nhận, mọi hit ngoài vùng đó phải xem.
 5. `mix.py`: final −14 ±0,5 LUFS, peak ≤ −1. Phụ đề `srt.py`.
-6. Reels: mở bằng hình mạnh ngay giây 0 (câu hỏi/con số trong 3 s đầu, không dẫn nhập), chủ thể lấp khung dọc, kết trọn ý. Reel lẻ 30–45 s, nhắm ~38–42 s (QB-03/04/05 bản 28–31 s bạn thấy "hay nhưng ngắn": thêm **một nhịp leo thang** cùng ý, có số/sự kiện mới, không kéo chậm hình), câu trả lời giữ tới cuối, khung cuối nối về khung đầu cho vòng lặp (FB 02/11: xem TB 25,2 s, chuẩn trang kiếm tiền 33,3 s). **Không in phụ đề** vào Reels (bạn muốn hình sạch). Reel đứng riêng không có chương: cắt câu đọc "Chương n." ở đầu cảnh (`lead()` trong `tools/reels.py`), thẻ tiêu đề khung dọc chỉ giữ tên chương, bỏ dòng "CHƯƠNG n" (`hud.ts`).
-7. Bản xem thử < 30 MB (540p, ~650 kbps, chia phần) gửi bạn; cập nhật TRACKER "Chờ duyệt". Báo cả lỗi nhỏ còn lại.
+6. Logo: Reels, Shorts và video Facebook mới in logo khi xuất cuối (`python scripts/burn_logo.py in.mp4 out.mp4`, không render lại). Phim dài lên YouTube giữ bản sạch vì kênh đã có watermark riêng (`scripts/channel_branding.py`); không in cả hai.
+7. Reels: mở bằng hình mạnh ngay giây 0 (câu hỏi/con số trong 3 s đầu, không dẫn nhập), chủ thể lấp khung dọc, kết trọn ý. Reel lẻ 30–45 s, nhắm ~38–42 s (QB-03/04/05 bản 28–31 s bạn thấy "hay nhưng ngắn": thêm **một nhịp leo thang** cùng ý, có số/sự kiện mới, không kéo chậm hình), câu trả lời giữ tới cuối, khung cuối nối về khung đầu cho vòng lặp (FB 02/11: xem TB 25,2 s, chuẩn trang kiếm tiền 33,3 s). **Không in phụ đề** vào Reels (bạn muốn hình sạch). Reel đứng riêng không có chương: cắt câu đọc "Chương n." ở đầu cảnh (`lead()` trong `tools/reels.py`), thẻ tiêu đề khung dọc chỉ giữ tên chương, bỏ dòng "CHƯƠNG n" (`hud.ts`).
+8. Bản xem thử < 30 MB (540p, ~650 kbps, chia phần) gửi bạn; cập nhật TRACKER "Chờ duyệt". Báo cả lỗi nhỏ còn lại.
 
 ## Giữ skill sống
 
