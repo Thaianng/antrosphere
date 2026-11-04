@@ -101,7 +101,7 @@ const BLUR_FRAGMENT = /* glsl */`
     gl_FragColor = vec4(value * a, a); // premultiplied by coverage, so the next pass averages empty pixels correctly
   }`
 
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
   float hash31(vec3 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float value3(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -111,7 +111,7 @@ const NOISE = /* glsl */`
   float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * value3(p); p = p * 2.03 + vec3(17.1, 3.3, 9.7); a *= 0.5; } return s; }`
 
 /** Molten rock by temperature, in linear light: dull red, orange, then pale yellow. Stops short of white so detail survives in the hottest rock. */
-const LAVA = /* glsl */`
+export const LAVA = /* glsl */`
   vec3 lava(float k) {
     float t = clamp((log(max(k, 1.0)) - log(1800.0)) / (log(16000.0) - log(1800.0)), 0.0, 1.0);
     vec3 c = mix(vec3(0.3, 0.018, 0.0), vec3(0.95, 0.15, 0.01), smoothstep(0.0, 0.4, t));
