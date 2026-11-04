@@ -199,7 +199,7 @@ export async function createMoonHistory({ baseUrl, colourFile = 'moons/luna-8k.w
     uniforms: { since: { value: -1 }, angularRadius: { value: 0.3 }, centre: { value: new THREE.Vector3(0, 0, 1) }, pixelScale: { value: 1000 } } })
   const sparkPoints = new THREE.Points(sparkGeometry, sparkMaterial); sparkPoints.frustumCulled = false; object.add(sparkPoints)
 
-  // The impactor: a dark rock on a falling line, drawn at a tenth of the basin's width, which is near the estimates for Imbrium.
+  // The impactor: a dark rock on a falling line, sized from the estimate for Imbrium (Brown University, 2016).
   const rockGeometry = new THREE.IcosahedronGeometry(1, 16)
   const positions = rockGeometry.getAttribute('position')
   for (let i = 0; i < positions.count; i++) {
@@ -230,7 +230,7 @@ export async function createMoonHistory({ baseUrl, colourFile = 'moons/luna-8k.w
       const line = centre.clone().multiplyScalar(0.72).addScaledVector(side, 0.7).normalize()
       const f = (falling.at - stage) / 0.22
       rock.position.copy(centre).addScaledVector(line, f * 2.6)
-      rock.scale.setScalar(falling.diameter * 0.05 / MOON_RADIUS_KM)
+      rock.scale.setScalar(falling.diameter * 0.104 / MOON_RADIUS_KM) // radius: about 250 km across for Imbrium, the others in proportion
       rock.rotation.set(stage * 9, stage * 7, 0)
     }
   }
