@@ -187,6 +187,25 @@ test('opens every exoplanet scene family, including an uncached system and missi
   expect(errors).toEqual([])
 })
 
+test('the Moon plays its origin from the baked impact and disposes cleanly', async ({ page }, testInfo) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error' && /Shader|WebGL|moon/i.test(message.text())) errors.push(message.text()) })
+  await page.goto('/#moon')
+  await expect(page.locator('body')).not.toHaveClass(/intro/)
+  await expect.poll(() => page.evaluate(() => window.atlas.state().flying)).toBe(false)
+  await page.locator('#info-tides').click()
+  await expect(page.locator('#origin-slider')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => page.evaluate(() => window.atlas.state().environment?.frames ?? 0)).toBeGreaterThan(2)
+  await page.locator('#origin-slider').fill('1.5')
+  await expect(page.locator('#origin-time')).toContainText(/1[.,]5/)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: testInfo.outputPath('moon-origin.png') })
+  await page.locator('#planet-exit').click()
+  await expect(page.locator('#planet-experience')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('the Moon opens a walkable surface with a lunar-day clock and disposes cleanly', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
