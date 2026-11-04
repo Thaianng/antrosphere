@@ -209,7 +209,8 @@ export async function createMoonHistory({ baseUrl, colourFile = 'moons/luna-8k.w
   }
   rockGeometry.computeVertexNormals()
   const rock = new THREE.Mesh(rockGeometry, new THREE.ShaderMaterial({ vertexShader: `out vec3 vN; void main() { vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `precision highp float; in vec3 vN; uniform vec3 sun; void main() { gl_FragColor = vec4(vec3(0.14, 0.12, 0.105) * (0.03 + max(dot(normalize(vN), sun), 0.0)), 1.0); #include <tonemapping_fragment>
+    fragmentShader: `precision highp float; in vec3 vN; uniform vec3 sun; void main() { gl_FragColor = vec4(vec3(0.14, 0.12, 0.105) * (0.03 + max(dot(normalize(vN), sun), 0.0)), 1.0);
+#include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`, uniforms: { sun: material.uniforms.sun } }))
   rock.visible = false; object.add(rock)
