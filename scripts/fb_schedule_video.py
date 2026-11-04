@@ -3,7 +3,7 @@
 Dùng: python3 scripts/fb_schedule_video.py <file.mp4|.png> "<giờ VN YYYY-MM-DD HH:MM>" <caption.txt>
 ≤90 giây đi đường Reels; dài hơn đi /videos (Reels API giới hạn 90 giây). In ra id video.
 """
-import json, os, subprocess, sys, urllib.parse, urllib.request
+import http.client, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -21,6 +21,18 @@ def post(url, data=None, headers=None, body=None):
         return json.load(urllib.request.urlopen(req, timeout=1800))
     except urllib.error.HTTPError as e:
         sys.exit(f"HTTP {e.code}: {e.read().decode()[:500]}")
+
+
+def post_chunk(url, headers, body):
+    """A dropped connection only loses this chunk: Facebook keeps the session, so send it again."""
+    for attempt in range(6):
+        try:
+            return post(url, headers=headers, body=body)
+        except (http.client.HTTPException, urllib.error.URLError, OSError) as e:
+            if attempt == 5:
+                raise
+            print(f"chunk retry {attempt + 1}: {e}", file=sys.stderr)
+            time.sleep(15 * (attempt + 1))
 
 
 path, when, caption = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]).read_text().strip()
@@ -58,7 +70,7 @@ else:
                     f"--{bnd}\r\nContent-Disposition: form-data; name=\"start_offset\"\r\n\r\n{start}\r\n"
                     f"--{bnd}\r\nContent-Disposition: form-data; name=\"video_file_chunk\"; filename=\"c\"\r\n"
                     f"Content-Type: application/octet-stream\r\n\r\n").encode() + chunk + f"\r\n--{bnd}--\r\n".encode()
-            r = post(f"https://graph-video.facebook.com/v26.0/{PAGE}/videos", headers={"Content-Type": f"multipart/form-data; boundary={bnd}"}, body=body)
+            r = post_chunk(f"https://graph-video.facebook.com/v26.0/{PAGE}/videos", {"Content-Type": f"multipart/form-data; boundary={bnd}"}, body)
             start, end = int(r["start_offset"]), int(r["end_offset"])
     res = post(f"https://graph-video.facebook.com/v26.0/{PAGE}/videos", {"upload_phase": "finish", "upload_session_id": sess,
                                                                         "description": caption, "published": "false",
