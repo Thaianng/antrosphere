@@ -39,6 +39,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Nhãn ≤ ~4 từ. Soát rối: ảnh tổng duyệt 8 s/khung — khung nào có > 2 khối chữ hoặc chữ đè nhau là phải dọn (bài học TT-01 bản đầu: 61 thẻ, quá rối).
 - Không viết lại câu thoại thành chữ. Không đoạn văn. Không quá 2 khối chữ cùng lúc.
 - Chữ không đè chủ thể, không đè nhau; Reels: tránh 20% đáy và cột nút bên phải.
+- Ảnh thật có thẻ chương hoặc số lớn: đẩy ảnh sang phải khỏi vùng chữ (TT-05 `photo(..., shift)`); ảnh sáng thì tối dần phần đáy dưới chữ và credit (`shade`). Xem khung cao tối thiểu 900 px: ảnh tổng duyệt nhỏ dễ bỏ sót chữ đè người.
 - Hình minh hoạ (không phải ảnh thật) ghi "minh hoạ" nhỏ.
 
 ## 3. Bảng nối cảnh — bắt buộc trước khi dựng
@@ -95,6 +96,8 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
   - Reel cắt theo **câu**, không theo cả cảnh (NEU-01 `tools/reels.py`: mỗi Reel là các khoảng giây tuyệt đối lấy từ `scene-words.json`, render đúng khoảng đó). Bỏ câu mở/kết dựa vào ngữ cảnh phim ("trở lại…", "vị khách đầu phim", câu móc sang chương sau). Đổi lời phim thì tính lại các khoảng và kiểm khung đầu mỗi Reel (NEU-01 R06 bản đầu mở bằng thẻ của câu tóm tắt trước đó).
   - Khung dọc từ phim 16:9: kính lúp `inset.x` đặt vào giữa (0,5), không thì bị cắt mép; vật nhỏ sát chân trời thì `zoom>1`, sơ đồ quỹ đạo tràn khung thì `zoom<1` (query riêng từng đoạn). Chụp ảnh dọc thử mọi đoạn trước khi render; `chapter=0` cũng tắt fade-in đầu phim để khung 0 không đen.
 - **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
+- Sửa sau render: chỉ xoá `.mp4` + `.done` của các khúc chứa khung đổi rồi chạy lại `render-all.sh` (TT-05: 7/39 khúc). Tính khung từ thời gian từ trong `scene-words.json`.
+- Mô phỏng/kiểm vật lý: kiểm bảo toàn (khối lượng, động lượng) trước khi đưa lên hình; tua nhanh thì mọi chuyển động trong khung cùng một hệ số, không để Trăng quay nhanh mà quỹ đạo vẫn chậm trừ khi ghi chú.
 - `cue()` so khớp **không dấu**: "những hạt" và "nhưng hạt" trùng nhau → cue trả về chỗ nói đầu tiên, cảnh chạy sai giờ (R-005). Chọn cụm 3–4 từ chỉ xuất hiện một lần.
 - Mô hình GLB: GLTFLoader bỏ dấu chấm khỏi tên node (`arm.003` → `arm003`), và một node nhiều primitive thành Group (đo hộp bao qua `traverse`). Tàu NASA nén Draco: `setDRACOLoader(new DRACOLoader().setDecoderPath(PUB+'draco/'))`. Cánh tay/khớp: lấy trục quay từ animation có sẵn trong file, rồi giải tư thế bằng coordinate descent (R-005 `solveArm`).
 - Mỗi nhánh cảnh: gọi `track(c,…)` **trước** mọi thứ đọc camera (`system()`, cỡ `sunGlow`/`vdot`/sprite theo khoảng cách). Gọi sau thì khung đầu sau cú cắt và cả quãng hòa hình (hai cảnh dùng chung camera) bị phóng sai một khung (bài học HS-01 Sao Thổ/chấm xanh).
@@ -115,6 +118,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 
 1. Giọng: Whisper chạy trên máy (`~\.venvs\whisper\Scripts\python.exe tools\whisper_check.py voice.wav [đầu cuối]`, GPU, không tốn credit) nghe lại, đối chiếu mọi tên riêng/số. **Không** dùng Scribe/API trả phí để QC (bạn dặn). Sửa đoạn nào chỉ nghe lại đoạn đó (truyền giây đầu–cuối). Giọng Bắc: tr/ch, s/x, gi/d/r nghe lẫn là bình thường, không thu lại vì thế. Whisper **không** nghe ra giọng trôi vùng miền (CH-01 chương 3 trôi sang giọng Trung/Nam, bạn phát hiện): tự nghe lướt đầu mỗi cảnh; cảnh nào trôi thì sinh 3 seed khác cho riêng cảnh đó, gửi bạn nghe chọn. Phim đã render thì ghép bản mới vào `voice.wav` đúng chỗ cũ, `atempo` kéo cho bằng độ dài cũ (lệch ≤ 3%), giữ nguyên `timeline.json`, không render lại hình.
 2. Ảnh tổng duyệt 10 giây/khung: chữ đè, cảnh đen, sai vật thể.
+   Ảnh lưu trữ: đo màu vùng tối trước khi dùng, bản quét có thể ám màu (TT-05: bóng gương Apollo 11 xanh ngọc, kênh đỏ giữ mức tối đúng); chỉnh rồi ghi trong mô tả.
 3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
 4. Chớp nháy: `python .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 ffmpeg` → `ISOLATED_STRONG 0`. Hit chụm ở chỗ đồng hồ/ngày/số đang chạy là chữ số đổi, không phải lỗi; cắt cận vài khung để xác nhận, mọi hit ngoài vùng đó phải xem.
 5. `mix.py`: final −14 ±0,5 LUFS, peak ≤ −1. Phụ đề `srt.py`.
