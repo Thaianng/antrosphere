@@ -73,20 +73,21 @@ const FRAGMENT = /* glsl */`
     vec3 highland = mix(vec3(0.3, 0.29, 0.275) * (0.72 + 0.6 * tex), texture(colourMap, farUv).rgb, smoothstep(1.2, 3.0, stage));
 
     // Basins: outside one before it strikes, the ground keeps no trace of it.
-    float fine0 = fbm(dir * 6.0), scar = 0.0, bowl = 0.0; vec3 flashGlow = vec3(0.0); float ejecta = 0.0;
+    float fine0 = fbm(dir * 6.0), scar = 0.0, bowl = 0.0, rim = 0.0; vec3 flashGlow = vec3(0.0); float ejecta = 0.0;
     for (int i = 0; i < ${MOON_BASINS.length}; i++) {
       float since = stage - basinAt[i];
       float angle = acos(clamp(dot(dir, basinDir[i]), -1.0, 1.0)) / basinRadius[i]; // 1 at the rim
       float inside = 1.0 - smoothstep(1.05, 1.5, angle);
       if (since < 0.0) { scar = max(scar, inside); continue; }
       float heat = exp(-since / 0.2);
-      bowl = max(bowl, (1.0 - smoothstep(0.6, 1.02, angle + (fine0 - 0.5) * 0.5)) * mix(0.55, 1.0, mare)); // a raw floor of cooled impact melt, until the lava comes
+      bowl = max(bowl, (1.0 - smoothstep(0.6, 1.02, angle + (fine0 - 0.5) * 0.5)) * mix(0.3, 1.0, mare)); // a raw floor of cooled impact melt, until the lava comes
       float wave = since * 7.0; // the ring of melt and ejecta outrunning the rim
       float ring = exp(-pow((angle - wave) / 0.22, 2.0)) * smoothstep(0.0, 0.03, since) * (1.0 - smoothstep(1.6, 3.2, angle));
       float spoke = 0.45 + 0.9 * fbm(vec3(normalize(dir - basinDir[i] * dot(dir, basinDir[i])) * 9.0 + float(i) * 3.1));
+      rim += exp(-pow((angle - 1.03) / 0.05, 2.0)) * (0.5 + fine0);
       ejecta += exp(-since / 0.7) * (1.0 - smoothstep(1.0, 3.2, angle)) * smoothstep(0.9, 1.15, angle) * spoke * smoothstep(wave + 0.1, wave - 0.1, angle);
       float melt = (1.0 - smoothstep(0.55, 1.0, angle)) * heat;
-      float melted = 0.5 + 0.9 * fbm(dir * 16.0 - since * 0.8);
+      float melted = pow(0.25 + 1.3 * fbm(dir * 16.0 - since * 0.8), 1.0 + since * 9.0); // a whole sheet of melt at first, then glowing cracks in a dark skin
       flashGlow += lava(3600.0) * melt * melted * 1.5 + lava(5200.0) * ring * heat * 1.3 * spoke;
       flashGlow += vec3(2.4, 1.65, 1.0) * exp(-since / 0.03) * exp(-angle * angle * 7.0);
     }
@@ -94,7 +95,7 @@ const FRAGMENT = /* glsl */`
     float relief = 1.0 - scar;
     // Where the stand-in ground shows, so does its relief.
     float young = smoothstep(1.4, 3.0, stage);
-    float standIn = max(mare, scar) * (1.0 - bowl * 0.75);
+    float standIn = max(mare, scar) * (1.0 - bowl);
     float farEast = (heightKm(farUv + vec2(texel.x, 0.0)) - heightKm(farUv - vec2(texel.x, 0.0))) / (2.0 * texel.x * 6.28318 * max(cos(lat), 0.05) * ${MOON_RADIUS_KM.toFixed(1)});
     float farNorth = (heightKm(farUv + vec2(0.0, texel.y)) - heightKm(farUv - vec2(0.0, texel.y))) / (2.0 * texel.y * 3.14159 * ${MOON_RADIUS_KM.toFixed(1)});
     dEast = young * mix(dEast * relief, farEast, standIn * (1.0 - smoothstep(${MOON_STAGES.floodStart.toFixed(1)}, ${MOON_STAGES.floodEnd.toFixed(1)}, stage)));
@@ -108,7 +109,7 @@ const FRAGMENT = /* glsl */`
     float threshold = mix(0.8, 0.14, cover);
     float crust = smoothstep(threshold, threshold + 0.025, rafts);
     float cells = fbm(dir * 3.4 - drift * 1.4), fine = fbm(dir * 11.0 + drift);
-    vec3 magma = lava(mix(3400.0, 2300.0, cover)) * (0.4 + 1.4 * smoothstep(0.32, 0.7, cells)) * (0.65 + 0.8 * fine);
+    vec3 magma = lava(mix(2900.0, 2200.0, cover)) * (0.2 + 1.25 * smoothstep(0.3, 0.72, cells)) * (0.35 + 1.5 * smoothstep(0.3, 0.72, fine));
     float edge = crust * (1.0 - crust) * 4.0;
 
     // Flooding: lava reaches the lowest ground first, in pulses, and cools from red to basalt.
@@ -123,7 +124,7 @@ const FRAGMENT = /* glsl */`
     ground = mix(ground, highland, scar * 0.7);
     ground = mix(ground, highland * vec3(0.4, 0.375, 0.36), bowl * (1.0 - filled));
     ground = mix(ground, today, filled);
-    ground += highland * ejecta * 0.6;
+    ground += highland * (ejecta * 0.6 + rim * 0.3 * (1.0 - filled));
     ground = mix(ground, today, settle);
 
     float light = max(dot(moonToWorld * normal, sun), 0.0);
