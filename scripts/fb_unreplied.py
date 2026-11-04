@@ -33,7 +33,7 @@ def main():
         objs[p["id"]] = (p.get("message") or "")[:120]
     for v in get(f"{PAGE}/video_reels", limit=100, fields="id,description,created_time"):
         objs[v["id"]] = (v.get("description") or "")[:120]
-    rows = []
+    rows, seen = [], set()  # một Reel vừa là bài vừa là video: cùng comment trả về hai lần
     for oid, cap in objs.items():
         try:
             cs = get(f"{oid}/comments", limit=100, filter="toplevel", fields="id,message,created_time,from,comments.limit(50){from,message}")
@@ -41,8 +41,9 @@ def main():
             print("bỏ qua", oid, e, file=sys.stderr)
             continue
         for c in cs:
-            if (c.get("from") or {}).get("id") == PAGE:
+            if c["id"] in seen or (c.get("from") or {}).get("id") == PAGE:
                 continue
+            seen.add(c["id"])
             replies = (c.get("comments") or {}).get("data", [])
             if any((r.get("from") or {}).get("id") == PAGE for r in replies):
                 continue
