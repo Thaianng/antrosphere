@@ -15,6 +15,34 @@ function panel(c, name, sx, sz, at, upright = false) {
   if (upright) { group.rotation.order = 'YXZ'; group.rotation.x = Math.PI / 2 }
   c.root.add(group); return group
 }
+const silverFoil = foil.clone(); silverFoil.name = 'Silver multilayer insulation'; silverFoil.color.set(0xb9bdbf); silverFoil.roughness = .4
+const tiled = (geometry, w, h) => { const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w * 2.2, uv.getY(i) * h * 2.2); return geometry }
+/** Blanket panels stitched over one side of a body: edge-on seams, gold and silver patches, tie points. `yaw` turns the side about the craft's axis. */
+function quilt(c, width, height, at, yaw, columns = 3, rows = 2, silverEvery = 6) {
+  const cw = width / columns, ch = height / rows, s = Math.sin(yaw), k = Math.cos(yaw), ties = []
+  for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
+    const u = (i + .5) * cw - width / 2, v = (j + .5) * ch - height / 2, wiggle = ((i * 7 + j * 3) % 5 - 2) * .004
+    const mat = (i * 2 + j * 3) % silverEvery === 0 ? silverFoil : foil
+    const m = c.add('Multilayer insulation panel', tiled(new T.BoxGeometry(cw * .965, ch * .95, .03), cw, ch), mat, [at[0] + k * u + s * wiggle, at[1] + v, at[2] - s * u + k * wiggle])
+    m.rotation.y = yaw
+    for (const [a, b] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) {
+      const x = u + a * cw, y = v + b * ch
+      ties.push(new T.CylinderGeometry(.012, .012, .014, 8).rotateX(Math.PI / 2).rotateY(yaw).translate(at[0] + k * x + s * .018, at[1] + y, at[2] - s * x + k * .018))
+    }
+  }
+  c.add('Blanket tie points', mergeGeometries(ties), metal); ties.forEach(t => t.dispose())
+}
+/** Quilt the four sides of a box of size [w, h, d] centred at `at`. */
+const quiltBox = (c, [w, h, d], at, columns, rows) => {
+  quilt(c, w, h, [at[0], at[1], at[2] + d / 2], 0, columns, rows); quilt(c, w, h, [at[0], at[1], at[2] - d / 2], Math.PI, columns, rows)
+  quilt(c, d, h, [at[0] + w / 2, at[1], at[2]], Math.PI / 2, columns, rows); quilt(c, d, h, [at[0] - w / 2, at[1], at[2]], -Math.PI / 2, columns, rows)
+}
+/** Small instrument on a deck: blanket housing on a plate with a radiator lid. */
+function instrument(c, name, size, at, material = white) {
+  c.box(name, size, material, at)
+  c.box(name + ' mounting plate', [size[0] * 1.2, .02, size[2] * 1.2], metal, [at[0], at[1] - size[1] / 2 - .01, at[2]])
+  c.box(name + ' radiator', [size[0] * .9, .014, size[2] * .9], dark, [at[0], at[1] + size[1] / 2 + .007, at[2]])
+}
 function roundArray(c, radius, at) {
   const group = new T.Group(); group.name = 'Radial folding photovoltaic array'; group.position.set(...at)
   const disc = new T.Mesh(new T.CylinderGeometry(radius, radius, .03, 96), blue); group.add(disc)
@@ -178,12 +206,36 @@ for (let i = 0; i < 3; i++) {
 surveyor.box('Electronics compartment', [.65, .45, .5], white, [0, .05, 0]); surveyor.rod('Antenna and array mast', [0, 0, 0], [0, 2, 0], .04)
 panel(surveyor, 'Solar panel', .9, .65, [0, 1.25, 0]); surveyor.dish(.35, [0, 2, 0]); optics(surveyor, .42, .7, .28, 1)
 arm(surveyor, 'Soil mechanics arm', [[.3, -.1, .2], [1.1, -.2, .75], [1.5, -.85, 1]], .028)
-const vikram = create('chandrayaan3')
-vikram.blanket([1.7, 1.05, 1.7], [0, .05, 0]); legs(vikram, 4, 1.75, -.25, -1.4)
-for (const side of [-1, 1]) panel(vikram, 'Side-mounted photovoltaic panel', 1.45, .8, [0, .1, side * .88], true)
-optics(vikram, -.25, -.1, .99)
+// Vikram: gold and silver quilted bus, four legs and engines, rover bay and ramp on the front, panels on the other sides, sensor deck on top.
+const vikram = create('chandrayaan3'), VB = [1.9, 1.05, 1.9], VY = .05
+vikram.blanket(VB, [0, VY, 0]); quiltBox(vikram, VB, [0, VY, 0], 4, 2); legs(vikram, 4, 1.85, -.25, -1.4)
+vikram.box('Top deck', [1.72, .05, 1.72], metal, [0, VY + .54, 0])
+vikram.box('Lower deck', [1.72, .05, 1.72], metal, [0, VY - .54, 0])
+panel(vikram, 'Side-mounted photovoltaic panel', 1.45, .8, [0, .1, -1.0], true).rotation.y = Math.PI // cells face outward
+for (const side of [-1, 1]) { const q = panel(vikram, 'Side-mounted photovoltaic panel', 1.45, .8, [side * 1.0, .1, 0], true); q.rotation.y = side * Math.PI / 2 }
+for (const [x, z] of [[-.75, -.97], [.75, -.97]]) vikram.rod('Panel standoff', [x, .1, -.93], [x, .1, z - .03], .02, false)
+for (const [x, z] of [[.97, -.75], [.97, .75], [-.97, -.75], [-.97, .75]]) vikram.rod('Panel standoff', [Math.sign(x) * .93, .1, z], [x + Math.sign(x) * .03, .1, z], .02, false)
+// Rover bay on the front face, with the folded ramp in front of it.
+vikram.box('Rover bay recess', [.86, .62, .08], dark, [.22, .02, .94])
+vikram.box('Folded rover ramp', [.74, .54, .03], metal, [.22, .02, 1.0])
+for (const x of [-.13, .57]) vikram.rod('Ramp hinge rail', [.22 + (x - .22), -.25, 1.0], [.22 + (x - .22), .3, 1.0], .02)
+for (let i = 0; i < 4; i++) vikram.box('Ramp cross brace', [.72, .018, .02], dark, [.22, -.16 + i * .12, 1.018])
+vikram.camera('Lander imaging camera', [-.62, .34, 1.08], .15, .17, .24, .05)
+vikram.camera('Hazard detection camera', [-.62, -.16, 1.08], .15, .17, .24, .05)
 for (const x of [-.55, .55]) for (const z of [-.55, .55]) vikram.engine('Throttleable descent engine', [x, -.65, z], .17, .3)
-vikram.rod('Langmuir probe deployment', [.7, .3, 0], [1.2, .3, 0], .015)
+vikram.engine('Central descent engine fairing', [0, -.65, 0], .12, .24); vikram.thrusters(.82, .42, .82)
+// Sensor deck: altimeters, laser velocimeter cluster, antenna, retroreflector, surface probes.
+const VT = VY + .565
+instrument(vikram, 'Ka-band altimeter', [.32, .16, .32], [-.46, VT + .09, -.45], silverFoil)
+instrument(vikram, 'ILSA seismometer box', [.26, .13, .26], [.5, VT + .075, -.5], foil)
+instrument(vikram, 'RAMBHA electronics', [.24, .1, .34], [-.5, VT + .06, .42], white)
+vikram.add('Laser Doppler velocimeter mount', new T.CylinderGeometry(.16, .18, .08, 24), metal, [.1, VT + .04, .1])
+for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3; const t = vikram.add('Laser Doppler telescope', new T.CylinderGeometry(.05, .05, .2, 20), dark, [.1 + Math.cos(a) * .09, VT + .17, .1 + Math.sin(a) * .09]); t.rotation.x = Math.sin(a) * .22; t.rotation.z = -Math.cos(a) * .22 }
+vikram.dish(.2, [.56, VT + .3, .42], .3)
+vikram.add('Laser retroreflector array', new T.SphereGeometry(.09, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), foil, [-.08, VT, -.62])
+vikram.rod('Langmuir probe boom', [.92, VT - .1, .5], [1.5, VT - .02, .68], .015); vikram.add('Langmuir probe sphere', new T.SphereGeometry(.045, 18, 12), metal, [1.5, VT - .02, .68])
+vikram.rod('ChaSTE thermal probe', [.86, VT + .1, -.2], [.86, VT - 1.1, -.2], .018)
+vikram.rod('Mast for low-gain antenna', [-.1, VT, .55], [-.1, VT + .4, .55], .014, false)
 const change = create('change4')
 change.blanket([1.5, 1.15, 1.4], [0, .05, 0]); legs(change, 4, 1.6, -.25, -1.45)
 for (const side of [-1, 1]) change.wing(side, 1.4, 1, 1.65)
@@ -417,24 +469,52 @@ kg.rod('Lunar magnetometer mast', [0, 1.8, 0], [0, 9, 0], .03); kg.box('Magnetom
 optics(kg, -.6, .2, 1.13, 3); kg.box('Laser altimeter', [.35, .3, .4], metal, [.55, -.3, 1.15]); kg.box('Gamma-ray spectrometer', [.4, .4, .4], white, [.6, .9, 1.2])
 kg.thrusters(1, 2.45, 1)
 
-// Chandrayaan-1: cuboid bus, single wing, gimballed dish and the Moon Impact Probe.
-const ch1 = create('chandrayaan1'); ch1.blanket([1.5, 1.5, 1.5], [0, 0, 0])
+// Chandrayaan-1: truly a cuboid bus. Quilted blanket, single wing, gimballed dish, the Moon Impact Probe and the instrument deck that carried M3.
+const CB = [1.5, 1.5, 1.5]
+const ch1 = create('chandrayaan1'); ch1.blanket(CB, [0, 0, 0]); quiltBox(ch1, CB, [0, 0, 0], 3, 3)
 ch1.wing(1, 2.15, 1.8, 1.9)
 ch1.rod('High-gain antenna gimbal boom', [-.75, .3, 0], [-1.5, .8, 0], .04); turnedDish(ch1, 'Dual-gimballed high-gain antenna', .35, [-1.5, .8, 0], 0, Math.PI / 2)
 ch1.box('Moon Impact Probe', [.375, .375, .375], white, [0, .9375, 0])
+ch1.box('Top deck', [1.34, .04, 1.34], metal, [0, .77, 0])
+instrument(ch1, 'Moon Mineralogy Mapper (M3)', [.3, .22, .36], [.42, .9, .38], foil)
+instrument(ch1, 'Terrain Mapping Camera', [.22, .18, .26], [-.42, .88, .38], silverFoil)
+instrument(ch1, 'Hyperspectral Imager', [.2, .16, .22], [-.42, .87, -.38], white)
+for (const x of [.3, .55]) { ch1.add('Star sensor baffle', new T.CylinderGeometry(.075, .05, .2, 20), dark, [x, .89, -.42]) }
 optics(ch1, -.3, -.1, .83, 3); ch1.box('Mini-SAR antenna', [.6, .4, .04], white, [0, .2, -.77])
 ch1.engine('Liquid apogee motor', [0, -.92, 0], .2, .35); ch1.thrusters(.75, .75, .75)
 
-// Chang'e 5 (shared by Chang'e 6): lander with stacked ascender, drill and sampling arm.
-const c5 = create('change5')
-c5.blanket([2.0, .95, 2.0], [0, 0, 0]); legs(c5, 4, 1.9, -.3, -1.5)
-for (const side of [-1, 1]) c5.wing(side, 1.6, 1.2, 1.85)
-c5.add('Ascender body', new T.CylinderGeometry(.62, .62, .75, 8), foil, [0, .85, 0])
-for (const x of [-.35, .35]) c5.add('Ascender propellant tank', new T.SphereGeometry(.28, 32, 16), metal, [x, 1.0, .5])
-c5.dish(.3, [0, 1.25, 0], .15)
-c5.box('Drill drive unit', [.25, .35, .25], metal, [.7, -.6, .7]); c5.rod('Surface sampling drill', [.7, -.48, .7], [.7, -1.5, .7], .05)
-c5.rod('Robotic sampling arm', [-.9, .47, .6], [-1.8, 1.2, 1.4], .045); c5.rod('Arm forearm', [-1.8, 1.2, 1.4], [-2.2, 0, 1.9], .04); c5.box('Sampling scoop', [.25, .15, .3], metal, [-2.2, 0, 1.9])
-optics(c5, -.4, .15, 1.05); c5.engine('Variable-thrust descent engine', [0, -.7, 0], .35, .45)
+// Chang'e 5 (shared by Chang'e 6): octagonal lander with a stacked ascender, tanks, drill, jointed sampling arm and a panoramic camera mast.
+const OCT = 1.3, OCTa = OCT * Math.cos(Math.PI / 8), c5 = create('change5')
+c5.add('Lander body', tiled(new T.CylinderGeometry(OCT, OCT, .95, 8), 7, 1), foil).rotation.y = Math.PI / 8
+for (let i = 0; i < 8; i++) {
+  const a = i * Math.PI / 4
+  quilt(c5, OCT * .72, .86, [Math.sin(a) * OCTa, 0, Math.cos(a) * OCTa], a, 3, 2, 4)
+}
+for (const y of [.5, -.5]) c5.add('Deck plate', new T.CylinderGeometry(OCT * .97, OCT * .97, .05, 8), metal, [0, y, 0]).rotation.y = Math.PI / 8
+legs(c5, 4, 2.05, -.3, -1.5)
+for (const side of [-1, 1]) c5.wing(side, 1.6, 1.2, 2.2)
+for (const side of [-1, 1]) c5.rod('Wing root strut', [side * 1.1, 0, -.35], [side * 1.38, 0, -.42], .02, false)
+// Ascender: smaller octagon, four tanks, small arrays, sample canister on top.
+c5.add('Ascender body', tiled(new T.CylinderGeometry(.68, .72, .72, 8), 4, .8), foil, [0, .92, 0]).rotation.y = Math.PI / 8
+for (const y of [.56, 1.28]) c5.add('Ascender ring', new T.CylinderGeometry(.74, .74, .035, 8), metal, [0, y, 0]).rotation.y = Math.PI / 8
+for (const [x, z] of [[.56, .56], [-.56, .56], [.56, -.56], [-.56, -.56]]) c5.add('Ascender propellant tank', new T.SphereGeometry(.23, 32, 18), metal, [x, .92, z])
+for (const side of [-1, 1]) { panel(c5, 'Ascender solar panel', .7, .52, [0, .95, side * .82], true).rotation.y = side > 0 ? 0 : Math.PI }
+c5.add('Sample return canister', new T.CylinderGeometry(.24, .3, .32, 24), silverFoil, [0, 1.46, 0])
+c5.add('Canister cap', new T.SphereGeometry(.24, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), white, [0, 1.62, 0])
+for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + .4; c5.rod('Docking target rod', [Math.cos(a) * .42, 1.3, Math.sin(a) * .42], [Math.cos(a) * .42, 1.72, Math.sin(a) * .42], .018) }
+c5.dish(.26, [.5, 1.68, -.28], .38)
+// Drill under the body, jointed arm on the deck with a scoop, mast with a pair of cameras.
+c5.box('Drill drive unit', [.28, .36, .28], metal, [.78, -.68, .78]); c5.rod('Surface sampling drill', [.78, -.52, .78], [.78, -1.5, .78], .05)
+c5.box('Drill mounting bracket', [.5, .06, .5], metal, [.68, -.54, .68])
+const SH = [-.96, .55, .62], EL = [-1.75, 1.25, 1.32], WR = [-2.2, .25, 1.9]
+c5.box('Arm shoulder base', [.24, .1, .24], metal, SH)
+c5.rod('Robotic sampling upper arm', SH, EL, .05); c5.rod('Robotic sampling forearm', EL, WR, .042)
+for (const at of [SH, EL, WR]) c5.add('Arm joint', new T.SphereGeometry(.085, 20, 14), white, at)
+c5.box('Sampling scoop', [.28, .13, .3], metal, [WR[0], WR[1] - .13, WR[2]])
+c5.rod('Camera mast', [.62, .52, .72], [.62, 1.25, .72], .022); c5.box('Camera mast head', [.32, .07, .1], metal, [.62, 1.27, .72])
+c5.camera('Panoramic camera', [.5, 1.36, .72], .1, .12, .16, .035); c5.camera('Panoramic camera', [.74, 1.36, .72], .1, .12, .16, .035)
+c5.camera('Landing camera', [-.2, .1, OCTa + .1], .16, .18, .22, .05)
+c5.engine('Variable-thrust descent engine', [0, -.78, 0], .35, .45); c5.thrusters(.8, .46, .8)
 
 // SLIM: compact pinpoint lander with crushable lattice legs and thin-film side cells.
 const slim = create('slim'); slim.blanket([1.5, 1.6, 1.3], [0, 0, 0])

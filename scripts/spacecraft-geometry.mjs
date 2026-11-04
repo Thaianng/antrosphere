@@ -41,6 +41,9 @@ export function craft(name) {
   const blanket = (size, at) => {
     const radius = Math.min(...size) * .065
     const mesh = add('Padded multilayer thermal blanket', mergeVertices(new RoundedBoxGeometry(...size, 3, radius)), foil, at)
+    // Crinkle scale follows real size, about 2.2 tiles a unit, rather than one tile per face.
+    const uv = mesh.geometry.attributes.uv, tiles = Math.max(...size) * 2.2
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * tiles, uv.getY(i) * tiles)
     // Folded bindings around the front/back covers; fine crinkles use surface maps.
     for (const side of [-1, 1]) {
       const w = size[0] / 2 - radius, h = size[1] / 2 - radius, r = radius * .6
