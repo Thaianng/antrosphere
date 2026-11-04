@@ -3,6 +3,7 @@
 
 Usage: python scripts/channel_branding.py [yt-watermark] [yt-banner] [fb-picture] [fb-cover]   (no arguments: all four)
 Saves what was there before into out/brand/before.json first. YouTube's profile picture has no API; upload avatar.png by hand.
+fb-picture always makes a public "updated their profile picture" post (published=false and suppress_stories did not stop it, and it cannot be unpublished by API).
 Each step reports on its own, so one refused permission does not stop the others. Tokens are never printed.
 """
 import json, sys
