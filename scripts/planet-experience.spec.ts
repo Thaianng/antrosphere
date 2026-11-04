@@ -230,6 +230,9 @@ test('the Moon opens a walkable surface with a lunar-day clock and disposes clea
   }
   await page.waitForTimeout(1500)
   await page.screenshot({ path: '/tmp/antrosphere-moon-surface.png' })
+  await page.locator('#moon-fire').click()
+  await expect(page.locator('#moon-fire')).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(1500)
   await page.locator('#planet-exit').click()
   await expect(page.locator('#planet-experience')).toHaveCount(0)
   expect(errors).toEqual([])

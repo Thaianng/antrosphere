@@ -1,3 +1,4 @@
+import { createMoonEruption } from './moon-eruption'
 import * as THREE from 'three'
 import { createMoonSurface, SOL_DAYS, SYNODIC_DAYS, type MoonSurface } from './moon-surface'
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
@@ -54,10 +55,12 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
       <div class="planet-levels" role="group" aria-label="${say('Jump to', 'Chuyển tới')}">
         ${text.marks.map(([d, name]) => `<button type="button" data-day="${d}">${name}</button>`).join('')}
         <button type="button" id="moon-play" aria-pressed="false">${say('Fast-forward', 'Tua nhanh')}</button>
+        ${mars ? '' : `<button type="button" id="moon-fire" aria-pressed="false">${say('Ancient fire fountain', 'Cột lửa cổ đại')}</button>`}
       </div>
       <p class="planet-nature">${text.notes[0]}</p>
       <p class="planet-reference">${text.notes[1]}</p>
       <p class="planet-reference">${text.notes[2]}</p>
+      ${mars ? '' : `<p class="planet-reference">${say('Fire fountain: an illustration of the eruptions that spread the orange glass beads Apollo 17 found, about 3.6 billion years old. Droplets fly true parabolas under lunar gravity; its size and look are not measured.', 'Cột lửa: minh họa những đợt phun đã rải các hạt thủy tinh cam mà Apollo 17 tìm thấy, khoảng 3,6 tỷ năm tuổi. Các giọt bay theo parabol đúng với lực hấp dẫn Mặt Trăng; kích thước và hình dáng không phải số đo.')}</p>`}
     </section>`
   document.body.append(dialog); document.body.classList.add('planet-exploring'); dialog.showModal()
   const $ = <T extends HTMLElement>(id: string): T => dialog.querySelector<T>(`#${id}`)!
@@ -70,6 +73,13 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
     rover.position.set(-1.2, surface.heightAt(-1.2, -5), -5); rover.rotation.y = 0.5; scene.add(rover)
   }
   let days = 0.3, playing = false, yaw = 0, pitch = 8, exposure = 1, disposed = false
+  // The fountain stands about 2 km off and is opened at night, when only its own light falls on the ground.
+  const eruption = mars ? null : createMoonEruption({ resolutionHeight: innerHeight }), fireAt = new THREE.Vector3(800, 0, -1700)
+  let fireSeconds = 0, fireOn = false
+  if (eruption) {
+    fireAt.y = surface.heightAt(fireAt.x, fireAt.z); eruption.object.position.copy(fireAt); eruption.object.rotation.y = Math.atan2(fireAt.x, fireAt.z) + Math.PI
+    eruption.object.visible = false; scene.add(eruption.object)
+  }
   const slider = $<HTMLInputElement>('moon-time'), play = $<HTMLButtonElement>('moon-play')
   const unit = mars ? SOL_DAYS : 1 // the slider and readout count sols on Mars
   const show = (): void => {
@@ -82,6 +92,11 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
   slider.oninput = () => { days = Number(slider.value) * unit; show() }
   dialog.querySelectorAll<HTMLButtonElement>('[data-day]').forEach(b => { b.onclick = () => { days = Number(b.dataset.day) * unit; show() } })
   play.onclick = () => { playing = !playing; play.setAttribute('aria-pressed', String(playing)) }
+  const fire = dialog.querySelector<HTMLButtonElement>('#moon-fire')
+  if (fire && eruption) fire.onclick = () => {
+    fireOn = !fireOn; fire.setAttribute('aria-pressed', String(fireOn)); eruption.object.visible = fireOn
+    if (fireOn) { fireSeconds = matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 0; days = 16; playing = false; play.setAttribute('aria-pressed', 'false'); yaw = -Math.atan2(fireAt.x, -fireAt.z) * 180 / Math.PI; pitch = 16; eruption.setTime(fireSeconds); show() }
+  }
   const look = $('planet-look'), events = new AbortController(), { signal } = events
   let drag: { x: number; y: number } | null = null
   look.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; look.setPointerCapture(e.pointerId) }, { signal })
@@ -95,7 +110,7 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
   renderer.shadowMap.enabled = true
   const dispose = (): void => {
     if (disposed) return
-    disposed = true; events.abort(); surface.dispose(); scene.clear()
+    disposed = true; events.abort(); surface.dispose(); eruption?.dispose(); scene.clear()
     renderer.shadowMap.enabled = shadows; renderer.toneMappingExposure = toneExposure
     dialog.close(); dialog.remove(); document.body.classList.remove('planet-exploring'); onClose()
   }
@@ -107,6 +122,7 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
     render(dt: number): void {
       if (disposed) return
       if (playing) { days = (days + dt * (mars ? 0.02 : 1.5)) % PERIOD; show() }
+      if (fireOn && eruption && !matchMedia('(prefers-reduced-motion: reduce)').matches) { fireSeconds += dt; eruption.setTime(fireSeconds) }
       const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, eye = new THREE.Vector3(0, surface.heightAt(0, 1) + 1.6, 1)
       camera.position.copy(eye); camera.lookAt(eye.clone().add(new THREE.Vector3(-Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b))))
       camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); surface.update(camera)
