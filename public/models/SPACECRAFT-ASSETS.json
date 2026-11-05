@@ -134,10 +134,13 @@
   },
   "viking-lander": {
     "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Viking%20Lander/Viking%20Lander.glb",
-    "bytes": 1849384,
+    "bytes": 1848840,
     "triangles": 99526,
     "images": 0,
-    "sha256": "1233dc2c96a1c0b08ca9a20f7ed9c09e0223f06f14f6ae6371349504c1929149"
+    "sha256": "ee05f4cdb170d15158ddeae09427f2b2feea580e316daf0fd51736f78d14dac2",
+    "upstreamBytes": 1849384,
+    "upstreamSha256": "1233dc2c96a1c0b08ca9a20f7ed9c09e0223f06f14f6ae6371349504c1929149",
+    "patch": "scripts/viking-lander-materials.mjs renames and recolours the material table; geometry is the NASA original"
   },
   "mgs": {
     "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%20Global%20Surveyor/Mars%20Global%20Surveyor.glb",

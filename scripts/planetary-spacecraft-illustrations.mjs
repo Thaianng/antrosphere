@@ -573,6 +573,70 @@ instrument(tgo, 'Electra UHF relay electronics', [.42, .16, .32], [-1.12, 1.13, 
 tgo.add('Electra UHF relay antenna', new T.CylinderGeometry(.16, .16, .4, 32), white, [-1.12, 1.42, .42])
 tgo.engine('Main engine', [0, -1.3, 0], .3, .5); tgo.underside(-1.05, .46); tgo.thrusters(1.42, 1.0, .85)
 
+// Tianwen-3 (planned, launch about 2028). CNSA has published the architecture, not the hardware: lander + ascender on one launch, Earth orbiter + re-entry module on the other,
+// sampling with a drill and a small aerial drone, no rover. Sizes, leg count, arrays and colours here are assumptions; always show as a concept illustration.
+const T3 = 1.75, T3a = T3 * Math.cos(Math.PI / 8), tw3l = create('tianwen3-lander')
+tw3l.add('Lander body', tiled(new T.CylinderGeometry(T3, T3, 1.1, 8), 9, 1.2), foil).rotation.y = Math.PI / 8
+for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; quilt(tw3l, T3 * .72, 1, [Math.sin(a) * T3a, 0, Math.cos(a) * T3a], a, 3, 2, 4) }
+for (const y of [.58, -.58]) tw3l.add('Deck plate', new T.CylinderGeometry(T3 * .97, T3 * .97, .06, 8), metal, [0, y, 0]).rotation.y = Math.PI / 8
+legs(tw3l, 4, 2.9, -.3, -2.05, .85)
+tw3l.engine('Variable-thrust descent engine', [0, -1, 0], .5, .72); tw3l.thrusters(1.1, .56, 1.1)
+for (const side of [-1, 1]) tw3l.wing(side, 2.3, 1.5, 3.05)
+// The ascender stands on the deck inside a support truss: a slim rocket with the sample canister in its nose.
+tw3l.add('Ascender interface ring', new T.CylinderGeometry(.72, .78, .16, 48), metal, [0, .69, 0])
+tw3l.jet('Ascent engine', [0, 1.12, 0], [0, -1, 0], .28, .36)
+tw3l.add('Ascender aft skirt', new T.CylinderGeometry(.58, .66, .42, 48, 1, true), white, [0, .98, 0]).material.side = T.DoubleSide
+tw3l.add('Ascender lower stage', tiled(new T.CylinderGeometry(.58, .58, 1.5, 48), 3.6, 1.5), silverFoil, [0, 1.94, 0])
+for (const y of [1.28, 1.94, 2.6]) tw3l.add('Stage stiffener ring', new T.TorusGeometry(.59, .018, 8, 64).rotateX(Math.PI / 2), metal, [0, y, 0])
+tw3l.add('Stage separation ring', new T.CylinderGeometry(.5, .58, .16, 48), metal, [0, 2.77, 0])
+tw3l.add('Ascender upper stage', tiled(new T.CylinderGeometry(.5, .5, .7, 48), 3, .7), foil, [0, 3.2, 0])
+tw3l.add('Sample canister housing', new T.CylinderGeometry(.34, .5, .36, 48), white, [0, 3.73, 0])
+tw3l.add('Sample canister nose', new T.SphereGeometry(.34, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), white, [0, 3.91, 0])
+for (const a of [.4, 2.5, 4.6]) tw3l.camera('Rendezvous sensor', [Math.cos(a) * .55, 3.2, Math.sin(a) * .55], .1, .1, .12, .03)
+for (let i = 0; i < 4; i++) {
+  const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a), z = Math.sin(a)
+  tw3l.rod('Ascender support truss', [x * 1.3, .62, z * 1.3], [x * .6, 2.1, z * .6], .032)
+  tw3l.rod('Ascender support truss', [x * 1.3, .62, z * 1.3], [x * .6, 1.2, z * .6], .026)
+}
+// Deck: drone on its pad, sampling arm, panoramic mast, relay dish, sample transfer box.
+tw3l.add('Aerial drone pad', new T.CylinderGeometry(.42, .42, .03, 32), metal, [-1.05, .63, -.7])
+tw3l.box('Aerial drone body', [.2, .08, .2], dark, [-1.05, .72, -.7])
+for (let i = 0; i < 4; i++) {
+  const a = i * Math.PI / 2 + Math.PI / 4, x = -1.05 + Math.cos(a) * .3, z = -.7 + Math.sin(a) * .3
+  tw3l.rod('Drone rotor arm', [-1.05, .72, -.7], [x, .74, z], .009, false); tw3l.add('Drone rotor', new T.CylinderGeometry(.14, .14, .006, 24), metal, [x, .77, z])
+  tw3l.rod('Drone landing strut', [x, .74, z], [x, .645, z], .006, false)
+}
+const TS = [-1.05, .62, .75], TE = [-1.95, 1.42, 1.45], TW = [-2.55, .35, 2]
+tw3l.box('Arm shoulder base', [.26, .1, .26], metal, TS); tw3l.rod('Robotic sampling upper arm', TS, TE, .055); tw3l.rod('Robotic sampling forearm', TE, TW, .045)
+for (const at of [TS, TE, TW]) tw3l.add('Arm joint', new T.SphereGeometry(.09, 20, 14), white, at)
+tw3l.box('Sampling scoop', [.3, .14, .32], metal, [TW[0], TW[1] - .14, TW[2]])
+tw3l.box('Drill drive unit', [.34, .44, .34], metal, [1.05, -.86, 1.05]); tw3l.box('Drill mounting bracket', [.56, .06, .56], metal, [1.05, -.64, 1.05]); tw3l.rod('Surface sampling drill', [1.05, -.66, 1.05], [1.05, -2.05, 1.05], .055)
+tw3l.rod('Camera mast', [.95, .6, -.95], [.95, 1.8, -.95], .026); tw3l.box('Camera mast head', [.38, .08, .12], metal, [.95, 1.82, -.95])
+for (const x of [.82, 1.08]) tw3l.camera('Panoramic camera', [x, 1.92, -.95], .11, .12, .16, .035)
+tw3l.dish(.4, [1.15, 1.22, .55], .62)
+instrument(tw3l, 'Sample transfer unit', [.46, .3, .36], [.62, .78, 1.2], silverFoil)
+tw3l.camera('Landing camera', [0, .12, T3a + .12], .18, .2, .24, .055)
+
+// Earth orbiter with the re-entry module on top: waits in Mars orbit, catches the sample canister, flies it home.
+const TO = [2.4, 1.8, 1.8], tw3o = create('tianwen3-orbiter'); tw3o.blanket(TO, [0, 0, 0]); quiltBox(tw3o, TO, [0, 0, 0], 4, 3)
+for (const y of [.92, -.92]) tw3o.box('Bus deck plate', [2.28, .05, 1.68], metal, [0, y, 0])
+for (const side of [-1, 1]) { tw3o.wing(side, 4.3, 2, 3.6); tw3o.add('Solar array drive', new T.CylinderGeometry(.15, .15, .3, 24), metal, [side * 1.32, 0, 0]).rotation.z = Math.PI / 2 }
+turnedDish(tw3o, 'High-gain antenna', 1, [0, 0, -.95], -Math.PI / 2)
+tw3o.engine('Main engine', [0, -1.2, 0], .34, .55); tw3o.underside(-.95, .46); tw3o.thrusters(1.02, .9, .72)
+// Capsule: blunt heat shield with a conical back shell, like other Chinese sample return capsules.
+const shieldBase = 1.32
+tw3o.add('Re-entry module adapter', new T.CylinderGeometry(.62, .78, .36, 48), metal, [0, 1.12, 0])
+tw3o.add('Re-entry module heat shield', new T.CylinderGeometry(.72, .64, .14, 64), ablative, [0, shieldBase + .07, 0])
+tw3o.add('Re-entry module back shell', new T.CylinderGeometry(.34, .72, .78, 64), white, [0, shieldBase + .53, 0])
+tw3o.add('Re-entry module top', new T.CylinderGeometry(.2, .34, .14, 48), metal, [0, shieldBase + .99, 0])
+for (let k = 1; k < 4; k++) { const y = shieldBase + .14 + k * .195, r = .72 - .38 * k / 4 + .004; tw3o.add('Back shell seam', new T.TorusGeometry(r, .006, 6, 64).rotateX(Math.PI / 2), metal, [0, y, 0]) }
+// Capture mechanism: a docking ring on arms beside the capsule, facing the incoming canister.
+tw3o.rod('Capture arm', [.95, .92, .55], [1.02, 1.62, .55], .03); tw3o.rod('Capture arm', [.6, .92, .55], [.68, 1.62, .55], .03)
+tw3o.add('Sample capture ring', new T.TorusGeometry(.32, .03, 12, 48).rotateX(Math.PI / 2), metal, [.85, 1.65, .55])
+tw3o.camera('Rendezvous camera', [-.7, 1.1, .4], .24, .22, .3, .07); tw3o.rod('Rendezvous antenna', [-.7, .92, -.45], [-.7, 1.5, -.45], .015, false)
+tw3o.add('Rendezvous antenna head', new T.ConeGeometry(.08, .12, 20), white, [-.7, 1.56, -.45])
+for (const side of [-1, 1]) instrument(tw3o, 'Star tracker electronics', [.3, .14, .26], [side * .85, 1.02, -.5], silverFoil)
+
 // Mars Exploration Rover (Spirit and Opportunity), after NASA/JPL rover diagrams. Ground at y = 0, front is +z.
 // Gold warm electronics box under the winged solar deck, rocker-bogie suspension, camera mast, arm with its four-tool turret.
 const mer = create('mer'), MB = [.92, .4, 1.1], MY = .46
