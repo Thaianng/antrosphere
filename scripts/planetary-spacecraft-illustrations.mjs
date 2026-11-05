@@ -555,13 +555,126 @@ turnedDish(pf, 'High-gain antenna', .15, [.4, .3, .2]); pf.rod('Meteorology mast
 for (const y of [.6, .85, 1.05]) pf.box('Windsock', [.03, .08, .03], white, [-.4, y, .13])
 for (const x of [-.15, .15]) pf.box('Rover egress ramp', [.06, .02, .8], metal, [x, .03, -2.15])
 
-// ExoMars Trace Gas Orbiter: large gold bus, 17.5 m wings, dish and nadir instrument deck.
-const tgo = create('tgo'); tgo.blanket([3.2, 2.0, 2.0], [0, 0, 0])
+// ExoMars Trace Gas Orbiter: quilted gold bus, 17.5 m wings, side dish, nadir science deck with its four instruments.
+const TB = [3.2, 2.0, 2.0], tgo = create('tgo'); tgo.blanket(TB, [0, 0, 0]); quiltBox(tgo, TB, [0, 0, 0], 6, 3)
+for (const y of [1.02, -1.02]) tgo.box('Bus deck plate', [3.06, .05, 1.88], metal, [0, y, 0])
 for (const side of [-1, 1]) tgo.wing(side, 6.4, 2.1, 4.95)
-turnedDish(tgo, 'High-gain antenna', 1.1, [0, 0, -1.0], -Math.PI / 2)
-optics(tgo, -.6, .2, 1.15, 3); tgo.box('CaSSIS stereo camera', [.35, .35, .5], white, [.6, .2, 1.15]); tgo.box('NOMAD spectrometer', [.5, .35, .3], metal, [.6, -.4, 1.1]); tgo.box('FREND neutron detector', [.3, .3, .3], white, [-.6, -.5, 1.1])
-tgo.add('Electra UHF relay antenna', new T.CylinderGeometry(.15, .15, .4, 32), white, [-1.2, 1.2, .6])
-tgo.engine('Main engine', [0, -1.25, 0], .3, .5); tgo.thrusters(1.5, 1.0, .95)
+for (const side of [-1, 1]) { const d = tgo.add('Solar array drive', new T.CylinderGeometry(.16, .16, .3, 24), metal, [side * 1.72, 0, 0]); d.rotation.z = Math.PI / 2 }
+turnedDish(tgo, 'High-gain antenna', 1.1, [0, 0, -1.05], -Math.PI / 2)
+// The science deck looks at Mars (+z): a raised plate carrying the instruments, then baffles and radiators.
+tgo.box('Science deck', [2.5, 1.5, .06], metal, [0, 0, 1.06])
+tgo.camera('CaSSIS stereo camera', [.72, .34, 1.32], .34, .34, .44, .1)
+instrument(tgo, 'NOMAD spectrometer', [.6, .3, .42], [.7, -.42, 1.3], silverFoil)
+tgo.camera('ACS atmospheric suite', [-.72, .34, 1.3], .42, .3, .4, .08)
+instrument(tgo, 'FREND neutron detector', [.42, .34, .42], [-.74, -.42, 1.32], white)
+for (const x of [-.14, .14]) tgo.add('Star tracker baffle', new T.CylinderGeometry(.09, .06, .24, 24), dark, [x, .5, 1.2]).rotation.x = Math.PI / 2
+for (const x of [-.32, 0, .32]) tgo.box('Instrument radiator', [.24, .34, .025], white, [x, -.42, 1.1])
+instrument(tgo, 'Electra UHF relay electronics', [.42, .16, .32], [-1.12, 1.13, .42], silverFoil)
+tgo.add('Electra UHF relay antenna', new T.CylinderGeometry(.16, .16, .4, 32), white, [-1.12, 1.42, .42])
+tgo.engine('Main engine', [0, -1.3, 0], .3, .5); tgo.underside(-1.05, .46); tgo.thrusters(1.42, 1.0, .85)
+
+// Mars Exploration Rover (Spirit and Opportunity), after NASA/JPL rover diagrams. Ground at y = 0, front is +z.
+// Gold warm electronics box under the winged solar deck, rocker-bogie suspension, camera mast, arm with its four-tool turret.
+const mer = create('mer'), MB = [.92, .4, 1.1], MY = .46
+mer.blanket(MB, [0, MY, 0]); quiltBox(mer, MB, [0, MY, 0], 3, 1)
+const deckY = MY + .25
+mer.box('Deck support plate', [.98, .05, 1.16], metal, [0, deckY - .03, 0])
+const wingOutline = [[-.5, .68], [.5, .68], [.72, .46], [1.32, .3], [1.32, -.32], [.82, -.82], [.3, -1.08], [-.3, -1.08], [-.82, -.82], [-1.32, -.32], [-1.32, .3], [-.72, .46]]
+const deckShape = new T.Shape(wingOutline.map(([x, z]) => new T.Vector2(x, z)))
+mer.add('Solar deck backing', new T.ExtrudeGeometry(deckShape, { depth: .03, bevelEnabled: false }).rotateX(Math.PI / 2), dark, [0, deckY + .05, 0])
+const inside = (x, z) => { let c = false; for (let i = 0, j = wingOutline.length - 1; i < wingOutline.length; j = i++) { const [a, b] = wingOutline[i], [e, f] = wingOutline[j]; if ((b > z) !== (f > z) && x < (e - a) * (z - b) / (f - b) + a) c = !c } return c }
+const merCells = []
+for (let x = -1.3; x < 1.31; x += .09) for (let z = -1.06; z < .68; z += .09) if ([[-.04, -.04], [.04, -.04], [-.04, .04], [.04, .04]].every(([a, b]) => inside(x + a, z + b))) merCells.push(new T.PlaneGeometry(.083, .083).rotateX(-Math.PI / 2).translate(x, deckY + .055, z))
+mer.add('Individual photovoltaic cells', mergeGeometries(merCells), blue); merCells.forEach(g => g.dispose())
+wingOutline.forEach(([x, z], i) => { const [e, f] = wingOutline[(i + 1) % wingOutline.length]; mer.rod('Solar deck edge frame', [x, deckY + .045, z], [e, deckY + .045, f], .012, false) })
+for (const side of [-1, 1]) { mer.rod('Solar wing hinge', [side * .5, deckY + .058, .66], [side * .5, deckY + .058, -1.0], .012, false); mer.rod('Solar wing brace', [side * .46, deckY - .03, .1], [side * 1.1, deckY + .03, 0], .014) }
+// Suspension: rocker from the body pivot to the rear wheel, bogie to the middle and front wheels.
+const MW = .19, wheelZ = [.66, .0, -.68], beamX = .66, pivot = [beamX, MY + .08, -.12], bogie = [beamX, MY - .1, .3]
+mer.rod('Differential bar', [-.5, MY + .25, -.12], [.5, MY + .25, -.12], .018)
+for (const side of [-1, 1]) {
+  const at = ([x, y, z]) => [side * x, y, z], wheelX = beamX + .16
+  mer.rod('Differential link', at([.5, MY + .25, -.12]), at(pivot), .016)
+  mer.rod('Rocker body shaft', at([.44, MY + .08, -.12]), at(pivot), .03)
+  mer.rod('Rocker to rear wheel', at(pivot), at([beamX, MW + .02, wheelZ[2]]), .026)
+  mer.rod('Rocker to bogie', at(pivot), at(bogie), .026)
+  mer.rod('Bogie to front wheel', at(bogie), at([beamX, MW + .02, wheelZ[0]]), .024)
+  mer.rod('Bogie to middle wheel', at(bogie), at([beamX, MW + .02, wheelZ[1]]), .024)
+  for (const [q, name] of [[pivot, 'Rocker pivot'], [bogie, 'Bogie pivot']]) mer.add(name, new T.CylinderGeometry(.045, .045, .1, 20), metal, at(q)).rotation.z = Math.PI / 2
+  for (const z of wheelZ) { mer.rod('Axle', at([beamX, MW, z]), at([wheelX, MW, z]), .02, false); roverWheel(mer, side, MW, at([wheelX, MW, z])) }
+}
+// Pancam mast at the front of the deck: lens bar with the paired cameras, navigation cameras under them.
+mer.add('Mast deploy hinge', new T.CylinderGeometry(.05, .05, .13, 20), metal, [0, deckY + .1, .5]).rotation.z = Math.PI / 2
+mer.rod('Pancam mast', [0, deckY + .1, .5], [0, 1.72, .5], .04)
+mer.add('Mast pan actuator', new T.CylinderGeometry(.065, .065, .09, 24), metal, [0, 1.72, .5])
+mer.box('Camera bar', [.54, .11, .15], white, [0, 1.81, .5])
+for (const x of [-.22, .22]) mer.add('Panoramic camera lens', new T.CylinderGeometry(.034, .04, .07, 24), dark, [x, 1.82, .6]).rotation.x = Math.PI / 2
+for (const x of [-.09, .09]) mer.add('Navigation camera lens', new T.CylinderGeometry(.02, .024, .05, 20), dark, [x, 1.79, .59]).rotation.x = Math.PI / 2
+mer.box('Mini-TES periscope housing', [.1, .13, .1], metal, [0, 1.66, .5])
+// Antennas and the sundial on the rear deck.
+mer.rod('High-gain antenna mast', [.46, deckY + .06, -.72], [.46, deckY + .36, -.72], .022)
+mer.add('Antenna gimbal', new T.SphereGeometry(.05, 20, 14), metal, [.46, deckY + .38, -.72])
+const merDish = mer.add('Flat high-gain antenna', new T.CylinderGeometry(.14, .14, .03, 40), white, [.46, deckY + .42, -.7]); merDish.rotation.x = .55
+mer.rod('Low-gain antenna', [-.36, deckY + .06, -.82], [-.36, deckY + .58, -.82], .01, false); mer.add('Low-gain antenna base', new T.CylinderGeometry(.03, .03, .05, 16), metal, [-.36, deckY + .08, -.82])
+mer.rod('UHF relay antenna', [-.52, deckY + .06, -.66], [-.52, deckY + .4, -.66], .014, false); mer.add('UHF antenna base', new T.CylinderGeometry(.03, .03, .05, 16), metal, [-.52, deckY + .08, -.66])
+mer.add('Marscam calibration sundial', new T.CylinderGeometry(.05, .05, .05, 24), white, [.2, deckY + .08, -.5]); mer.rod('Sundial gnomon', [.2, deckY + .1, -.5], [.2, deckY + .2, -.5], .006, false)
+// Instrument arm reaching forward, with the four-tool turret at its wrist.
+const armPts = [[.28, MY - .05, .55], [.34, MY - .14, .95], [.1, MY - .08, 1.3]]
+for (let i = 0; i < 2; i++) mer.rod(i ? 'Arm forearm' : 'Arm upper arm', armPts[i], armPts[i + 1], .024)
+mer.box('Arm shoulder bracket', [.14, .12, .14], metal, armPts[0])
+armPts.slice(1).forEach(q => { mer.add('Arm joint actuator', new T.CylinderGeometry(.044, .044, .1, 20), metal, q) })
+const wrist = armPts[2]
+mer.add('Turret hub', new T.CylinderGeometry(.06, .06, .08, 24), metal, wrist)
+for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; mer.add(['Rock abrasion tool', 'Microscopic imager', 'Mössbauer spectrometer', 'Alpha particle spectrometer'][i], new T.CylinderGeometry(.04, .05, .15, 20), i % 2 ? dark : metal, [wrist[0] + Math.cos(a) * .11, wrist[1], wrist[2] + Math.sin(a) * .11]).rotation.set(Math.PI / 2 * Math.sin(a), 0, -Math.PI / 2 * Math.cos(a)) }
+
+// Perseverance's entry, descent and landing stack, in metres, one model per part so a film can separate them in order.
+// References: NASA Mars 2020 landing press kit and JPL diagrams. y is the flight axis; the heat shield faces -y.
+const tile = new T.MeshStandardMaterial({ name: 'Ablative heat shield tiles', color: 0x4a3324, roughness: .92 })
+const tileDark = new T.MeshStandardMaterial({ name: 'Heat shield tile gaps', color: 0x1e1510, roughness: .95 })
+const shellCoat = new T.MeshStandardMaterial({ name: 'Backshell thermal coating', color: 0xcbbfa6, roughness: .72, side: T.DoubleSide })
+const RS = 2.25, slope = Math.tan(20 * Math.PI / 180), shieldY = r => r * slope
+const shield = create('edl-heatshield')
+const shieldProfile = [...Array.from({ length: 28 }, (_, i) => { const r = RS * i / 27; return [r, shieldY(r)] }), [RS + .02, shieldY(RS) + .05], [RS - .02, shieldY(RS) + .11], [RS - .2, shieldY(RS) + .05]]
+shield.add('Heat shield shell', new T.LatheGeometry(shieldProfile.map(([r, y]) => new T.Vector2(r, y)), 96).scale(1, 1, 1), Object.assign(tile.clone(), { side: T.DoubleSide }))
+for (let k = 1; k <= 7; k++) { const r = RS * k / 8; shield.add('Heat shield tile seam', new T.TorusGeometry(r, .006, 5, 96).rotateX(Math.PI / 2), tileDark, [0, shieldY(r) - .005, 0]) }
+for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, inner = i % 2 ? .28 : .56; shield.rod('Heat shield tile seam', [Math.cos(a) * inner, shieldY(inner) - .005, Math.sin(a) * inner], [Math.cos(a) * RS * .98, shieldY(RS * .98) - .005, Math.sin(a) * RS * .98], .005, false).material = tileDark }
+shield.add('Heat shield structural ring', new T.TorusGeometry(RS - .12, .035, 8, 96).rotateX(Math.PI / 2), metal, [0, shieldY(RS) + .1, 0])
+for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; shield.rod('Heat shield truss', [Math.cos(a) * 1.0, shieldY(1) + .03, Math.sin(a) * 1.0], [Math.cos(a) * (RS - .12), shieldY(RS) + .09, Math.sin(a) * (RS - .12)], .025) }
+
+const shell = create('edl-backshell'), shellBase = shieldY(RS) + .1
+const shellProfile = [[RS, 0], [RS - .03, .05], [1.05, 1.5], [.98, 1.55], [.9, 2.3], [.6, 2.38], [.0, 2.42]]
+shell.add('Backshell', new T.LatheGeometry(shellProfile.map(([r, y]) => new T.Vector2(r, y)), 96), shellCoat, [0, shellBase, 0])
+shell.add('Backshell interface ring', new T.TorusGeometry(RS, .03, 8, 96).rotateX(Math.PI / 2), metal, [0, shellBase, 0])
+shell.add('Parachute cone ring', new T.TorusGeometry(1.02, .03, 8, 72).rotateX(Math.PI / 2), metal, [0, shellBase + 1.52, 0])
+shell.add('Parachute mortar cover', new T.CylinderGeometry(.42, .46, .1, 40), metal, [0, shellBase + 2.44, 0])
+for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, t = 1.5 / 1.5; shell.rod('Backshell stringer', [Math.cos(a) * (RS - .05), shellBase + .03, Math.sin(a) * (RS - .05)], [Math.cos(a) * 1.05, shellBase + 1.5, Math.sin(a) * 1.05], .012 * t, false) }
+for (let i = 0; i < 4; i++) for (const k of [-.14, .14]) { const a = i * Math.PI / 2 + Math.PI / 4 + k, x = Math.cos(a), z = Math.sin(a); shell.jet('Reaction control thruster', [x * 1.6, shellBase + .72, z * 1.6], [x, .25, z], .05, .12) }
+for (const a of [.4, 3.4]) shell.box('Balance mass bay cover', [.3, .22, .05], metal, [Math.cos(a) * 1.72, shellBase + .55, Math.sin(a) * 1.72]).rotation.y = Math.PI / 2 - a
+
+// Disc-gap-band parachute, 21.5 m across: orange and white gores, 80 suspension lines to the backshell attachment.
+const chute = create('edl-parachute'), CR = 10.75, gores = 80, orange = new T.MeshStandardMaterial({ name: 'Parachute orange nylon', color: 0xd9531a, roughness: .85, side: T.DoubleSide }), nylon = new T.MeshStandardMaterial({ name: 'Parachute white nylon', color: 0xece9e0, roughness: .85, side: T.DoubleSide })
+const domeY = r => 24 + 4.2 * Math.cos(Math.min(1, r / CR) * Math.PI / 2)
+const goreBand = (r0, r1, y0, y1, index, parts) => { const a0 = index * 2 * Math.PI / gores + .004, a1 = (index + 1) * 2 * Math.PI / gores - .004, g = new T.BufferGeometry(), steps = 5, pos = [], ids = []; for (let i = 0; i <= steps; i++) for (const a of [a0, a1]) { const t = i / steps, r = r0 + (r1 - r0) * t; pos.push(Math.cos(a) * r, y0 + (y1 - y0) * t, Math.sin(a) * r) } for (let i = 0; i < steps; i++) { const n = i * 2; ids.push(n, n + 1, n + 2, n + 1, n + 3, n + 2) } g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals(); g.setAttribute('uv', new T.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); parts.push(g) }
+const bandOf = [[.12, .36], [.36, .6], [.6, .86]], parts = { o: [], w: [] }
+bandOf.forEach(([a, b], ring) => { for (let i = 0; i < gores; i++) goreBand(CR * a, CR * b, domeY(CR * a), domeY(CR * b), i, (i + ring * 5) % 10 < 3 ? parts.o : parts.w) })
+for (let i = 0; i < gores; i++) goreBand(CR * .9, CR, 24.0, 21.6, i, i % 10 < 3 ? parts.o : parts.w)
+chute.add('Parachute canopy orange gores', mergeGeometries(parts.o), orange); chute.add('Parachute canopy white gores', mergeGeometries(parts.w), nylon)
+const lines = [], up = new T.Vector3(0, 1, 0), lineMatrix = new T.Matrix4()
+for (let i = 0; i < gores; i += 1) { const a = i * 2 * Math.PI / gores, top = new T.Vector3(Math.cos(a) * CR, 21.6, Math.sin(a) * CR), low = new T.Vector3(0, 0, 0), d = top.clone().sub(low), L = d.length(); lineMatrix.compose(low.clone().lerp(top, .5), new T.Quaternion().setFromUnitVectors(up, d.normalize()), new T.Vector3(1, 1, 1)); lines.push(new T.CylinderGeometry(.012, .012, L, 5).applyMatrix4(lineMatrix)) }
+for (const g of [...lines]) g.deleteAttribute('uv')
+chute.add('Parachute suspension lines', mergeGeometries(lines), nylon); lines.forEach(g => g.dispose())
+for (let i = 0; i < gores; i += 2) { const a = i * 2 * Math.PI / gores; chute.rod('Band to disc tape', [Math.cos(a) * CR * .86, domeY(CR * .86), Math.sin(a) * CR * .86], [Math.cos(a) * CR * .9, 24.0, Math.sin(a) * CR * .9], .012, false).material = nylon }
+for (let i = 0; i < gores; i += 2) { const a = i * 2 * Math.PI / gores; chute.rod('Vent to disc tape', [Math.cos(a) * CR * .12, domeY(CR * .12), Math.sin(a) * CR * .12], [Math.cos(a) * CR * .86, domeY(CR * .86), Math.sin(a) * CR * .86], .01, false).material = nylon }
+
+// Descent stage: open frame, quilted core, three propellant spheres, eight retrorockets in four pairs angled out, landing radar, bridle device.
+const ds = create('edl-descent-stage'), FR = 1.15, FH = .55
+ds.blanket([1.1, .5, 1.1], [0, 0, 0]); quiltBox(ds, [1.1, .5, 1.1], [0, 0, 0], 2, 1)
+for (const y of [FH / 2, -FH / 2]) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, b = a + Math.PI / 4; ds.rod('Frame tube', [Math.cos(a) * FR, y, Math.sin(a) * FR], [Math.cos(b) * FR, y, Math.sin(b) * FR], .03) } }
+for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; ds.rod('Frame post', [Math.cos(a) * FR, -FH / 2, Math.sin(a) * FR], [Math.cos(a) * FR, FH / 2, Math.sin(a) * FR], .026); ds.rod('Frame spoke', [Math.cos(a) * .55, FH / 2 - .05, Math.sin(a) * .55], [Math.cos(a) * FR, FH / 2, Math.sin(a) * FR], .022); ds.rod('Frame spoke', [Math.cos(a) * .55, -FH / 2 + .05, Math.sin(a) * .55], [Math.cos(a) * FR, -FH / 2, Math.sin(a) * FR], .022) }
+for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + .3, x = Math.cos(a) * .74, z = Math.sin(a) * .74; ds.add('Propellant tank', new T.SphereGeometry(.34, 40, 24), silverFoil, [x, FH / 2 + .2, z]); for (let k = 0; k < 3; k++) { const b = k * 2 * Math.PI / 3; ds.rod('Tank strut', [x + Math.cos(b) * .28, FH / 2 + .03, z + Math.sin(b) * .28], [x + Math.cos(b) * .26, FH / 2 + .18, z + Math.sin(b) * .26], .012, false) } }
+ds.add('Pressurant tank', new T.SphereGeometry(.2, 32, 20), metal, [0, FH / 2 + .22, 0]); ds.add('Pressurant tank saddle', new T.CylinderGeometry(.2, .24, .1, 24), metal, [0, FH / 2 + .04, 0])
+for (let i = 0; i < 4; i++) for (const k of [-.23, .23]) { const a = i * Math.PI / 2 + Math.PI / 4 + k, x = Math.cos(a), z = Math.sin(a), at = [x * (FR + .16), -.1, z * (FR + .16)]; ds.rod('Engine mount', [x * FR, 0, z * FR], at, .028); ds.box('Engine valve block', [.15, .15, .15], metal, at); ds.jet('Mars landing engine', [at[0], at[1] - .06, at[2]], [x * .3, -1, z * .3], .1, .36) }
+for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ds.box('Landing radar antenna', [.2, .03, .2], white, [Math.cos(a) * .42, -.265, Math.sin(a) * .42]) }
+ds.box('Bridle device', [.4, .2, .4], metal, [0, -.35, 0]); ds.add('Bridle spool', new T.CylinderGeometry(.13, .13, .44, 24), dark, [0, -.35, 0]).rotation.z = Math.PI / 2
 
 // MMX in its Phobos configuration (propulsion module already jettisoned), after JAXA's mission-page renders:
 // return module = yellow-gold bus with two three-panel wings, a side dish and the capsule on top;
