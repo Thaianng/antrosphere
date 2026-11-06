@@ -23,6 +23,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 
 - **Không được để người xem thấy "tào lao"** (bạn nhắc khi xem NEU-01):
   - **Reel**: một ý tưởng rõ, mạch lạc từ đầu đến cuối, cắt được ra mà vẫn trọn ý. Không mở lửng, không nhắc "đầu phim / chương sau". Câu cuối là câu trả lời hoặc con số chốt.
+  - **Reel/Short phải có chiều sâu, cả Facebook lẫn YouTube** (người xem góp ý 06/11: nhiều Short không có chiều sâu, không truyền tải được gì): đủ bốn nhịp **câu hỏi → cơ chế (vì sao) → bằng chứng hoặc con số có so sánh → hệ quả**. Một sự thật lạ kèm hình đẹp thì chưa đủ. Cần đủ ý thì cho dài tới 45–60 s, ý chưa giải thích nổi trong 60 s thì để cho phim dài. Reel cắt từ phim không được giống đoạn giới thiệu: thiếu cơ chế thì cắt thêm câu hoặc viết lại phần lời, không đạt thì bỏ Reel đó.
   - **Phim dài**: hàm lượng thông tin phải đủ lớn. Mỗi chương mang về ít nhất một điều người xem chưa biết (cơ chế, con số có so sánh, hệ quả), không chỉ "trông thế này". Đề bài giả định ("Nếu…") phải đi tới hệ quả vật lý thật và trả đủ lời hứa ở câu mở cho mọi đối tượng đã hứa.
   - Soát kịch bản bằng câu hỏi: "Xem xong, người xem kể lại được điều gì mới?" Trả lời không được thì thêm nội dung hoặc bỏ cảnh.
 
