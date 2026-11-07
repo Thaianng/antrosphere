@@ -5,7 +5,7 @@ import { BODIES } from './bodies'
 import { MERCURY_MISSIONS } from './mercury-missions'
 
 export type MissionText = readonly [string, string]
-export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station' | 'optical' | 'radio' | 'detector' | 'instrument'
+export type MissionKind = 'probe' | 'orbiter' | 'flyby' | 'lander' | 'rover' | 'aircraft' | 'observatory' | 'station' | 'optical' | 'radio' | 'detector' | 'instrument' | 'launcher'
 export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = [
   { id: 'probe', name: ['Probe', 'Thăm dò'] }, { id: 'orbiter', name: ['Orbiter', 'Quỹ đạo'] },
   { id: 'flyby', name: ['Flyby', 'Bay ngang'] }, { id: 'lander', name: ['Lander / probe', 'Đổ bộ / thả'] },
@@ -13,6 +13,7 @@ export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = 
   { id: 'optical', name: ['Optical telescope', 'Kính quang học'] }, { id: 'radio', name: ['Radio telescope', 'Kính vô tuyến'] },
   { id: 'detector', name: ['Other detector', 'Đầu dò khác'] }, { id: 'instrument', name: ['Instrument', 'Thiết bị'] },
   { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm vũ trụ'] },
+  { id: 'launcher', name: ['Launch vehicle', 'Tên lửa đẩy'] },
 ]
 export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number]; setting?: 'ground' | 'space'; site?: MissionText; aliases?: readonly string[] }
 export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string; note?: MissionText }[] = [

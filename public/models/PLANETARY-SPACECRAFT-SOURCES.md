@@ -12,7 +12,7 @@ Perseverance was reduced from **199,521 to 143,608 triangles**, retaining its 44
 
 ## Illustrations
 
-`node scripts/planetary-spacecraft-illustrations.mjs` regenerates 24 self-contained illustrations. They show major hardware, deployed appendages and distinguishing silhouettes; their textures, small instruments and exact geometry are not CAD reconstructions. The UI identifies every one as an **illustrative reconstruction, not an engineering model**.
+`node scripts/planetary-spacecraft-illustrations.mjs` regenerates the self-contained illustrations below. They show major hardware, deployed appendages and distinguishing silhouettes; their textures, small instruments and exact geometry are not CAD reconstructions. The UI identifies every one as an **illustrative reconstruction, not an engineering model**.
 
 | Craft | Hardware represented | Primary reference |
 | --- | --- | --- |
@@ -58,5 +58,6 @@ Perseverance was reduced from **199,521 to 143,608 triangles**, retaining its 44
 | SLIM | Compact lander, five crushable legs, thin-film side cells | [JAXA mission](https://global.jaxa.jp/projects/sas/slim/) |
 | Starship HLS (Artemis III) | 9 m stainless body ≈ 50 m tall, white upper hull, body-mounted solar band, landing-thruster ring, windows, nose docking port, six legs, Raptor bells; illustrative silhouette, not a CAD model | [NASA Artemis III plan, 23/10/2026](https://www.nasa.gov/missions/artemis/nasas-artemis-iii-mission-to-test-future-moon-lander-operations/) |
 | Orion (Artemis I) | Crew module, heat shield, European Service Module, four X-wing arrays | [NASA Artemis I](https://www.nasa.gov/mission/artemis-i/) |
+| Saturn V (Apollo 11, AS-506) | True metres, 110.6 m: five F-1s with fairings and fins, S-IC tanks, intertank and forward skirt; S-IC/S-II interstage with ullage-motor fairings; S-II with five J-2s and conical S-II/S-IVB interstage; S-IVB with its J-2 and two APS modules; Instrument Unit; SLA; service module with radiators and RCS quads; command module under its boost cover; escape tower. Each stage is a separate named group so a film can drop stages in order. Roll pattern, "USA", "UNITED STATES" and flags follow NASA photos 624109main_1969-05-20-2 (rollout) and S69-39959 (liftoff); lettering is block geometry, not the real typeface. NASA 3D Resources also has a "Saturn V" model, but its blue band and single-piece mesh do not match AS-506. Illustrative, not a CAD model | [NASA Apollo 11](https://www.nasa.gov/mission/apollo-11/), [NASA SP-4029 Apollo by the Numbers](https://history.nasa.gov/SP-4029.pdf) |
 
 No historical exhibit receives a fabricated current orbit. Positions in the main atlas still use the existing ephemeris data; seven previously unmodelled interplanetary craft receive their appropriate new illustrations. The inspection scene remains schematic and uses the shared renderer/decoder pool.

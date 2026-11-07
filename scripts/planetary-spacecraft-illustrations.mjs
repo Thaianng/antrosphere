@@ -825,4 +825,142 @@ for (let i = 0; i < 6; i++) {
 hls.add('Aft skirt floor', new T.CircleGeometry(R9, 96).rotateX(Math.PI / 2), dark, [0, .01, 0])
 for (const [x, z, r] of [[0, 1.3, .65], [1.13, -.65, .65], [-1.13, -.65, .65], [2.9, 0, .9], [-1.45, 2.51, .9], [-1.45, -2.51, .9]]) hls.engine('Raptor engine', [x, .05, z], r, 1.6)
 hls.root.traverse(o => { if (o.isMesh && o.material === white) o.material = hlsWhite })
+// Saturn V (AS-506, Apollo 11), true metres, F-1 nozzle exits at y = 0, escape tower tip at 110.6 m. Each stage is its own group,
+// named as in NASA SP-4029, so a film can drop stages in order. Livery follows NASA rollout/launch photos 624109main_1969-05-20-2
+// and S69-39959: black/white roll pattern on the S-IC thrust section, intertank and forward skirt, the S-IC/S-II interstage and the
+// S-II/S-IVB interstage; "USA" on the S-IC thrust section, flags on the S-IC forward tank, "UNITED STATES" down the S-II.
+{
+  const sv = create('saturn-v'), D10 = 5.03, D66 = 3.3, D39 = 1.96
+  const paint = white.clone(); paint.name = 'White painted skin'; paint.color.set(0xefeee9); paint.roughness = .55
+  const black = dark.clone(); black.name = 'Black coating roll pattern'; black.color.set(0x16181b); black.roughness = .5
+  const red = white.clone(); red.name = 'Red painted lettering'; red.color.set(0xb3322b); red.roughness = .6
+  const canton = white.clone(); canton.name = 'Flag canton blue'; canton.color.set(0x1f3270); canton.roughness = .6
+  const smMetal = metal.clone(); smMetal.name = 'Brushed aluminium service module skin'; smMetal.color.set(0xc9ced4); smMetal.metalness = .85; smMetal.roughness = .3
+  const stage = name => { const g = new T.Group(); g.name = name; sv.root.add(g); return g }
+  const put = (g, name, geometry, material, at = [0, 0, 0]) => { const m = new T.Mesh(geometry, material); m.name = name; m.position.set(...at); g.add(m); return m }
+  const adopt = (g, from) => { for (const o of sv.root.children.slice(from)) if (o !== g && !o.isGroup) g.add(o) }
+  /** Open cylinder or frustum; optional corrugation (`ribs` crests round the circumference) moves the vertices radially. */
+  const shell = (r0, r1, y0, y1, { ribs = 0, amp = .014, start = 0, length = Math.PI * 2, seg = 160 } = {}) => {
+    const g = new T.CylinderGeometry(r1, r0, y1 - y0, ribs ? Math.max(seg, ribs * 4) : seg, 1, true, start, length).translate(0, (y0 + y1) / 2, 0)
+    if (ribs) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), s = 1 + amp * Math.cos(a * ribs) / Math.hypot(x, z); p.setXYZ(i, x * s, p.getY(i), z * s) } g.computeVertexNormals() }
+    return g
+  }
+  /** Roll pattern: four quarters, alternately black and white, starting at `phase`. */
+  const quarters = (g, name, r0, r1, y0, y1, phase = 0, opts = {}) => { for (let q = 0; q < 4; q++) put(g, name, shell(r0, r1, y0, y1, { ...opts, start: phase + q * Math.PI / 2, length: Math.PI / 2, seg: 40 }), q % 2 ? paint : black) }
+  const ring = (g, r, y, tube = .05, mat = paint) => put(g, 'Skin joint ring', new T.TorusGeometry(r, tube, 6, 160).rotateX(Math.PI / 2), mat, [0, y, 0])
+  // Block lettering painted on the skin: strokes on a 2 × 4 grid, stacked down the stage like the real markings.
+  const GLYPH = { U: [[0, 0, 0, 4], [2, 0, 2, 4], [0, 0, 2, 0]], N: [[0, 0, 0, 4], [2, 0, 2, 4], [0, 4, 2, 0]], I: [[1, 0, 1, 4], [.3, 0, 1.7, 0], [.3, 4, 1.7, 4]], T: [[1, 0, 1, 4], [0, 4, 2, 4]], E: [[0, 0, 0, 4], [0, 0, 2, 0], [0, 2, 1.5, 2], [0, 4, 2, 4]], D: [[0, 0, 0, 4], [0, 0, 1.3, 0], [0, 4, 1.3, 4], [2, .7, 2, 3.3], [1.3, 0, 2, .7], [1.3, 4, 2, 3.3]], S: [[0, 0, 2, 0], [2, 0, 2, 2], [0, 2, 2, 2], [0, 2, 0, 4], [0, 4, 2, 4]], A: [[0, 0, 0, 3], [2, 0, 2, 3], [0, 3, 1, 4], [1, 4, 2, 3], [0, 1.7, 2, 1.7]] }
+  const letters = (g, text, r, top, angle, h) => {
+    const parts = [], w = h * .55, k = h / 4, stroke = h * .16
+    ;[...text].forEach((ch, i) => {
+      const base = top - (i + 1) * h * 1.3
+      for (const [x0, y0, x1, y1] of GLYPH[ch] ?? []) {
+        const ax = (x0 - 1) * w / 2, ay = y0 * k, bx = (x1 - 1) * w / 2, by = y1 * k, len = Math.hypot(bx - ax, by - ay) + stroke
+        const geo = new T.BoxGeometry(len, stroke, .02).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, base + (ay + by) / 2, r + .012)
+        parts.push(geo.rotateY(angle))
+      }
+    })
+    put(g, 'Painted lettering', mergeGeometries(parts), red); parts.forEach(p => p.dispose())
+  }
+  const flag = (g, r, y, angle) => {
+    const parts = [], cant = [], w = 3.1, h = 1.65
+    for (let i = 0; i < 13; i++) if (i % 2 === 0) parts.push(new T.BoxGeometry(i < 7 ? w * .6 : w, h / 13, .02).translate(i < 7 ? w * .2 : 0, y + h / 2 - (i + .5) * h / 13, r + .012).rotateY(angle))
+    cant.push(new T.BoxGeometry(w * .4, h * 7 / 13, .022).translate(-w * .3, y + h / 2 - h * 3.5 / 13, r + .013).rotateY(angle))
+    put(g, 'Flag stripes', mergeGeometries(parts), red); put(g, 'Flag canton', mergeGeometries(cant), canton)
+  }
+
+  // S-IC: five F-1s, thrust section with fairings and fins, RP-1 tank, intertank, LOX tank, forward skirt.
+  const sic = stage('S-IC first stage')
+  let mark = sv.root.children.length
+  sv.engine('F-1 engine', [0, 2.9, 0], 1.88, 5.8)
+  const OUT = [0, 1, 2, 3].map(i => Math.PI / 4 + i * Math.PI / 2)
+  for (const a of OUT) sv.engine('F-1 engine', [Math.sin(a) * 4.0, 2.9, Math.cos(a) * 4.0], 1.88, 5.8)
+  adopt(sic, mark)
+  put(sic, 'Heat shield', new T.CircleGeometry(D10, 96).rotateX(Math.PI / 2), black, [0, 5.0, 0])
+  quarters(sic, 'Thrust section skin', D10, D10, 5.0, 11.4, 0)
+  put(sic, 'Fuel tank', shell(D10, D10, 11.4, 21.6), paint)
+  quarters(sic, 'Intertank skin', D10, D10, 21.6, 24.8, 0, { ribs: 216 })
+  put(sic, 'Oxidizer tank', shell(D10, D10, 24.8, 38.6), paint)
+  quarters(sic, 'Forward skirt skin', D10, D10, 38.6, 42.0, 0, { ribs: 216 })
+  for (const y of [11.4, 21.6, 24.8, 38.6]) ring(sic, D10 + .01, y)
+  for (const a of OUT) {
+    const x = Math.sin(a), z = Math.cos(a)
+    put(sic, 'Engine fairing', new T.LatheGeometry([[1.95, 0], [1.95, .5], [.42, 6.6], [0, 6.9]].map(([r, y]) => new T.Vector2(r, y)), 48), paint, [x * 4.5, 4.8, z * 4.5])
+    const fin = new T.Shape(); fin.moveTo(0, 0); fin.lineTo(3.4, -2.6); fin.lineTo(3.4, -.6); fin.lineTo(0, 4.2); fin.closePath()
+    const f = put(sic, 'Stabilising fin', new T.ExtrudeGeometry(fin, { depth: .18, bevelEnabled: false }).translate(0, 0, -.09), black, [x * 6.2, 4.6, z * 6.2])
+    f.rotation.y = a - Math.PI / 2
+    for (const s of [-1, 1]) put(sic, 'Retro-rocket fairing cap', new T.ConeGeometry(.16, .5, 12), black, [x * 4.5 + z * s * .9, 10.9, z * 4.5 - x * s * .9])
+  }
+  // Markings: "USA" down the white quarters of the thrust section, flags on the forward LOX tank.
+  for (const a of [Math.PI / 4, Math.PI * 5 / 4]) letters(sic, 'USA', D10, 11.1, a, 1.45)
+  for (const a of [Math.PI / 4, Math.PI * 5 / 4]) flag(sic, D10, 34.5, a)
+
+  // S-IC/S-II interstage: rides up with the S-II after the first separation, dropped about 30 s later.
+  const inter = stage('S-IC/S-II interstage')
+  quarters(inter, 'Interstage skin', D10, D10, 42.0, 47.5, Math.PI / 4, { ribs: 216 })
+  for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; put(inter, 'Ullage motor fairing', new T.CapsuleGeometry(.17, 1.4, 4, 12), paint, [Math.sin(a) * (D10 + .1), 44.5, Math.cos(a) * (D10 + .1)]) }
+
+  // S-II: five J-2s inside the aft skirt, the LH2/LOX tank, the forward skirt, and the conical S-II/S-IVB interstage.
+  const s2 = stage('S-II second stage')
+  mark = sv.root.children.length
+  sv.engine('J-2 engine', [0, 45.8, 0], 1.0, 3.4)
+  for (const a of OUT) sv.engine('J-2 engine', [Math.sin(a) * 2.7, 45.8, Math.cos(a) * 2.7], 1.0, 3.4)
+  adopt(s2, mark)
+  put(s2, 'Thrust structure', new T.CylinderGeometry(D10 - .3, 3.0, 1.2, 64), metal, [0, 48.0, 0])
+  put(s2, 'Aft skirt', shell(D10, D10, 47.5, 49.6, { ribs: 216 }), paint)
+  put(s2, 'Propellant tank', shell(D10, D10, 49.6, 64.4), paint)
+  put(s2, 'Forward skirt', shell(D10, D10, 64.4, 66.9, { ribs: 216 }), paint)
+  for (const y of [49.6, 55.4, 60.0, 64.4]) ring(s2, D10 + .01, y, .035)
+  put(s2, 'Systems tunnel', new T.CylinderGeometry(.22, .22, 14.8, 20), paint, [Math.sin(Math.PI / 2) * (D10 + .2), 57.0, 0])
+  letters(s2, 'UNITEDSTATES'.replace('DS', 'D S'), D10, 64.0, Math.PI / 4, 1.0)
+  letters(s2, 'UNITEDSTATES'.replace('DS', 'D S'), D10, 64.0, Math.PI * 5 / 4, 1.0)
+  quarters(s2, 'S-II/S-IVB interstage skin', D10, D66, 66.9, 72.5, Math.PI / 4, { ribs: 180 })
+
+  // S-IVB: one J-2, the tank, two auxiliary propulsion modules on the aft skirt.
+  const s4 = stage('S-IVB third stage')
+  mark = sv.root.children.length
+  sv.engine('J-2 engine', [0, 70.8, 0], 1.0, 3.4)
+  adopt(s4, mark)
+  put(s4, 'Aft skirt', shell(D66, D66, 72.5, 74.4, { ribs: 144 }), paint)
+  put(s4, 'Tank', shell(D66, D66, 74.4, 83.5), paint)
+  put(s4, 'Forward skirt', shell(D66, D66, 83.5, 84.7, { ribs: 144 }), paint)
+  for (const y of [74.4, 79.0, 83.5]) ring(s4, D66 + .01, y, .03)
+  for (const a of [Math.PI / 2, -Math.PI / 2]) {
+    const m = put(s4, 'Auxiliary propulsion module', new T.CapsuleGeometry(.55, 1.3, 6, 20), paint, [Math.sin(a) * (D66 + .35), 73.4, Math.cos(a) * (D66 + .35)])
+    m.scale.set(1, 1, .7); m.rotation.y = a
+    put(s4, 'APS module nozzle cluster', new T.CylinderGeometry(.18, .26, .3, 12), black, [Math.sin(a) * (D66 + .5), 72.25, Math.cos(a) * (D66 + .5)])
+  }
+  put(s4, 'LOX/LH2 fill line fairing', new T.CylinderGeometry(.16, .16, 8.8, 14), paint, [0, 79.0, D66 + .14])
+
+  // Instrument Unit, spacecraft-LM adapter (the LM inside is not shown), service module, command module under its cover, escape tower.
+  const iu = stage('Instrument Unit')
+  put(iu, 'Instrument Unit skin', shell(D66, D66, 84.7, 85.6), paint)
+  ring(iu, D66 + .01, 84.7, .04); ring(iu, D66 + .01, 85.6, .04)
+  const sla = stage('Spacecraft-LM adapter')
+  put(sla, 'Adapter panels', shell(D66, D39, 85.6, 94.1), paint)
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, h = 8.5, slope = (D66 - D39) / h, m = put(sla, 'Panel joint', new T.BoxGeometry(.06, Math.hypot(h, D66 - D39), .06), black, [Math.sin(a) * ((D66 + D39) / 2 + .02), 89.85, Math.cos(a) * ((D66 + D39) / 2 + .02)]); m.rotation.order = 'YXZ'; m.rotation.y = a; m.rotation.x = -Math.atan(slope) }
+  const sm = stage('Service module')
+  put(sm, 'Service module skin', shell(D39, D39, 94.1, 101.5), smMetal)
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; const m = put(sm, 'Radiator panel', shell(D39 + .015, D39 + .015, 95.0, 100.6, { start: a, length: .2, seg: 6 }), paint) ; void m }
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, x = Math.sin(a), z = Math.cos(a)
+    const q = put(sm, 'RCS quad housing', new T.BoxGeometry(.55, .9, .25), smMetal, [x * (D39 + .14), 99.6, z * (D39 + .14)]); q.rotation.y = a
+    for (const [dx, dy] of [[-.32, 0], [.32, 0], [0, .52], [0, -.52]]) { const n = put(sm, 'RCS thruster', new T.ConeGeometry(.07, .18, 10), black, [x * (D39 + .2) + z * dx, 99.6 + dy, z * (D39 + .2) - x * dx]); n.rotation.z = dx ? Math.sign(dx) * Math.PI / 2 : dy > 0 ? 0 : Math.PI }
+  }
+  const cm = stage('Command module')
+  put(cm, 'Boost protective cover', new T.LatheGeometry([[D39 + .03, 101.5], [D39 + .03, 101.75], [.62, 104.7], [.45, 104.9]].map(([r, y]) => new T.Vector2(r, y)), 96), paint)
+  ring(cm, D39 + .04, 101.6, .05)
+  const les = stage('Launch escape system')
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; sv.rod('Escape tower leg', [Math.sin(a) * .5, 104.85, Math.cos(a) * .5], [Math.sin(a) * .3, 108.0, Math.cos(a) * .3], .045) }
+  for (const [y0, y1] of [[104.9, 106.0], [106.0, 107.0], [107.0, 108.0]]) for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, b = a + Math.PI / 2, r0 = .5 - (y0 - 104.85) * .064, r1 = .5 - (y1 - 104.85) * .064
+    sv.rod('Escape tower brace', [Math.sin(a) * r0, y0, Math.cos(a) * r0], [Math.sin(b) * r1, y1, Math.cos(b) * r1], .025, false)
+  }
+  adopt(les, sv.root.children.indexOf(les) + 1)
+  put(les, 'Escape motor', new T.CylinderGeometry(.33, .33, 2.2, 40), paint, [0, 109.1, 0])
+  put(les, 'Pitch control motor', new T.CylinderGeometry(.24, .33, .3, 40), paint, [0, 110.35, 0])
+  put(les, 'Q-ball nose', new T.ConeGeometry(.24, .35, 40), black, [0, 110.67, 0])
+  put(les, 'Escape motor nozzle skirt', new T.CylinderGeometry(.36, .3, .25, 40), black, [0, 107.9, 0])
+  sv.root.traverse(o => { if (o.isMesh && o.material === white) o.material = paint })
+}
 for (const [id, root] of models) if (process.argv.length < 3 || process.argv.includes(id)) await exportCraft(id, root)
