@@ -96,6 +96,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 - Vật đặt lên bề mặt gồ ghề (tàu đáp, cờ, vệ tinh) lấy vị trí bằng raycast vào mesh thật, không toạ độ tay (bị chôn sau khi làm gồ ghề bề mặt).
 - Reels cắt từ phim 16:9: khung ngang không dùng lại được nguyên. Với mỗi cảnh đặt riêng điểm nhìn và độ phóng cho khung dọc, dùng `setViewOffset` đẩy chủ thể lên khi có thẻ phía dưới, thu thẻ rộng vào trong khung, kẹp chữ nhãn trong mép màn hình; nhãn đè vật sáng thì chuyển thành số lớn trên cao (HS-04). Query `chapter=0` phải thật sự tắt thẻ chương trong `film.ts`, kiểm bằng ảnh.
 - Giới thiệu tàu/vật thể: **không để đứng yên** — quay bàn xoay chậm (~6°/giây). Cận từng bộ phận thì camera quay theo vật để bộ phận vẫn giữa khung, nhãn gắn vào bộ phận (không gắn toạ độ màn hình).
+- Video mổ xẻ máy móc: dựng bằng skill `anatomy` theo kiểu hình tách rời, đừng tự vẽ lát cắt (bạn chê bản lát cắt chưa đủ "chất bản vẽ"). Mẫu ở `videos/MO-XE/RS25-EXPLODED/`: nền blueprint, khung tên, đường kích thước, số chú thích, chi tiết mặt cắt. Nét trắng dày ≥ 1 px mới đọc được trên điện thoại; giữ các tông nền rất gần nhau, không thì mặt cong ra sọc. Trang chỉ chạy theo `seek(t)`, lò xo tính trước đúng bộ tích phân của audit, sắp lại thứ tự vẽ mỗi khung theo `key + lift*share`. Không đặt tên biến toàn cục `top` (trùng `window.top`). Vòng/đai ôm bề mặt cong thì vẽ bằng nét trên bề mặt: khối tiện có đĩa đầu che mất phần bên trên.
 
 ## 5. Kỹ thuật project (three.js)
 
