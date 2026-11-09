@@ -192,6 +192,55 @@ galileo.add('Entry heat shield', new T.ConeGeometry(.64, .38, 64), dark, [0, -.3
 galileo.add('Aft aerodynamic shell', new T.CylinderGeometry(.33, .64, .43, 64), white, [0, .04, 0])
 galileo.add('Descent module pressure vessel', new T.SphereGeometry(.3, 48, 32), metal, [0, .22, 0])
 for (let i = 0; i < 8; i++) galileo.rod('Backshell structural rib', [.3 * Math.cos(i * Math.PI / 4), .24, .3 * Math.sin(i * Math.PI / 4)], [.61 * Math.cos(i * Math.PI / 4), -.18, .61 * Math.sin(i * Math.PI / 4)], .012)
+// Galileo probe descent module under its main parachute (7 Dec 1995), after the deceleration module fell away.
+// Flattened pressure vessel in blanket, instrument deck and L-band antenna on top; nephelometer, ASI and net-flux sensors poke out below and
+// at the side. Main chute: conical ribbon, 2.5 m across, 20 gores of Dacron ribbons with gaps, lines to a confluence and a three-leg bridle.
+const galDesc = create('galileo-probe-descent'), GD = { r: .33, h: .34 }
+const dacron = new T.MeshStandardMaterial({ name: 'Parachute white Dacron fabric', color: 0xeae4d6, roughness: .9, side: T.DoubleSide })
+const tan = new T.MeshStandardMaterial({ name: 'Parachute tan reinforcing tape', color: 0xb69a6a, roughness: .85, side: T.DoubleSide })
+const lath = (pts, seg = 64) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg)
+galDesc.add('Descent module pressure vessel blanket', lath([[0, -.2], [.18, -.2], [.29, -.17], [GD.r, -.1], [GD.r, .08], [.31, .12], [0, .12]]), foil)
+galDesc.add('Lower equipment shelf ring', new T.TorusGeometry(GD.r + .006, .012, 8, 72).rotateX(Math.PI / 2), metal, [0, -.1, 0])
+galDesc.add('Upper shelf ring', new T.TorusGeometry(GD.r + .006, .012, 8, 72).rotateX(Math.PI / 2), metal, [0, .08, 0])
+galDesc.add('Instrument deck', new T.CylinderGeometry(.3, .31, .025, 64), metal, [0, .135, 0])
+galDesc.add('Blanket edge binding', new T.TorusGeometry(.305, .008, 6, 72).rotateX(Math.PI / 2), dark, [0, .123, 0])
+galDesc.add('L-band relay antenna radome', lath([[0, .12], [.07, .12], [.085, .07], [.075, .02], [0, 0]], 40), white, [0, .148, 0])
+galDesc.add('Antenna base ring', new T.CylinderGeometry(.095, .1, .02, 40), metal, [0, .155, 0])
+for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + .3; galDesc.box('Bridle attach fitting', [.04, .05, .03], metal, [Math.cos(a) * .25, .17, Math.sin(a) * .25]).rotation.y = -a }
+for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .15; galDesc.box('Deck electronics unit', [.07, .04, .05], i % 2 ? white : foil, [Math.cos(a) * .19, .168, Math.sin(a) * .19]).rotation.y = -a }
+// Below: nephelometer on two arms (cloud particles scatter a laser between them), the net-flux radiometer head, an inlet for the mass spectrometer.
+galDesc.rod('Nephelometer arm', [.08, -.19, .02], [.18, -.33, .02], .012); galDesc.rod('Nephelometer arm', [-.06, -.19, .02], [.04, -.33, .02], .012)
+galDesc.box('Nephelometer scattering head', [.17, .03, .05], white, [.11, -.345, .02])
+galDesc.add('Net flux radiometer head', new T.CylinderGeometry(.03, .035, .07, 20), metal, [-.15, -.23, -.08])
+galDesc.add('Radiometer window', new T.SphereGeometry(.028, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), dark, [-.15, -.27, -.08]).rotation.x = Math.PI
+galDesc.add('Mass spectrometer inlet', new T.CylinderGeometry(.018, .022, .06, 16), metal, [.05, -.225, -.14])
+galDesc.rod('Atmospheric structure temperature sensor boom', [GD.r - .01, -.02, .05], [GD.r + .18, -.05, .09], .008)
+galDesc.add('Temperature sensor', new T.CylinderGeometry(.012, .012, .05, 10), metal, [GD.r + .19, -.05, .09]).rotation.z = Math.PI / 2
+for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .7; galDesc.add('Pressure vent port', new T.CylinderGeometry(.012, .012, .02, 12), dark, [Math.cos(a) * (GD.r + .004), 0, Math.sin(a) * (GD.r + .004)]).rotation.set(Math.PI / 2, 0, -a + Math.PI / 2) }
+// Chute geometry: skirt 1.25 m radius, conical with a shallow crown; ribbons are separate thin bands so sky shows through the gaps.
+const PR = 1.25, PHI = 75 * Math.PI / 180, RD = PR / Math.sin(PHI), skirtY = 3.9, apexY = skirtY + RD * (1 - Math.cos(PHI)), PG = 20
+const prof = f => { const a = f * PHI; return [RD * Math.sin(a), apexY - RD * (1 - Math.cos(a))] } // f: 0 apex .. 1 skirt
+const cone = r => prof(Math.asin(Math.min(1, r / RD)) / PHI)[1]
+const ribbons = [], NB = 15, F0 = .09
+for (let k = 0; k < NB; k++) { const f0 = F0 + (1 - F0) * k / NB, f1 = F0 + (1 - F0) * (k + .8) / NB; for (let i = 0; i < PG; i++) {
+  const a0 = i * 2 * Math.PI / PG + .006, a1 = (i + 1) * 2 * Math.PI / PG - .006, g = new T.BufferGeometry(), pos = [], ids = [], n = 4
+  for (let j = 0; j <= n; j++) { const a = a0 + (a1 - a0) * j / n, bulge = 1 + Math.sin(Math.PI * j / n) * .03; for (const f of [f0, f1]) { const [r, y] = prof(f); pos.push(Math.cos(a) * r * bulge, y + (bulge - 1) * r * .3, Math.sin(a) * r * bulge) } }
+  for (let j = 0; j < n; j++) { const m = j * 2; ids.push(m, m + 2, m + 1, m + 1, m + 2, m + 3) }
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals(); g.setAttribute('uv', new T.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); ribbons.push(g) } }
+galDesc.add('Parachute conical ribbons', mergeGeometries(ribbons), dacron); ribbons.forEach(g => g.dispose())
+galDesc.add('Vent band', new T.TorusGeometry(prof(F0)[0], .01, 6, 40).rotateX(Math.PI / 2), tan, [0, prof(F0)[1], 0])
+galDesc.add('Skirt band', new T.TorusGeometry(PR, .012, 6, 96).rotateX(Math.PI / 2), tan, [0, skirtY, 0])
+const confl = new T.Vector3(0, 1.55, 0), tapes = [], lines08 = []
+const tube = (a, b, r, list) => { const d = b.clone().sub(a), L = d.length(), m = new T.Matrix4().compose(a.clone().lerp(b, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)); const g = new T.CylinderGeometry(r, r, L, 5).applyMatrix4(m); g.deleteAttribute('uv'); list.push(g) }
+for (let i = 0; i < PG; i++) { const a = i * 2 * Math.PI / PG, sk = new T.Vector3(Math.cos(a) * PR, skirtY, Math.sin(a) * PR)
+  tube(sk, confl, .0032, lines08)
+  // radial tape over the crown along each gore seam
+  for (let k = 0; k < 12; k++) { const [r0, y0] = prof(F0 + (1 - F0) * k / 12), [r1, y1] = prof(F0 + (1 - F0) * (k + 1) / 12); tube(new T.Vector3(Math.cos(a) * r0, y0, Math.sin(a) * r0), new T.Vector3(Math.cos(a) * r1, y1, Math.sin(a) * r1), .006, tapes) } }
+galDesc.add('Parachute radial tapes', mergeGeometries(tapes), tan); tapes.forEach(g => g.dispose())
+galDesc.add('Parachute suspension lines', mergeGeometries(lines08), dacron); lines08.forEach(g => g.dispose())
+galDesc.add('Confluence ring', new T.TorusGeometry(.03, .008, 6, 20), metal, confl.toArray())
+const riser = []; for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + .3; tube(confl, new T.Vector3(Math.cos(a) * .25, .19, Math.sin(a) * .25), .008, riser) }
+galDesc.add('Three-leg bridle', mergeGeometries(riser), tan); riser.forEach(g => g.dispose())
 const philae = create('philae')
 philae.add('Lander instrument housing', new T.CylinderGeometry(.46, .52, .65, 6), white, [0, .1, 0]); legs(philae, 3, 1, -.2, -.8, .4)
 panel(philae, 'Solar-cell roof', .65, .65, [0, .45, 0]); optics(philae, -.2, .1, .5)
