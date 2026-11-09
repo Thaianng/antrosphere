@@ -963,4 +963,124 @@ hls.root.traverse(o => { if (o.isMesh && o.material === white) o.material = hlsW
   put(les, 'Escape motor nozzle skirt', new T.CylinderGeometry(.36, .3, .25, 40), black, [0, 107.9, 0])
   sv.root.traverse(o => { if (o.isMesh && o.material === white) o.material = paint })
 }
+{ // Galileo orbiter as it flew 1989–1995: HGA furled under its sunshade (it never opened), probe still on the despun section.
+  // Layout from JPL cruise drawing SDO/PAO-0040 fig. 80 (boom stations in cm) and KSC-89PC-0698; metres, +y = HGA boresight, +x = magnetometer boom.
+  const gl = create('galileo-1990'), dir = t => new T.Vector3(Math.sin(t), 0, Math.cos(t)), deg = Math.PI / 180
+  const blackMLI = foil.clone(); blackMLI.name = 'Black multilayer insulation'; blackMLI.color.set(0x15171d); blackMLI.metalness = .5; blackMLI.roughness = .48
+  const shadeMat = new T.MeshStandardMaterial({ name: 'Black thermal blanket sunshade', color: 0x1a1e2b, roughness: .5, metalness: .25, side: T.DoubleSide })
+  const strut = new T.MeshStandardMaterial({ name: 'Graphite epoxy strut black coating', color: 0x25272b, roughness: .5, metalness: .3 })
+  const glass = new T.MeshStandardMaterial({ name: 'Fiberglass astromast', color: 0xcfc8b2, roughness: .55 })
+  const mesh = new T.MeshStandardMaterial({ name: 'Furled reflector mesh black coating', color: 0x2e2a22, metalness: .55, roughness: .45 })
+  const ribMat = new T.MeshStandardMaterial({ name: 'Graphite epoxy rib black coating', color: 0x55585e, metalness: .5, roughness: .4 })
+  const heat = new T.MeshStandardMaterial({ name: 'Carbon phenolic heat shield black coating', color: 0x2c241f, roughness: .8 })
+  const finMat = new T.MeshStandardMaterial({ name: 'RTG radiator black coating', color: 0x2b2d31, metalness: .4, roughness: .55 })
+  /** Triangular lattice boom from a to b: three longerons, ring bays and diagonals, merged into one mesh. */
+  const truss = (name, a, b, w, bays, mat = strut, r = .012) => {
+    const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), L = d.length(); d.normalize()
+    const u = new T.Vector3().crossVectors(d, Math.abs(d.y) < .9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0)).normalize(), v = new T.Vector3().crossVectors(d, u)
+    const corner = k => u.clone().multiplyScalar(Math.cos(k * 2 * Math.PI / 3) * w).addScaledVector(v, Math.sin(k * 2 * Math.PI / 3) * w)
+    const at = i => A.clone().addScaledVector(d, L * i / bays), geos = []
+    const seg = (p, q) => { const m = q.clone().sub(p), g = new T.CylinderGeometry(r, r, m.length(), 5); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), m.normalize())); g.translate(...p.clone().add(q).multiplyScalar(.5).toArray()); geos.push(g) }
+    for (let k = 0; k < 3; k++) seg(A.clone().add(corner(k)), B.clone().add(corner(k)))
+    for (let i = 0; i <= bays; i++) for (let k = 0; k < 3; k++) seg(at(i).add(corner(k)), at(i).add(corner(k + 1)))
+    for (let i = 0; i < bays; i++) for (let k = 0; k < 3; k++) seg(at(i).add(corner(k)), at(i + 1).add(corner(k + 1)))
+    const m = gl.add(name, mergeGeometries(geos), mat); geos.forEach(g => g.dispose()); return m
+  }
+  /** Group placed at `at` whose local +y runs along `axis`. */
+  const along = (name, at, axis) => { const g = new T.Group(); g.name = name; g.position.set(...at); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...axis).normalize()); gl.root.add(g); return g }
+  const part = (g, name, geometry, material, at = [0, 0, 0]) => { const m = new T.Mesh(geometry, material); m.name = name; m.position.set(...at); g.add(m); return m }
+
+  // Spun section. Ten-bay electronics ring in black blankets, louvers on alternate bays, star scanner and EUV on the rim.
+  gl.add('Spun bus electronics bays', new T.CylinderGeometry(.95, .95, .55, 10), blackMLI, [0, .55, 0])
+  gl.add('Bus upper deck', new T.CylinderGeometry(.97, .97, .03, 10), metal, [0, .84, 0])
+  gl.add('Bus lower deck', new T.CylinderGeometry(.97, .97, .03, 10), metal, [0, .26, 0])
+  const apothem = .95 * Math.cos(Math.PI / 10)
+  for (let i = 0; i < 10; i += 2) {
+    const t = (i + .5) * Math.PI / 5, p = dir(t)
+    gl.box('Temperature control louver frame', [.4, .34, .03], metal, p.clone().multiplyScalar(apothem + .016).setY(.55).toArray()).rotation.y = t
+    for (let s = 0; s < 8; s++) { const b = gl.box('Louver blade', [.36, .006, .034], metal, p.clone().multiplyScalar(apothem + .045).setY(.42 + s * .037).toArray()); b.rotation.order = 'YXZ'; b.rotation.y = t; b.rotation.x = .6 }
+  }
+  instrument(gl, 'Star scanner', [.16, .2, .16], dir(150 * deg).multiplyScalar(1.02).setY(.97).toArray())
+  instrument(gl, 'Extreme ultraviolet spectrometer', [.22, .16, .3], dir(40 * deg).multiplyScalar(1.0).setY(.95).toArray())
+
+  // Bus sunshade: black parasol on twelve ribs over the bus.
+  gl.add('Bus sunshade', new T.LatheGeometry([[.36, 1.32], [1.0, 1.16], [1.72, .96], [1.74, .94]].map(([r, y]) => new T.Vector2(r, y)), 72), shadeMat)
+  for (let i = 0; i < 12; i++) { const p = dir(i * Math.PI / 6); gl.rod('Sunshade rib', p.clone().multiplyScalar(.38).setY(1.33).toArray(), p.clone().multiplyScalar(1.73).setY(.965).toArray(), .012, false) }
+  gl.add('Sunshade rim', new T.TorusGeometry(1.73, .014, 6, 96).rotateX(Math.PI / 2), metal, [0, .95, 0])
+  for (const t of [20, 140, 260]) gl.rod('Sunshade support strut', dir(t * deg).multiplyScalar(.9).setY(.86).toArray(), dir(t * deg).multiplyScalar(1.2).setY(1.08).toArray(), .015)
+
+  // Furled high-gain antenna: eighteen ribs closed like an umbrella around the tower, gold mesh gathered between them.
+  gl.add('HGA tower base', new T.CylinderGeometry(.34, .4, .22, 32), metal, [0, 1.36, 0])
+  gl.add('Furled HGA mesh', new T.LatheGeometry([[.34, 1.45], [.5, 1.7], [.52, 2.6], [.42, 3.2], [.3, 3.32]].map(([r, y]) => new T.Vector2(r, y)), 36), mesh)
+  for (let i = 0; i < 18; i++) {
+    const t = i * Math.PI / 9, p = dir(t), q = [[.36, 1.45], [.53, 1.72], [.545, 2.6], [.44, 3.2]]
+    for (let k = 0; k < q.length - 1; k++) gl.rod('Furled HGA rib', p.clone().multiplyScalar(q[k][0]).setY(q[k][1]).toArray(), p.clone().multiplyScalar(q[k + 1][0]).setY(q[k + 1][1]).toArray(), .016, false).material = ribMat
+  }
+  for (const y of [1.9, 2.5, 3.0]) gl.add('Rib restraint band', new T.TorusGeometry(y > 2.8 ? .49 : .55, .012, 6, 48).rotateX(Math.PI / 2), metal, [0, y, 0])
+  gl.add('HGA sunshade', new T.CylinderGeometry(.66, .62, .05, 48), white, [0, 3.36, 0])
+  gl.add('HGA sunshade rim', new T.TorusGeometry(.66, .012, 6, 48).rotateX(Math.PI / 2), metal, [0, 3.385, 0])
+  gl.add('LGA-1 ground plane', new T.CylinderGeometry(.2, .2, .02, 32), metal, [0, 3.41, 0])
+  gl.add('Low-gain antenna 1', new T.LatheGeometry([[.09, 0], [.1, .05], [.07, .2], [0, .26]].map(([r, y]) => new T.Vector2(r, y)), 24), white, [0, 3.42, 0])
+
+  // Retro-propulsion module under the bus: blanketed tank farm, two cantilevered booms of six 10 N thrusters.
+  gl.add('Retro-propulsion module', new T.CylinderGeometry(.78, .82, .6, 24), blackMLI, [0, -.05, 0])
+  for (let i = 0; i < 4; i++) { const tank = gl.add('Propellant tank under blanket', new T.SphereGeometry(.34, 32, 20), blackMLI, dir((45 + i * 90) * deg).multiplyScalar(.56).setY(-.05).toArray()); tank.scale.y = 1.15 }
+  for (const t of [0, 180]) {
+    const p = dir(t * deg), end = p.clone().multiplyScalar(2.05).setY(-.05)
+    truss('10 N thruster boom', p.clone().multiplyScalar(.85).setY(-.05).toArray(), end.toArray(), .07, 6)
+    gl.box('Thruster cluster', [.2, .16, .2], foil, end.clone().addScaledVector(p, .08).toArray())
+    for (const d of [[0, 1, 0], [0, -1, 0], p.toArray(), dir((t + 90) * deg).toArray(), dir((t - 90) * deg).toArray(), [p.x * .7, -.7, p.z * .7]])
+      gl.jet('10 N attitude thruster', end.clone().addScaledVector(p, .08).add(new T.Vector3(...d).multiplyScalar(.1)).toArray(), d, .035, .09)
+  }
+
+  // RTG booms at ±120° from the magnetometer boom, sloping down; finned RTG on each end, gold shield inboard.
+  for (const t of [90 + 120, 90 - 120]) {
+    const p = dir(t * deg), a = p.clone().multiplyScalar(.95).setY(.32), b = p.clone().multiplyScalar(4.3).setY(-.55)
+    truss('RTG boom', a.toArray(), b.toArray(), .1, 16)
+    gl.rod('Linear boom actuator', p.clone().multiplyScalar(.8).setY(-.3).toArray(), a.clone().lerp(b, .35).toArray(), .025)
+    const axis = b.clone().sub(a).normalize(), rtg = along('Radioisotope thermoelectric generator', b.clone().addScaledVector(axis, .6).toArray(), axis.toArray())
+    part(rtg, 'RTG heat source housing', new T.CylinderGeometry(.21, .21, 1.14, 32), finMat)
+    for (let f = 0; f < 8; f++) { const fin = part(rtg, 'RTG radiator fin', new T.BoxGeometry(.012, 1.06, .2), finMat, [Math.sin(f * Math.PI / 4) * .3, 0, Math.cos(f * Math.PI / 4) * .3]); fin.rotation.y = f * Math.PI / 4 }
+    for (const y of [-.6, .6]) part(rtg, 'RTG end flange', new T.CylinderGeometry(.24, .24, .05, 32), metal, [0, y, 0])
+    part(rtg, 'RTG shield', new T.BoxGeometry(.7, .02, .7), foil, [0, -.85, 0])
+    if (t > 180) { const m = a.clone().lerp(b, .55); gl.rod('LGA-2 mast', m.toArray(), m.clone().setY(m.y - .55).toArray(), .02); gl.add('Low-gain antenna 2', new T.ConeGeometry(.09, .2, 20), white, m.clone().setY(m.y - .64).toArray()).rotation.x = Math.PI }
+  }
+
+  // Science boom out to 3 m with the fields-and-particles instruments, then the 11.7 m magnetometer astromast.
+  truss('Science boom', [.95, .62, 0], [3.2, .62, 0], .12, 7)
+  gl.box('Science boom instrument plate', [.5, .04, .9], metal, [3.05, .45, 0])
+  instrument(gl, 'Plasma instrument', [.3, .3, .26], [3.05, .62, .27])
+  instrument(gl, 'Energetic particles detector', [.26, .24, .24], [3.05, .62, -.3], foil)
+  gl.add('EPD rotating sensor head', new T.CylinderGeometry(.09, .09, .2, 24), metal, [3.05, .84, -.3])
+  gl.box('Dust detector', [.22, .22, .2], white, [2.4, .4, .2])
+  gl.box('Heavy ion counter', [.2, .18, .2], foil, [1.2, .92, .25])
+  gl.add('Astromast canister', new T.CylinderGeometry(.2, .2, .45, 24), white, [3.4, .62, 0]).rotation.z = Math.PI / 2
+  truss('Magnetometer boom', [3.62, .62, 0], [11.68, .62, 0], .1, 48, glass, .007)
+  for (const x of [7.46, 11.68]) gl.add('Magnetometer sensor', new T.CylinderGeometry(.06, .06, .16, 20), white, [x, .62, 0]).rotation.z = Math.PI / 2
+  for (const s of [-1, 1]) gl.rod('Plasma wave dipole element', [11.4, .62, 0], [11.4, .62 + s * 2.3, s * 2.3], .01, false)
+
+  // Despun section below the spin bearing: probe on the axis, scan platform cantilevered opposite the magnetometer, radio relay antenna.
+  gl.add('Spin bearing assembly', new T.CylinderGeometry(.42, .42, .26, 32), metal, [0, -.48, 0])
+  gl.add('Despun section ring', new T.CylinderGeometry(.68, .68, .24, 24), blackMLI, [0, -.74, 0])
+  gl.add('Probe adapter ring', new T.CylinderGeometry(.5, .55, .12, 48), metal, [0, -.92, 0])
+  gl.add('Probe aft cover', new T.LatheGeometry([[.05, -.97], [.42, -1.02], [.6, -1.3], [.63, -1.4]].map(([r, y]) => new T.Vector2(r, y)), 64), blackMLI)
+  gl.add('Probe heat shield', new T.LatheGeometry([[.63, -1.4], [.6, -1.44], [.25, -1.78], [0, -1.83]].map(([r, y]) => new T.Vector2(r, y)), 64), heat)
+  const sp = dir(-90 * deg)
+  gl.rod('Scan platform support arm', sp.clone().multiplyScalar(.65).setY(-.72).toArray(), sp.clone().multiplyScalar(1.45).setY(-1.08).toArray(), .05)
+  gl.add('Scan platform actuator', new T.CylinderGeometry(.11, .11, .18, 24), metal, sp.clone().multiplyScalar(1.45).setY(-1.08).toArray()).rotation.x = Math.PI / 2
+  const plat = sp.clone().multiplyScalar(1.62).setY(-1.3)
+  gl.box('Scan platform', [.5, .5, .62], foil, plat.toArray())
+  const look = along('Solid state imaging camera', plat.clone().add(new T.Vector3(.12, -.32, 0)).toArray(), [-.5, -1, 0])
+  part(look, 'SSI telescope tube', new T.CylinderGeometry(.11, .11, .55, 32), white, [0, .1, 0])
+  part(look, 'SSI sunshade baffle', new T.CylinderGeometry(.14, .12, .2, 32, 1, true), dark, [0, .45, 0])
+  instrument(gl, 'Near-infrared mapping spectrometer', [.3, .26, .34], plat.clone().add(new T.Vector3(-.12, -.4, .12)).toArray(), white)
+  instrument(gl, 'Ultraviolet spectrometer', [.16, .16, .3], plat.clone().add(new T.Vector3(.2, -.36, -.2)).toArray(), white)
+  gl.box('Photopolarimeter radiometer', [.14, .14, .2], dark, plat.clone().add(new T.Vector3(-.2, -.3, -.24)).toArray())
+  const shade = gl.box('Scan platform sunshade', [.9, .02, .8], foil, plat.clone().add(new T.Vector3(0, .38, 0)).toArray()); shade.rotation.z = -.35
+  const rrh = along('Probe relay antenna', dir(90 * deg).multiplyScalar(.95).setY(-.95).toArray(), [.6, -1, 0])
+  part(rrh, 'Relay antenna reflector', new T.LatheGeometry(Array.from({ length: 12 }, (_, i) => { const r = .55 * i / 11; return new T.Vector2(r, r * r / 1.4) }), 48), white).material = white.clone()
+  rrh.children.at(-1).material.side = T.DoubleSide
+  part(rrh, 'Relay antenna feed', new T.CylinderGeometry(.04, .06, .14, 16), metal, [0, .32, 0])
+  gl.rod('Relay antenna mount', [.62, -.8, 0], dir(90 * deg).multiplyScalar(.95).setY(-.95).toArray(), .04)
+}
 for (const [id, root] of models) if (process.argv.length < 3 || process.argv.includes(id)) await exportCraft(id, root)
