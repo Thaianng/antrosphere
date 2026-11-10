@@ -14,6 +14,8 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / 'out/analytics/fb-window'
 GOAL, DAYS = 1_000_000, 30
+# Window start (local time). Videos created after it count all their views; older ones count views gained since the baseline snapshot.
+START = datetime(2026, 11, 10, 11, 0).timestamp()
 
 
 def env(name):
@@ -21,17 +23,27 @@ def env(name):
     return m[1]
 
 
+def ts(s):
+    return datetime.strptime(s, '%Y-%m-%dT%H:%M:%S%z').timestamp()
+
+
 def snapshot():
     token, page = env('FB_PAGE_TOKEN'), env('PAGE_ID')
     url = f'https://graph.facebook.com/v21.0/{page}/videos'
-    params = {'fields': 'id,views,description,title', 'limit': 100, 'access_token': token}
+    params = {'fields': 'id,views,description,title,created_time,updated_time,post_id', 'limit': 100, 'access_token': token}
     views = {}
     while url:
         r = requests.get(url, params=params, timeout=60).json()
         if 'error' in r:
             sys.exit(r['error']['message'])
         for v in r.get('data', []):
-            views[v['id']] = {'views': v.get('views') or 0, 'name': (v.get('description') or v.get('title') or '')[:60]}
+            # created_time is the upload time; a scheduled Reel goes live later, so use its post's created_time.
+            created = ts(v['created_time'])
+            if v.get('post_id') and ts(v['updated_time']) >= START:
+                p = requests.get(f"https://graph.facebook.com/v21.0/{page}_{v['post_id']}",
+                                 params={'fields': 'created_time', 'access_token': token}, timeout=60).json()
+                created = ts(p['created_time']) if 'created_time' in p else created
+            views[v['id']] = {'views': v.get('views') or 0, 'name': (v.get('description') or v.get('title') or '')[:60], 'created': created}
         url, params = r.get('paging', {}).get('next'), None
     return views
 
@@ -46,8 +58,8 @@ def main():
         print(f"baseline set: {sum(v['views'] for v in snap['views'].values()):,} lifetime views on {len(snap['views'])} videos")
         return
     base = json.loads((DIR / 'baseline.json').read_text(encoding='utf8'))
-    gain = {k: v['views'] - base['views'].get(k, {'views': 0})['views'] for k, v in snap['views'].items()}
-    total, days = sum(gain.values()), (now - base['t']) / 86400
+    gain = {k: v['views'] - (0 if v['created'] >= START else base['views'].get(k, {'views': 0})['views']) for k, v in snap['views'].items()}
+    total, days = sum(gain.values()), (now - START) / 86400
     rate = total / days if days > 0 else 0
     need = (GOAL - total) / max(DAYS - days, 1e-9)
     print(f"{days:.1f}/{DAYS} days: {total:,} views gained ({rate:,.0f}/day) · projection {rate * DAYS:,.0f} · need {need:,.0f}/day for {GOAL:,}")
