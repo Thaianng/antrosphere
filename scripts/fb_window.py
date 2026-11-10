@@ -3,7 +3,7 @@
 
 Usage: python scripts/fb_window.py [--baseline]
   Snapshots lifetime views of every page video into out/analytics/fb-window/<timestamp>.json.
-  --baseline marks this snapshot as the window start. Otherwise prints views gained since the baseline,
+  --baseline marks this snapshot as the window start. Otherwise prints views of videos published since START,
   views per day and the 30-day projection. Photo/text posts are not counted (no read_insights).
 """
 import json, re, sys, time
@@ -58,12 +58,13 @@ def main():
         print(f"baseline set: {sum(v['views'] for v in snap['views'].values()):,} lifetime views on {len(snap['views'])} videos")
         return
     base = json.loads((DIR / 'baseline.json').read_text(encoding='utf8'))
-    gain = {k: v['views'] - (0 if v['created'] >= START else base['views'].get(k, {'views': 0})['views']) for k, v in snap['views'].items()}
+    # The challenge only counts content published inside the window (checked against the Professional Dashboard 10/11).
+    gain = {k: v['views'] for k, v in snap['views'].items() if v['created'] >= START}
     total, days = sum(gain.values()), (now - START) / 86400
     rate = total / days if days > 0 else 0
     need = (GOAL - total) / max(DAYS - days, 1e-9)
-    print(f"{days:.1f}/{DAYS} days: {total:,} views gained ({rate:,.0f}/day) · projection {rate * DAYS:,.0f} · need {need:,.0f}/day for {GOAL:,}")
-    for k in sorted(gain, key=gain.get, reverse=True)[:8]:
+    print(f"{days:.1f}/{DAYS} days: {total:,} views on videos published in the window ({rate:,.0f}/day; photo posts not included) · projection {rate * DAYS:,.0f} · need {need:,.0f}/day for {GOAL:,}")
+    for k in sorted(gain, key=gain.get, reverse=True)[:10]:
         print(f"  {gain[k]:>8,}  {snap['views'][k]['name']}")
 
 
