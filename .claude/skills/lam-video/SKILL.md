@@ -1,6 +1,6 @@
 ---
 name: lam-video
-description: Làm video cho kênh Một Chút Vũ Trụ (phim dài 16:9 + Reels 9:16, three.js render, giọng Jessica). Dùng khi lên ý tưởng, viết kịch bản, storyboard, dựng, render, QC, cắt Reels hoặc sửa một video của kênh.
+description: Làm video cho kênh Một Chút Vũ Trụ (phim dài 16:9 + Reels 9:16, three.js render, giọng MCVT Trầm A2). Dùng khi lên ý tưởng, viết kịch bản, storyboard, dựng, render, QC, cắt Reels hoặc sửa một video của kênh.
 ---
 
 # Làm video Một Chút Vũ Trụ
@@ -12,7 +12,7 @@ Quy trình và cổng kiểm tra: `content-plan/02-PIPELINE.md`. Quy chuẩn hì
 
 - Bạn (chủ kênh) duyệt mọi video. Sau khi bạn duyệt, Claude hẹn giờ đăng Facebook theo `content-plan/LICH.csv` (`scripts/fb_schedule_video.py`, caption ở `out/captions/`); chưa duyệt thì không đăng. YouTube bạn tự đăng.
 - Không commit `videos/` và `content-plan/`. Việc khác commit + push main.
-- Giọng Jessica (ElevenLabs, key `ELEVENLAB_API` trong `.env`, không in ra). Nhạc Cosmic Drift. −14 LUFS, đỉnh ≤ −1 dBTP.
+- Giọng đặc trưng **MCVT Trầm A2** từ 10/11/2026 (ElevenLabs voice `RjvBMFQ7wMCdPl5Ss0Cq`, `eleven_v4_turbo`, stability 0.3, speed 1.0; key trong `.env`, không in ra). Video đã xong/đã hẹn giờ giữ Jessica (`cgSgspJ2msm6clMCkdW9`); project mới chép `tts.py` rồi đổi `VOICE` + `voice_settings`. Chọn giọng Voice Design thì đánh giá trên **model sản xuất**: bản preview `eleven_ttv_v3` đọc chậm hơn hẳn (3,9 so với 5,2 âm tiết/s) nên nghe dễ tưởng buồn ngủ; thêm chữ "excited/never sleepy" vào prompt làm đọc sai chữ nhiều hơn. Nhạc Cosmic Drift. −14 LUFS, đỉnh ≤ −1 dBTP.
 - Nhạc nền được kéo dài/lặp tuỳ ý miễn hay hơn: `tools/mix.py` lặp câu nhạc 60 s khớp phổ (Cosmic Drift: 40 s → 100 s) và giữ đoạn kết thật (100–120 s) rơi đúng giây cuối phim. Không nối nhạc ở điểm tùy tiện; bài nhạc mới thì tìm điểm lặp bằng tự tương quan phổ trước.
 - Mọi con số có nguồn trong `research/claims.json`; số tự suy ra thì ghi chú; lời nói "khoảng/có lẽ" khi nguồn yếu.
 - Trả lời người dùng bằng tiếng Việt.
