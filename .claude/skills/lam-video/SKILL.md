@@ -33,6 +33,8 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Đọc kịch bản một lượt như người lần đầu xem: có chỗ nào phải đoán "nó" là gì, so với cái gì không?
 - Hai phép so sánh liền nhau phải **nói rõ đại lượng** mỗi câu (đường kính / khối lượng / thể tích). TT-01: "Sao Mộc rộng bằng 1/10… gom hết lại chưa nổi 1/100" (câu sau là khối lượng nhưng không nói) → khán giả comment "bằng 1/10 mà gom lại được 1/100?".
 
+**Chọn hiệu ứng theo câu nói** (con số, so sánh, nhảy thời gian, ngộ nhận, bước ngoặt, CTA) và mật độ hiệu ứng: đọc `references/hieu-ung.md` trước khi dựng.
+
 ## 2. Ít chữ — lời đã nói thì hình không viết lại
 
 - Trên hình chỉ còn: **một con số lớn** đang được nói (+ đơn vị/1 dòng phụ nhỏ), nhãn chỉ vật thể, ngày tháng khi nhảy thời gian, thẻ chương.
