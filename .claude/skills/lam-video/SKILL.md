@@ -42,6 +42,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Chữ không đè chủ thể, không đè nhau; Reels: tránh 20% đáy và cột nút bên phải.
 - Ảnh thật có thẻ chương hoặc số lớn: đẩy ảnh sang phải khỏi vùng chữ (TT-05 `photo(..., shift)`); ảnh sáng thì tối dần phần đáy dưới chữ và credit (`shade`). Xem khung cao tối thiểu 900 px: ảnh tổng duyệt nhỏ dễ bỏ sót chữ đè người.
 - Hình minh hoạ (không phải ảnh thật) ghi "minh hoạ" nhỏ.
+- **Ít biểu đồ, và biểu đồ phải đẹp** (bạn chê TT-01B bản đầu: "hơi nhiều chart… nhìn thô"). Chỉ một con số → thẻ số lớn hoặc chữ to trong khung kính, không vẽ cột; có vật thật → cho xem vật 3D. Phim ~17 phút chỉ nên giữ ~5 biểu đồ thật. Mọi khung/biểu đồ dùng một bộ kiểu chung (TT-01B `src/lab.ts`: `glass` khung kính bo góc + viền mảnh + bóng mềm, `scrim` nền tối dạng vignette thay vì phủ đen phẳng, `vbar` cột bo đầu có glow, `meter` thanh ngang bo tròn, `hair` trục mảnh); chỉ một hai cột được tô màu nhấn, còn lại xám dịu; chữ số liệu màu chữ, không lấy màu cột; nhiều giá trị trên cùng thang → một trục với dấu chấm/vạch, không phải ba cột rời.
 
 ## 3. Bảng nối cảnh — bắt buộc trước khi dựng
 
