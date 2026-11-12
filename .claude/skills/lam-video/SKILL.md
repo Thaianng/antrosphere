@@ -43,7 +43,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 ## 2. Ít chữ — lời đã nói thì hình không viết lại
 
 - Trên hình chỉ còn: **một con số lớn** đang được nói (+ đơn vị/1 dòng phụ nhỏ), nhãn chỉ vật thể, ngày tháng khi nhảy thời gian, thẻ chương.
-- Thẻ số tối đa 2 dòng (số + 1 dòng); dòng nhãn nhỏ phía trên chỉ khi là ngày/địa điểm. Thẻ mà chữ "to" chỉ là lời đọc (không có số) → bỏ. Thẻ số không hiện cùng tiêu đề chương. Chữ trên nền sáng (cận Mặt Trời) phải có nền tối đậm phía sau.
+- Thẻ số tối đa 2 dòng (số + 1 dòng); dòng nhãn nhỏ phía trên chỉ khi là ngày/địa điểm. Thẻ mà chữ "to" chỉ là lời đọc (không có số) → bỏ. Thẻ số không hiện cùng tiêu đề chương. Chữ trên nền sáng (cận Mặt Trời) phải có nền tối đậm phía sau. Hai thẻ số liền nhau ở cùng một chỗ không được hòa chồng (ra chữ nhòe, máy dò chớp bắt được): HUD giảm mỗi thẻ theo các thẻ còn lại (`a·∏(1−a_khác)`). Tiêu đề chương không đè chủ thể: lệch điểm nhìn cho chủ thể sang phải trong lúc tiêu đề hiện rồi mới về giữa.
 - Nhãn ≤ ~4 từ. Soát rối: ảnh tổng duyệt 8 s/khung — khung nào có > 2 khối chữ hoặc chữ đè nhau là phải dọn (bài học TT-01 bản đầu: 61 thẻ, quá rối).
 - Không viết lại câu thoại thành chữ. Không đoạn văn. Không quá 2 khối chữ cùng lúc.
 - Chữ không đè chủ thể, không đè nhau; Reels: tránh 20% đáy và cột nút bên phải.
@@ -95,7 +95,7 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
   - Tiểu hành tinh: shape model thật vẫn quá mịn → thêm gồ ghề ridged + hố + vài nghìn đá tảng (phân bố luỹ thừa, lún một phần) + bump chi tiết nhỏ; màu **xám trung tính**, ánh sáng gắt, bóng sâu.
 - Phong cách choáng ngợp, chính xác: vị trí hành tinh/tàu theo dữ liệu thật, tỷ lệ ghi rõ khi nén.
 - Không đoạn tĩnh > 2 giây; mỗi nhịp phải **thấy được** điều lời đang nói (hành động/bằng chứng), không chỉ chữ đổi trên nền cũ.
-- **Không gây chóng mặt** (bạn chê R-002 bản đầu: "camera đảo, zoom nhiều quá"): tối đa **một** cú bay đổi tỷ lệ lớn mỗi Reel. Còn lại thì cắt thẳng đúng nhịp câu, mỗi cảnh chỉ một chuyển động chậm (quay quanh ≤ ~3°/giây). Không xoay nghiêng khung (đổi `up`) trong lúc bay; cần hướng lên khác thì đổi bằng cú cắt. Khi đã cắt thẳng, mọi chữ/hạt/hiệu ứng của cảnh trước phải **tắt hẳn trước điểm cắt** (trước đây chúng mờ dần trong cú bay).
+- **Không gây chóng mặt** (bạn chê R-002 bản đầu: "camera đảo, zoom nhiều quá"): tối đa **một** cú bay đổi tỷ lệ lớn mỗi Reel. Còn lại thì cắt thẳng đúng nhịp câu, mỗi cảnh chỉ một chuyển động chậm (quay quanh ≤ ~3°/giây). Cú lao/kéo lùi theo log phải đủ chậm để đọc được từng tỷ lệ (TT-09: 16 m → 2,7 triệu km trong 2,5 s quá gấp, kéo ra ~10 s) và giữ **tầm nhìn neo vào đích**: lùi ngang đúng `h/tan(góc cúi)` theo độ cao, không thì giữa cú lao máy nhìn ra vùng trống ngoài mép vành. Không xoay nghiêng khung (đổi `up`) trong lúc bay; cần hướng lên khác thì đổi bằng cú cắt. Khi đã cắt thẳng, mọi chữ/hạt/hiệu ứng của cảnh trước phải **tắt hẳn trước điểm cắt** (trước đây chúng mờ dần trong cú bay).
 - Cận cảnh hành tinh: đặt máy ở phía được chiếu sáng; nhìn về phía Mặt Trời là thấy mặt đêm đen kịt (HS-04 lần đầu). Tính luôn kinh độ quay về máy để Việt Nam không nằm mặt gần nếu không ghi Hoàng Sa, Trường Sa.
 - Đa dạng cỡ cảnh: toàn → trung → cận; ánh sáng có hướng (Mặt Trời), rim light cho tàu.
 - Khung dọc: xoay máy về **chủ thể của chính cảnh đó** (vật lớn nhất cảnh đang nói), không ghim một vật cố định cho mọi cảnh (CH-01 R02: ghim Sao Mộc → Mặt Trời ra mép khung).
