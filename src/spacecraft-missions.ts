@@ -15,7 +15,7 @@ export const MISSION_KINDS: readonly { id: MissionKind; name: MissionText }[] = 
   { id: 'observatory', name: ['Observatory', 'Đài quan sát'] }, { id: 'station', name: ['Space station', 'Trạm vũ trụ'] },
   { id: 'launcher', name: ['Launch vehicle', 'Tên lửa đẩy'] },
 ]
-export type SpacecraftMission = { kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number]; setting?: 'ground' | 'space'; site?: MissionText; aliases?: readonly string[] }
+export type SpacecraftMission = { status?: 'planned'; kind: MissionKind; id: string; name: string; destinations: readonly string[]; years: string; agency: string; model: string; credit: MissionText; summary: MissionText; details: readonly MissionText[]; source: string; rotation?: readonly [number, number, number]; setting?: 'ground' | 'space'; site?: MissionText; aliases?: readonly string[] }
 export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; backdrop?: string; note?: MissionText }[] = [
   { id: 'sun', name: ['Sun', 'Mặt Trời'], backdrop: '2k_sun.webp' },
   { id: 'mercury', name: ['Mercury', 'Sao Thủy'], backdrop: '2k_mercury.webp' },
@@ -23,6 +23,7 @@ export const MISSION_DESTINATIONS: readonly { id: string; name: MissionText; bac
   { id: 'moon', name: ['Moon', 'Mặt Trăng'], backdrop: '2k_moon.webp' },
   { id: 'mars', name: ['Mars', 'Sao Hỏa'], backdrop: '2k_mars.webp' },
   { id: 'jupiter', name: ['Jupiter & moons', 'Sao Mộc & vệ tinh'], backdrop: '2k_jupiter.webp' },
+  { id: 'titan', name: ['Titan', 'Titan'] },
   { id: 'saturn', name: ['Saturn & moons', 'Sao Thổ & vệ tinh'], backdrop: '2k_saturn.webp' },
   { id: 'uranus', name: ['Uranus', 'Sao Thiên Vương'], backdrop: '2k_uranus.webp', note: ['Only Voyager 2 has visited Uranus: a flyby in 1986. No spacecraft has orbited it.', 'Mới có Voyager 2 bay ngang Sao Thiên Vương năm 1986. Chưa có tàu vào quỹ đạo hành tinh này.'] },
   { id: 'neptune', name: ['Neptune & Triton', 'Sao Hải Vương & Triton'], backdrop: '2k_neptune.webp', note: ['Only Voyager 2 has visited Neptune and Triton: a flyby in 1989.', 'Mới có Voyager 2 bay ngang Sao Hải Vương và Triton năm 1989.'] },

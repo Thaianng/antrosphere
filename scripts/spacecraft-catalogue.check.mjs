@@ -12,7 +12,8 @@ for (const d of destinations) {
  if (d.backdrop) readFileSync('public/textures/' + d.backdrop)
 }
 const officialSourceHosts = new Set(['science.nasa.gov', 'www.nasa.gov', 'www.esa.int', 'akatsuki.isas.jaxa.jp', 'global.jaxa.jp', 'www.mmx.jaxa.jp', 'www.isro.gov.in', 'www.cnsa.gov.cn', 'space.gov.ae', 'heasarc.gsfc.nasa.gov', 'www.keckobservatory.org', 'www.eso.org', 'elt.eso.org', 'www.almaobservatory.org', 'rubinobservatory.org', 'www.gtc.iac.es', 'fast.bao.ac.cn', 'www.nsf.gov', 'greenbankobservatory.org', 'public.nrao.edu', 'www.csiro.au', 'www.sarao.ac.za', 'sites.astro.caltech.edu', 'www.mtwilson.edu', 'pole.uchicago.edu', 'icecube.wisc.edu', 'www.ligo.caltech.edu', 'www.virgo-gw.eu', 'gwcenter.icrr.u-tokyo.ac.jp', 'www-sk.icrr.u-tokyo.ac.jp', 'www.jodrellbank.net', 'www.mpifr-bonn.mpg.de', 'www.iac.es', 'www.lco.cl', 'irsa.ipac.caltech.edu'])
-const audited = new Set()
+// Film components share the module's origin but are independently exported and must also be audited.
+const audited = new Set(['models/huygens-heatshield.glb', 'models/huygens-main-chute.glb'])
 for (const m of missions) {
  assert(m.summary.every(text => text.length > 25), m.id + ': bilingual context')
  assert(m.credit.every(text => text.length > 20), m.id + ': attribution')
@@ -53,3 +54,5 @@ for (const model of audited) {
  assert(parts <= (separateBuildings[id] ?? 1), id + ': ' + parts + ' disconnected parts')
 }
 console.log(`PASS: ${illustrations} illustrative models have no floating parts.`)
+await import('./titan-spacecraft.check.mjs')
+await import('./cassini-spacecraft.check.mjs')
