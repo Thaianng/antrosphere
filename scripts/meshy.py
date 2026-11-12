@@ -30,15 +30,23 @@ def key():
     return k
 
 
-def call(method, path, body=None):
+def call(method, path, body=None, queue_wait=3600):
+    """POST that hits a full plan queue (429 NoMorePendingTasks) waits and retries up to queue_wait s."""
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(API + path, data=data, method=method, headers={
-        "Authorization": "Bearer " + key(), "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            return json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        sys.exit(f"HTTP {e.code} {method} {path}: {e.read().decode(errors='replace')[:600]}")
+    t0 = time.time()
+    while True:
+        req = urllib.request.Request(API + path, data=data, method=method, headers={
+            "Authorization": "Bearer " + key(), "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")[:600]
+            if e.code == 429 and time.time() - t0 < queue_wait:
+                print(f"  queue full ({msg[:60]}), retry in 60 s", flush=True)
+                time.sleep(60)
+                continue
+            sys.exit(f"HTTP {e.code} {method} {path}: {msg}")
 
 
 def data_uri(p, mime=None):
@@ -68,10 +76,22 @@ def wait(kind, tid):
         time.sleep(8)
 
 
-def fetch(url, dst):
-    with urllib.request.urlopen(url, timeout=600) as r, open(dst, "wb") as f:
-        f.write(r.read())
-    return dst
+def fetch(url, dst, tries=4):
+    """Stream to disk; retry when the transfer comes back empty or shorter than Content-Length."""
+    import shutil
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=600) as r, open(dst, "wb") as f:
+                want = int(r.headers.get("Content-Length") or 0)
+                shutil.copyfileobj(r, f, 1 << 20)
+            got = Path(dst).stat().st_size
+            if got > 0 and (not want or got == want):
+                return dst
+            print(f"  short download {Path(dst).name}: {got}/{want} bytes, retry", flush=True)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            print(f"  download error {Path(dst).name}: {e}, retry", flush=True)
+        time.sleep(5 * (i + 1))
+    sys.exit(f"could not download {Path(dst).name}")
 
 
 def save(t, out, name):
@@ -110,6 +130,7 @@ def main():
     r.add_argument("--prompt"); r.add_argument("--image", nargs="+")
     r.add_argument("--keep-uv", action="store_true")
     i.add_argument("--texture-prompt"); i.add_argument("--polycount", type=int)
+    i.add_argument("--geo", choices=["standard", "2k", "4k"], help="geometry_resolution (2k/4k = Ultra, +5 credits)")
     x.add_argument("--texture-prompt"); x.add_argument("--polycount", type=int)
     a = ap.parse_args()
 
@@ -139,6 +160,7 @@ def main():
         body = {"image_url": data_uri(a.image), "should_texture": True, "should_remesh": bool(a.polycount),
                 **tex}
         if a.polycount: body["target_polycount"] = a.polycount
+        if a.geo: body["geometry_resolution"] = a.geo
         if a.texture_prompt: body["texture_prompt"] = a.texture_prompt[:800]
         kind = "image3d"
     else:
