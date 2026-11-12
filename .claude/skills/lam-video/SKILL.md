@@ -33,7 +33,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Đọc kịch bản một lượt như người lần đầu xem: có chỗ nào phải đoán "nó" là gì, so với cái gì không?
 - Hai phép so sánh liền nhau phải **nói rõ đại lượng** mỗi câu (đường kính / khối lượng / thể tích). TT-01: "Sao Mộc rộng bằng 1/10… gom hết lại chưa nổi 1/100" (câu sau là khối lượng nhưng không nói) → khán giả comment "bằng 1/10 mà gom lại được 1/100?" (lặp lại 12/11 trên bản FB: lỗi này bị bắt mỗi lần phim lên nền tảng mới).
 - **Tên riêng, thuật ngữ nước ngoài: một cách đọc cho cả phim, ít tên lạ.** TT-01 bị comment (12/11) "lúc đọc tiếng Việt, lúc đọc tiếng Anh, giống cải cách sách tào lao": lời trộn phiên âm tự chế ("Pác cơ", "Uyn", "Quê béc") với chữ đọc kiểu Anh ("plasma", "Canada", "Starlink"). Comment 08/11: "giải thích bằng từ chuyên môn quá".
-  - Tên đã có cách nói quen ở Việt Nam thì đọc như người Việt nói (Na-sa, Ga-li-lê, Ti-tan, Sao Thổ), không phiên âm theo âm tiếng Anh ("Tai tần" cho Titan là sai kiểu).
+  - Tên riêng quốc tế **giữ chữ gốc** trong lời (Cassini, NASA, Titan, Huygens): giọng A2 đọc tự nhiên, Whisper nhận đúng; bản phiên âm thử 12/11 ("Huy-ghen") bị nghe thành "huy gen". Không phiên âm tự chế ("Tai tần", "Pác cơ"). Danh từ chung dùng từ Việt (ôxy, hiđrô, plasma → "khí nóng tích điện" nếu cần). Tên đã Việt hoá sẵn giữ nguyên (Sao Thổ, Mặt Trời).
   - Mỗi tên lạ gọi **một lần**, sau đó thay bằng mô tả ("con tàu", "đầu dò châu Âu", "mặt trăng phun nước"). Một chương không quá 2–3 tên mới.
   - Thuật ngữ chuyên môn: thay bằng từ thường, hoặc giải thích ngay trong cùng câu. Không đọc tên bài báo, tên vùng địa hình khi không cần.
   - Soát kịch bản: liệt kê mọi tên/thuật ngữ nước ngoài trong `display`, kiểm cùng một kiểu đọc; tên nào không cần cho mạch thì bỏ.
