@@ -1,0 +1,162 @@
+"""Meshy API client: retexture an existing model, image-to-3D, text-to-3D.
+
+Key: MESHY_API_KEY in .env (never printed). Meshy keeps outputs only 3 days on Pro,
+so every finished task is downloaded straight away into --out with meta.json.
+
+  python scripts/meshy.py balance
+  python scripts/meshy.py retexture public/models/cassini-orbiter.glb --image ref.jpg --out out/meshy/cassini
+  python scripts/meshy.py retexture model.glb --prompt "gold kapton MLI ..." --res 4k --out out/meshy/x
+  python scripts/meshy.py image3d photo.png --out out/meshy/rock
+  python scripts/meshy.py text3d "weathered basalt boulder" --out out/meshy/boulder
+  python scripts/meshy.py get retexture <task_id> --out out/meshy/x     # resume a download
+"""
+import argparse, base64, json, mimetypes, os, sys, time, urllib.request, urllib.error
+from pathlib import Path
+
+API = "https://api.meshy.ai"
+ROOT = Path(__file__).resolve().parent.parent
+PATHS = {"retexture": "/openapi/v1/retexture", "image3d": "/openapi/v1/image-to-3d",
+         "text3d": "/openapi/v2/text-to-3d"}
+
+
+def key():
+    k = os.environ.get("MESHY_API_KEY")
+    if not k:
+        for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("MESHY_API_KEY"):
+                k = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not k:
+        sys.exit("MESHY_API_KEY missing in .env")
+    return k
+
+
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + path, data=data, method=method, headers={
+        "Authorization": "Bearer " + key(), "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        sys.exit(f"HTTP {e.code} {method} {path}: {e.read().decode(errors='replace')[:600]}")
+
+
+def data_uri(p, mime=None):
+    p = Path(p)
+    if str(p).startswith(("http://", "https://")):
+        return str(p)
+    mime = mime or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    b = p.read_bytes()
+    lim = 100 << 20 if mime == "application/octet-stream" else 20 << 20
+    if len(b) > lim:
+        sys.exit(f"{p} is {len(b) >> 20} MB, over the {lim >> 20} MB data-URI limit")
+    return f"data:{mime};base64," + base64.b64encode(b).decode()
+
+
+def wait(kind, tid):
+    last = -1
+    while True:
+        t = call("GET", f"{PATHS[kind]}/{tid}")
+        s, p = t.get("status"), t.get("progress", 0)
+        if p != last:
+            print(f"  {kind} {tid} {s} {p}%", flush=True)
+            last = p
+        if s == "SUCCEEDED":
+            return t
+        if s in ("FAILED", "CANCELED"):
+            sys.exit(f"{kind} {tid} {s}: {t.get('task_error')}")
+        time.sleep(8)
+
+
+def fetch(url, dst):
+    with urllib.request.urlopen(url, timeout=600) as r, open(dst, "wb") as f:
+        f.write(r.read())
+    return dst
+
+
+def save(t, out, name):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    got = []
+    mu = t.get("model_urls") or {}
+    if mu.get("glb"):
+        got.append(fetch(mu["glb"], out / f"{name}.glb"))
+    for i, tx in enumerate(t.get("texture_urls") or []):
+        for ch, u in tx.items():
+            if u:
+                got.append(fetch(u, out / f"{name}_{ch}{'' if i == 0 else i}.png"))
+    if t.get("thumbnail_url"):
+        got.append(fetch(t["thumbnail_url"], out / f"{name}_thumb.png"))
+    meta = {k: v for k, v in t.items() if k not in ("model_urls", "texture_urls", "thumbnail_url")}
+    (out / f"{name}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"saved {len(got)} files to {out}  credits={t.get('consumed_credits')}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("balance")
+    r = sub.add_parser("retexture"); r.add_argument("model")
+    i = sub.add_parser("image3d"); i.add_argument("image")
+    x = sub.add_parser("text3d"); x.add_argument("prompt")
+    g = sub.add_parser("get"); g.add_argument("kind", choices=list(PATHS)); g.add_argument("id")
+    for s in (r, i, x, g):
+        s.add_argument("--out", required=True)
+        s.add_argument("--name", default="model")
+    for s in (r, i, x):
+        s.add_argument("--res", default="4k", choices=["2k", "4k", "8k"])
+        s.add_argument("--no-pbr", action="store_true")
+        s.add_argument("--model-ai", default="latest")
+    r.add_argument("--prompt"); r.add_argument("--image", nargs="+")
+    r.add_argument("--keep-uv", action="store_true")
+    i.add_argument("--texture-prompt"); i.add_argument("--polycount", type=int)
+    x.add_argument("--texture-prompt"); x.add_argument("--polycount", type=int)
+    a = ap.parse_args()
+
+    if a.cmd == "balance":
+        print(call("GET", "/openapi/v1/balance"))
+        return
+    if a.cmd == "get":
+        save(wait(a.kind, a.id), a.out, a.name)
+        return
+
+    tex = {"enable_pbr": not a.no_pbr, "texture_resolution": a.res}
+    if a.cmd == "retexture":
+        body = {"model_url": data_uri(a.model, "application/octet-stream"),
+                "enable_original_uv": a.keep_uv, "ai_model": a.model_ai, **tex}
+        if a.image and len(a.image) > 1:
+            body["multiview_image_urls"] = [data_uri(p) for p in a.image[:4]]
+            if body["ai_model"] == "latest":
+                body["ai_model"] = "meshy-7"
+        elif a.image:
+            body["image_style_url"] = data_uri(a.image[0])
+        elif a.prompt:
+            body["text_style_prompt"] = a.prompt[:800]
+        else:
+            sys.exit("retexture needs --prompt or --image")
+        kind = "retexture"
+    elif a.cmd == "image3d":
+        body = {"image_url": data_uri(a.image), "should_texture": True, "should_remesh": bool(a.polycount),
+                **tex}
+        if a.polycount: body["target_polycount"] = a.polycount
+        if a.texture_prompt: body["texture_prompt"] = a.texture_prompt[:800]
+        kind = "image3d"
+    else:
+        body = {"mode": "preview", "prompt": a.prompt[:800], "should_remesh": bool(a.polycount)}
+        if a.polycount: body["target_polycount"] = a.polycount
+        pid = call("POST", PATHS["text3d"], body)["result"]
+        print("preview", pid)
+        wait("text3d", pid)
+        body = {"mode": "refine", "preview_task_id": pid, **tex}
+        if a.texture_prompt: body["texture_prompt"] = a.texture_prompt[:800]
+        kind = "text3d"
+
+    tid = call("POST", PATHS[kind], body)["result"]
+    print(kind, "task", tid, flush=True)
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    (Path(a.out) / f"{a.name}.task").write_text(f"{kind} {tid}\n", encoding="utf-8")
+    save(wait(kind, tid), a.out, a.name)
+
+
+if __name__ == "__main__":
+    main()
