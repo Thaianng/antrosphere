@@ -50,6 +50,12 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
 - Ảnh thật có thẻ chương hoặc số lớn: đẩy ảnh sang phải khỏi vùng chữ (TT-05 `photo(..., shift)`); ảnh sáng thì tối dần phần đáy dưới chữ và credit (`shade`). Xem khung cao tối thiểu 900 px: ảnh tổng duyệt nhỏ dễ bỏ sót chữ đè người.
 - Hình minh hoạ (không phải ảnh thật) ghi "minh hoạ" nhỏ.
 - **Ít biểu đồ, và biểu đồ phải đẹp** (bạn chê TT-01B bản đầu: "hơi nhiều chart… nhìn thô"). Chỉ một con số → thẻ số lớn hoặc chữ to trong khung kính, không vẽ cột; có vật thật → cho xem vật 3D. Phim ~17 phút chỉ nên giữ ~5 biểu đồ thật. Mọi khung/biểu đồ dùng một bộ kiểu chung (TT-01B `src/lab.ts`: `glass` khung kính bo góc + viền mảnh + bóng mềm, `scrim` nền tối dạng vignette thay vì phủ đen phẳng, `vbar` cột bo đầu có glow, `meter` thanh ngang bo tròn, `hair` trục mảnh); chỉ một hai cột được tô màu nhấn, còn lại xám dịu; chữ số liệu màu chữ, không lấy màu cột; nhiều giá trị trên cùng thang → một trục với dấu chấm/vạch, không phải ba cột rời.
+- **Sơ đồ cơ chế (cấu trúc trong, chu trình, đáy biển) dựng thành cảnh 3D, không vẽ 2D phẳng** (bạn chê TT-09: "chart nhìn xấu, cái phun nước với mây"). TT-09 `src/worlds.ts` là mẫu:
+  - **Mặt cắt múi cam** (`Cutaway`): `clippingPlanes` + `clipIntersection`, nắp nửa đĩa tô lớp bằng shader. Mặt phẳng tính lại theo `matrixWorld` mỗi khung. `new T.Plane(n)` giữ **tham chiếu** pháp tuyến nên phải `n.clone()`, không thì xoay hai lần, múi sai góc.
+  - **Đáy biển**: tháp carbonate có rãnh **dọc** (nhiễu dị hướng, tần số y thấp); bướu ngang ra hình người tuyết.
+  - **Cột phun**: puff sprite tự tán xạ, đặt trong khung. Hạt chỉ sáng nhờ đèn thì ra khỏi nón đèn là mất hẳn.
+  - **Chu trình mê tan**: mây puff, vệt mưa, hồ/sông vẽ thẳng trong shader mặt đất.
+  - Chuỗi GLSL viết trên một dòng: **không dùng `//`**, vì nó nuốt hết phần còn lại của dòng.
 
 ## 3. Bảng nối cảnh — bắt buộc trước khi dựng
 
