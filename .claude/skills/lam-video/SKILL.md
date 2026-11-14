@@ -38,6 +38,8 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
   - Thuật ngữ chuyên môn: thay bằng từ thường, hoặc giải thích ngay trong cùng câu. Không đọc tên bài báo, tên vùng địa hình khi không cần.
   - Soát kịch bản: liệt kê mọi tên/thuật ngữ nước ngoài trong `display`, kiểm cùng một kiểu đọc; tên nào không cần cho mạch thì bỏ.
 
+**Dẫn chuyện lôi cuốn** (lời hứa có cược, khung truyện có xung đột, mỗi ý trừu tượng một hình ảnh đời thường, bằng chứng leo thang, kết ngỏ có mốc): đọc `references/dan-chuyen.md` khi viết kịch bản; bản soát ở cuối file là bắt buộc.
+
 **Chọn hiệu ứng theo câu nói** (con số, so sánh, nhảy thời gian, ngộ nhận, bước ngoặt, CTA) và mật độ hiệu ứng: đọc `references/hieu-ung.md` trước khi dựng.
 
 ## 2. Ít chữ — lời đã nói thì hình không viết lại
