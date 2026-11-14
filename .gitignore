@@ -10,6 +10,7 @@ public/data/**/*.bin
 video-skills/
 agent-skills/
 .env
+.env.*
 videos/
 705450__pemexib234__past-lives-instrumental.mp3
 Cosmic_Drift_2026-10-26T075526.wav
