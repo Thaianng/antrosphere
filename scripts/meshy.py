@@ -9,6 +9,10 @@ so every finished task is downloaded straight away into --out with meta.json.
   python scripts/meshy.py image3d photo.png --out out/meshy/rock
   python scripts/meshy.py text3d "weathered basalt boulder" --out out/meshy/boulder
   python scripts/meshy.py get retexture <task_id> --out out/meshy/x     # resume a download
+  python scripts/meshy.py image3d front.png left.png back.png --pose a-pose --out out/meshy/suit   # multi-view, rig-ready
+  python scripts/meshy.py rig <image3d/multi3d task_id | model.glb> --height 1.9 --out out/meshy/suit-rig
+  python scripts/meshy.py anim <rig_task_id> --action 466 --out out/meshy/suit-rig --name jump
+  python scripts/meshy.py lib jump                                       # search the animation library (free)
 """
 import argparse, base64, json, mimetypes, os, sys, time, urllib.request, urllib.error
 from pathlib import Path
@@ -16,7 +20,8 @@ from pathlib import Path
 API = "https://api.meshy.ai"
 ROOT = Path(__file__).resolve().parent.parent
 PATHS = {"retexture": "/openapi/v1/retexture", "image3d": "/openapi/v1/image-to-3d",
-         "text3d": "/openapi/v2/text-to-3d"}
+         "text3d": "/openapi/v2/text-to-3d", "multi3d": "/openapi/v1/multi-image-to-3d",
+         "rig": "/openapi/v1/rigging", "anim": "/openapi/v1/animations"}
 
 
 def key():
@@ -112,12 +117,33 @@ def save(t, out, name):
     print(f"saved {len(got)} files to {out}  credits={t.get('consumed_credits')}")
 
 
+def save_result(t, out, name):
+    """Rig/animation tasks: download every *_url in result (and nested dicts such as basic_animations)."""
+    out = Path(out); out.mkdir(parents=True, exist_ok=True); got = []
+    def walk(d, pre):
+        for k, v in (d or {}).items():
+            if isinstance(v, dict): walk(v, pre + k + "_")
+            elif isinstance(v, str) and k.endswith("_url") and v.startswith("http") and (".glb" in v or ".fbx" in v or k.endswith("glb_url") or k.endswith("fbx_url")):
+                ext = "fbx" if "fbx" in k else "glb"
+                got.append(fetch(v, out / f"{name}_{pre}{k[:-4]}.{ext}"))
+    walk(t.get("result"), "")
+    meta = {k: v for k, v in t.items() if k != "result"}
+    (out / f"{name}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"saved {len(got)} files to {out}  credits={t.get('consumed_credits')}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("balance")
     r = sub.add_parser("retexture"); r.add_argument("model")
-    i = sub.add_parser("image3d"); i.add_argument("image")
+    i = sub.add_parser("image3d"); i.add_argument("image", nargs="+")
+    i.add_argument("--pose", choices=["a-pose", "t-pose"], help="rig-ready pose_mode")
+    rg = sub.add_parser("rig"); rg.add_argument("src"); rg.add_argument("--height", type=float, default=1.8)
+    an = sub.add_parser("anim"); an.add_argument("rig_id"); an.add_argument("--action", type=int, required=True)
+    lb = sub.add_parser("lib"); lb.add_argument("query")
+    for s in (rg, an):
+        s.add_argument("--out", required=True); s.add_argument("--name", default="rig")
     x = sub.add_parser("text3d"); x.add_argument("prompt")
     g = sub.add_parser("get"); g.add_argument("kind", choices=list(PATHS)); g.add_argument("id")
     for s in (r, i, x, g):
@@ -136,6 +162,25 @@ def main():
 
     if a.cmd == "balance":
         print(call("GET", "/openapi/v1/balance"))
+        return
+    if a.cmd == "lib":
+        import urllib.parse
+        r = call("GET", "/openapi/v1/animations/library?search=" + urllib.parse.quote(a.query))
+        rows = r if isinstance(r, list) else (r.get("result") or r.get("data") or r.get("animations") or [])
+        for x in rows: print(x.get("action_id", x.get("id")), x.get("name"), "|", x.get("category"), x.get("sub_category"))
+        return
+    if a.cmd in ("rig", "anim"):
+        if a.cmd == "rig":
+            src = Path(a.src)
+            body = {"model_url": data_uri(src, "application/octet-stream")} if src.suffix == ".glb" else {"input_task_id": a.src}
+            body["height_meters"] = a.height
+        else:
+            body = {"rig_task_id": a.rig_id, "action_id": a.action}
+        tid = call("POST", PATHS[a.cmd], body)["result"]
+        print(a.cmd, "task", tid, flush=True)
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        (Path(a.out) / f"{a.name}.task").write_text(f"{a.cmd} {tid}"+chr(10), encoding="utf-8")
+        save_result(wait(a.cmd, tid), a.out, a.name)
         return
     if a.cmd == "get":
         save(wait(a.kind, a.id), a.out, a.name)
@@ -157,12 +202,14 @@ def main():
             sys.exit("retexture needs --prompt or --image")
         kind = "retexture"
     elif a.cmd == "image3d":
-        body = {"image_url": data_uri(a.image), "should_texture": True, "should_remesh": bool(a.polycount),
-                **tex}
+        body = {"should_texture": True, "should_remesh": bool(a.polycount), **tex}
+        if len(a.image) > 1: body["image_urls"] = [data_uri(p) for p in a.image[:4]]
+        else: body["image_url"] = data_uri(a.image[0])
+        if a.pose: body["pose_mode"] = a.pose
         if a.polycount: body["target_polycount"] = a.polycount
         if a.geo: body["geometry_resolution"] = a.geo
         if a.texture_prompt: body["texture_prompt"] = a.texture_prompt[:800]
-        kind = "image3d"
+        kind = "multi3d" if len(a.image) > 1 else "image3d"
     else:
         body = {"mode": "preview", "prompt": a.prompt[:800], "should_remesh": bool(a.polycount)}
         if a.polycount: body["target_polycount"] = a.polycount
