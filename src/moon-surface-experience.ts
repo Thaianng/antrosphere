@@ -4,6 +4,7 @@ import { createMoonSurface, SOL_DAYS, SYNODIC_DAYS, type MoonSurface } from './m
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
 import { rigRover } from './rover-rig'
 import { addMarsDust } from './mars-dust'
+import { createRoverTracks } from './rover-tracks'
 import type { PlanetExperience } from './planet-experience'
 import './planet-experience.css'
 
@@ -74,9 +75,17 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
     rover.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const mat of [m.material].flat()) if (mat instanceof THREE.MeshStandardMaterial) { mat.envMap = env; mat.envMapIntensity = 0.3 } })
     // A few hundred sols of settled dust; the rocker-bogie settles all six wheels onto the crater floor.
     addMarsDust(rover); scene.add(rover)
-    const rig = rigRover(rover)
-    if (rig) rig.settle((x, z) => surface.heightAt(x, z), -1.2, -5, 0.5)
-    else { rover.position.set(-1.2, surface.heightAt(-1.2, -5), -5); rover.rotation.y = 0.5 }
+    const rig = rigRover(rover), ground = (x: number, z: number): number => surface.heightAt(x, z)
+    if (rig) {
+      // It drove in over the last 14 m, sweeping in from the left, so its own wheel tracks curve into view up to where it is parked.
+      const tracks = createRoverTracks(rover, ground, { sun: surface.sunDir }); scene.add(tracks.object)
+      const park = new THREE.Vector2(-1.2, -5), yaw0 = 0.5, at = (s: number): [number, number, number] => {
+        const f = -0.12, yaw = yaw0 + f * s // heading turns 0.12 rad per metre (a right-hand bend); integrate the arc back from the parking spot
+        return [park.x + (Math.cos(yaw0) - Math.cos(yaw)) / f, park.y + (Math.sin(yaw) - Math.sin(yaw0)) / f, yaw]
+      }
+      for (let s = -14; s <= 0.001; s += 0.03) { const [x, z, yaw] = at(s); rig.drive(0.03, -0.13); rig.settle(ground, x, z, yaw); tracks.update() }
+      rig.drive(0, 0)
+    } else { rover.position.set(-1.2, surface.heightAt(-1.2, -5), -5); rover.rotation.y = 0.5 }
   }
   let days = 0.3, playing = false, yaw = 0, pitch = 8, exposure = 1, disposed = false
   // The fountain stands about 2 km off and is opened at night, when only its own light falls on the ground.
