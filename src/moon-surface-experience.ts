@@ -2,6 +2,8 @@ import { createMoonEruption } from './moon-eruption'
 import * as THREE from 'three'
 import { createMoonSurface, SOL_DAYS, SYNODIC_DAYS, type MoonSurface } from './moon-surface'
 import { prepareSpacecraft, spacecraftEnvironment } from './spacecraft-materials'
+import { rigRover } from './rover-rig'
+import { addMarsDust } from './mars-dust'
 import type { PlanetExperience } from './planet-experience'
 import './planet-experience.css'
 
@@ -70,7 +72,11 @@ export async function openMoonSurfaceExperience({ renderer, language, onClose, b
     // Parked a few metres ahead of the observer, its front (and the calibration target) turned toward them.
     prepareSpacecraft(rover, 'perseverance'); const env = spacecraftEnvironment(renderer)
     rover.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const mat of [m.material].flat()) if (mat instanceof THREE.MeshStandardMaterial) { mat.envMap = env; mat.envMapIntensity = 0.3 } })
-    rover.position.set(-1.2, surface.heightAt(-1.2, -5), -5); rover.rotation.y = 0.5; scene.add(rover)
+    // A few hundred sols of settled dust; the rocker-bogie settles all six wheels onto the crater floor.
+    addMarsDust(rover); scene.add(rover)
+    const rig = rigRover(rover)
+    if (rig) rig.settle((x, z) => surface.heightAt(x, z), -1.2, -5, 0.5)
+    else { rover.position.set(-1.2, surface.heightAt(-1.2, -5), -5); rover.rotation.y = 0.5 }
   }
   let days = 0.3, playing = false, yaw = 0, pitch = 8, exposure = 1, disposed = false
   // The fountain stands about 2 km off and is opened at night, when only its own light falls on the ground.
