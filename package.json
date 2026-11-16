@@ -30,6 +30,7 @@
     "test:planet-graphics": "playwright test -c playwright.graphics.config.ts"
   },
   "dependencies": {
+    "3d-tiles-renderer": "^0.5.4",
     "lunar-typescript": "1.8.6",
     "satellite.js": "^7.1.0",
     "three": "^0.186.0"
