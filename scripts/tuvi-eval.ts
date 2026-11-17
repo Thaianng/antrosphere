@@ -1,16 +1,16 @@
 // Tries the AI Tử Vi reading on a spread of charts and checks each answer against the chart it was given: every
 // "(<star> [brightness] ở <palace or branch>)" the model cites must be true of that chart, with five headings, a sensible
 // length and none of the topics the prompt rules out. Writes a report to read by eye too.
-//   LLM_URL=https://…/v1/chat/completions LLM_TOKEN=… [LLM_MODEL=…] [ONLY=3] node scripts/tuvi-eval.ts [out.md]
+//   GEMINI_API_KEY=… ONLY=3 node scripts/tuvi-eval.ts [out.md]
 // The token only comes from the environment; nothing here stores it.
 import fs from 'node:fs'
-import { llmHeaders } from '../src/reading.ts'
+import { geminiHeaders, GEMINI_MODEL, GEMINI_URL } from '../src/reading.ts'
 import { tuviChart, tuviRequest, BRIGHT_WORD, TUVI_HEADINGS, type TuViBirth } from '../src/tuvi-reading.ts'
 import { PALACES, type TuVi } from '../src/tuvi.ts'
 import { CHI } from '../src/lunar.ts'
 
-const { LLM_URL, LLM_TOKEN, LLM_MODEL = 'glm53-flash' } = process.env
-if (!LLM_URL || !LLM_TOKEN) { console.error('Set LLM_URL and LLM_TOKEN.'); process.exit(1) }
+const { GEMINI_API_KEY } = process.env
+if (!GEMINI_API_KEY) throw new Error('Set GEMINI_API_KEY to a Google AI Studio API key before running the Tử Vi evaluation.')
 
 /** [label, date, time, gender, year viewed, lang]: the three Lyso charts, then Canh, Tân and Nhâm years, a Mệnh without a
  *  major star, a child not yet in a decade, and English. */
@@ -64,12 +64,12 @@ function check(c: TuVi, lang: 'vi' | 'en', text: string) {
   return { bad, words, cites }
 }
 
-const out = process.argv[2] ?? 'tuvi-eval.md', report: string[] = [`# AI Tử Vi reading check · ${LLM_MODEL} · ${new Date().toISOString()}`, '']
+const out = process.argv[2] ?? 'tuvi-eval.md', report: string[] = [`# AI Tử Vi reading check · ${GEMINI_MODEL} · ${new Date().toISOString()}`, '']
 let failed = 0
 const RUN = CHARTS.slice(0, +(process.env.ONLY ?? CHARTS.length))
 for (const [label, date, time, gender, view, lang] of RUN) {
   const b: TuViBirth = { kind: 'tuvi', name: label, date, time, gender, view }, c = tuviChart(b), t0 = Date.now()
-  const r = await fetch(LLM_URL, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: llmHeaders(process.env), body: JSON.stringify(tuviRequest(c, lang, LLM_MODEL)) }).catch((e) => e as Error)
+  const r = await fetch(GEMINI_URL, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: geminiHeaders(GEMINI_API_KEY), body: JSON.stringify(tuviRequest(c, lang, GEMINI_MODEL)) }).catch((e) => e as Error)
   const secs = ((Date.now() - t0) / 1000).toFixed(1)
   if (r instanceof Error || !r.ok) { failed++; const why = r instanceof Error ? r.message : `HTTP ${r.status}`; console.log(`✗ ${label}: ${why}`); report.push(`## ✗ ${label}`, '', why, ''); continue }
   const j = await r.json() as { choices?: { message?: { content?: string } }[]; usage?: { completion_tokens?: number } }

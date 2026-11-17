@@ -197,5 +197,5 @@ Format: exactly four parts, each heading on its own line starting with "## ", in
 }
 /** The chat-completions body for an I Ching reading. */
 export const ichingRequest = (b: IChingBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: ichingFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
+  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: ichingFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

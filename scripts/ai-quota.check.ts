@@ -22,7 +22,7 @@ const jobs: Parameters<NonNullable<Env['READINGS']>['send']>[0][] = []
 const env: Env = {
   DB: sqliteBinding(db),
   ASSETS: { fetch: async () => { throw new Error('Quota checks must only request API routes.') } },
-  GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', LLM_URL: 'https://model.example', LLM_TOKEN: 'fixture',
+  GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GEMINI_API_KEY: 'fixture',
   READINGS: { send: async job => { jobs.push(job) } },
 }
 db.exec("INSERT INTO users (id, google_sub, name, created) VALUES (1, 'quota-a', 'An', 0), (2, 'quota-b', 'Binh', 0)")

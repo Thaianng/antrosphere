@@ -27,7 +27,7 @@ const assetAddress = assets.httpServer.address()
 if (!assetAddress || typeof assetAddress === 'string') throw new Error('The calendar preview did not bind a TCP port.')
 const assetOrigin = `http://127.0.0.1:${assetAddress.port}`
 const env: Env = {
-  DB: sqliteBinding(db), GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', LLM_URL: 'https://model.example', LLM_TOKEN: 'browser-fixture',
+  DB: sqliteBinding(db), GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GEMINI_API_KEY: 'browser-fixture',
   ASSETS: { fetch: request => fetch(new URL(new URL(request.url).pathname + new URL(request.url).search, assetOrigin)) },
   // Only the model boundary is replaced: authentication, routes, quota SQL and all UI requests are real.
   READINGS: { send: async job => {

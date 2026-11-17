@@ -356,7 +356,7 @@ console.log('✓ lịch vạn niên: hoàng đạo, giờ tốt, trực, tuổi 
   const q = coupleRequest(ok, 'vi', 'm').messages[0].content
   assert.ok(q.includes('Trả lời câu hỏi của bạn; Điểm hợp nhau') && q.includes('tứ hành xung') && q.includes('cúng giải') && q.includes('111'))
   const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
-  assert.ok(a.messages[1].content.startsWith('Hai người:') && a.messages[0].content.includes('cặp đôi') && a.temperature === 0.8)
+  assert.ok(a.messages[1].content.startsWith('Hai người:') && a.messages[0].content.includes('cặp đôi'))
   // with times and genders: each one's Phu Thê and Mệnh (1990-06-01 08:00, a man: Mệnh in Dần with Tử Vi and Thiên Phủ,
   // so Phu Thê in Tý holds Phá Quân); with a place too, the Ascendant and the 7th house; without, neither
   const deep = couple({ ...P('1990-06-01', 'male', '08:00'), lat: 21.03, lon: 105.85, place: 'Hà Nội' }, { ...P('1992-03-20', 'female', '14:30'), name: 'Lan' })
@@ -402,7 +402,7 @@ console.log('✓ hợp đôi: cung phi, du niên, nạp âm, can chi, góc chi�
   const q = numerologyRequest(ok, 'vi', 'm').messages[0].content
   assert.ok(q.includes('## ') && q.includes('Trả lời câu hỏi của bạn; Con người bạn') && q.includes('đổi tên') && q.includes('111'))
   const a = askRequest(ok, 'vi', 'R', [], 'q', 'm')
-  assert.ok(a.messages[1].content.startsWith('Các chỉ số thần số học:') && a.messages[0].content.includes('thần số học') && a.temperature === 0.8)
+  assert.ok(a.messages[1].content.startsWith('Các chỉ số thần số học:') && a.messages[0].content.includes('thần số học'))
 }
 console.log('✓ thần số học: số chủ đạo, chỉ số tên, biểu đồ và mũi tên, năm cá nhân, kiểm tra yêu cầu, dữ kiện cho AI')
 

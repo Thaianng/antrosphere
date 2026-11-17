@@ -55,5 +55,5 @@ How to write:
 8. No astrology, tarot or fate; this is a look back, not a prediction.`,
 }
 export const journalRequest = (month: string, entries: Entry[], lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: journalFacts(month, entries, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.7,
+  model, messages: [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: journalFacts(month, entries, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

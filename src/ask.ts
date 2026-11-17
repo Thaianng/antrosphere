@@ -168,7 +168,7 @@ export function askRequest(birth: Birth | TuViBirth | TarotBirth | IChingBirth |
   const intro = kind === 'year' ? (lang === 'vi' ? 'Dữ kiện năm:\n\n' : 'The year:\n\n') : kind === 'tarot' ? (lang === 'vi' ? 'Trải bài:\n\n' : 'The spread:\n\n') : kind === 'iching' ? (lang === 'vi' ? 'Quẻ đã lập:\n\n' : 'The hexagram cast:\n\n') : kind === 'couple' ? (lang === 'vi' ? 'Hai người:\n\n' : 'The two of them:\n\n') : kind === 'numerology' ? (lang === 'vi' ? 'Các chỉ số thần số học:\n\n' : 'The numbers:\n\n') : lang === 'vi' ? 'Dữ liệu lá số:\n\n' : 'The chart data:\n\n'
   const rules = kind === 'year' ? YEAR_RULES[lang] : kind === 'tarot' ? TAROT_RULES[lang] : kind === 'iching' ? ICHING_RULES[lang] : kind === 'couple' ? COUPLE_RULES[lang] : kind === 'numerology' ? NUMEROLOGY_RULES[lang] : RULES[lang](WHAT[kind][lang], HINT[kind][lang])
   return {
-    model, max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: kind === 'tarot' || kind === 'iching' || kind === 'couple' || kind === 'numerology' || kind === 'year' ? 0.8 : 0.6,
+    model, max_tokens: MAX_TOKENS, reasoning_effort: 'low',
     messages: [
       { role: 'system', content: rules },
       { role: 'user', content: intro + data },

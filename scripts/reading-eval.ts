@@ -1,15 +1,15 @@
 // Tries the AI birth-chart reading on a spread of charts and checks each answer against the chart it was given: every
 // "<planet> in <sign>", "<planet> … house N" and "<planet> <aspect> <planet>" the model writes must be true of that chart,
 // with five headings, a sensible length and none of the topics the prompt rules out. Writes a report to read by eye too.
-//   LLM_URL=https://…/v1/chat/completions LLM_TOKEN=… [LLM_MODEL=…] [LLM_OPTS='{"reasoning_effort":"low"}'] [ONLY=3] [LLM_ACCESS_ID=… LLM_ACCESS_SECRET=…] node scripts/reading-eval.ts [out.md]
+//   GEMINI_API_KEY=… ONLY=3 node scripts/reading-eval.ts [out.md]
 // The token only comes from the environment; nothing here stores it.
 import fs from 'node:fs'
 import { chart, aspects } from '../src/natal.ts'
 import { SIGNS } from '../src/birth.ts'
-import { NAME, ASPECT_NAME, IDS, chartPayload, houseOf, readingRequest, llmHeaders } from '../src/reading.ts'
+import { NAME, ASPECT_NAME, IDS, chartPayload, houseOf, readingRequest, geminiHeaders, GEMINI_MODEL, GEMINI_URL } from '../src/reading.ts'
 
-const { LLM_URL, LLM_TOKEN, LLM_MODEL = 'glm53-flash' } = process.env
-if (!LLM_URL || !LLM_TOKEN) { console.error('Set LLM_URL and LLM_TOKEN.'); process.exit(1) }
+const { GEMINI_API_KEY } = process.env
+if (!GEMINI_API_KEY) throw new Error('Set GEMINI_API_KEY to a Google AI Studio API key before running the reading evaluation.')
 
 /** [label, UT as y m d h min, lat, lon, lang] — a stellium, a polar birth, the southern hemisphere, both languages. */
 const CHARTS: [string, number[], number, number, 'vi' | 'en'][] = [
@@ -69,12 +69,12 @@ function check(c: ReturnType<typeof chart>, lang: 'vi' | 'en', text: string) {
   return { bad, words, cites }
 }
 
-const out = process.argv[2] ?? 'reading-eval.md', report: string[] = [`# AI reading check · ${LLM_MODEL} · ${new Date().toISOString()}`, '']
+const out = process.argv[2] ?? 'reading-eval.md', report: string[] = [`# AI reading check · ${GEMINI_MODEL} · ${new Date().toISOString()}`, '']
 let failed = 0
 const RUN = CHARTS.slice(0, +(process.env.ONLY ?? CHARTS.length))
 for (const [label, [y, mo, d, h, mi], lat, lon, lang] of RUN) {
   const c = chart(Date.UTC(y, mo - 1, d, h, mi), lat, lon), t0 = Date.now()
-  const r = await fetch(LLM_URL, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: llmHeaders(process.env), body: JSON.stringify({ ...readingRequest(chartPayload(c, lang), LLM_MODEL), ...JSON.parse(process.env.LLM_OPTS ?? '{}') }) }).catch((e) => e as Error)
+  const r = await fetch(GEMINI_URL, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: geminiHeaders(GEMINI_API_KEY), body: JSON.stringify(readingRequest(chartPayload(c, lang), GEMINI_MODEL)) }).catch((e) => e as Error)
   const secs = ((Date.now() - t0) / 1000).toFixed(1)
   if (r instanceof Error || !r.ok) { failed++; const why = r instanceof Error ? r.message : `HTTP ${r.status}`; console.log(`✗ ${label}: ${why}`); report.push(`## ✗ ${label}`, '', why, ''); continue }
   const j = await r.json() as { choices?: { message?: { content?: string } }[]; usage?: { completion_tokens?: number } }

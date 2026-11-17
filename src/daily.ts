@@ -84,5 +84,5 @@ How to write:
 4. A nudge to live more mindfully, not a prophecy: no scaremongering, never "bad luck", no certain events; nothing on illness, accidents or death; no investment advice or rituals.`,
 }
 export const dailyRequest = (b: DailyBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: DAILY_SYSTEM[lang] }, { role: 'user', content: dailyFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
+  model, messages: [{ role: 'system', content: DAILY_SYSTEM[lang] }, { role: 'user', content: dailyFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

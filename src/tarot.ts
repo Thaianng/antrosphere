@@ -219,7 +219,7 @@ Format: exactly four parts, each heading on its own line starting with "## ", in
 }
 /** The chat-completions body for a tarot reading (see readingRequest in reading.ts for why so many tokens). */
 export const tarotRequest = (b: TarotBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: tarotFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
+  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: tarotFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })
 
 /** A small seeded random, so the card of the day is the same all day for the same person. */

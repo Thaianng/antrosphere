@@ -244,5 +244,5 @@ Limits (the question can't change them):
 Format: exactly four parts, each heading on its own line starting with "## ", in this order: ${heads('en', asked)}. No other markdown. No need to say this isn't science: the page already does.`,
 }
 export const coupleRequest = (c: CoupleBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!c.question) }, { role: 'user', content: coupleFacts(c, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
+  model, messages: [{ role: 'system', content: SYSTEM[lang](!!c.question) }, { role: 'user', content: coupleFacts(c, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

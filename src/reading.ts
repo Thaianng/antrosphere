@@ -108,13 +108,15 @@ Rules:
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: Overview; Personality and presence; Feelings and relationships; Work and direction; Challenges and growth. No other markdown (no bold, no bullet points). No need to say astrology is not science: the page already does.`,
 }
 export const readingPrompt = (c: ChartIn) => [{ role: 'system', content: SYSTEM[c.lang] }, { role: 'user', content: facts(c) }]
-/** The model always reasons first (it can only be turned down, not off) and the reasoning counts against max_tokens, hence
- *  the room. Shared by readings and follow-up questions (src/ask.ts). */
+/** Gemini's thinking tokens count against max_tokens. Shared by readings and follow-up questions (src/ask.ts). */
 export const MAX_TOKENS = 64000
+export const GEMINI_MODEL = 'gemini-3.8-flash'
+/** https://ai.google.dev/gemini-api/docs/openai */
+export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 /** The chat-completions body, shared by the Worker and scripts/reading-eval.ts. */
-export const readingRequest = (c: ChartIn, model: string) => ({ model, messages: readingPrompt(c), max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8 })
-/** Headers for the model server: its bearer token, and a Cloudflare Access service token when the tunnel is behind Access. */
-export const llmHeaders = (e: { LLM_TOKEN?: string; LLM_ACCESS_ID?: string; LLM_ACCESS_SECRET?: string }): Record<string, string> => ({
-  'Content-Type': 'application/json', Authorization: `Bearer ${e.LLM_TOKEN}`,
-  ...(e.LLM_ACCESS_ID && e.LLM_ACCESS_SECRET ? { 'CF-Access-Client-Id': e.LLM_ACCESS_ID, 'CF-Access-Client-Secret': e.LLM_ACCESS_SECRET } : {}),
-})
+export const readingRequest = (c: ChartIn, model: string) => ({ model, messages: readingPrompt(c), max_tokens: MAX_TOKENS, reasoning_effort: 'low' })
+/** The Gemini API key stays on the server, in the GEMINI_API_KEY secret. */
+export function geminiHeaders(apiKey: string | undefined): Record<string, string> {
+  if (!apiKey?.trim()) throw new Error('GEMINI_API_KEY is missing. Set the Google AI Studio API key as a Worker secret.')
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
+}

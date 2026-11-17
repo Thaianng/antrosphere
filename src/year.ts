@@ -139,7 +139,7 @@ Limits (the question can't change them):
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: ${heads('en', asked)}. No other markdown. No need to say none of this is science: the page already does.`,
 }
 export const yearRequest = (b: YearBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: yearFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8,
+  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: yearFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })
 /** The rules for follow-up questions on a year's reading. */
 export const YEAR_RULES = {

@@ -3,7 +3,7 @@
 // calendar at calendar.<domain> shares the sign-in. Google's id_token comes straight from its token endpoint over TLS with our
 // client secret, so its claims are trusted without checking the signature (as Google's OpenID docs allow).
 
-import { readingRequest, birthChart, chartPayload, llmHeaders, type Birth } from '../src/reading.ts'
+import { readingRequest, birthChart, chartPayload, geminiHeaders, GEMINI_MODEL, GEMINI_URL, type Birth } from '../src/reading.ts'
 import { tuviRequest, tuviChart, cleanChoices, TUVI_HEADINGS, type TuViBirth } from '../src/tuvi-reading.ts'
 import { HOUR_RANGES, fromRange } from '../src/tuvi.ts'
 import { askRequest, cleanQuestion } from '../src/ask.ts'
@@ -24,13 +24,8 @@ export interface Env {
   ASSETS: { fetch(r: Request): Promise<Response> }
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
-  /** The language model for birth-chart readings (OpenAI-style chat completions); unset = the feature is off. Secrets. */
-  LLM_URL?: string
-  LLM_TOKEN?: string
-  LLM_MODEL?: string
-  /** Optional: a Cloudflare Access service token, when the model's tunnel is behind Access. Secrets. */
-  LLM_ACCESS_ID?: string
-  LLM_ACCESS_SECRET?: string
+  /** Google AI Studio API key for Gemini readings; unset = the feature is off. Worker secret. */
+  GEMINI_API_KEY?: string
   /** The queue the readings and their follow-up questions wait in (Cloudflare Queues; this Worker is its consumer, one at a time). */
   READINGS?: { send(body: Job): Promise<void> }
   /** Web push for the calendar's morning note (scripts/vapid-keys.mjs makes them): the public key and its private scalar,
@@ -168,7 +163,7 @@ export default {
       const r = await env.DB.prepare('SELECT user_id, birth, lang, status FROM ai_readings WHERE id = ?').bind(m.body.id).first<{ user_id: number; birth: string; lang: 'vi' | 'en'; status: string }>()
       if (!r || r.status === 'done' || r.status === 'failed') { m.ack(); continue } // deleted meanwhile, or a duplicate delivery
       await env.DB.prepare("UPDATE ai_readings SET status = 'running' WHERE id = ?").bind(m.body.id).run()
-      const b = JSON.parse(r.birth), model = env.LLM_MODEL || 'glm53-flash'
+      const b = JSON.parse(r.birth), model = GEMINI_MODEL
       const body = b.kind === 'journal' ? journalRequest(b.month, await entries(env, r.user_id, b.month), r.lang, model) : b.kind === 'tarot' ? tarotRequest(b, r.lang, model) : b.kind === 'iching' ? ichingRequest(b, r.lang, model) : b.kind === 'couple' ? coupleRequest(b, r.lang, model) : b.kind === 'numerology' ? numerologyRequest(b, r.lang, model) : b.kind === 'daily' ? dailyRequest(b, r.lang, model) : b.kind === 'year' ? yearRequest(b, r.lang, model) : b.kind === 'tuvi' ? tuviRequest(tuviChart(b), r.lang, model) : readingRequest(chartPayload(birthChart(b), r.lang), model)
       const text = await ask(env, body).catch(llmFailed(m))
       if (text) { await env.DB.prepare("UPDATE ai_readings SET status = 'done', text = ?, done = ? WHERE id = ?").bind(text, Date.now(), m.body.id).run(); m.ack() }
@@ -178,7 +173,7 @@ export default {
   },
 }
 
-const llmFailed = (m: QueueMessage) => (e: Error) => { console.error(`llm failed (try ${m.attempts}): ${e.name}: ${e.message}${e.cause ? ` (cause: ${e.cause})` : ''}`); return '' }
+const llmFailed = (m: QueueMessage) => (error: Error) => { console[m.attempts < 3 ? 'warn' : 'error']('Gemini request failed', { attempt: m.attempts, model: GEMINI_MODEL, error }); return '' }
 /** A follow-up question: the model gets the chart, its reading and the questions answered before this one. */
 async function answer(env: Env, m: QueueMessage, id: number) {
   const q = await env.DB.prepare('SELECT q.reading_id, q.question, q.section, q.status, r.birth, r.lang, r.text FROM ai_questions q JOIN ai_readings r ON r.id = q.reading_id WHERE q.id = ?')
@@ -186,7 +181,7 @@ async function answer(env: Env, m: QueueMessage, id: number) {
   if (!q || q.status === 'done' || q.status === 'failed') { m.ack(); return }
   await env.DB.prepare("UPDATE ai_questions SET status = 'running' WHERE id = ?").bind(id).run()
   const { results } = await env.DB.prepare("SELECT question, answer FROM ai_questions WHERE reading_id = ? AND id < ? AND status = 'done' ORDER BY id").bind(q.reading_id, id).all<{ question: string; answer: string }>()
-  const body = askRequest(JSON.parse(q.birth), q.lang, q.text, results.map((r) => [r.question, r.answer]), q.section ? (q.lang === 'vi' ? `(Câu hỏi về phần “${q.section}” của bài luận giải.) ${q.question}` : `(A question about the part “${q.section}” of the reading.) ${q.question}`) : q.question, env.LLM_MODEL || 'glm53-flash')
+  const body = askRequest(JSON.parse(q.birth), q.lang, q.text, results.map((r) => [r.question, r.answer]), q.section ? (q.lang === 'vi' ? `(Câu hỏi về phần “${q.section}” của bài luận giải.) ${q.question}` : `(A question about the part “${q.section}” of the reading.) ${q.question}`) : q.question, GEMINI_MODEL)
   const text = await ask(env, body).catch(llmFailed(m))
   if (text) { await env.DB.prepare("UPDATE ai_questions SET status = 'done', answer = ?, done = ? WHERE id = ?").bind(text, Date.now(), id).run(); m.ack() }
   else if (m.attempts < 3) { await env.DB.prepare("UPDATE ai_questions SET status = 'queued' WHERE id = ?").bind(id).run(); m.retry({ delaySeconds: 15 }) }
@@ -229,10 +224,14 @@ async function reading(env: Env, uid: number, id: number) {
   return { ...r, birth, position: await place(r), questions: await Promise.all(results.map(async (q) => ({ ...q, position: await place(q) }))),
     asksLeft: quota.left, asksPerDay: quota.limit }
 }
-async function ask(env: Env, body: object) {
-  const r = await fetch(env.LLM_URL!, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: llmHeaders(env), body: JSON.stringify(body) })
-  if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`)
-  return ((await r.json() as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+async function ask(env: Env, body: ReturnType<typeof readingRequest>): Promise<string> {
+  const r = await fetch(GEMINI_URL, { method: 'POST', signal: AbortSignal.timeout(600_000), headers: geminiHeaders(env.GEMINI_API_KEY), body: JSON.stringify(body) })
+  const response = await r.text()
+  if (!r.ok) throw new Error(`Gemini POST ${GEMINI_URL} failed: HTTP ${r.status}; model=${body.model}; response=${response}`)
+  const data = JSON.parse(response) as { choices?: { finish_reason?: string; message?: { content?: string | null } }[] } | null
+  const choice = Array.isArray(data?.choices) ? data.choices[0] : undefined
+  if (choice?.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || !choice.message.content.trim()) throw new TypeError(`Gemini POST ${GEMINI_URL} returned an incomplete text completion: HTTP ${r.status}; model=${body.model}; response=${response}`)
+  return choice.message.content.trim()
 }
 
 /** The registrable domain the cookie is shared across: calendar.x.com / www.x.com → x.com; none on workers.dev or localhost. */
@@ -386,7 +385,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ readings: results.map(({ birth, ...r }) => ({ ...r, birth: JSON.parse(birth) })) })
   }
   if (path === '/api/readings' && method === 'POST') {
-    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    if (!env.READINGS || !env.GEMINI_API_KEY) return json({ error: 'off' }, 503)
     const r = cleanReading(await req.json().catch(() => null))
     if (!r) return json({ error: 'bad reading' }, 400)
     const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(status IN ('queued', 'running')), 0) AS open FROM ai_readings WHERE user_id = ? AND COALESCE(json_extract(birth, '$.kind'), '') NOT IN ('daily', 'journal')")
@@ -406,7 +405,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const had = await env.DB.prepare("SELECT id FROM ai_readings WHERE user_id = ? AND json_extract(birth, '$.kind') = 'daily' AND json_extract(birth, '$.day') = ? AND json_extract(birth, '$.date') = ? AND status != 'failed' ORDER BY id DESC LIMIT 1")
       .bind(user.id, b.day, b.date).first<{ id: number }>()
     if (had || method === 'GET') return json({ reading: had ? await reading(env, user.id, had.id) : null })
-    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    if (!env.READINGS || !env.GEMINI_API_KEY) return json({ error: 'off' }, 503)
     await env.DB.prepare("DELETE FROM ai_readings WHERE user_id = ? AND json_extract(birth, '$.kind') = 'daily' AND created < ?").bind(user.id, Date.now() - 7 * DAY * 1000).run()
     const row = await createReading(env, user.id, JSON.stringify(b), raw.lang === 'en' ? 'en' : 'vi', Date.now())
     if (!row) return json({ error: 'limit', limit: AI_CALLS_PER_DAY }, 429)
@@ -446,7 +445,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
     const had = await env.DB.prepare("SELECT id, created FROM ai_readings WHERE user_id = ? AND json_extract(birth, '$.kind') = 'journal' AND json_extract(birth, '$.month') = ? AND status != 'failed' ORDER BY id DESC LIMIT 1")
       .bind(user.id, month).first<{ id: number; created: number }>()
     if (method === 'GET' || (had && had.created > Date.now() - DAY * 1000)) return json({ reading: had ? await reading(env, user.id, had.id) : null })
-    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    if (!env.READINGS || !env.GEMINI_API_KEY) return json({ error: 'off' }, 503)
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM journal WHERE user_id = ? AND day LIKE ? AND text != ''").bind(user.id, `${month}-%`).first<{ n: number }>())!.n
     if (n < MIN_ENTRIES) return json({ error: 'few', need: MIN_ENTRIES }, 409)
     const [y, mo] = month.split('-').map(Number), lang = raw.lang === 'en' ? 'en' : 'vi'
@@ -470,7 +469,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   }
   const qm = path.match(/^\/api\/readings\/(\d+)\/questions$/)
   if (qm && method === 'POST') {
-    if (!env.READINGS || !env.LLM_URL || !env.LLM_TOKEN) return json({ error: 'off' }, 503)
+    if (!env.READINGS || !env.GEMINI_API_KEY) return json({ error: 'off' }, 503)
     const body = (await req.json().catch(() => null)) as { question?: unknown; section?: unknown } | null, text = cleanQuestion(body?.question)
     if (!text) return json({ error: 'bad question' }, 400)
     // asked from one part of a Tử Vi reading ("Hỏi về phần này"): that part's heading, as the reading has them

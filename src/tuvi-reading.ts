@@ -124,4 +124,4 @@ Format: exactly five parts, each heading on its own line starting with "## ", in
 }
 export const tuviPrompt = (c: TuVi, lang: 'vi' | 'en') => [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: tuviFacts(c) }]
 /** The chat-completions body (see readingRequest in reading.ts for why so many tokens). */
-export const tuviRequest = (c: TuVi, lang: 'vi' | 'en', model: string) => ({ model, messages: tuviPrompt(c, lang), max_tokens: MAX_TOKENS, reasoning_effort: 'low', temperature: 0.8 })
+export const tuviRequest = (c: TuVi, lang: 'vi' | 'en', model: string) => ({ model, messages: tuviPrompt(c, lang), max_tokens: MAX_TOKENS, reasoning_effort: 'low' })
