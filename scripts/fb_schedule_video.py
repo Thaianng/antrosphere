@@ -7,6 +7,8 @@ import http.client, json, os, subprocess, sys, time, urllib.error, urllib.parse,
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fb_topics import tag  # noqa: E402  gắn chủ đề ngay sau khi tải lên
 G = "https://graph.facebook.com/v26.0"
 FFPROBE = "ffprobe"
 env = dict(l.split("=", 1) for l in Path(__file__).resolve().parents[1].joinpath(".env").read_text().splitlines() if "=" in l)
@@ -55,6 +57,7 @@ if dur <= 90:
         sys.exit(f"upload failed: {up}")
     res = post(f"{G}/{PAGE}/video_reels", {"upload_phase": "finish", "video_id": vid, "video_state": "SCHEDULED",
                                           "scheduled_publish_time": ts, "description": caption})
+    res["topics"] = tag(vid, caption)
     print(json.dumps({"file": path.name, "route": "reel", "id": vid, "at": when, "dur": round(dur, 1), "res": res}, ensure_ascii=False))
 else:
     # /videos phiên resumable: start → transfer (một mẩu) → finish
@@ -75,4 +78,5 @@ else:
     res = post(f"https://graph-video.facebook.com/v26.0/{PAGE}/videos", {"upload_phase": "finish", "upload_session_id": sess,
                                                                         "description": caption, "published": "false",
                                                                         "scheduled_publish_time": ts})
+    res["topics"] = tag(vid, caption)
     print(json.dumps({"file": path.name, "route": "video", "id": vid, "at": when, "dur": round(dur, 1), "res": res}, ensure_ascii=False))
