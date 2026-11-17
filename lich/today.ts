@@ -69,24 +69,11 @@ export function almanacBlock({ VI, L }: Ctx, y: number, m: number, d: number, to
     `Đây là một nhóm sao có thật, nằm trong chòm ${mn.where[1]}. Lịch đếm mỗi ngày một sao theo vòng 28 ngày, nên Mặt Trăng thật thường ở chỗ khác: ${today ? 'tối nay' : 'tối hôm đó'} nó ở chòm ${moon[1]}.`)
   mb.append(mh, mp)
   if (atlas) { go.href = `${atlas}?t=${encodeURIComponent(at.toISOString())}#sky`; go.target = '_blank'; go.rel = 'noopener'; go.className = 'td-go'; go.textContent = L('See the sky that evening ↗', 'Xem bầu trời tối hôm đó ↗'); mb.append(go) }
-  box.append(head, dl, hh, hours, mb)
+  const details = document.createElement('details'), summary = document.createElement('summary')
+  details.className = 'almanac-details'; summary.textContent = L('Traditional almanac', 'Chi tiết ngày theo dân gian')
+  details.append(summary, dl, mb)
+  box.append(head, hh, hours, details)
   return box
-}
-
-/** The card of a day for the Day tab: the same card "Your day" showed on it (it follows the day and your birth date). */
-export function dayCard({ VI, L }: Ctx, y: number, m: number, d: number) {
-  let birth = ''
-  try { birth = localStorage.getItem(K) ?? '' } catch { /* none */ }
-  const [id, rev] = cardOfDay(`${y}-${m}-${d}`, birth), card = document.createElement('div'), pic = document.createElement('span'), txt = document.createElement('div')
-  card.className = 'td-card day-card'
-  if (!signedIn) { facedown(card, pic, txt, L, L('Card of the day', 'Lá bài của ngày')); return card }
-  pic.className = `td-face${rev ? ' rev' : ''}`; pic.innerHTML = face(id, VI)
-  txt.innerHTML = '<small></small><b></b><p></p>'
-  txt.querySelector('small')!.textContent = L('Card of the day', 'Lá bài của ngày')
-  txt.querySelector('b')!.textContent = drawnName([id, rev], VI ? 'vi' : 'en')
-  txt.querySelector('p')!.textContent = (rev ? DECK[id].rev : DECK[id].up)[VI ? 1 : 0]
-  card.append(pic, txt)
-  return card
 }
 
 export function initToday(ctx: Ctx & { journal: ReturnType<typeof initJournal> }) {

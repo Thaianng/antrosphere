@@ -6,7 +6,7 @@
   <title>Atlas Calendar · Lịch âm, ngày tốt xấu và tiết khí</title>
   <meta name="description" content="Lịch âm Việt Nam tính từ chuyển động thật của Mặt Trăng và Mặt Trời: ngày âm, can chi, ngày hoàng đạo, giờ tốt, 24 tiết khí, các ngày lễ, và chọn ngày tốt cho việc của bạn." />
   <link rel="canonical" href="https://calendar.antrosphere.space/" />
-  <meta name="theme-color" content="#0d1a3a" />
+  <meta name="theme-color" content="#0b0f14" />
   <script>
     // Fresh root visits show the home; task links and an explicit preference enter the app directly.
     try {
@@ -21,7 +21,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23ffd9a0'/%3E%3Ccircle cx='21' cy='12' r='11' fill='%2305070f'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
 </head>
 <body>
   <section class="welcome" id="welcome" aria-labelledby="welcome-title">
@@ -32,11 +32,11 @@
         <button class="welcome-skip" data-welcome-enter><span id="welcome-skip-label">Vào lịch</span><span aria-hidden="true">↗</span></button>
       </nav>
     </header>
+    <div class="welcome-layout">
     <div class="welcome-copy">
-      <p class="welcome-eyebrow" id="welcome-eyebrow">MỘT NHỊP SỐNG. MỘT KHOẢNG TRỜI.</p>
-      <h1 id="welcome-title" data-motion-title><span id="welcome-title-first">Bầu trời rộng lớn.</span><span id="welcome-title-second">Một góc trời của riêng bạn.</span></h1>
+      <h1 id="welcome-title"><span id="welcome-title-first">Lịch âm,</span><span id="welcome-title-second">nhìn từ bầu trời.</span></h1>
       <p class="welcome-lead" id="welcome-lead">Xem lịch âm, khám phá bầu trời ngày sinh và ghi lại những ngày đáng nhớ.</p>
-      <button class="welcome-cta" data-welcome-enter data-motion-press data-motion-magnet><span id="welcome-cta-label">Khám phá ngày của bạn</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      <button class="welcome-cta" id="welcome-open-calendar" data-welcome-enter><span id="welcome-cta-label">Xem lịch hôm nay</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
       <p class="welcome-note" id="welcome-note">Bắt đầu khám phá, chưa cần tài khoản.</p>
       <nav class="welcome-actions" id="welcome-actions" aria-label="Lối vào nhanh" hidden></nav>
       <label class="welcome-preference" id="welcome-preference" hidden><input type="checkbox" id="welcome-direct" /><span id="welcome-direct-label">Lần sau vào thẳng lịch</span></label>
@@ -44,25 +44,27 @@
     <div class="welcome-scene">
       <div class="welcome-orbits" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
       <div class="welcome-moon" aria-hidden="true"></div>
-      <span class="welcome-moon-label" id="welcome-moon-label" aria-hidden="true">CÙNG MỘT MẶT TRĂNG. MỘT CÂU CHUYỆN RIÊNG.</span>
-      <button class="welcome-preview welcome-calendar-card" data-welcome-enter data-motion-card data-motion-press>
+      <span class="welcome-moon-label" id="welcome-moon-label"></span>
+    </div>
+    </div>
+    <nav class="welcome-features" aria-label="Khám phá">
+      <button class="welcome-preview welcome-calendar-card" data-welcome-enter>
         <span class="welcome-card-label"><span id="welcome-today-label">01 / LỊCH HÔM NAY</span><span aria-hidden="true">↗</span></span>
         <span class="welcome-card-month" id="welcome-month"></span>
         <span class="welcome-calendar-grid" id="welcome-grid" aria-hidden="true"></span>
         <span class="welcome-card-lunar" id="welcome-lunar"></span>
       </button>
-      <a class="welcome-preview welcome-sky-card" href="/cua-toi#natal" data-motion-card data-motion-press>
+      <a class="welcome-preview welcome-sky-card" href="/cua-toi#natal">
         <span class="welcome-card-label"><span id="welcome-sky-label">02 / BẦU TRỜI NGÀY SINH</span><span aria-hidden="true">↗</span></span>
         <svg class="welcome-star-chart" viewBox="0 0 210 100" aria-hidden="true"><circle cx="105" cy="50" r="42"/><ellipse cx="105" cy="50" rx="80" ry="32"/><path d="M25 69l42-33 38 25 36-39 43 36M67 36l12 43 62-57M25 50h160M105 5v90"/><g><circle cx="25" cy="69" r="2.5"/><circle cx="67" cy="36" r="3"/><circle cx="105" cy="61" r="2"/><circle cx="141" cy="22" r="3"/><circle cx="184" cy="58" r="2.5"/><circle cx="79" cy="79" r="2"/></g></svg>
         <span class="welcome-card-title" id="welcome-sky-title">Khoảnh khắc bạn đến với thế giới.</span>
       </a>
-      <a class="welcome-preview welcome-journal-card" href="/cua-toi#me-today" data-motion-card data-motion-press>
+      <a class="welcome-preview welcome-journal-card" href="/cua-toi#me-today">
         <span class="welcome-card-label"><span id="welcome-journal-label">03 / NHẬT KÝ CỦA BẠN</span><span aria-hidden="true">↗</span></span>
         <span class="welcome-journal-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M5 19L19 5"/><circle cx="12" cy="12" r="4"/></svg></span>
         <span class="welcome-card-title" id="welcome-journal-title">Một phút để lắng nghe mình.</span>
-        <span class="welcome-journal-lines" aria-hidden="true"><i></i><i></i><i></i></span>
       </a>
-    </div>
+    </nav>
     <footer class="welcome-footer"><span id="welcome-footer-note">Từ nhịp Mặt Trăng đến những ngày của bạn.</span><a id="welcome-atlas">Khám phá vũ trụ <span aria-hidden="true">↗</span></a></footer>
   </section>
   <div id="calendar-app">
@@ -80,20 +82,20 @@
     </nav>
   </header>
   <main>
+    <header class="page-intro" id="page-intro"><div><h1 id="page-title"></h1><p id="page-description"></p></div><span class="page-date" id="page-date"></span></header>
     <div class="col">
       <section class="card cal" aria-labelledby="m-title">
         <div class="cal-hd">
           <button id="prev" aria-label="Previous month">‹</button>
-          <div class="cal-title"><h1 id="m-title"></h1><small id="m-lunar"></small></div>
+          <div class="cal-title"><h2 id="m-title"></h2><small id="m-lunar"></small></div>
           <button id="next" aria-label="Next month">›</button>
           <button id="today" class="pill"></button>
         </div>
         <div class="wd" id="wd" aria-hidden="true"></div>
         <div class="grid" id="grid" role="group"></div>
       </section>
-      <details class="card calendar-machine calendar-extra" id="calendar-machine" open></details>
-      <section class="card birth" aria-labelledby="t-birth">
-        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span id="t-birth"></span></h2>
+      <details class="card birth" aria-labelledby="t-birth">
+        <summary id="birth-toggle"><h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span id="t-birth"></span></h2></summary>
         <p class="note" id="t-birth-note"></p>
         <ul id="b-list" class="b-list" hidden></ul>
         <div class="birth-in">
@@ -107,14 +109,14 @@
           <button id="b-save" class="pill" hidden></button>
         </div>
         <div id="b-out"></div>
-      </section>
+      </details>
     </div>
     <aside class="side card">
       <section class="sidep day" id="day" aria-live="polite"></section>
       <section class="sidep me-today" id="me-today" hidden></section>
       <a class="go-tuvi" id="go-tuvi" href="/cua-toi#tuvi" hidden></a>
-      <a class="go-tuvi" id="go-bazi" href="/cua-toi#bazi" hidden></a>
     </aside>
+    <details class="card calendar-machine calendar-extra" id="calendar-machine" open></details>
     <details class="card sidep pick calendar-extra" id="pick-days"></details>
     <details class="card tet calendar-extra" id="tet"><summary id="tet-toggle"></summary><div class="calendar-extra-content" id="tet-content"></div></details>
     <div class="tabs tools" role="tablist" id="tools">
@@ -246,7 +248,6 @@
     </section>
     <section class="card smap tuvi" id="tuvi" role="tabpanel" aria-labelledby="tt-tuvi" hidden>
       <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="t-tv"></span></h2>
-      <p class="tv-lead" id="tv-lead"></p>
       <details class="tv-how"><summary id="t-tv-how"></summary><p class="note" id="t-tv-note"></p></details>
       <div class="tv-form">
         <label class="field" id="tv-from-f" hidden><span id="l-tv-from"></span><select id="tv-from"></select></label>
@@ -283,10 +284,10 @@
       <p class="note" id="tv-vn" hidden></p>
       <p class="note" id="tv-hr" hidden></p>
       <p class="note need" id="tv-need"></p>
-      <details class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></details>
       <div class="chart-head" id="tv-traditional-head" hidden><h3 class="tv-traditional-title" id="tv-traditional-title" tabindex="-1"></h3><button id="tv-expand" type="button" class="pill alt" data-chart-view="tv-chart" aria-haspopup="dialog" aria-controls="chart-view"></button><p class="note keep chart-scroll-hint" id="tv-scroll-hint"></p></div>
       <div class="tv-scroll" id="tv-scroll" tabindex="0" role="region" aria-labelledby="tv-traditional-title" aria-describedby="tv-scroll-hint" hidden><div class="tv-chart" id="tv-chart" hidden></div></div>
       <p class="tv-chieu" id="tv-chieu" aria-live="polite"></p>
+      <details class="tv-basic" id="tv-basic" aria-labelledby="tv-basic-h" hidden></details>
       <div class="tv-cach" id="tv-cach"></div>
       <details id="tv-explore" class="reading-details" hidden><summary id="tv-explore-title"></summary><div id="tv-machine" hidden></div></details>
       <p class="note" id="tv-legend"></p>

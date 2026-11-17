@@ -1,7 +1,6 @@
-// Tarot: prepare, shuffle, deal face down, reveal, then read. The machine and the spread share each transfer.
-import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
+// Tarot: prepare, shuffle, deal face down, reveal, then read. The deck and spread share each transfer.
 import { DECK, SPREADS, cleanTarot, shuffle, drawnName, MAX_TAROT_QUESTION, type Drawn, type Spread } from '../src/tarot.ts'
-import { aiReadings } from './ai.ts'
+import { AI_INTRO, aiReadings } from './ai.ts'
 import { face, BACK } from './tarot-art.ts'
 import { shareButton } from './share.ts'
 import { initTarotMachine } from './tarot-machine.ts'
@@ -296,8 +295,7 @@ export function initTarot(ctx: Ctx) {
   undo.textContent = L('Put back the last card', 'Bỏ lá vừa chọn')
   $('t-tr-list').textContent = L('The cards, position by position', 'Ý nghĩa từng lá theo vị trí')
   $('tr-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('tr-ai-intro').textContent = L(`A reading of this spread and your question, written by a language model: an overview, what the cards say, what to watch and advice. Kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
-    `Bài luận giải trải bài này theo câu hỏi của bạn, do mô hình ngôn ngữ viết: tổng quan, các lá nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
+  $('tr-ai-intro').textContent = L(...AI_INTRO)
 
   const steps = [['Prepare', 'Chuẩn bị'], ['Shuffle & draw', 'Xáo & rút'], ['Reveal', 'Lật bài'], ['Read', 'Đọc trải bài']]
   for (const [i, li] of [...$('tr-steps').children].entries()) li.textContent = L(steps[i][0], steps[i][1])

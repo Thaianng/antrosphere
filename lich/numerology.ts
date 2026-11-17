@@ -1,9 +1,8 @@
 // Numerology (thần số học): a name and birth date give the life path, the birthday and name numbers, the birth chart on its
 // 3 × 3 grid with its arrows, and the personal year and month; then an AI reading with follow-up questions (lich/ai.ts)
 // and a picture to share. The form starts from the account's profile; it is kept on this device.
-import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { numerology, numerologyTraces, cleanNumerology, PATH, YEAR, NUM_WORD, MAX_NUMEROLOGY_QUESTION, type NumerologyIndex, type NumerologyTrace } from '../src/numerology.ts'
-import { aiReadings } from './ai.ts'
+import { AI_INTRO, aiReadings } from './ai.ts'
 import { shareButton } from './share.ts'
 import './numerology.css'
 
@@ -129,8 +128,7 @@ export function initNumerology(ctx: Ctx) {
   $('l-nu-index').textContent = L('Explain a number', 'Xem cách tính chỉ số')
   $('nu-calculation-title').textContent = L('How these numbers are calculated', 'Xem cách tính các chỉ số')
   $('nu-ai').textContent = L('Reading by AI', 'Luận giải bằng AI')
-  $('nu-ai-intro').textContent = L(`A reading of your numbers and your question, written by a language model: the answer or overview, who you are, your year and advice. Kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
-    `Bài luận các chỉ số theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, con người bạn, năm nay của bạn và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
+  $('nu-ai-intro').textContent = L(...AI_INTRO)
 
   // the account's profile fills an empty form
   addEventListener('profile', (e) => {

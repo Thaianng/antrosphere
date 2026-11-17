@@ -1,6 +1,5 @@
 import { coinLine, type Coins, type Line } from '../src/iching.ts'
-import { castingPosition, ichingArt, ICHING_CAMERA } from './anatomy/iching-art.ts'
-import { iso } from './anatomy/iso.ts'
+import { ichingArt } from './anatomy/iching-art.ts'
 import './anatomy/style.css'
 
 type Context = { L: (en: string, vi: string) => string }
@@ -10,10 +9,10 @@ type IChingMachine = {
   showPrimary(lines: Line[]): Promise<boolean>; showChanged(lines: Line[]): Promise<boolean>
 }
 
-/** The same coin values drive the faces, the sum and the line inserted into the rack. Cancellation settles each promise. */
+/** The same coin values drive the faces, sum and hexagram. Cancellation settles each promise. */
 export function initIChingMachine({ L }: Context, action: () => void): IChingMachine {
-  const root = document.getElementById('ic-machine')!, [x, y] = castingPosition(ICHING_CAMERA)
-  root.innerHTML = `<figure class="iso machine-figure im-figure"><div class="iso-plate"><header class="machine-header"><h3>${L('Three coins · six lines', 'Ba đồng xu · sáu hào')}</h3></header><div class="im-stage">${ichingArt(ICHING_CAMERA)}<button id="im-release" class="im-release" type="button" style="left:${x}%;top:${y}%"></button></div><div class="machine-bottom"><span id="im-hint"></span><output id="im-readout" data-readout></output></div></div><figcaption id="im-caption"></figcaption></figure>`
+  const root = document.getElementById('ic-machine')!
+  root.innerHTML = `<figure class="machine-figure im-figure"><div class="iso-plate"><header class="machine-header"><h3>${L('Three coins · six lines', 'Ba đồng xu · sáu hào')}</h3></header><div class="im-stage">${ichingArt()}<button id="im-release" class="im-release" type="button"></button></div><div class="machine-bottom"><span id="im-hint"></span><output id="im-readout" data-readout></output></div></div><figcaption id="im-caption"></figcaption></figure>`
   const el = <T extends Element>(id: string): T => root.querySelector<T>(`#${id}`)!
   const coins = [0, 1, 2].map(i => el<SVGGElement>(`im-coin-${i}`)), faces = [0, 1, 2].map(i => el<SVGGElement>(`im-face-${i}`))
   const rows = Array.from({ length: 6 }, (_, i) => el<SVGGElement>(`im-line-${i}`)), bridges = Array.from({ length: 6 }, (_, i) => el<SVGGElement>(`im-bridge-${i}`))
@@ -31,12 +30,9 @@ export function initIChingMachine({ L }: Context, action: () => void): IChingMac
       animation.oncancel = (): void => { animations = animations.filter(a => a !== animation); resolve(false) }
     })
   }
-  const shift = (x: number, z: number): string => {
-    const [a, b] = iso([x, 0, z], ICHING_CAMERA), [c, d] = iso([0, 0, 0], ICHING_CAMERA)
-    return `translate(${a - c}px, ${b - d}px)`
-  }
+  const shift = (x: number, z: number): string => `translate(${x}px, ${-z}px)`
   const renderLines = (lines: Line[]): void => {
-    if (lines.length > 6) throw new RangeError(`An I Ching rack holds six lines; received ${lines.length}.`)
+    if (lines.length > 6) throw new RangeError(`An I Ching hexagram holds six lines; received ${lines.length}.`)
     rows.forEach((row, i) => {
       const value = lines[i]
       row.setAttribute('visibility', value ? 'visible' : 'hidden')
@@ -45,7 +41,7 @@ export function initIChingMachine({ L }: Context, action: () => void): IChingMac
       bridges[i].setAttribute('visibility', value === 7 || value === 9 ? 'visible' : 'hidden')
     })
     root.dataset.count = String(lines.length)
-    el<SVGSVGElement>('im-svg').setAttribute('aria-label', L(`I Ching casting bench, ${lines.length} of six lines assembled`, `Bàn gieo Kinh Dịch, đã lập ${lines.length}/6 hào`))
+    el<SVGSVGElement>('im-svg').setAttribute('aria-label', L(`Three I Ching coins, ${lines.length} of six lines cast`, `Ba đồng xu Kinh Dịch, đã lập ${lines.length}/6 hào`))
   }
   const clearCoins = (): void => {
     faces.forEach(face => face.replaceChildren())
@@ -54,7 +50,7 @@ export function initIChingMachine({ L }: Context, action: () => void): IChingMac
   const showCoins = (values: Coins): void => {
     values.forEach((value, i) => {
       coins[i].dataset.value = String(value)
-      faces[i].innerHTML = value === 2 ? '<path class="im-stamp" d="M-6 -2h3v4h-3zM3 -2h3v4H3zM-2 -6h4v3h-4zM-2 3h4v3h-4z"/>' : '<circle class="iso-line" data-tone="hi" r="4.5"/>'
+      faces[i].innerHTML = value === 2 ? '<path class="im-stamp" d="M-21 -4h6v8h-6zM15 -4h6v8h-6zM-4 -21h8v6h-8zM-4 15h8v6h-8z"/>' : '<circle class="im-plain" r="17"/>'
     })
   }
   const ready = (): void => {

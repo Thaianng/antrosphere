@@ -1,6 +1,6 @@
 import { toLunar } from '../src/lunar.ts'
-import { initLandingMotion } from '../src/landing-motion.ts'
-import { assembleCalendar } from './welcome-transition.ts'
+import { moonAt } from '../src/calendar-machine.ts'
+import { lunarDisc } from './lunar-disc.ts'
 import { readAccount, readHome, type Account, type HomeContext } from '../src/home-context.ts'
 import { upcomingBirthdays, vietnamDay, toolLink, toolNames, type Tool } from '../src/home.ts'
 import { getLocal, setLocal, type startVisit } from '../src/visits.ts'
@@ -19,25 +19,19 @@ export function initWelcome({ VI, L, LOCALE, atlas, visit }: WelcomeContext, onE
   let entered = false, currentHome: HomeContext | null = null, currentUser: Account | null = null
   const visible = document.documentElement.classList.contains('calendar-welcome')
   if (visible) visit.track('landing', 'view')
-  const motion = document.documentElement.classList.contains('calendar-welcome') ? initLandingMotion(welcome, {
-    active: () => document.documentElement.classList.contains('calendar-welcome') && !welcome.classList.contains('welcome-assembling'),
-    reveal: '.welcome-header, .welcome-copy > :not([data-motion-title]), .welcome-preview, .welcome-footer',
-  }) : null
   const copy: [string, string, string][] = [
-    ['welcome-eyebrow', 'A DAILY RHYTHM. A PERSONAL SKY.', 'MỘT NHỊP SỐNG. MỘT KHOẢNG TRỜI.'],
-    ['welcome-title-first', 'A vast sky.', 'Bầu trời rộng lớn.'],
-    ['welcome-title-second', 'A little space of your own.', 'Một góc trời của riêng bạn.'],
-    ['welcome-lead', 'Follow the lunar calendar, discover the sky at your birth, and keep the days that matter close.', 'Xem lịch âm, khám phá bầu trời ngày sinh và ghi lại những ngày đáng nhớ.'],
-    ['welcome-cta-label', 'Discover your day', 'Khám phá ngày của bạn'],
+    ['welcome-title-first', 'The lunar calendar,', 'Lịch âm,'],
+    ['welcome-title-second', 'under an open sky.', 'nhìn từ bầu trời.'],
+    ['welcome-lead', 'Follow the Moon, explore your birth chart, and make room for your day.', 'Xem ngày âm, đọc lá số và ghi lại một ngày của bạn.'],
+    ['welcome-cta-label', 'Open today’s calendar', 'Xem lịch hôm nay'],
     ['welcome-skip-label', 'Calendar', 'Vào lịch'],
-    ['welcome-note', 'Start exploring. No account needed.', 'Bắt đầu khám phá, chưa cần tài khoản.'],
-    ['welcome-moon-label', 'ONE MOON. YOUR OWN STORY.', 'CÙNG MỘT MẶT TRĂNG. MỘT CÂU CHUYỆN RIÊNG.'],
-    ['welcome-today-label', '01 / YOUR CALENDAR', '01 / LỊCH HÔM NAY'],
-    ['welcome-sky-label', '02 / YOUR BIRTH SKY', '02 / BẦU TRỜI NGÀY SINH'],
-    ['welcome-sky-title', 'The moment your story began.', 'Khoảnh khắc bạn đến với thế giới.'],
-    ['welcome-journal-label', '03 / YOUR JOURNAL', '03 / NHẬT KÝ CỦA BẠN'],
-    ['welcome-journal-title', 'A moment to check in with yourself.', 'Một phút để lắng nghe mình.'],
-    ['welcome-footer-note', 'From the rhythm of the Moon to the days of your life.', 'Từ nhịp Mặt Trăng đến những ngày của bạn.'],
+    ['welcome-note', 'No account needed to view the calendar.', 'Xem lịch không cần tài khoản.'],
+    ['welcome-today-label', 'Your calendar', 'Lịch hôm nay'],
+    ['welcome-sky-label', 'Your birth sky', 'Bầu trời ngày sinh'],
+    ['welcome-sky-title', 'Explore your birth chart.', 'Đọc lá số của bạn.'],
+    ['welcome-journal-label', 'Your journal', 'Nhật ký của bạn'],
+    ['welcome-journal-title', 'Keep a few words from today.', 'Giữ lại vài dòng hôm nay.'],
+    ['welcome-footer-note', 'Atlas Calendar, by Antrosphere.', 'Atlas Calendar, một phần của Antrosphere.'],
     ['welcome-revisit', 'Introduction', 'Giới thiệu'],
   ]
   for (const [id, en, vi] of copy) $(id).textContent = L(en, vi)
@@ -82,6 +76,9 @@ export function initWelcome({ VI, L, LOCALE, atlas, visit }: WelcomeContext, onE
   }
   const lunar = toLunar(d, m + 1, y)
   $('welcome-lunar').textContent = L(`Today · Lunar ${lunar.day}/${lunar.month}${lunar.leap ? ' (leap)' : ''}`, `Hôm nay · ${lunar.day}/${lunar.month} âm lịch${lunar.leap ? ' (nhuận)' : ''}`)
+  const moon = moonAt(Date.now())
+  document.querySelector('.welcome-moon')!.innerHTML = lunarDisc(moon.lit, moon.waxing, 'welcome-lunar-lit')
+  $('welcome-moon-label').textContent = L(`The Moon now, ${Math.round(moon.lit * 100)}% illuminated`, `Mặt Trăng lúc này, ${Math.round(moon.lit * 100)}% trăng sáng`)
   }
   renderDate()
 
@@ -100,32 +97,32 @@ export function initWelcome({ VI, L, LOCALE, atlas, visit }: WelcomeContext, onE
     if (returning) {
       const name = currentUser?.name.trim().split(/\s+/)[VI ? currentUser.name.trim().split(/\s+/).length - 1 : 0]?.slice(0, 28)
       $('welcome-title-first').textContent = name ? L(`Welcome back, ${name}.`, `Chào ${name}.`) : L('Welcome back.', 'Chào bạn trở lại.')
-      $('welcome-title-second').textContent = L('A new day. Your own rhythm.', 'Một ngày mới. Nhịp của riêng bạn.')
-      $('welcome-lead').textContent = L('Today’s calendar, the people you care about, and a little room to reflect. Pick up where you left off.', 'Lịch hôm nay, những người bạn quan tâm và một khoảng lặng cho mình. Tiếp tục từ điều bạn đang khám phá.')
+      $('welcome-title-second').textContent = L('Your day is here.', 'Hôm nay của bạn.')
+      $('welcome-lead').textContent = L('Your calendar and saved readings are right here.', 'Lịch hôm nay và những lời giải bạn đã lưu, ngay ở đây.')
       $('welcome-cta-label').textContent = L('Open today’s calendar', 'Vào lịch hôm nay')
       $('welcome-note').textContent = L('Your familiar tools are just a click away.', 'Những điều quen thuộc, chỉ cách một lần bấm.')
     }
     skyCard.href = '/cua-toi#natal'; skyCard.dataset.usageTarget = 'natal'
-    $('welcome-sky-label').textContent = L('02 / YOUR BIRTH SKY', '02 / BẦU TRỜI NGÀY SINH')
-    $('welcome-sky-title').textContent = L('The moment your story began.', 'Khoảnh khắc bạn đến với thế giới.')
+    $('welcome-sky-label').textContent = L('Your birth sky', 'Bầu trời ngày sinh')
+    $('welcome-sky-title').textContent = L('Explore your birth chart.', 'Đọc lá số của bạn.')
     const upcoming = upcomingBirthdays(currentHome?.birthdays ?? [], today)[0]
     const reading = currentHome?.reading, resume = reading && toolLink(reading.kind, reading.id)
     if (upcoming && upcoming.days <= 30) {
-      $('welcome-sky-label').textContent = L('02 / DAYS THAT MATTER', '02 / NHỮNG NGÀY ĐÁNG NHỚ')
+      $('welcome-sky-label').textContent = L('An upcoming birthday', 'Sinh nhật sắp tới')
       $('welcome-sky-title').textContent = `${L('Birthday', 'Sinh nhật')} ${upcoming.person.name.slice(0, 40)} · ${upcoming.days === 0 ? L('today', 'hôm nay') : L(`in ${upcoming.days} days`, `còn ${upcoming.days} ngày`)}`
       skyCard.href = `/?view=calendar&date=${upcoming.day}`; skyCard.dataset.usageTarget = 'birthdays'
     } else if (resume && reading) {
       const tool = reading.kind === 'numerology' ? 'num' : reading.kind as Tool
-      $('welcome-sky-label').textContent = L('02 / PICK UP WHERE YOU LEFT OFF', '02 / TIẾP TỤC KHÁM PHÁ')
+      $('welcome-sky-label').textContent = L('Your saved reading', 'Lời giải đã lưu')
       $('welcome-sky-title').textContent = `${L(...toolNames[tool])} · ${reading.status === 'done' ? L('open your saved reading', 'mở lời giải đã lưu') : L('your reading is in progress', 'lời giải đang được viết')}`
       skyCard.href = resume; skyCard.dataset.usageTarget = tool
     }
     journalCard.href = '/cua-toi#journal-today'; journalCard.dataset.usageTarget = 'journal'
-    $('welcome-journal-label').textContent = L('03 / YOUR JOURNAL', '03 / NHẬT KÝ CỦA BẠN')
-    $('welcome-journal-title').textContent = currentHome?.journal.today ? L('Today is saved. Come back to your words.', 'Hôm nay đã được ghi lại. Đọc lại vài dòng của bạn.') : L('A moment to check in with yourself.', 'Một phút để lắng nghe mình.')
+    $('welcome-journal-label').textContent = L('Your journal', 'Nhật ký của bạn')
+    $('welcome-journal-title').textContent = currentHome?.journal.today ? L('Read today’s entry.', 'Đọc lại trang hôm nay.') : L('Keep a few words from today.', 'Giữ lại vài dòng hôm nay.')
     const lookback = currentHome?.journal.months.find(m => m.count >= MIN_ENTRIES && (m.month !== today.slice(0, 7) ? day <= 7 : day >= 25))
     if (lookback) {
-      $('welcome-journal-label').textContent = L('03 / A MONTH TO LOOK BACK ON', '03 / NHÌN LẠI MỘT THÁNG')
+      $('welcome-journal-label').textContent = L('Your month', 'Nhìn lại một tháng')
       $('welcome-journal-title').textContent = L(`${lookback.count} entries. Take a look at ${+lookback.month.slice(5)}/${lookback.month.slice(0, 4)}.`, `${lookback.count} trang nhật ký. Nhìn lại tháng ${+lookback.month.slice(5)}/${lookback.month.slice(0, 4)} nhé.`)
       journalCard.href = `/cua-toi?month=${lookback.month}#journal-lookback`; journalCard.dataset.usageTarget = 'lookback'
     }
@@ -168,18 +165,14 @@ export function initWelcome({ VI, L, LOCALE, atlas, visit }: WelcomeContext, onE
     entered = true
     remember()
     visit.track('landing', 'enter', 'calendar'); visit.track('calendar', 'view')
-    const finish = () => {
-      document.documentElement.classList.remove('calendar-welcome')
-      motion?.destroy()
-      const url = new URL(location.href)
-      if (url.searchParams.has('intro')) { url.searchParams.delete('intro'); history.replaceState(null, '', url) }
-      window.scrollTo(0, 0)
-      const title = $('m-title')
-      title.tabIndex = -1
-      title.focus({ preventScroll: true })
-      void onEnter()
-    }
-    assembleCalendar(welcome, finish)
+    document.documentElement.classList.remove('calendar-welcome')
+    const url = new URL(location.href)
+    if (url.searchParams.has('intro')) { url.searchParams.delete('intro'); history.replaceState(null, '', url) }
+    window.scrollTo(0, 0)
+    const title = $('m-title')
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+    void onEnter()
   }
   document.querySelectorAll<HTMLButtonElement>('[data-welcome-enter]').forEach(button => { button.onclick = enter })
   welcome.addEventListener('click', e => {

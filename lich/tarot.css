@@ -1,4 +1,4 @@
-/* The shuffler, face-down spread and reading share one continuous session. */
+/* The deck, face-down spread and reading share one continuous session. */
 .tarot { --tr-paper: #101b32; }
 .tr-steps { display: flex; gap: 0; margin: 0 0 24px; padding: 0; list-style: none; counter-reset: step; }
 .tr-steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px 8px; border-bottom: 1px solid var(--edge); color: var(--dim); font-size: 13px; counter-increment: step; }
@@ -31,9 +31,11 @@
 .tarot .machine-bottom { gap: 8px; font-size: 10px; letter-spacing: 0; }
 .tarot .machine-bottom output { flex: none; font-variant-numeric: tabular-nums; }
 .tarot .tm-card-name { min-height: 2.8em; margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--dim); max-width: none; }
-.tarot .tm-release { border: 1px solid transparent; }
+.tarot .tm-release { left: 34.375%; top: 50%; width: 20.625%; height: 55%; min-width: 44px; min-height: 44px; border: 1px solid transparent; border-radius: 8px; }
 .tarot .tm-release:hover:not(:disabled), .tarot .tm-release:focus-visible { background: #ffe4b114; border-color: #e7d6b3; box-shadow: none; }
 .tarot .tm-release:disabled { cursor: default; }
+.tm-table-ring { fill: none; stroke: var(--warm); stroke-width: .6; opacity: .12; }
+.tm-table-mark { fill: none; stroke: var(--warm); stroke-width: .7; opacity: .4; }
 .tr-spread-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 24px; }
 .tr-spread-head h3 { margin: 0; color: var(--fg); font-size: 15px; font-weight: 500; }
 .tr-spread-head output { flex: none; color: var(--dim); font: 11px var(--mono); font-variant-numeric: tabular-nums; }
@@ -47,7 +49,7 @@
 .tarot .tcard:disabled:hover .face, .tarot .tcard:disabled:hover .back { box-shadow: 0 10px 28px #0007; }
 .tarot .tcard .num { width: 24px; height: 24px; }
 .tarot .tcard .in { transition-duration: .45s; }
-.tarot .tcard.up .art *, .tarot .tcard.up .shine, .tarot .tcard .tw, .tarot .tcard .back .spin { animation: none; }
+.tarot .tcard .tw, .tarot .tcard .back .spin { animation: none; }
 .tarot .cap { color: #b9c6da; font-size: 12px; }
 .tr-table-hint { margin: 20px auto 0; max-width: 40ch; text-align: center; font-size: 12px; line-height: 1.6; color: var(--dim); }
 .tarot .tr-pick { margin: 0 0 20px; text-align: left; }

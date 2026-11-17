@@ -1,15 +1,12 @@
 // The Tử Vi chart (lá số) drawn the way Vietnamese charts are laid out: twelve palaces round a centre that holds the birth
 // details. The stars come from src/tuvi.ts (checked against lyso.vn); this file only lays them out.
-import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { tuvi, tuviDay, toVietnamTime, fromRange, HOUR_RANGES, MAJOR, ELEMENT, HUNG, CHOICES, stemBranch, palaceRelations, type TuVi, type TuViChoices } from '../src/tuvi.ts'
 import { basic, BASIC_VERSION } from '../src/tuvi-basic.ts'
 import { TUVI_HEADINGS } from '../src/tuvi-reading.ts'
 import { feedback } from './feedback.ts'
 import { toLunar, fromLunar, monthName, dayName, CAN, CHI } from '../src/lunar.ts'
 import { patterns } from '../src/tuvi-patterns.ts'
-import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc } from '../src/tuvi-han.ts'
-import { DIEU_BODY } from '../src/cuudieu.ts'
-import { aiReadings, AI_ICONS } from './ai.ts'
+import { AI_INTRO, aiReadings, AI_ICONS } from './ai.ts'
 import { Doc, busy, domItems, snapshot } from './pdf.ts'
 import { tzLabel } from './starmap.ts'
 import { initTuViMachine } from './tuvi-machine.ts'
@@ -69,27 +66,21 @@ export function initTuVi(ctx: Ctx) {
     const dayStem = (l.jd + 9) % 10, hourStem = (dayStem % 5) * 2 + c.hour
     const mid = el('div', 'tv-mid'), dl = el('dl')
     const row = (k: string, ...v: string[]) => { dl.append(el('dt', '', k)); const dd = el('dd'); dd.append(...v.map((x) => el('span', '', x))); dl.append(dd) }
-    if (name) row(L('Name', 'Họ tên'), name)
     row(L('Year', 'Năm'), String(y), stemBranch(c.yearStem, c.yearBranch))
     row(L('Month', 'Tháng'), `${m} · ${L('lunar', 'âm')} ${l.month}${l.leap ? L(' leap', ' nhuận') : ''}`, monthName(l))
     row(L('Day', 'Ngày'), `${d}${d !== d0 ? L(' (Tý of the next day)', ' (giờ Tý tính sang ngày sau)') : ''} · ${L('lunar', 'âm')} ${l.day}`, dayName(l.jd))
     row(L('Hour', 'Giờ'), shown, `${CAN[hourStem % 10]} ${CHI[c.hour]}`)
     row(L('Year viewed', 'Năm xem'), String(c.view), `${stemBranch((c.view + 6) % 10, (c.view + 8) % 12)} · ${c.view - l.year + 1} ${L('years (lunar)', 'tuổi')}`)
-    // the almanac's reading of the year viewed, by lunar age
-    const age = c.view - c.lunar.year + 1, TONE = { good: L('good', 'tốt'), bad: L('bad', 'xấu'), mixed: L('middling', 'trung') }
-    if (age >= 1) {
-      const dieu = saoChieuMenh(age, c.gender), tt = tamTai(c.yearBranch, (c.view + 8) % 12), kl = kimLau(age), ho = hoangOc(age)
-      row(L(`Year star ${c.view}`, `Sao chiếu mệnh ${c.view}`), dieu, TONE[DIEU_TONE[dieu]], L(`= ${DIEU_BODY[dieu].name[1]}`, `= ${DIEU_BODY[dieu].name[0]}`))
-      const han = [tt && L(`Tam tai, year ${tt} of 3`, `Tam tai (năm thứ ${tt})`), kl, ho && `${ho[0]} (${TONE[ho[1]]})`].filter(Boolean) as string[]
-      if (han.length) row(L('Age taboos', 'Hạn tuổi'), ...han)
-    }
     const yang = c.yearStem % 2 === 0
     row(L('Yin/yang', 'Âm dương'), `${yang ? 'Dương' : 'Âm'} ${c.gender === 'male' ? 'Nam' : 'Nữ'}`, c.amDuong)
     row(L('Destiny (Mệnh)', 'Mệnh'), c.napAm)
     row(L('Cục', 'Cục'), c.cucName, c.menhCuc, `Thân cư ${c.palaces[c.than].name}`)
     row(L('Mệnh lord', 'Mệnh chủ'), c.menhChu)
     row(L('Thân lord', 'Thân chủ'), c.thanChu)
-    mid.append(el('canvas'), dl)
+    const title = el('h3', 'tv-mid-title', L('Tử Vi chart', 'Lá số Tử Vi'))
+    mid.append(el('canvas'), title)
+    if (name) mid.append(el('p', 'tv-chart-name', name))
+    mid.append(dl)
     return mid
   }
 
@@ -119,8 +110,8 @@ export function initTuVi(ctx: Ctx) {
     }
     const line = (a: number, z: number, color: string, dash: number[]) => { g.beginPath(); g.setLineDash(dash); g.strokeStyle = color; g.moveTo(...pt(a)); g.lineTo(...pt(z)); g.stroke() }
     g.lineWidth = 1.3
-    line(b, hop[0], 'rgba(255, 184, 107, 0.55)', []); line(hop[0], hop[1], 'rgba(255, 184, 107, 0.55)', []); line(hop[1], b, 'rgba(255, 184, 107, 0.55)', [])
-    line(b, xung, 'rgba(130, 180, 255, 0.6)', [5, 4])
+    line(b, hop[0], 'rgba(231, 196, 139, 0.38)', []); line(hop[0], hop[1], 'rgba(231, 196, 139, 0.38)', []); line(hop[1], b, 'rgba(231, 196, 139, 0.38)', [])
+    line(b, xung, 'rgba(165, 191, 206, 0.4)', [5, 4])
     // the sentence
     const at = (i: number) => {
       const majors = c.palaces[i].stars.filter((s) => MAJOR.includes(s.name)).map((s) => s.name + (s.bright ? ` (${s.bright})` : ''))
@@ -291,7 +282,6 @@ export function initTuVi(ctx: Ctx) {
       redraw(); $('tv-read').scrollIntoView({ behavior: 'smooth', block: 'start' })
     },
     parts: TUVI_HEADINGS,
-    rate: (r, i) => feedback(L, 'ai-v1', 'ai', TUVI_HEADINGS.vi[i], String(r.id)),
     login: () => ctx.login(),
     examples: [['What should I watch for in the year viewed?', 'Năm xem tôi nên lưu ý điều gì?'], ['Which line of work suits me?', 'Tôi hợp với nghề nghiệp nào?'], ['What does my Phu Thê palace say?', 'Cung Phu Thê của tôi nói gì?']],
     note: ['Written by a language model from the chart above (it is sent only the stars, not the name), so it can be wrong or contradict itself. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số ở trên (chỉ gửi vị trí các sao, không gửi tên), nên có thể sai hoặc mâu thuẫn. Đã lưu trong tài khoản của bạn.'],
@@ -336,9 +326,8 @@ export function initTuVi(ctx: Ctx) {
   $('t-tv').textContent = L('Tử Vi chart', 'Lá số Tử Vi')
   $('tv-traditional-title').textContent = L('Traditional chart', 'Lá số truyền thống')
   $('tv-expand').dataset.chartTitle = L('Traditional Tử Vi chart', 'Lá số Tử Vi truyền thống')
-  $('tv-explore-title').textContent = L('Explore the palaces', 'Khám phá cung')
+  $('tv-explore-title').textContent = L('Trine & opposition diagram', 'Sơ đồ tam hợp và xung chiếu')
   $('tv-scroll-hint').textContent = L('Scroll sideways to see all twelve palaces, or choose View larger.', 'Vuốt ngang để xem đủ 12 cung, hoặc chọn Xem lớn.')
-  $('tv-lead').textContent = L('Twelve palaces, a quick overview, and an AI reading in depth (sign in).', 'Lá số 12 cung, tổng quan nhanh, và luận giải sâu bằng AI (cần đăng nhập).')
   $('t-tv-note').textContent = L('The chart of Tử Vi đẩu số, placed by the rules of the Vietnamese books (Thái Thứ Lang) from the lunar date and hour of birth in Vietnam time (UTC+7; a birth abroad is converted from its time zone); a leap month counts as the month it repeats (see the options). Checked star by star against charts from lyso.vn. Like astrology, it has no scientific basis.',
     'Lá số Tử Vi đẩu số, an sao theo sách Việt (Thái Thứ Lang) từ ngày giờ sinh âm lịch theo giờ Việt Nam (UTC+7; sinh ở nước ngoài thì đổi từ múi giờ nơi sinh); tháng nhuận tính như tháng thường cùng số (đổi được trong tùy chọn an sao). Đã đối chiếu từng sao với lá số của lyso.vn. Cũng như chiêm tinh, Tử Vi không có cơ sở khoa học.')
   for (const [id, en, vi] of [['l-tv-from', 'From a birthday', 'Lấy từ ngày sinh'], ['l-tv-name', 'Name', 'Họ tên'], ['l-tv-cal', 'Calendar', 'Lịch'], ['l-tv-date', 'Date of birth', 'Ngày sinh (dương lịch)'], ['l-tv-lunar', 'Lunar date of birth (day, month, year)', 'Ngày sinh âm lịch (ngày, tháng, năm)'], ['l-tv-ll', 'leap month', 'tháng nhuận'], ['l-tv-mode', 'Time of birth', 'Giờ sinh'], ['l-tv-time', 'Time (where born)', 'Giờ (tại nơi sinh)'], ['l-tv-range', 'Range (where born)', 'Khoảng giờ (tại nơi sinh)'], ['t-tv-how', 'How the chart is set up', 'Cách lập lá số'], ['l-tv-tz', 'Time zone there', 'Múi giờ nơi sinh'], ['l-tv-gender', 'Gender', 'Giới tính'], ['l-tv-view', 'Year to view', 'Năm xem'], ['t-tv-pdf', 'Download PDF', 'Tải PDF'],
@@ -347,7 +336,7 @@ export function initTuVi(ctx: Ctx) {
   $('tv-opts-note').textContent = L('The books agree on almost every star; these are the places they don’t. The defaults are Thái Thứ Lang’s, which Lyso and most Vietnamese charts use. A star an option moves is dashed; the AI reading uses the chart as set here.',
     'Các sách thống nhất gần hết cách an sao; đây là những chỗ còn khác nhau. Mặc định theo Thái Thứ Lang, như Lyso và phần lớn lá số Việt Nam. Sao bị đổi chỗ so với mặc định có viền nét đứt; luận giải AI dùng đúng lá số đang chọn ở đây.')
   $('tv-ai').textContent = L('Full reading by AI', 'Luận giải chi tiết bằng AI')
-  $('tv-ai-intro').textContent = L(`An AI reading of this chart in five parts, kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`, `AI viết 5 phần từ lá số này, lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
+  $('tv-ai-intro').textContent = L(...AI_INTRO)
   $('tv-need').textContent = L('Enter the date and time of birth to set up the chart.', 'Nhập ngày và giờ sinh để lập lá số.')
   $('tv-legend').textContent = L('Brightness: M miếu (strongest), V vượng, Đ đắc, B bình, H hãm (weakest). Colours: the star’s element (metal, wood, water, fire, earth). L. marks the annual stars of the year viewed; each palace’s foot gives the year of its tiểu hạn, its Tràng Sinh stage and its month in the year viewed; the number top right is the age its ten-year period (đại hạn) starts.',
     'Độ sáng: M miếu, V vượng, Đ đắc, B bình, H hãm. Màu chữ theo ngũ hành của sao: Kim, Mộc, Thủy, Hỏa, Thổ. Sao có chữ L. là sao lưu của năm xem; chân mỗi cung ghi năm tiểu hạn, vòng Tràng Sinh và tháng lưu của năm xem; số ở góc trên bên phải là tuổi bắt đầu đại hạn.')

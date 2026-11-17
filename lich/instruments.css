@@ -21,19 +21,24 @@
 .hero-instrument-reading h3 { margin: 0 0 16px; font-size: 20px; font-weight: 500; color: var(--warm); }
 .hero-instrument-reading p { margin: 0 0 12px; color: #b7c3d6; font-size: 13px; line-height: 1.7; }
 .hero-instrument-reading p b { font-weight: 500; color: var(--fg); }
-.vm-figure .vm-slot { position: absolute; width: 7.6%; height: 6.6%; min-width: 44px; min-height: 44px; border: 1px solid transparent; border-radius: 6px; transform: translate(-50%, -50%); padding: 0; }
+.vm-figure .vm-slot { position: absolute; width: 11.43%; height: 10%; min-width: 44px; min-height: 44px; border: 1px solid transparent; border-radius: 8px; transform: translate(-50%, -50%); padding: 0; }
 .vm-slot:hover, .vm-slot:focus-visible { background: #ffe4b114; border-color: #e7d6b3; }
 .vm-slot:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+.vm-figure .instrument-crown { width: 22%; height: 27%; }
+.vm-slot:active, .vm-figure .instrument-crown:active { transform: translate(-50%, -50%) scale(.98); }
+.vm-orbit { fill: none; stroke: var(--anatomy-mid); stroke-width: .6; opacity: .25; }
+.vm-node, .vm-centre { fill: var(--anatomy-paper); stroke: var(--anatomy-lo); stroke-width: .7; }
+.vm-centre { stroke: var(--anatomy-mid); }
 .vm-selector { transform-origin: 0 0; }
 .vm-selector path { fill: #e8c27a; stroke: #fff3d2; stroke-width: .4; }
 .vm-star-pins circle { fill: var(--anatomy-mid); }
 .vm-star-pins .major { fill: var(--anatomy-lit); }
 .vm-star-pins .annual { fill: #a8d6ec; }
-.vm-selected .iso-edge { stroke: var(--anatomy-lit); }
-.vm-trine .iso-edge { stroke: #c2aa79; }
-.vm-opposite .iso-edge { stroke: #9dc4e8; }
-.vm-trine-link .iso-line { stroke: #d3b77c; opacity: .65; }
-.vm-opposite-link .iso-line { stroke: #9dc4e8; stroke-dasharray: 4 3; opacity: .75; }
+.vm-selected .vm-node { fill: color-mix(in srgb, var(--warm) 10%, var(--anatomy-paper)); stroke: var(--anatomy-lit); }
+.vm-trine .vm-node { stroke: #c2aa79; }
+.vm-opposite .vm-node { stroke: #9dc4e8; }
+.vm-trine-link path { fill: none; stroke: #d3b77c; stroke-width: 1; opacity: .65; }
+.vm-opposite-link path { fill: none; stroke: #9dc4e8; stroke-width: 1; stroke-dasharray: 4 3; opacity: .75; }
 .vm-star-list { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 16px 0; margin: 16px 0; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); list-style: none; font-size: 12px; color: #b7c3d6; }
 .vm-star-list .major { color: var(--warm); }
 .pm-controls .chk { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: #b7c3d6; }
@@ -59,10 +64,10 @@
 .instrument-figure[data-theme='light'] { --instrument-warm: #8b5e20; --instrument-blue: #24566e; --instrument-fail: #9b4636; }
 .instrument-figure[data-theme='light'] .vm-selector path { fill: var(--instrument-warm); stroke: var(--instrument-warm); }
 .instrument-figure[data-theme='light'] .vm-star-pins .annual { fill: var(--instrument-blue); }
-.instrument-figure[data-theme='light'] .vm-trine .iso-edge, .instrument-figure[data-theme='light'] .vm-trine-link .iso-line { stroke: var(--instrument-warm); opacity: 1; }
-.instrument-figure[data-theme='light'] .vm-opposite .iso-edge, .instrument-figure[data-theme='light'] .vm-opposite-link .iso-line { stroke: var(--instrument-blue); opacity: 1; }
+.instrument-figure[data-theme='light'] .vm-trine .vm-node, .instrument-figure[data-theme='light'] .vm-trine-link path { stroke: var(--instrument-warm); opacity: 1; }
+.instrument-figure[data-theme='light'] .vm-opposite .vm-node, .instrument-figure[data-theme='light'] .vm-opposite-link path { stroke: var(--instrument-blue); opacity: 1; }
 .instrument-figure[data-theme='light'] .instrument-crown:focus-visible, .instrument-figure[data-theme='light'] .vm-slot:focus-visible { outline-color: var(--instrument-warm); }
-@media (max-width: 560px) { .pm-time { flex-wrap: wrap; } .pm-time .field { order: -1; flex-basis: 100%; } .pm-time button { flex: 1; } }
+@media (max-width: 560px) { .vm-figure .instrument-digits { font-size: 22px; } .pm-time { flex-wrap: wrap; } .pm-time .field { order: -1; flex-basis: 100%; } .pm-time button { flex: 1; } }
 @media (max-width: 900px) {
   .hero-instrument { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .hero-instrument-reading { max-width: 680px; width: 100%; margin: auto; }

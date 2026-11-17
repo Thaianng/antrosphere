@@ -78,7 +78,6 @@
 .tm-release:active { transform: translate(-50%, -50%) scale(.97); }
 .tm-card-name { min-height: 24px; margin: 16px 0 6px; font-size: 16px; color: #e7d6b3; font-weight: 400; text-align: center; }
 .tm-figure figcaption { text-align: center; max-width: 580px; margin: auto; }
-.deck-seam { stroke-width: .35; opacity: .55; }
 @media (max-width: 860px) { .calendar-machine { order: 1; } }
 .machine-figure :focus-visible { outline: 2px solid #e7d6b3; outline-offset: 3px; }
 .machine-figure[data-theme="light"] { --anatomy-paper: #f5f1e8; --anatomy-top: #fffdf7; --anatomy-hi: #30343a; --anatomy-mid: #696b70; --anatomy-lo: #b1ada6; --anatomy-lit: #29251d; --anatomy-shade-0: #bdb9b1; --anatomy-shade-1: #d2cec5; --anatomy-shade-2: #e2ded5; --anatomy-shade-3: #ece8df; }

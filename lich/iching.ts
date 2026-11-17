@@ -1,11 +1,10 @@
 // I Ching (Kinh Dịch): ask a question (or not), cast a hexagram by tossing three coins six times or by the present moment
 // (Mai Hoa), and see the primary hexagram build up line by line from the bottom, then the one it changes into and the
 // nuclear one, with the texts to read. The AI reading and follow-up questions come from lich/ai.ts, as for tarot.
-import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { hexagrams, hexName, maiHoa, maiHoaMoment, tossCoins, coinLine, cleanIChing, lineName, focus, theDung, TRIGRAMS, MAX_ICHING_QUESTION, type Coins, type Line, type Hexagram } from '../src/iching.ts'
 import { HEX_TEXT, ALL_MOVING } from '../src/iching-text.ts'
 import { CHI } from '../src/lunar.ts'
-import { aiReadings } from './ai.ts'
+import { AI_INTRO, aiReadings } from './ai.ts'
 import { shareButton } from './share.ts'
 import { initIChingMachine } from './iching-machine.ts'
 import './iching.css'
@@ -136,7 +135,7 @@ export function initIChing(ctx: Ctx) {
     $('ic-views').hidden = !machine || method !== 'coins' || (phase !== 'read' && phase !== 'changing')
     primary.setAttribute('aria-pressed', String(view === 'primary')); changed.setAttribute('aria-pressed', String(view === 'changed'))
     $('ic-table-hint').textContent = phase === 'read' || phase === 'changing'
-      ? moving ? method === 'time' ? L('Moving line: ○ old yang, × old yin. Its change appears in the changed hexagram.', 'Hào động: ○ lão dương, × lão âm. Sự thay đổi đã thể hiện ở quẻ biến.') : L('Moving lines: ○ old yang, × old yin. Compare their change on the bench.', 'Hào động: ○ lão dương, × lão âm. Xem chúng đổi trên bàn gieo.') : L('No moving lines: this cast has no changed hexagram.', 'Không có hào động: quẻ này không có quẻ biến.')
+      ? moving ? method === 'time' ? L('Moving line: ○ old yang, × old yin. Its change appears in the changed hexagram.', 'Hào động: ○ lão dương, × lão âm. Sự thay đổi đã thể hiện ở quẻ biến.') : L('Moving lines: ○ old yang, × old yin. Switch between the primary and changed views.', 'Hào động: ○ lão dương, × lão âm. Đổi giữa quẻ chủ và quẻ biến để so sánh.') : L('No moving lines: this cast has no changed hexagram.', 'Không có hào động: quẻ này không có quẻ biến.')
       : L('The primary builds first. Changed and nuclear hexagrams appear after six lines.', 'Quẻ chủ được lập trước. Đủ sáu hào mới có quẻ biến và quẻ hỗ.')
     $('ic-ai-cta').hidden = phase !== 'read' || ai.shown()
     machine?.setAction({ label: castBtn.textContent, disabled: castBtn.disabled })
@@ -240,8 +239,7 @@ export function initIChing(ctx: Ctx) {
   for (const b of methodBtns) b.textContent = b.dataset.method === 'coins' ? L('Three coins', 'Gieo đồng xu') : L('By the time (Mai Hoa)', 'Theo giờ (Mai Hoa)')
   $('t-ic-list').textContent = L('The hexagram, what to read', 'Lời quẻ, lời hào cần đọc')
   $('ic-ai').textContent = L('Reading by AI', 'Luận quẻ bằng AI')
-  $('ic-ai-intro').textContent = L(`A reading of this hexagram and your question, written by a language model: the answer or overview, what the hexagram says, what to watch and advice. Kept in your account (sign in; ${AI_CALLS_PER_DAY} free AI calls per day shared by all features, including follow-up questions; resets at 00:00 Vietnam time).`,
-    `Bài luận quẻ theo câu hỏi của bạn, do mô hình ngôn ngữ viết: trả lời câu hỏi, quẻ nói gì, điều cần lưu ý và lời khuyên. Được lưu trong tài khoản (cần đăng nhập; ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày dùng chung mọi chức năng, kể cả hỏi thêm; cấp lại lúc 00:00 giờ Việt Nam).`)
+  $('ic-ai-intro').textContent = L(...AI_INTRO)
 
   setMethod(localStorage.getItem('iching-method') === 'time' ? 'time' : 'coins'); render(null, [])
   const stored = JSON.parse(localStorage.getItem('iching-cast') ?? 'null') as Cast | null

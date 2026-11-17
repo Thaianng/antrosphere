@@ -14,7 +14,7 @@ import { initCouple } from './couple.ts'
 import { initNumerology } from './numerology.ts'
 import { initYear } from './year.ts'
 import { initChartView } from './chart-view.ts'
-import { almanacBlock, dayCard, initToday, initPickDays, account } from './today.ts'
+import { almanacBlock, initToday, initPickDays, account } from './today.ts'
 import { initTuck } from './tuck.ts'
 import { initJournal } from './journal.ts'
 import { initTet } from './tet.ts'
@@ -24,7 +24,9 @@ import { startVisit } from '../src/visits.ts'
 import { TARGETS } from '../src/usage-schema.ts'
 import { calendarDate } from '../src/home.ts'
 import { initAiQuota } from './ai-quota.ts'
+import { lunarDisc } from './lunar-disc.ts'
 import './style.css'
+import './observatory.css'
 
 /** The main atlas; "See the sky at that moment" opens it there (?t=ISO#sky). */
 const host = location.hostname
@@ -45,7 +47,7 @@ const trackTarget = (event: 'feature' | 'complete', target: string) => {
 }
 document.addEventListener('usage-complete', e => trackTarget('complete', (e as CustomEvent<string>).detail))
 document.addEventListener('click', e => {
-  if (document.documentElement.matches('.calendar-welcome, .calendar-entering')) return
+  if (document.documentElement.classList.contains('calendar-welcome')) return
   const el = (e.target as Element).closest('button, a, summary')
   if (!el) return
   const tab = el.getAttribute('aria-controls')
@@ -146,14 +148,12 @@ function renderDay() {
   const mo = moonAt(noon), next = termDays(addDays(sel, 1), 20).values().next().value
   const date = new Date(Date.UTC(sel.y, sel.m - 1, sel.d)).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
   const rows: [string, string][] = [
-    [L('Lunar date', 'Ngày âm'), `${l.day}/${l.month}${l.leap ? L(' (leap month)', ' (tháng nhuận)') : ''}`],
     [L('Day', 'Ngày'), dayName(l.jd)], [L('Month', 'Tháng'), monthName(l)], [L('Year', 'Năm'), `${yearName(l.year)} · ${VI ? vi : en}`],
     [L('Solar term', 'Tiết khí'), VI ? term[1] : `${term[0]} (${term[1]})`],
-    [L('Moon (evening)', 'Trăng (buổi tối)'), `${Math.round(mo.lit * 100)}% · ${mo.lit > 0.97 ? L('full', 'tròn') : mo.lit < 0.03 ? L('new', 'không trăng') : mo.waxing ? L('waxing', 'đang tròn dần') : L('waning', 'đang khuyết dần')}`],
   ]
   if (next) rows.push([L('Next term', 'Tiết tiếp theo'), `${TERMS[next[0]][VI ? 1 : 0]} · ${fmtTime(next[1])}`])
   const el = $('day')
-  el.innerHTML = `<p class="kicker"></p><h2 class="big"></h2><p class="sub"></p>${f ? '<p class="feast"><b></b><span></span></p>' : ''}<dl>${rows.map(() => '<dt></dt><dd></dd>').join('')}</dl>`
+  el.innerHTML = `<p class="kicker"></p><div class="day-lunar"><div><span class="day-label">${L('Lunar day', 'Ngày âm')}</span><span class="big"></span><p class="sub"></p></div><div class="day-moon">${lunarDisc(mo.lit, mo.waxing, 'day-lunar-lit')}<span>${Math.round(mo.lit * 100)}% ${L('illuminated', 'trăng sáng')}</span></div></div>${f ? '<p class="feast"><b></b><span></span></p>' : ''}<details class="day-details"><summary>${L('Calendar details', 'Can chi và tiết khí')}</summary><dl>${rows.map(() => '<dt></dt><dd></dd>').join('')}</dl></details>`
   el.querySelector('.kicker')!.textContent = date
   el.querySelector('.big')!.textContent = `${l.day}`
   el.querySelector('.sub')!.textContent = `${L('month', 'tháng')} ${l.month}${l.leap ? L(' leap', ' nhuận') : ''} ${L('of', 'năm')} ${yearName(l.year)}`
@@ -161,7 +161,7 @@ function renderDay() {
   const dts = el.querySelectorAll('dt'), dds = el.querySelectorAll('dd')
   rows.forEach(([k, v], i) => { dts[i].textContent = k; dds[i].textContent = v })
   const t = vnNow()
-  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d, ATLAS), dayCard({ VI, L }, sel.y, sel.m, sel.d), dayJournal.root)
+  el.append(almanacBlock({ VI, L }, sel.y, sel.m, sel.d, t.y === sel.y && t.m === sel.m && t.d === sel.d, ATLAS), dayJournal.root)
   dayJournal.show(`${sel.y}-${String(sel.m).padStart(2, '0')}-${String(sel.d).padStart(2, '0')}`)
 }
 
@@ -344,15 +344,21 @@ $('me-today').hidden = AREA !== 'me'
 $('tools').hidden = AREA === 'cal'
 { // on the calendar, a way into the Tử Vi chart (it opens there whatever tool was used last)
   const go = $('go-tuvi') as HTMLAnchorElement
-  go.hidden = AREA !== 'cal'; go.textContent = L('Set up your Tử Vi chart →', 'Lập lá số Tử Vi →')
-  const bazi = $('go-bazi') as HTMLAnchorElement
-  bazi.hidden = AREA !== 'cal'; bazi.textContent = L('Explore your BaZi · Four Pillars →', 'Lập lá số Bát tự · Tứ trụ →')
+  go.hidden = AREA !== 'cal'; go.textContent = L('Explore your birth charts', 'Khám phá lá số của bạn')
 }
-$('lang').textContent = VI ? 'English' : 'Tiếng Việt'
+const intro = {
+  cal: [L('Your calendar', 'Lịch của bạn'), L('Lunar dates, good hours and the Moon tonight.', 'Ngày âm, giờ hoàng đạo và Mặt Trăng tối nay.')],
+  me: [L('Your own sky', 'Góc trời của bạn'), L('Start with a birth date. Explore one chart at a time.', 'Bắt đầu từ ngày sinh. Đọc lá số theo cách của bạn.')],
+  explore: [L('A different perspective', 'Thêm một góc nhìn'), L('Draw a spread, cast a hexagram, or explore the stars.', 'Rút bài, gieo quẻ hoặc ngắm một bầu trời riêng.')],
+}[AREA]
+$('page-title').textContent = intro[0]
+$('page-description').textContent = intro[1]
+$('page-date').textContent = new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })
+$('lang').textContent = VI ? 'EN' : 'VI'
 $('lang').onclick = () => { try { localStorage.setItem('lang', VI ? 'en' : 'vi') } catch {} location.reload() }
 const atlas = $('atlas') as HTMLAnchorElement
 atlas.href = ATLAS
-atlas.textContent = 'Atlas of Space ↗'
+atlas.textContent = L('Universe', 'Vũ trụ')
 $('today').textContent = L('Today', 'Hôm nay')
 $('wd').innerHTML = WD.map((w) => `<span>${w}</span>`).join('')
 for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of birth', 'Ngày sinh'], ['l-b-time', 'Time (if known)', 'Giờ sinh (nếu biết)'], ['l-b-place', 'Birthplace', 'Nơi sinh'], ['l-b-gender', 'Gender', 'Giới tính'], ['l-b-self', 'This is me', 'Đây là tôi'],
@@ -361,8 +367,7 @@ for (const [id, en, vi] of [['l-b-name', 'Name', 'Tên'], ['l-b-date', 'Date of 
   ['l-sm-title', 'Title', 'Tiêu đề'], ['l-sm-date', 'Date', 'Ngày'], ['l-sm-time', 'Time', 'Giờ'], ['l-sm-place', 'Place', 'Nơi chốn'], ['l-sm-theme', 'Style', 'Kiểu']]) $(id).textContent = L(en, vi)
 $('t-birth').textContent = L('The sky on your birthday', 'Bầu trời ngày sinh')
 $('t-birth-note').textContent = L('Where the Sun, Moon and planets really were, next to the astrological signs. Worked out in your browser; a date is only kept if you sign in and save it, and saved birthdays show up in the calendar.', 'Mặt Trời, Mặt Trăng và các hành tinh thật sự ở đâu, đặt cạnh cung chiêm tinh. Mọi thứ được tính ngay trong trình duyệt; ngày sinh chỉ được lưu khi bạn đăng nhập và bấm Lưu, và sinh nhật đã lưu sẽ hiện trên lịch.')
-$('foot').textContent = L('Computed in your browser from the Moon’s and Sun’s motion (Vietnam time, UTC+7; lunar algorithm by Hồ Ngọc Đức). Part of Atlas of Space.',
-  'Tính ngay trong trình duyệt từ chuyển động của Mặt Trăng và Mặt Trời (giờ Việt Nam, UTC+7; thuật toán âm lịch của Hồ Ngọc Đức). Một phần của Atlas of Space.')
+$('foot').textContent = L('Vietnam time (UTC+7). Lunar calculations: Hồ Ngọc Đức.', 'Giờ Việt Nam (UTC+7). Thuật toán âm lịch: Hồ Ngọc Đức.')
 $('prev').onclick = () => { view = view.m === 1 ? { y: view.y - 1, m: 12 } : { y: view.y, m: view.m - 1 }; renderMonth() }
 $('next').onclick = () => { view = view.m === 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: view.m + 1 }; renderMonth() }
 $('today').onclick = () => { sel = vnNow(); view = { y: sel.y, m: sel.m }; renderMonth(); renderDay() }
@@ -454,18 +459,9 @@ initPickDays({ VI, L, LOCALE, show: (y, m, d) => { sel = { y, m, d }; view = { y
   const asked = tabs.find((t) => `#${t.getAttribute('aria-controls')}` === location.hash)
   const start = asked ?? tabs.find((t) => t.getAttribute('aria-controls') === last) ?? tabs[0] // the first tool is Tử Vi (/cua-toi), for someone who hasn't used any
   if (start) pick(start.id, false)
-  if (asked) requestAnimationFrame(() => $('tools').scrollIntoView({ block: 'start' })) // shown only now, after the browser looked for it
+  if (asked) requestAnimationFrame(() => window.scrollTo(0, 0))
   addEventListener('hashchange', () => { const t = tabs.find((x) => `#${x.getAttribute('aria-controls')}` === location.hash); if (t) pick(t.id, false) })
 }
 syncPeople()
 initWelcome({ VI, L, LOCALE, atlas: ATLAS, visit }, initAccount)
 initTuck(L)
-/** Something entered shows it was taken: a field filled in keeps a lit edge, and a field changed or a button pressed gives
- *  a short glow (style.css: .filled, .pop). */
-const pop = (el: Element) => { el.classList.remove('pop'); void (el as HTMLElement).offsetWidth; el.classList.add('pop') }
-document.addEventListener('change', (e) => {
-  const t = e.target
-  if (!(t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) || t.type === 'checkbox' || t.type === 'radio') return
-  t.classList.toggle('filled', !!t.value); pop(t)
-})
-document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('.pill, .chip'); if (b) pop(b) })

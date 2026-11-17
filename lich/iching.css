@@ -1,4 +1,4 @@
-/* The casting bench and the hexagrams share the six actual lines of one cast. */
+/* The coins and hexagrams share the six actual lines of one cast. */
 .iching .tr-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-bottom: 24px; }
 .iching .tr-q textarea { min-height: 112px; caret-color: var(--warm); }
 .iching .tr-spreads button:disabled { cursor: default; }
@@ -21,12 +21,23 @@
 .im-figure .machine-bottom { font-size: 11px; letter-spacing: 0; }
 .im-figure .machine-bottom output { flex: none; font-variant-numeric: tabular-nums; }
 .im-figure figcaption { min-height: 3.2em; margin: 12px 0 0; font-size: 12px; line-height: 1.6; }
-.im-release { position: absolute; width: 48px; height: 48px; border: 1px solid transparent; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); }
+.im-release { position: absolute; left: 30.3125%; top: 51.75%; width: 35%; height: 56%; min-width: 44px; min-height: 44px; border: 1px solid transparent; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); }
 .im-release:hover:not(:disabled), .im-release:focus-visible { background: #ffe4b114; border-color: #e7d6b3; }
+.im-release:active { transform: translate(-50%, -50%) scale(.98); }
 .im-release:disabled { cursor: default; }
-.im-stamp { fill: var(--anatomy-hi); }
-.im-coin .iso-top { fill: #726b5b; }
-.im-current .iso-edge { stroke: var(--anatomy-lit); }
+.im-table-ring { fill: none; stroke: var(--warm); stroke-width: .6; opacity: .14; }
+.im-coin-shadow { fill: #000; opacity: .35; }
+.im-brass { fill: url(#im-brass); stroke: #f1dca8; stroke-width: .6; }
+.im-coin-rim, .im-coin-wear { fill: none; stroke: #5f472c; stroke-width: .7; opacity: .65; }
+.im-coin-wear { stroke: #ffe9b7; opacity: .7; }
+.im-coin-hole { fill: var(--input); stroke: #725537; stroke-width: 1; }
+.im-stamp { fill: #4c3922; }
+.im-plain { fill: none; stroke: #5f472c; stroke-width: 1; }
+.im-line { fill: var(--warm); }
+.im-line-guide { fill: var(--dim); opacity: .4; }
+.im-moving { visibility: hidden; fill: none; stroke: var(--red); stroke-width: 1.4; }
+.im-line[data-value='6'] .im-moving-yin, .im-line[data-value='9'] .im-moving-yang { visibility: inherit; }
+.iching[data-phase='casting'] .im-current, .iching[data-phase='tossing'] .im-current { fill: var(--fg); }
 .ic-views { display: flex; gap: 8px; margin-top: 14px; }
 .ic-views button { flex: 1; font-size: 13px; }
 .ic-views button[aria-pressed='true'] { color: var(--warm); border-color: #e7d6b380; }
@@ -53,7 +64,6 @@
 .iching .ic-list p { max-width: 70ch; }
 .iching .ic-list h4 small::before { content: none; }
 .iching ::selection { background: #ffb86b44; color: var(--fg); }
-.im-figure[data-theme='light'] .im-coin .iso-top { fill: #e3d5b8; }
 @media (max-width: 900px) {
   .ic-workspace { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .im-figure { max-width: 580px; margin: auto; }

@@ -1,8 +1,9 @@
 // AI readings, for any chart on the page (the birth chart, the Tử Vi chart): ask for one, follow it through the server's
-// queue (oldest first), show it as a lead and cards with its sources set quieter, and list the ones kept in the account.
+// queue (oldest first), show readable sections with quieter citations, and list the ones kept in the account.
 // Readings and follow-up questions share the account's daily free AI calls.
 import { AI_CALLS_PER_DAY } from '../src/ai-quota.ts'
 import { postAi, refreshAiQuota } from './ai-quota.ts'
+export const AI_INTRO: [string, string] = [`Saved to your account. ${AI_CALLS_PER_DAY} free AI calls each day, including follow-up questions.`, `Lưu bài trong tài khoản. ${AI_CALLS_PER_DAY} lượt AI miễn phí mỗi ngày, gồm cả hỏi thêm.`]
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Birth = Record<string, any> & { name: string; date: string; time: string }
@@ -33,9 +34,8 @@ export interface AiOptions {
   note: [string, string]
   /** example questions, offered under a reading */
   examples: [string, string][]
-  /** the reading's parts by language, in order (Tử Vi): each card gets "Ask about this part" and, with `rate`, the feedback buttons */
+  /** The reading's parts by language, in order, for questions about one part. */
   parts?: { vi: string[]; en: string[] }
-  rate?(reading: Reading, i: number): HTMLElement
   /** to sign in again, the form kept (Tử Vi) */
   login?(): void
 }
@@ -75,11 +75,10 @@ export function aiReadings(o: AiOptions) {
       sec.className = i ? 'ai-sec' : 'ai-lead'
       if (title) { h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${o.icons[i] ?? ''}</svg>`; h.append(title); sec.append(h) }
       sec.append(...paras.map(para))
-      if (names?.[i] && parts.length === names.length) { // only when the reading has its parts as asked for, so i is the part
+      if (canAsk && names?.[i] && parts.length === names.length) {
         const foot = document.createElement('div')
         foot.className = 'ai-part-foot'
-        if (o.rate) foot.append(o.rate(r, i))
-        if (canAsk) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ask'; b.textContent = L('Ask', 'Hỏi thêm'); b.onclick = () => askAbout(names[i]); foot.append(b) }
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'chip ask'; b.textContent = L('Ask about this part', 'Hỏi về phần này'); b.onclick = () => askAbout(names[i]); foot.append(b)
         sec.append(foot)
       }
       return sec
@@ -107,19 +106,9 @@ export function aiReadings(o: AiOptions) {
     const box = el('section', 'ai-chat'), head = el('header', 'ai-chat-head'), h = el('h3')
     h.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_CHAT}</svg>`
     const tarot = o.kind === 'tarot', iching = o.kind === 'iching', pair = o.kind === 'couple', num = o.kind === 'numerology'
-    h.append(num ? L('Ask about your numbers', 'Hỏi thêm về các chỉ số của bạn') : pair ? L('Ask about the two of you', 'Hỏi thêm về hai bạn') : tarot ? L('Ask about this spread', 'Hỏi thêm về trải bài này') : iching ? L('Ask about this hexagram', 'Hỏi thêm về quẻ này') : L('Ask about this chart', 'Hỏi thêm về lá số này'))
+    h.append(L('Ask a question', 'Hỏi thêm'))
     head.append(h)
-    const intro = el('p', 'note', num
-      ? L('The AI answers from your numbers and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên các chỉ số và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
-      : pair
-      ? L('The AI answers from the two birth dates and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên ngày sinh hai người và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
-      : iching
-      ? L('The AI answers from the hexagram cast and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên quẻ đã lập và bài luận ở trên, nhớ cả những câu bạn đã hỏi.')
-      : tarot
-      ? L('The AI answers from the cards drawn and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên các lá đã rút và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi.')
-      : L('The AI answers from this chart and the reading above, and remembers what you asked before.', 'AI trả lời dựa trên lá số và bài luận giải ở trên, nhớ cả những câu bạn đã hỏi.'))
-    intro.append(' ', L('Every AI reading and follow-up uses one call from the same account pool.', 'Mỗi bài luận giải và câu hỏi thêm đều trừ một lượt dùng chung của tài khoản.'))
-    box.append(head, intro)
+    box.append(head)
     if (qs.length) {
       const thread = el('div', 'ai-thread')
       thread.setAttribute('role', 'log'); thread.setAttribute('aria-live', 'polite')
