@@ -133,14 +133,14 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 
 ## 4b. Khi nào quay bằng Blender Cycles (chốt 17/11)
 
-three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng tiếp xúc, DOF thật, mây khối) nhưng chậm: ~21 s/khung 1600×900 trên RTX 3060 Ti, tức **cảnh 10 s ≈ 2 giờ render**. Dùng Cycles khi đủ cả ba điều:
+three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng tiếp xúc, DOF thật, mây khối) nhưng chậm hơn: ~2,7 s/khung 1080p 128 mẫu + khử nhiễu trên RTX 3060 Ti **khi chạy OptiX** (cảnh 10 s ≈ 30 phút); các số cũ 11–21 s/khung là do vô tình chạy CUDA + CPU. Dùng Cycles khi đủ cả ba điều:
 1. **Cận cảnh vật thật trong khung người xem quen mắt**: xe/tàu đáp trên mặt đất, phi hành gia, tên lửa trên bệ, đồ vật trong nhà (cốc nước đọng sương, sàn nhà nồm), mây/mưa đá/khí quyển nhìn từ mặt đất. Những thứ này three.js trông "đồ hoạ".
 2. **Cảnh là cú hình hero hoặc kiểu footage** (HS-17 Perseverance, HS-14/15/16 Sao Hỏa, HS-11 Apollo trên Mặt Trăng, HS-07 Venera, HS-29 Huygens trên Titan): tối đa ~10–30% thời lượng phim, Reel tối đa 1–2 cú ≤ 8 s.
 3. **Máy và chuyển động đã chốt** (đã duyệt animatic three.js hoặc cú máy đơn giản): Cycles không dùng để thử đi thử lại.
 
 Ở lại three.js: không gian, quỹ đạo, hành tinh nhìn từ xa, đổi tỷ lệ dài, biểu đồ, HUD, mô phỏng theo dữ liệu, mọi thứ cần sửa nhiều vòng.
 
-Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server), lưu `.blend` trong thư mục video; **render bằng dòng lệnh** `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b cảnh.blend -E CYCLES -o //out/blender/#### -s A -e B -a` chạy nền, không cần mở Blender. GPU dùng chung với render three.js: xếp Cycles vào ban đêm hoặc khi không render three.js. Ghép khung PNG vào ffmpeg như một đoạn hình; khớp màu/phơi sáng với cảnh three.js kề bên (cùng tone map, cùng hướng nắng) và đặt ranh giới Cycles↔three.js ở cú cắt thẳng, không hòa hình. Mẫu: `videos/_lab/pers-test/mars-footage-test.blend`.
+Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server), lưu `.blend` trong thư mục video; **render bằng dòng lệnh** `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b cảnh.blend -P videos/NEU/NEU-02/blender/gpu.py -E CYCLES -o //out/blender/#### -s A -e B -a` chạy nền, không cần mở Blender. **Bắt buộc `-P gpu.py`**: cài đặt thiết bị (OptiX, tắt CPU) nằm trong preferences, không lưu trong .blend, nên lệnh `-b` thiếu nó sẽ chạy CUDA + CPU, chậm gấp 4 (NEU-02, 17/11). Đọc dòng `DEV` trong log và `Time:` mỗi khung trước khi để chạy dài. GPU dùng chung với render three.js: xếp Cycles vào ban đêm hoặc khi không render three.js. Ghép khung PNG vào ffmpeg như một đoạn hình; khớp màu/phơi sáng với cảnh three.js kề bên (cùng tone map, cùng hướng nắng) và đặt ranh giới Cycles↔three.js ở cú cắt thẳng, không hòa hình. Mẫu: `videos/_lab/pers-test/mars-footage-test.blend`.
 
 ## 5. Kỹ thuật project (three.js)
 
