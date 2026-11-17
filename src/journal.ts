@@ -1,6 +1,7 @@
 // The reflection journal: one short entry a day, and on request a look back at a month written by the language model
 // (the entries are read from the database when the queue gets to it, so the reading row holds only the month).
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 type Lang = 'vi' | 'en'
 export const MAX_ENTRY = 2000
@@ -55,5 +56,5 @@ How to write:
 8. No astrology, tarot or fate; this is a look back, not a prediction.`,
 }
 export const journalRequest = (month: string, entries: Entry[], lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: journalFacts(month, entries, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${SYSTEM[lang]}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: journalFacts(month, entries, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

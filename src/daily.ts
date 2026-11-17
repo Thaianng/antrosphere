@@ -5,6 +5,7 @@ import { toLunar, yearName, CHI } from './lunar.ts'
 import { almanac, SPIRITS, TRUC, birthBranch, meet, hourSpan } from './almanac.ts'
 import { lifePath, personalYear, personalMonth, reduce } from './numerology.ts'
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 import { DECK, cardOfDay, drawnName } from './tarot.ts'
 
 type Lang = 'vi' | 'en'
@@ -84,5 +85,5 @@ How to write:
 4. A nudge to live more mindfully, not a prophecy: no scaremongering, never "bad luck", no certain events; nothing on illness, accidents or death; no investment advice or rituals.`,
 }
 export const dailyRequest = (b: DailyBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: DAILY_SYSTEM[lang] }, { role: 'user', content: dailyFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${DAILY_SYSTEM[lang]}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: dailyFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

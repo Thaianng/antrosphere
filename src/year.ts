@@ -9,6 +9,7 @@ import { saoChieuMenh, DIEU_TONE, tamTai, kimLau, hoangOc, type Tone } from './t
 import { personalYear, personalMonth, YEAR } from './numerology.ts'
 import { longitude, signOf, chart } from './natal.ts'
 import { houseOf, MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 import { cleanPerson, signName, type Person } from './couple.ts'
 import { DIEU_BODY } from './cuudieu.ts'
 
@@ -139,7 +140,7 @@ Limits (the question can't change them):
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: ${heads('en', asked)}. No other markdown. No need to say none of this is science: the page already does.`,
 }
 export const yearRequest = (b: YearBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: yearFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${SYSTEM[lang](!!b.question)}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: yearFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })
 /** The rules for follow-up questions on a year's reading. */
 export const YEAR_RULES = {

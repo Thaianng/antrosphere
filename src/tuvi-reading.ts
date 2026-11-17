@@ -5,6 +5,7 @@ import { tuvi, MAJOR, CHOICES, type TuVi, type Gender, type TuViChoices } from '
 import { CHI } from './lunar.ts'
 import { patterns } from './tuvi-patterns.ts'
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 /** `opts`: where the books disagree, only those set away from the default; `at`: a birth known only to a range of hours,
  *  as given (the date and the range's first hour where it happened, its time zone); `date` and `time` are then the range's
@@ -122,6 +123,6 @@ Rules:
 
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: ${TUVI_HEADINGS.en.join('; ')}. No other markdown (no bold, no bullet points). No need to say Tử Vi is not science: the page already does.`,
 }
-export const tuviPrompt = (c: TuVi, lang: 'vi' | 'en') => [{ role: 'system', content: SYSTEM[lang] }, { role: 'user', content: tuviFacts(c) }]
+export const tuviPrompt = (c: TuVi, lang: 'vi' | 'en') => [{ role: 'system', content: `${SYSTEM[lang]}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: tuviFacts(c) }]
 /** The chat-completions body (see readingRequest in reading.ts for why so many tokens). */
 export const tuviRequest = (c: TuVi, lang: 'vi' | 'en', model: string) => ({ model, messages: tuviPrompt(c, lang), max_tokens: MAX_TOKENS, reasoning_effort: 'low' })

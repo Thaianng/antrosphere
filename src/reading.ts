@@ -4,6 +4,7 @@
 // model only has to write.
 import { aspects, chart, type Chart } from './natal.ts'
 import { SIGNS } from './birth.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 export const IDS = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node', 'chiron']
 export const NAME: Record<string, [string, string]> = {
@@ -107,7 +108,7 @@ Rules:
 
 Format: exactly five parts, each heading on its own line starting with "## ", in this order: Overview; Personality and presence; Feelings and relationships; Work and direction; Challenges and growth. No other markdown (no bold, no bullet points). No need to say astrology is not science: the page already does.`,
 }
-export const readingPrompt = (c: ChartIn) => [{ role: 'system', content: SYSTEM[c.lang] }, { role: 'user', content: facts(c) }]
+export const readingPrompt = (c: ChartIn) => [{ role: 'system', content: `${SYSTEM[c.lang]}\n\n${READING_VOICE[c.lang]}` }, { role: 'user', content: facts(c) }]
 /** Gemini's thinking tokens count against max_tokens. Shared by readings and follow-up questions (src/ask.ts). */
 export const MAX_TOKENS = 64000
 export const GEMINI_MODEL = 'gemini-3.8-flash'

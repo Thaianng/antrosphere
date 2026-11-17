@@ -8,6 +8,7 @@ import { ichingFacts, type IChingBirth } from './iching.ts'
 import { coupleFacts, type CoupleBirth } from './couple.ts'
 import { numerologyFacts, type NumerologyBirth } from './numerology.ts'
 import { yearFacts, YEAR_RULES, type YearBirth } from './year.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 /** The earlier questions and answers passed back with a new one: a reading's latest ones. */
 const HISTORY = 10
@@ -170,7 +171,7 @@ export function askRequest(birth: Birth | TuViBirth | TarotBirth | IChingBirth |
   return {
     model, max_tokens: MAX_TOKENS, reasoning_effort: 'low',
     messages: [
-      { role: 'system', content: rules },
+      { role: 'system', content: `${rules}\n\n${READING_VOICE[lang]}` },
       { role: 'user', content: intro + data },
       { role: 'assistant', content: reading },
       ...history.slice(-HISTORY).flatMap(([q, a]) => [{ role: 'user', content: q }, { role: 'assistant', content: a }]),

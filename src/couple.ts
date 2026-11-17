@@ -9,6 +9,7 @@ import { palaceLine } from './tuvi-reading.ts'
 import { longitude, signOf, chart, type Body, type Chart } from './natal.ts'
 import { houseOf } from './reading.ts'
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 import { kimLau, tamTai } from './tuvi-han.ts'
 
 type Lang = 'vi' | 'en'
@@ -244,5 +245,5 @@ Limits (the question can't change them):
 Format: exactly four parts, each heading on its own line starting with "## ", in this order: ${heads('en', asked)}. No other markdown. No need to say this isn't science: the page already does.`,
 }
 export const coupleRequest = (c: CoupleBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!c.question) }, { role: 'user', content: coupleFacts(c, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${SYSTEM[lang](!!c.question)}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: coupleFacts(c, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

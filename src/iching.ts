@@ -4,6 +4,7 @@
 import { HEX_TEXT, ALL_MOVING } from './iching-text.ts'
 import { toLunar } from './lunar.ts'
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 type Lang = 'vi' | 'en'
 /** A line as cast: 6 old yin (moving), 7 young yang, 8 young yin, 9 old yang (moving). Lines go from the bottom up. */
@@ -197,5 +198,5 @@ Format: exactly four parts, each heading on its own line starting with "## ", in
 }
 /** The chat-completions body for an I Ching reading. */
 export const ichingRequest = (b: IChingBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: ichingFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${SYSTEM[lang](!!b.question)}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: ichingFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })

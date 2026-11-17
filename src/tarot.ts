@@ -2,6 +2,7 @@
 // the AI reading of a draw: the facts the model is given (every card in its place, and what the spread has in common,
 // counted here so the model doesn't have to) and its instructions. Shared by the calendar page, the Worker and the checks.
 import { MAX_TOKENS } from './reading.ts'
+import { READING_VOICE } from './reading-voice.ts'
 
 type Lang = 'vi' | 'en'
 /** [English name, Vietnamese name, upright vi, reversed vi, upright en, reversed en] */
@@ -219,7 +220,7 @@ Format: exactly four parts, each heading on its own line starting with "## ", in
 }
 /** The chat-completions body for a tarot reading (see readingRequest in reading.ts for why so many tokens). */
 export const tarotRequest = (b: TarotBirth, lang: Lang, model: string) => ({
-  model, messages: [{ role: 'system', content: SYSTEM[lang](!!b.question) }, { role: 'user', content: tarotFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
+  model, messages: [{ role: 'system', content: `${SYSTEM[lang](!!b.question)}\n\n${READING_VOICE[lang]}` }, { role: 'user', content: tarotFacts(b, lang) }], max_tokens: MAX_TOKENS, reasoning_effort: 'low',
 })
 
 /** A small seeded random, so the card of the day is the same all day for the same person. */
