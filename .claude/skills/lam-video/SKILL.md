@@ -1,6 +1,6 @@
 ---
 name: lam-video
-description: Làm video cho kênh Một Chút Vũ Trụ (phim dài 16:9 + Reels 9:16, three.js render, giọng MCVT Trầm A2). Dùng khi lên ý tưởng, viết kịch bản, storyboard, dựng, render, QC, cắt Reels hoặc sửa một video của kênh.
+description: Làm video cho kênh Một Chút Vũ Trụ (phim dài 16:9 + Reels 9:16, Three.js, Blender và tư liệu, giọng MCVT Trầm A2). Dùng khi lên ý tưởng, viết kịch bản, storyboard, dựng, render, QC, cắt Reels hoặc sửa một video của kênh.
 ---
 
 # Làm video Một Chút Vũ Trụ
@@ -69,7 +69,7 @@ Chọn cách chuyển theo ý nghĩa, không rải một kiểu cho tất cả:
 
 | Kiểu | Dùng khi |
 |---|---|
-| **Máy bay liên tục** (tốt nhất) | Cùng không gian, đổi tỷ lệ: kéo lùi từ tàu ra toàn hệ, lao từ chấm vào tàu. Thiết kế camera hai cảnh khớp nhau (vị trí, hướng, tốc độ) |
+| **Một cú máy liên tục** | Cùng không gian, tiếp nối một hành động hoặc đổi tỷ lệ. Ví dụ bám tàu qua một lần lướt hoặc kéo lùi từ tàu ra toàn hệ. Khi ghép nhiều đoạn render của cùng cú máy, giữ liền vị trí, hướng và tốc độ camera. |
 | **Kéo ra – trả về** (bạn thích nhất) | Cần xem rõ vật nhỏ trên bản đồ: lao vào chấm để "kéo" tàu ra cận cảnh; xem xong thu nhỏ tàu về **đúng chỗ** của nó ở cảnh sau (quỹ đạo, cạnh hành tinh). Luôn đi thành cặp; neo tính từ vị trí tàu trên màn hình (`HANDOFF` kiểu 2 = kéo ra, 4 = trả về). Chỉ dùng khi hình bị thu/phóng có **nền tối** quanh vật; hình sáng phủ kín khung (cận Mặt Trời) sẽ lộ khung chữ nhật → dùng hòa hình. Trả về: ghép khung đang thu nhỏ **lên trên** cảnh mới với mép mờ + chỉ giữ vật ở giữa và điểm sáng (TT-09: nền trời hai cảnh lệch màu lộ hộp xanh) |
 | Lao vào điểm (zoom-through) | Đổi tỷ lệ một chiều: từ chấm trên bản đồ vào vật thật |
 | Lia máy (whip) | Lời nói có chuyển động/hướng ("ném", "lao về") |
@@ -78,6 +78,8 @@ Chọn cách chuyển theo ý nghĩa, không rải một kiểu cho tất cả:
 | Cắt thẳng | Cùng chủ thể đổi góc máy; sau màn đen chủ ý. **Không** hòa hai cảnh cùng có một vật (ra hình đôi) |
 
 Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu chuyện trước.
+
+**Phim hồ sơ theo hành trình** mở bằng tư liệu phóng thật khi có, rồi theo các mốc bay. Với một cú lướt kiểu HS-03, chốt trên storyboard một cú máy bám tàu qua **tiếp cận → áp sát → rời đi**. Cho rìa hành tinh di chuyển qua khung trong khi thân tàu vẫn là điểm bám. Hiện mốc thời gian hoặc độ cao ngay trên cảnh bay. Đặt cảnh riêng của hành tinh hoặc sơ đồ quỹ đạo trước khi tiếp cận hoặc sau khi tàu rời đi. Nếu đổi góc giữa hành động, giữ tàu hiện diện ngay trước và sau điểm cắt, với cùng hướng chuyển động trên màn hình.
 
 ## 4. Hình xịn — chỗ nào choáng ngợp được thì làm
 
@@ -134,13 +136,15 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 ## 4b. Khi nào quay bằng Blender Cycles (chốt 17/11)
 
 three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng tiếp xúc, DOF thật, mây khối) nhưng chậm hơn: ~2,7 s/khung 1080p 128 mẫu + khử nhiễu trên RTX 3060 Ti **khi chạy OptiX** (cảnh 10 s ≈ 30 phút); các số cũ 11–21 s/khung là do vô tình chạy CUDA + CPU. Dùng Cycles khi đủ cả ba điều:
-1. **Cận cảnh vật thật trong khung người xem quen mắt**: xe/tàu đáp trên mặt đất, phi hành gia, tên lửa trên bệ, đồ vật trong nhà (cốc nước đọng sương, sàn nhà nồm), mây/mưa đá/khí quyển nhìn từ mặt đất. Những thứ này three.js trông "đồ hoạ".
+1. **Cảnh cần chất liệu và ánh sáng chân thực**. Ví dụ xe/tàu đáp trên mặt đất, phi hành gia, tên lửa trên bệ, cốc nước đọng sương, mây nhìn từ mặt đất, hoặc cú máy bám tàu cùng rìa hành tinh trong khung.
 2. **Cảnh là cú hình hero hoặc kiểu footage** (HS-17 Perseverance, HS-14/15/16 Sao Hỏa, HS-11 Apollo trên Mặt Trăng, HS-07 Venera, HS-29 Huygens trên Titan): tối đa ~10–30% thời lượng phim, Reel tối đa 1–2 cú ≤ 8 s.
 3. **Máy và chuyển động đã chốt** (đã duyệt animatic three.js hoặc cú máy đơn giản): Cycles không dùng để thử đi thử lại.
 
-Ở lại three.js: không gian, quỹ đạo, hành tinh nhìn từ xa, đổi tỷ lệ dài, biểu đồ, HUD, mô phỏng theo dữ liệu, mọi thứ cần sửa nhiều vòng.
+Ưu tiên Three.js cho sơ đồ quỹ đạo, góc rộng giải thích toàn hệ, hành tinh nhìn từ xa, biểu đồ, HUD và cảnh cần sửa nhiều vòng. Đặt những góc giải thích này theo nhịp hành động đã chốt ở mục 3.
 
 Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server), lưu `.blend` trong thư mục video; **render bằng dòng lệnh** `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b cảnh.blend -P videos/NEU/NEU-02/blender/gpu.py -E CYCLES -o //out/blender/#### -s A -e B -a` chạy nền, không cần mở Blender. **Bắt buộc `-P gpu.py`**: cài đặt thiết bị (OptiX, tắt CPU) nằm trong preferences, không lưu trong .blend, nên lệnh `-b` thiếu nó sẽ chạy CUDA + CPU, chậm gấp 4 (NEU-02, 17/11). Đọc dòng `DEV` trong log và `Time:` mỗi khung trước khi để chạy dài. GPU dùng chung với render three.js: xếp Cycles vào ban đêm hoặc khi không render three.js. Ghép khung PNG vào ffmpeg như một đoạn hình; khớp màu/phơi sáng với cảnh three.js kề bên (cùng tone map, cùng hướng nắng) và đặt ranh giới Cycles↔three.js ở cú cắt thẳng, không hòa hình. Mẫu: `videos/_lab/pers-test/mars-footage-test.blend`.
+
+Với cú máy bám tàu, render đủ số khung theo thời lượng đã chốt. Khi dùng lại cảnh ở cùng tốc độ khung hình, lấy một dải khung liên tiếp. Nếu cần đổi tốc độ máy trong cảnh tự dựng, ưu tiên chỉnh chuyển động máy rồi render theo thời lượng mới. Ghi nguồn trên hình và dùng nhãn phù hợp cho tư liệu quay thật, ảnh quan sát và cảnh tái dựng.
 
 ## 5. Kỹ thuật project (three.js)
 
@@ -190,6 +194,7 @@ Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server)
 2. Ảnh tổng duyệt 10 giây/khung: chữ đè, cảnh đen, sai vật thể.
    Ảnh lưu trữ: đo màu vùng tối trước khi dùng, bản quét có thể ám màu (TT-05: bóng gương Apollo 11 xanh ngọc, kênh đỏ giữ mức tối đúng); chỉnh rồi ghi trong mô tả.
 3. **Mỗi chỗ nối**: khung −0,5 s, giữa, +0,5 s ở hai bên; tìm hình đôi, giật vị trí, chữ hai cảnh đè nhau. Ảnh tĩnh không đủ — xem đoạn quanh chỗ nối ở tốc độ thật.
+   Với cú bám tàu, phát trọn đoạn từ tiếp cận đến rời đi ở tốc độ 1×. Kiểm tra người xem có theo được vị trí thân tàu và hướng bay qua từng lần đổi góc. Dùng lượt xem này để rà nhịp dựng, song song với kiểm tra giật và chớp theo khung.
 4. Chớp nháy: `python .claude/skills/lam-video/scripts/flicker.py out/picture.mp4 ffmpeg` → `ISOLATED_STRONG 0`. Hit chụm ở chỗ đồng hồ/ngày/số đang chạy là chữ số đổi, không phải lỗi; cắt cận vài khung để xác nhận, mọi hit ngoài vùng đó phải xem bằng **ba khung liền nhau**, không kết luận từ ảnh tổng duyệt. Chữ hiện đúng một khung ở cuối fade: `1 - smooth(x)` có thể ra số âm cực nhỏ, canvas bỏ qua `globalAlpha` âm và giữ alpha trước đó (TT-05); hàm vẽ chữ phải có `if(!(a>0))return` và kẹp `a` về tối đa 1.
 5. Giật (bạn hỏi R-042 15/11 "render từng đoạn nên khựng?"): `python .claude/skills/lam-video/scripts/jerk.py out/R-xxx.mp4` → `jerks 0`. Bản thân việc nối đoạn 200 khung không gây giật (render tất định). Giật thật đến từ ba nguồn. (a) Máy đang đứng yên chuyển sang bám vật đang bay: neo máy phải nội suy từ vị trí đứng yên sang vị trí vật (`H0.lerp(head(t), sm(k/.5))`), khi dừng thì làm ngược lại. (b) DOF, offset tâm nhìn, cỡ khung HUD bật/tắt đúng ở ranh giới hai pha máy: phải ramp qua ranh giới. (c) **Đoạn cũ còn sót**: sửa code mà chỉ render lại một phần thì phải xoá `.done` của **mọi** đoạn có khung nằm trong khoảng thời gian bị ảnh hưởng; jerk rơi đúng mốc nối là dấu hiệu sót. (d) **Trạng thái canvas HUD rò qua khung** (R-014): `textAlign`/`font` của nhãn cuối khung trước còn nguyên khi `paint` vẽ khung sau, nên chỉ khung đầu mỗi đoạn (trang mới) đúng, còn lại lệch hoặc mất chữ. Dấu hiệu là jerk ở mốc nối với `local` ≈ 0. Đầu `HUD.draw` phải đặt lại `textAlign='left'`. (e) **Đổi máy space → người quan sát**: máy bay ở độ cao vài nghìn km nhìn Mặt Trăng lệch thị sai so với máy trên mặt đất. Khung cuối phải nhìn thẳng tâm vật từ chính vị trí máy và bù fov theo tỉ lệ khoảng cách để cỡ khớp; mọi thẻ số, bóng ma, offset nhìn của cảnh sau phải bắt đầu **sau** điểm cắt hoặc có mặt ở cả hai bên. Hai bóng mờ thay nhau trên một mesh: tắt hẳn cái trước rồi mới hiện cái sau, offset nhìn nội suy liên tục, không phụ thuộc alpha.
    Hạt chuyển động thật (bọt sôi R-051, chấm laser, Trăng chạy nhanh R-047) làm `jerk.py`/`flicker.py` báo giả: cắt 3–4 khung liền vùng đó ra xem; chỉ chấp nhận khi chuyển động là của hạt, không phải camera/chữ nhảy.
