@@ -20,6 +20,10 @@ public:
 	int32 FocusBody() const { return Focus; }
 	/** Camera height above the focused body's surface, km. */
 	double Altitude() const;
+	/** Exposure: EV100 the camera uses now, and the photographer's offset set with [ and ]. */
+	double ExposureEV100() const { return CurrentEV100; }
+	double ExposureOffsetEV() const { return UserEV; }
+
 	/** True while flying from one body to another. */
 	bool IsFlying() const { return FlyT < 1.0; }
 
@@ -45,6 +49,7 @@ private:
 	void NextMoon();
 	void Faster();
 	void Slower();
+	void UpdateExposure(float DeltaSeconds);
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<AUniverse> Universe;
@@ -55,6 +60,9 @@ private:
 	double Yaw = 200, Pitch = 15;     // degrees, around the focus in ecliptic axes
 	double TargetYaw = 200, TargetPitch = 15;
 	bool bDragging = false;
+	double UserEV = 0;            // photographer's offset, EV ([ darker, ] brighter)
+	double MeteredEV = 1e9;       // EV100 metered on the focused body (1e9 = meter at once)
+	double CurrentEV100 = 15.97;
 	float PressTime = 0;
 
 	// fly-to

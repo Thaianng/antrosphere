@@ -13,6 +13,7 @@ class UStaticMeshComponent;
 class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class UMaterialInterface;
+class UMaterialInstanceDynamic;
 
 UCLASS()
 class ANTROSPHERE_API AUniverse : public AActor
@@ -36,11 +37,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Space")
 	double NearKm = 4.0e6;
 
-	UPROPERTY(EditAnywhere, Category = "Look")
-	float SunIlluminanceLux = 120000.f;
+	/** Solar illuminance at 1 AU above any atmosphere (lux) and the photosphere's disc-centre luminance (cd/m²),
+	 *  from Data/photometry.json. */
+	double SolarLux1AU = 128000;
+	double SunCenterLuminance = 2.0e9;
 
-	UPROPERTY(EditAnywhere, Category = "Look")
-	float StarIntensity = 40.f;
+	/** Sunlight reaching a body (lux): 1/r² from its true distance to the Sun. */
+	double SunlightLux(int32 Body) const;
 
 	const FBodyCatalog& Catalog() const { return Bodies; }
 	double JulianDate() const { return JD; }
@@ -65,11 +68,14 @@ private:
 	{
 		UStaticMeshComponent* Mesh = nullptr;
 		UStaticMeshComponent* Ring = nullptr;
+		UMaterialInstanceDynamic* Shade = nullptr;       // photometric material, fed the true sun direction and lux each frame
+		UMaterialInstanceDynamic* RingShade = nullptr;
 		FVector Location = FVector::ZeroVector;
 		double Radius = 0;
 	};
 
 	void Build();
+	void LoadPhotometry();
 	void Advance(double Seconds);
 
 	FBodyCatalog Bodies;
@@ -83,4 +89,6 @@ private:
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> StarSphere;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
+	UPROPERTY() TObjectPtr<UMaterialInterface> EarthLit;
 };

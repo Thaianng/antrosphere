@@ -3,8 +3,12 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogUniverse, Log, All);
 
@@ -37,6 +41,8 @@ namespace
 	{
 		return K == EBodyKind::Star || K == EBodyKind::Planet || K == EBodyKind::Dwarf || K == EBodyKind::Moon || K == EBodyKind::Asteroid || K == EBodyKind::Comet;
 	}
+
+	double Compression(double D, double NearKm) { return D <= NearKm ? 1.0 : NearKm * (1.0 + FMath::Loge(D / NearKm)) / D; }
 }
 
 AUniverse::AUniverse()
@@ -50,7 +56,6 @@ AUniverse::AUniverse()
 	SunLight->SetupAttachment(Root);
 	SunLight->SetMobility(EComponentMobility::Movable);
 	SunLight->SetAtmosphereSunLight(true);
-	SunLight->SetLightSourceAngle(0.5357f);
 	// Sunlight colour through the atmosphere per pixel: the default evaluates it once for a viewer standing on the planet at the
 	// world origin with +Z up, which in our moving space turns daylight into sunset red.
 	SunLight->bPerPixelAtmosphereTransmittance = true;
@@ -71,59 +76,66 @@ void AUniverse::BeginPlay()
 	SimUtc = FDateTime::UtcNow();
 	Build();
 	Advance(0);
-	Place(PosKm.IsValidIndex(Bodies.Find("earth")) ? PosKm[Bodies.Find("earth")] + FVector(0, 0, 50000) : FVector::ZeroVector, Bodies.Find("earth"));
+	const int32 Earth = Bodies.Find("earth");
+	Place(PosKm.IsValidIndex(Earth) ? PosKm[Earth] + FVector(0, 0, 50000) : FVector::ZeroVector, Earth);
+}
+
+void AUniverse::LoadPhotometry()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> Root_;
+	if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/photometry.json")))
+		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root_) && Root_.IsValid())
+	{
+		Root_->TryGetNumberField(TEXT("solar_lux_1au"), SolarLux1AU);
+		const TSharedPtr<FJsonObject>* Sun;
+		if (Root_->TryGetObjectField(TEXT("sun"), Sun)) (*Sun)->TryGetNumberField(TEXT("center_luminance_cd_m2"), SunCenterLuminance);
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Sunlight at 1 AU: %.0f lux; photosphere %.3g cd/m2"), SolarLux1AU, SunCenterLuminance);
 }
 
 void AUniverse::Build()
 {
 	if (!Bodies.Load()) return;
+	LoadPhotometry();
 	UStaticMesh* Sphere = LoadAsset<UStaticMesh>(TEXT("/Game/Common/SM_Sphere_512"));
-	UMaterialInterface* Planet = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Planet"));
-	UMaterialInterface* Fallback = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/MI_moon"));
-	if (!Sphere || !Planet)
+	if (!Sphere || !LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Planet")))
 	{
 		UE_LOG(LogUniverse, Error, TEXT("Universe assets missing: run py/build_universe_assets.py"));
 		return;
 	}
-	if (UMaterialInterface* Stars = LoadAsset<UMaterialInterface>(TEXT("/Game/Sky/Materials/M_Stars")))
+	if (UMaterialInterface* SkyLook = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_SkyGalactic")))
 	{
 		StarSphere->SetStaticMesh(Sphere);
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Stars, this);
-		M->SetScalarParameterValue("StarIntensity", StarIntensity);
-		StarSphere->SetMaterial(0, M);
+		StarSphere->SetMaterial(0, SkyLook);
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
+	EarthLit = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth"));
 
 	Drawn_.SetNum(Bodies.Bodies().Num());
 	for (int32 I = 0; I < Bodies.Bodies().Num(); ++I)
 	{
 		const FBody& B = Bodies.Bodies()[I];
-		if (!Drawable(B.Kind)) continue;
+		UMaterialInterface* Look = LoadAsset<UMaterialInterface>(FString::Printf(TEXT("/Game/Universe/Materials/MI_%s"), *B.Id.ToString()));
+		if (!Drawable(B.Kind) || !Look) continue;
 		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Body_%s"), *B.Id.ToString()));
 		M->SetupAttachment(Root);
 		M->SetMobility(EComponentMobility::Movable);
 		M->SetStaticMesh(Sphere);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		UMaterialInterface* Look = B.Id == FName("earth") ? LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")) : nullptr;
-		if (!Look) Look = LoadAsset<UMaterialInterface>(FString::Printf(TEXT("/Game/Universe/Materials/MI_%s"), *B.Id.ToString()));
-		if (!Look)
-		{
-			// Asteroids and comet nuclei: the Moon's map, tinted.
-			UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Planet, this);
-			if (UMaterialInstance* F = Cast<UMaterialInstance>(Fallback))
-			{
-				UTexture* T = nullptr;
-				if (F->GetTextureParameterValue(FName("Albedo"), T)) D->SetTextureParameterValue("Albedo", T);
-			}
-			D->SetVectorParameterValue("Tint", B.Kind == EBodyKind::Comet ? FLinearColor(0.35f, 0.33f, 0.32f) : B.Tint);
-			Look = D;
-		}
-		M->SetMaterial(0, Look);
-		// Shadow maps break down on planet-sized casters (blotchy self-shadowing); eclipses and ring shadows will be done in the materials.
+		// Shadow maps break down on planet-sized casters (blotchy self-shadowing); eclipses and ring shadows: to do in the materials.
 		M->SetCastShadow(false);
+		FDrawn& Dr = Drawn_[I];
+		if (B.Kind == EBodyKind::Star) M->SetMaterial(0, Look);
+		else
+		{
+			Dr.Shade = UMaterialInstanceDynamic::Create(Look, this);
+			Shades.Add(Dr.Shade);
+			M->SetMaterial(0, Dr.Shade);
+		}
 		M->RegisterComponent();
 		Meshes.Add(M);
-		Drawn_[I].Mesh = M;
+		Dr.Mesh = M;
 
 		if (B.RingOuterKm > 0)
 		{
@@ -135,12 +147,14 @@ void AUniverse::Build()
 				R->SetupAttachment(Root);
 				R->SetMobility(EComponentMobility::Movable);
 				R->SetStaticMesh(RingMesh);
-				R->SetMaterial(0, RingLook);
+				Dr.RingShade = UMaterialInstanceDynamic::Create(RingLook, this);
+				Shades.Add(Dr.RingShade);
+				R->SetMaterial(0, Dr.RingShade);
 				R->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				R->SetCastShadow(false);
 				R->RegisterComponent();
 				Meshes.Add(R);
-				Drawn_[I].Ring = R;
+				Dr.Ring = R;
 			}
 		}
 	}
@@ -168,28 +182,44 @@ void AUniverse::Tick(float DeltaSeconds)
 FVector AUniverse::ToScene(const FVector& Km) const
 {
 	const FVector Rel = Km - CameraKm;
-	const double D = Rel.Size();
-	const double S = D <= NearKm ? 1.0 : NearKm * (1.0 + FMath::Loge(D / NearKm)) / D;
-	return Astro::ToUnreal(Rel * S) * CmPerKm;
+	return Astro::ToUnreal(Rel * Compression(Rel.Size(), NearKm)) * CmPerKm;
+}
+
+double AUniverse::SunlightLux(int32 Body) const
+{
+	const int32 Sun = Bodies.Find("sun");
+	if (!PosKm.IsValidIndex(Body) || !PosKm.IsValidIndex(Sun) || Body == Sun) return 0;
+	const double R = FMath::Max((PosKm[Body] - PosKm[Sun]).Size(), 1.0) / Astro::AU;
+	return SolarLux1AU / (R * R);
 }
 
 void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 {
 	CameraKm = CamKm;
 	const TArray<FBody>& List = Bodies.Bodies();
-	if (PosKm.Num() != List.Num()) return;
+	const int32 Sun = Bodies.Find("sun");
+	if (PosKm.Num() != List.Num() || !PosKm.IsValidIndex(Sun)) return;
 
-	// Nearest body with an atmosphere, if the camera is close enough to see it as more than a dot.
+	// The atmosphere goes to the nearest body that has one, if the camera is close enough to see it as more than a dot.
 	int32 AtmoBody = INDEX_NONE;
 	double AtmoD = TNumericLimits<double>::Max();
+	for (int32 I = 0; I < Drawn_.Num(); ++I)
+	{
+		const double D = (PosKm[I] - CamKm).Size();
+		if (Drawn_[I].Mesh && HasSkyAtmosphere(List[I]) && D <= NearKm && D < 40.0 * List[I].RadiusKm && D < AtmoD)
+		{
+			AtmoBody = I;
+			AtmoD = D;
+		}
+	}
+
 	for (int32 I = 0; I < Drawn_.Num(); ++I)
 	{
 		FDrawn& Dr = Drawn_[I];
 		if (!Dr.Mesh) continue;
 		const FBody& B = List[I];
 		const FVector Rel = PosKm[I] - CamKm;
-		const double D = Rel.Size();
-		const double S = D <= NearKm ? 1.0 : NearKm * (1.0 + FMath::Loge(D / NearKm)) / D;
+		const double S = Compression(Rel.Size(), NearKm);
 		Dr.Location = Astro::ToUnreal(Rel * S) * CmPerKm;
 		Dr.Radius = B.RadiusKm * S * CmPerKm;
 		const FQuat Rot = ToUnrealRotation(Bodies.Orientation(I, JD, PosKm));
@@ -197,25 +227,37 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		// SkyAtmosphere is a perfect sphere: bodies drawn with one stay round (their flattening is < 1 %, invisible).
 		const double Flat = HasSkyAtmosphere(B) ? 0.0 : B.Flattening;
 		Dr.Mesh->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(R, R, R * (1.0 - Flat))));
+
+		// True sunlight at this body: direction from its real position, illuminance 1/r².
+		const FVector SunDir = Astro::ToUnreal(PosKm[Sun] - PosKm[I]).GetSafeNormal();
+		const float Lux = float(SunlightLux(I));
+		if (Dr.Shade)
+		{
+			const bool bLit = I == AtmoBody;
+			Dr.Shade->SetVectorParameterValue("SunDir", FLinearColor(SunDir.X, SunDir.Y, SunDir.Z, 0));
+			Dr.Shade->SetScalarParameterValue("Irradiance", Lux);
+			Dr.Shade->SetScalarParameterValue("Lit", bLit ? 1.f : 0.f);
+			// Earth has its own engine-lit material (night lights, ocean glint) while the atmosphere is on it.
+			if (B.Id == FName("earth") && EarthLit) Dr.Mesh->SetMaterial(0, bLit ? EarthLit.Get() : Dr.Shade);
+		}
 		if (Dr.Ring)
 		{
 			const double RR = B.RingOuterKm * S * CmPerKm / MeshRadius;
 			Dr.Ring->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(RR, RR, RR)));
-		}
-		if (HasSkyAtmosphere(B) && D <= NearKm && D < 40.0 * B.RadiusKm && D < AtmoD)
-		{
-			AtmoBody = I;
-			AtmoD = D;
+			Dr.RingShade->SetVectorParameterValue("SunDir", FLinearColor(SunDir.X, SunDir.Y, SunDir.Z, 0));
+			Dr.RingShade->SetScalarParameterValue("Irradiance", Lux);
 		}
 	}
 
-	// Sunlight as seen at the body we are looking at.
-	const int32 Sun = Bodies.Find("sun");
-	if (PosKm.IsValidIndex(LitBody) && PosKm.IsValidIndex(Sun))
+	// The engine's sun light only shades the body under the atmosphere (or the focus): true direction and illuminance there,
+	// and the Sun's true angular size as the light's source angle.
+	const int32 Lit = AtmoBody != INDEX_NONE ? AtmoBody : LitBody;
+	if (PosKm.IsValidIndex(Lit) && Lit != Sun)
 	{
-		const FVector Dir = Astro::ToUnreal(PosKm[LitBody] - PosKm[Sun]).GetSafeNormal();
-		SunLight->SetWorldRotation(Dir.Rotation());
-		SunLight->SetIntensity(SunIlluminanceLux);
+		const FVector FromSun = PosKm[Lit] - PosKm[Sun];
+		SunLight->SetWorldRotation(Astro::ToUnreal(FromSun).GetSafeNormal().Rotation());
+		SunLight->SetIntensity(float(SunlightLux(Lit)));
+		SunLight->SetLightSourceAngle(float(2.0 * FMath::RadiansToDegrees(FMath::Atan(List[Sun].RadiusKm / FromSun.Size()))));
 	}
 
 	Sky->SetVisibility(AtmoBody != INDEX_NONE);

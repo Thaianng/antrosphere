@@ -4,4 +4,5 @@
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 UE="/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe"
 PROJECT="C:/space_web/unreal/Antrosphere/Antrosphere.uproject"
-exec "$UE" "$PROJECT" /Game/Universe/Explorer -game -windowed -resx=1600 -resy=900 -nosplash -log "$@"
+case "$*" in *-Tour=*) OFF=-RenderOffscreen ;; *) OFF= ;; esac   # tours render without a window
+exec "$UE" "$PROJECT" /Game/Universe/Explorer -game -windowed -resx=1600 -resy=900 -nosplash -log $OFF "$@"

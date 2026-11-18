@@ -93,17 +93,22 @@ void AExplorerHUD::DrawHUD()
 	const FString Clock = FString::Printf(TEXT("%02d/%02d/%04d  %02d:%02d:%02d (giờ VN)"), Vn.GetDay(), Vn.GetMonth(), Vn.GetYear(), Vn.GetHour(), Vn.GetMinute(), Vn.GetSecond());
 	DrawText(Clock, FLinearColor::White, 24, 20, Big, 1.0f);
 	DrawText(U->bPaused ? TEXT("tạm dừng") : Rate(U->TimeScale), FLinearColor(0.7f, 0.8f, 1.f), 24, 46, Small, 1.0f);
+	const FString Meter = Pawn->ExposureOffsetEV() != 0 ? FString::Printf(TEXT(" (lệch %+.0f EV so với đo sáng)"), Pawn->ExposureOffsetEV()) : FString(TEXT(" (đo sáng tự động)"));
+	DrawText(FString::Printf(TEXT("phơi sáng EV100 %.1f"), Pawn->ExposureEV100()) + Meter, FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
 	if (L.IsValidIndex(Focus))
 	{
 		DrawText(L[Focus].NameVi, FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
 		const FString Where = L[Focus].Kind == EBodyKind::Star ? FString::Printf(TEXT("độ cao %s"), *Distance(Pawn->Altitude()))
 			: FString::Printf(TEXT("độ cao %s  ·  cách Mặt Trời %s"), *Distance(Pawn->Altitude()), *Distance(U->PositionsKm()[Focus].Size()));
-		DrawText(Where,
+		const double Lux = U->SunlightLux(Focus);
+		const FString Light = Lux > 0 ? FString::Printf(TEXT("  ·  nắng %s lux (%.3g%% so với Trái Đất)"),
+			*FText::AsNumber(FMath::RoundToInt64(Lux)).ToString(), Lux / U->SolarLux1AU * 100.0) : FString();
+		DrawText(Where + Light,
 			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

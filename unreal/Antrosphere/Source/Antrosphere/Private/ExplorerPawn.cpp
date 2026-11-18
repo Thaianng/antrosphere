@@ -31,7 +31,7 @@ AExplorerPawn::AExplorerPawn()
 	PP.bOverride_CameraISO = true;           PP.CameraISO = 100;
 	PP.bOverride_CameraShutterSpeed = true;  PP.CameraShutterSpeed = 250;
 	PP.bOverride_DepthOfFieldFstop = true;   PP.DepthOfFieldFstop = 16;
-	PP.bOverride_AutoExposureBias = true;    PP.AutoExposureBias = 1.0f;
+	PP.bOverride_AutoExposureBias = true;    PP.AutoExposureBias = 0.f;
 	PP.bOverride_BloomIntensity = true;      PP.BloomIntensity = 0.35f;
 	PP.bOverride_VignetteIntensity = true;   PP.VignetteIntensity = 0.2f;
 	PP.bOverride_MotionBlurAmount = true;    PP.MotionBlurAmount = 0.f;
@@ -64,6 +64,7 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Value(FCommandLine::Get(), TEXT("Yaw="), V)) Yaw = TargetYaw = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Catalog().Bodies()[Body].RadiusKm;
+	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
 }
 
 void AExplorerPawn::TourTick(float DeltaSeconds)
@@ -79,6 +80,7 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 			return;
 		}
 		View(Universe->Catalog().Find(FName(*Tour[TourStep])));
+		MeteredEV = 1e9;   // re-meter at once for the new subject
 		TourClock = 0;
 		bShotRequested = false;
 	}
@@ -163,8 +165,33 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 		LookDir = OrbitLook;
 	}
 	Universe->Place(CamKm, Focus);
+	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
 	SetActorRotation(Astro::ToUnreal(LookDir).Rotation());
+}
+
+void AExplorerPawn::UpdateExposure(float DeltaSeconds)
+{
+	// A photographer's meter. The camera is fixed at ISO 100, 1/250 s, f/16 (EV100 = log2(16²·250) ≈ 15.97, "sunny 16"),
+	// right for a sunlit subject at 1 AU. The meter reads the sunlight on the focused body and opens up by log2 of how much
+	// dimmer it is (+6.5 EV at Saturn); for the Sun itself it stops down to the photosphere, like a solar filter.
+	// Everything else in frame keeps its true brightness relative to the subject, so faint stars stay invisible beside a
+	// sunlit planet, as in real photographs, unless the user opens up with ].
+	constexpr double BaseEV = 15.966;
+	const TArray<FBody>& L = Universe->Catalog().Bodies();
+	double Target = BaseEV;
+	if (L[Focus].Kind == EBodyKind::Star)
+	{
+		Target = FMath::Log2(Universe->SunCenterLuminance / 1.2) + 1.0;   // disc centre just under white (L_white ≈ 1.2 · 2^EV100 cd/m²), limb darkening visible
+	}
+	else
+	{
+		const double Lux = Universe->SunlightLux(Focus);
+		if (Lux > 0) Target = BaseEV + FMath::Log2(Lux / Universe->SolarLux1AU);
+	}
+	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
+	CurrentEV100 = MeteredEV - UserEV;
+	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - CurrentEV100);
 }
 
 void AExplorerPawn::FlyTo(int32 Body)
@@ -220,6 +247,15 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Now(FInputChord(EKeys::N), IE_Pressed);
 	Now.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) { Universe->SimUtc = FDateTime::UtcNow(); Universe->TimeScale = 1; Universe->bPaused = false; } });
 	Input->KeyBindings.Add(Now);
+	FInputKeyBinding Darker(FInputChord(EKeys::LeftBracket), IE_Pressed);
+	Darker.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { UserEV -= 1; });
+	Input->KeyBindings.Add(Darker);
+	FInputKeyBinding Brighter(FInputChord(EKeys::RightBracket), IE_Pressed);
+	Brighter.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { UserEV += 1; });
+	Input->KeyBindings.Add(Brighter);
+	FInputKeyBinding Meter(FInputChord(EKeys::BackSpace), IE_Pressed);
+	Meter.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { UserEV = 0; });
+	Input->KeyBindings.Add(Meter);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);
@@ -227,6 +263,7 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 
 void AExplorerPawn::Zoom(float V)
 {
+	if (Tour.Num() > 0) { bDragging = false; return; }   // a scripted tour ignores the mouse
 	if (V != 0) TargetDistance *= FMath::Pow(0.82, V);
 	// orbit while a mouse button is held
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
