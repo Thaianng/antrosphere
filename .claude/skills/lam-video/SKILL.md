@@ -144,6 +144,22 @@ three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng ti�
 
 Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server), lưu `.blend` trong thư mục video; **render bằng dòng lệnh** `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b cảnh.blend -P videos/NEU/NEU-02/blender/gpu.py -E CYCLES -o //out/blender/#### -s A -e B -a` chạy nền, không cần mở Blender. **Bắt buộc `-P gpu.py`**: cài đặt thiết bị (OptiX, tắt CPU) nằm trong preferences, không lưu trong .blend, nên lệnh `-b` thiếu nó sẽ chạy CUDA + CPU, chậm gấp 4 (NEU-02, 17/11). Đọc dòng `DEV` trong log và `Time:` mỗi khung trước khi để chạy dài. GPU dùng chung với render three.js: xếp Cycles vào ban đêm hoặc khi không render three.js. Ghép khung PNG vào ffmpeg như một đoạn hình; khớp màu/phơi sáng với cảnh three.js kề bên (cùng tone map, cùng hướng nắng) và đặt ranh giới Cycles↔three.js ở cú cắt thẳng, không hòa hình. Mẫu: `videos/_lab/pers-test/mars-footage-test.blend`.
 
+**Thay một cảnh three.js bằng Cycles mà vẫn giữ HUD** (HS-31, 18/11). Mẫu: `videos/VOYAGER/HS-31/blender/neptune.py`, `uranus.py`.
+- **Dựng bằng script, chạy `blender -b -P cảnh.py`.** Script chép keyframe camera và đường bay tàu từ `film.ts`, theo từng khung. Đổi toạ độ three → Blender bằng `(x,−z,y)`. Hướng vật dùng `C·q·Cᵀ`, với `C` là ma trận đổi trục. Camera đặt `sensor_fit='VERTICAL'` cùng fov dọc với three. Lấy mốc thời gian từ `timeline.json` và `scene-words.json`.
+- **Không chạy script có `read_factory_settings` qua MCP**: nó tắt luôn addon MCP và mất kết nối.
+- **Tàu phóng to "minh hoạ" phải có Mặt Trời riêng** (light linking). Nếu không, bóng cần ăng-ten in thành vạch đen dài trên hành tinh và lộ tỷ lệ dựng.
+  - Mặt Trời hành tinh: `receiver_collection` = hành tinh + vỏ khí quyển + vành; `blocker_collection` cũng gồm đủ các vật đó. Thiếu vỏ khí quyển (vật thể khối) trong nhóm chắn thì hành tinh ra đen.
+  - Mặt Trời tàu: `receiver_collection` = các mesh của tàu.
+- **Vành tối (Thiên Vương) cần phát sáng nhẹ** (Emission ≈ màu .22, cường độ 1,6). Nếu chỉ khuếch tán thì vành bị ngược sáng và biến mất.
+- **HUD lấy từ chính three.js**:
+  1. Xuất lớp HUD: `node tools/render.mjs --stills <dải khung> --query "hudonly=1&xf=0" --out out/hud/<cảnh>`. Ra PNG RGBA alpha thẳng; `main.ts` có cờ `HUDONLY`.
+  2. Chồng lên khung Blender: `python tools/hud_over.py <png blender> out/hud/<cảnh> <khung phim đầu> out/comp/<cảnh>`.
+  3. Ghép vào phim: `tools/splice_blender.py out/comp/<cảnh> <khung đầu> <số khung> <fade>`.
+  - Fade của splice áp lên cả HUD, nên dip-to-black khớp với bản three.js.
+- **Một lần render three.js tại một thời điểm**:
+  - Vite dùng cổng cố định, nên lần chạy thứ hai báo "Port in use".
+  - Sửa `src/` trong lúc đang render sẽ làm trang tải lại. `render-all.sh` thử lại được, còn lệnh `--stills` thì không.
+
 Với cú máy bám tàu, render đủ số khung theo thời lượng đã chốt. Khi dùng lại cảnh ở cùng tốc độ khung hình, lấy một dải khung liên tiếp. Nếu cần đổi tốc độ máy trong cảnh tự dựng, ưu tiên chỉnh chuyển động máy rồi render theo thời lượng mới. Ghi nguồn trên hình và dùng nhãn phù hợp cho tư liệu quay thật, ảnh quan sát và cảnh tái dựng.
 
 ## 5. Kỹ thuật project (three.js)
