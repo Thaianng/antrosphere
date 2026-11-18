@@ -110,9 +110,7 @@ log("materials ok")
 # ── level ──
 LES = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 EAS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-if EAL.does_asset_exist(LEVEL):
-    EAL.delete_asset(LEVEL)
-assert LES.new_level(LEVEL), "new_level failed"
+new_level(LEVEL)
 O = unreal.Vector(0, 0, 0)
 
 

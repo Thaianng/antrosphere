@@ -84,3 +84,59 @@ def geo(lat, lon):
     """Unit vector, right-handed geographic frame: x → (0°, 0°), y → (0°, 90°E), z → north."""
     la, lo = math.radians(lat), math.radians(lon)
     return (math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la))
+
+
+def shot_camera(eas, loc, rot, focal=24.0, exposure_bias=0.0):
+    """CineCameraActor 'ShotCam': 16:9 full-frame width, no depth of field, physical exposure ISO 100 · 1/250 s · f/16 (EV 16)."""
+    cam = eas.spawn_actor_from_class(unreal.CineCameraActor, loc, rot)
+    cam.set_actor_label("ShotCam")
+    cc = cam.get_cine_camera_component()
+    fb = cc.get_editor_property("filmback")
+    fb.set_editor_property("sensor_width", 36.0)
+    fb.set_editor_property("sensor_height", 20.25)
+    cc.set_editor_property("filmback", fb)
+    cc.set_editor_property("current_focal_length", focal)
+    cc.set_editor_property("current_aperture", 16.0)
+    fs = cc.get_editor_property("focus_settings")
+    fs.set_editor_property("focus_method", unreal.CameraFocusMethod.DISABLE)
+    cc.set_editor_property("focus_settings", fs)
+    pp = cc.get_editor_property("post_process_settings")
+    for k, v in [("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL), ("auto_exposure_apply_physical_camera_exposure", True),
+                 ("auto_exposure_bias", exposure_bias), ("camera_iso", 100.0), ("camera_shutter_speed", 250.0),
+                 ("bloom_intensity", 0.35), ("vignette_intensity", 0.25), ("lens_flare_intensity", 0.0), ("motion_blur_amount", 0.0)]:
+        pp.set_editor_property(k, v)
+        pp.set_editor_property("override_" + k, True)
+    cc.set_editor_property("post_process_settings", pp)
+    return cam
+
+
+def add_component(actor, cls):
+    """Add an instance component to an actor placed in the editor level (saved with the level)."""
+    sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    root = sds.k2_gather_subobject_data_for_instance(actor)[0]
+    handle, fail = sds.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=root, new_class=cls, blueprint_context=None))
+    if not fail.is_empty():
+        raise RuntimeError(f"add_component {cls}: {fail}")
+    return unreal.SubobjectDataBlueprintFunctionLibrary.get_object(unreal.SubobjectDataBlueprintFunctionLibrary.get_data(handle))
+
+
+def enum_member(value_or_type, name):
+    """Enum member by name, without hard-coding the Python enum's spelling."""
+    t = value_or_type if isinstance(value_or_type, type) else type(value_or_type)
+    for m in dir(t):
+        if m.upper() == name.upper():
+            return getattr(t, m)
+    raise KeyError(f"{t.__name__} has no {name}: {[m for m in dir(t) if m.isupper()]}")
+
+
+def new_level(path):
+    """Start a fresh level at /Game/...; an old map file is removed first (the commandlet's asset registry may not know it yet)."""
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    f = UNREAL_DIR / "Antrosphere" / "Content" / (path.removeprefix("/Game/") + ".umap")
+    if f.exists():
+        f.unlink()
+    folder = path.rsplit("/", 1)[0]
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([folder], True)
+    if not unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).new_level(path):
+        raise RuntimeError(f"new_level failed: {path}")

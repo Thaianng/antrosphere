@@ -1,5 +1,7 @@
 """Make (or remake) a shot's LevelSequence and Movie Render Queue config, for render.sh.
-Usage (via run_py.sh): make_render.py <Shot> [frames=1] [width=1920] [height=1080] [temporal=8]
+Usage (via run_py.sh): make_render.py <Shot> [frames=1] [width=1920] [height=1080] [temporal=8] [warmup=32] [maxfps=0]
+Streamed shots (Cesium) need a long warm-up so tiles finish loading before the first frame; maxfps caps the engine loop
+(t.MaxFPS) so that warm-up and each frame last long enough in wall time for tiles to arrive.
 The sequence possesses the level's 'ShotCam' and cuts to it; camera animation, if any, is added by the shot's script."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import unreal
@@ -7,7 +9,8 @@ from ue_common import *
 
 args = sys.argv[1:]
 shot = args[0]
-frames, width, height, temporal = (int(a) for a in (args[1:] + ["1", "1920", "1080", "8"][len(args) - 1:])[:4])
+defaults = ["1", "1920", "1080", "8", "32", "0"]
+frames, width, height, temporal, warmup, maxfps = (int(a) for a in (args[1:] + defaults[len(args) - 1:])[:6])
 D = f"/Game/Shots/{shot}"
 LES = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 EAS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -50,9 +53,15 @@ aa.set_editor_property("spatial_sample_count", 1)
 aa.set_editor_property("temporal_sample_count", temporal)
 aa.set_editor_property("override_anti_aliasing", True)
 aa.set_editor_property("anti_aliasing_method", unreal.AntiAliasingMethod.AAM_NONE)
-aa.set_editor_property("engine_warm_up_count", 32)
-aa.set_editor_property("render_warm_up_count", 32)
+aa.set_editor_property("engine_warm_up_count", warmup)
+aa.set_editor_property("render_warm_up_count", warmup)
+# Rendered warm-up frames take real GPU time, so streamed tiles (Cesium) arrive before the first kept frame.
+aa.set_editor_property("render_warm_up_frames", warmup > 32)
+if maxfps:
+    cv = cfg.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
+    cv.set_editor_property("start_console_commands", [f"t.MaxFPS {maxfps}"])
+    cv.set_editor_property("end_console_commands", ["t.MaxFPS 0"])
 go = cfg.find_or_add_setting_by_class(unreal.MoviePipelineGameOverrideSetting)
 go.set_editor_property("cinematic_quality_settings", True)
 EAL.save_loaded_asset(cfg)
-log("render setup", seq_path, cfg_path, frames, width, height, temporal)
+log("render setup", seq_path, cfg_path, frames, width, height, temporal, warmup, maxfps)

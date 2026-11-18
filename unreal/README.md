@@ -20,3 +20,15 @@ python py/make_sphere.py             # source/SM_Sphere_512.obj, geographic axes
 - One level per shot, each with a CineCameraActor labelled `ShotCam`; `make_render.py` cuts to it.
 - Exposure is physical (ISO 100, 1/250 s, f/16 ≈ EV 16 for a sunlit planet); tune with the camera's exposure bias.
 - Labels, HUD and Vietnamese text are not drawn here: they come from the three.js pipeline and are composited.
+
+## Cesium (real Earth / Moon / Mars surfaces)
+
+- Cesium for Unreal 2.31 (Fab, engine plugin). `py/build_cesium_test.py` is the template: Da Nang from 25 km.
+- Use the level's default georeference (`CesiumGeoreference.get_default_georeference`); a second one makes CesiumSunSky
+  light the scene for Denver.
+- URL-template imagery: Cesium's `{y}` counts from the south (TMS); XYZ servers need `{reverseY}`.
+- Streamed shots render with rendered warm-up frames so tiles arrive first: `./shot.sh CesiumTest 1 1920 1080 8 600`.
+  Requests are cached in `Antrosphere/cesium-request-cache.sqlite`.
+- Without a Cesium ion token the globe is a smooth ellipsoid (imagery only). Terrain relief, Google 3D cities, the Moon
+  and Mars come from Cesium ion: put `CESIUM_ION_TOKEN=…` in the repo's `.env` (never committed).
+- EOX Sentinel-2 cloudless 2020 is CC BY-NC-SA 4.0 (non-commercial): fine for tests, not for monetised films.
