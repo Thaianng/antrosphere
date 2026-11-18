@@ -404,3 +404,12 @@ Ba video tham chiếu đều dùng đề tài "thứ phá vỡ lý thuyết / c�
 - IDEA-302: **Bay gần 50 năm, sao Voyager không đâm vào thiên thạch hay ngôi sao nào?** (comment FB 18/11)
   - Trả lời: vũ trụ trống; khoảng cách giữa các tiểu hành tinh; Voyager 1 đi ngang Gliese 445 sau ~40.000 năm, vẫn cách 1,6 năm ánh sáng; chỉ va bụi.
   - Dạng: Reel thang tỉ lệ, hợp series Hồ sơ tàu vũ trụ.
+- IDEA-303: **Không có cú hích của Sao Mộc, Sao Thổ thì Voyager 1 giờ ở đâu?** (comment FB 18/11)
+  - Trả lời: lực đẩy lúc phóng không đủ để thoát Mặt Trời; trợ lực hấp dẫn mới đưa nó lên vận tốc thoát. Cảnh so sánh hai quỹ đạo: có và không có cú hích.
+  - Dạng: Reel, nối series Hồ sơ tàu vũ trụ. Nguồn cần tìm (giao Codex): vận tốc nhật tâm trước/sau Sao Mộc.
+- IDEA-304: **Máy bay bay cùng chiều Trái Đất quay có tới nhanh hơn không?** (comment FB 18/11)
+  - Trả lời: không khí quay cùng Trái Đất; chênh lệch thời gian bay đông/tây là do luồng gió xiết (jet stream). Ví dụ chặng bay thật.
+  - Dạng: Reel hỏi đáp đời thường, hợp bộ đôi Trái Đất hỏi, Mặt Trăng trả lời.
+- IDEA-305: **Đĩa Vàng có "làm lộ" Trái Đất theo thuyết khu rừng tối không?** (comment FB 18/11)
+  - Trả lời: Voyager nhỏ, chậm, 40.000 năm mới đi ngang Gliese 445; sóng radio/TV đã lan xa hơn. Tranh luận METI.
+  - Dạng: phim ngắn hoặc Reel gây tranh luận.
