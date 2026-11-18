@@ -37,6 +37,9 @@ namespace Astro
 	/** Classical elements (angles in radians) → ecliptic position, same unit as A. */
 	ANTROSPHERE_API FVector KeplerPosition(double A, double E, double I, double Node, double ArgPeri, double MeanAnomaly);
 
+	/** Same, from the eccentric anomaly instead of the mean anomaly (no Kepler solve). */
+	ANTROSPHERE_API FVector KeplerPositionE(double A, double E, double I, double Node, double ArgPeri, double EccAnomaly);
+
 	/** Heliocentric ecliptic position in AU. */
 	ANTROSPHERE_API FVector PlanetPosition(const FPlanetElements& El, double JD);
 

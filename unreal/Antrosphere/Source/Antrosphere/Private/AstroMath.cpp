@@ -75,7 +75,11 @@ double SolveKepler(double M, double E)
 
 FVector KeplerPosition(double A, double E, double I, double Node, double ArgPeri, double M)
 {
-	const double Ecc = SolveKepler(M, E);
+	return KeplerPositionE(A, E, I, Node, ArgPeri, SolveKepler(M, E));
+}
+
+FVector KeplerPositionE(double A, double E, double I, double Node, double ArgPeri, double Ecc)
+{
 	const double Xv = A * (FMath::Cos(Ecc) - E);
 	const double Yv = A * FMath::Sqrt(1 - E * E) * FMath::Sin(Ecc);
 	const double Cw = FMath::Cos(ArgPeri), Sw = FMath::Sin(ArgPeri), Cn = FMath::Cos(Node), Sn = FMath::Sin(Node), Ci = FMath::Cos(I), Si = FMath::Sin(I);

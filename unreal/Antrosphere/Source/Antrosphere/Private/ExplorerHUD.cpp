@@ -108,7 +108,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

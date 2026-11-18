@@ -1,6 +1,7 @@
 #include "Universe.h"
 #include "AstroMath.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/LineBatchComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -63,6 +64,10 @@ AUniverse::AUniverse()
 	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
 	Sky->SetupAttachment(Root);
 	Sky->TransformMode = ESkyAtmosphereTransformMode::PlanetCenterAtComponentTransform;
+
+	OrbitLines = CreateDefaultSubobject<ULineBatchComponent>(TEXT("Orbits"));
+	OrbitLines->SetupAttachment(Root);
+	OrbitLines->bCalculateAccurateBounds = false;
 
 	StarSphere = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Stars"));
 	StarSphere->SetupAttachment(Root);
@@ -249,6 +254,8 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		}
 	}
 
+	DrawOrbits();
+
 	// The engine's sun light only shades the body under the atmosphere (or the focus): true direction and illuminance there,
 	// and the Sun's true angular size as the light's source angle.
 	const int32 Lit = AtmoBody != INDEX_NONE ? AtmoBody : LitBody;
@@ -280,6 +287,60 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		Sky->SetMieAnisotropy(A.MieG);
 		Sky->SetOtherAbsorptionScale(B.Id == FName("earth") ? 0.001881f : 0.f);   // ozone only on Earth
 	}
+}
+
+void AUniverse::DrawOrbits()
+{
+	OrbitLines->Flush();
+	if (!bShowOrbits) return;
+	const TArray<FBody>& List = Bodies.Bodies();
+	TArray<FBatchedLine> Lines;
+	Lines.Reserve(16384);
+	constexpr int32 Base = 256;
+	const double MaxStep = FMath::DegreesToRadians(0.5);   // finest angular step seen from the camera
+	for (int32 I = 0; I < List.Num(); ++I)
+	{
+		const FBody& B = List[I];
+		const int32 C = Bodies.OrbitCenter(I);
+		if (C == INDEX_NONE || !Drawn_.IsValidIndex(I) || !Drawn_[I].Mesh) continue;
+		FLinearColor Col;
+		switch (B.Kind)
+		{
+		case EBodyKind::Planet: case EBodyKind::Dwarf: Col = FLinearColor(0.30f, 0.45f, 0.80f); break;
+		case EBodyKind::Moon: Col = FLinearColor(0.45f, 0.45f, 0.55f); break;
+		case EBodyKind::Comet: Col = FLinearColor(0.30f, 0.60f, 0.55f); break;
+		default: Col = FLinearColor(0.55f, 0.48f, 0.38f); break;
+		}
+		if (B.Kind == EBodyKind::Moon)
+		{
+			// a moon's orbit only once the camera is within reach of its planet's system
+			const double A = B.Id == FName("moon") ? 384400.0 : B.MoonA;
+			if ((PosKm[C] - CameraKm).Size() > 60.0 * A) continue;
+		}
+		// comets and asteroids cross everything: only the one in focus
+		if ((B.Kind == EBodyKind::Comet || B.Kind == EBodyKind::Asteroid) && I != HighlightOrbit) continue;
+		if (I == HighlightOrbit) Col = FLinearColor(1.0f, 0.78f, 0.35f);
+		const FVector CenterKm = PosKm[C];
+		FVector PrevKm = CenterKm + Bodies.OrbitPoint(I, JD, 0.0);
+		for (int32 K = 1; K <= Base; ++K)
+		{
+			const double U0 = double(K - 1) / Base, U1 = double(K) / Base;
+			const FVector NextKm = CenterKm + Bodies.OrbitPoint(I, JD, U1);
+			// subdivide where the segment spans a large angle as seen from the camera (near it, a chord misses the curve)
+			const double Ang = FMath::Acos(FMath::Clamp(FVector::DotProduct((PrevKm - CameraKm).GetSafeNormal(), (NextKm - CameraKm).GetSafeNormal()), -1.0, 1.0));
+			const int32 Sub = FMath::Clamp(FMath::CeilToInt32(Ang / MaxStep), 1, 64);
+			FVector A = ToScene(PrevKm);
+			for (int32 J = 1; J <= Sub; ++J)
+			{
+				const FVector P = J == Sub ? NextKm : CenterKm + Bodies.OrbitPoint(I, JD, FMath::Lerp(U0, U1, double(J) / Sub));
+				const FVector Bp = ToScene(P);
+				Lines.Emplace(A, Bp, Col, 0.f, 0.f, SDPG_World);
+				A = Bp;
+			}
+			PrevKm = NextKm;
+		}
+	}
+	OrbitLines->DrawLines(Lines);
 }
 
 bool AUniverse::Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const

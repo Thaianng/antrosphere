@@ -65,6 +65,7 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Catalog().Bodies()[Body].RadiusKm;
 	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 }
 
 void AExplorerPawn::TourTick(float DeltaSeconds)
@@ -164,6 +165,7 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 		CamKm = OrbitKm;
 		LookDir = OrbitLook;
 	}
+	Universe->HighlightOrbit = Focus;
 	Universe->Place(CamKm, Focus);
 	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
@@ -256,6 +258,9 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Meter(FInputChord(EKeys::BackSpace), IE_Pressed);
 	Meter.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { UserEV = 0; });
 	Input->KeyBindings.Add(Meter);
+	FInputKeyBinding Orbits(FInputChord(EKeys::O), IE_Pressed);
+	Orbits.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bShowOrbits = !Universe->bShowOrbits; });
+	Input->KeyBindings.Add(Orbits);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);

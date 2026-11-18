@@ -180,6 +180,54 @@ void FBodyCatalog::Positions(double JD, TArray<FVector>& OutKm) const
 	}
 }
 
+int32 FBodyCatalog::OrbitCenter(int32 I) const
+{
+	const FBody& B = List[I];
+	if (B.Kind == EBodyKind::Star) return INDEX_NONE;
+	if (B.bHasElements || B.bHasSmall) return Find("sun");
+	if ((B.bHasMoonOrbit || B.Id == FName("moon")) && B.Parent != INDEX_NONE) return B.Parent;
+	return INDEX_NONE;
+}
+
+double FBodyCatalog::OrbitPeriodDays(int32 I, double JD) const
+{
+	const FBody& B = List[I];
+	if (B.Id == FName("moon")) return 27.321661;
+	if (B.bHasMoonOrbit) return FMath::Abs(B.MoonP);
+	double A = 1;
+	if (B.bHasElements) A = B.El[0][0] + B.El[1][0] * (JD - Astro::J2000) / 36525.0;
+	else if (B.bHasSmall) A = B.Small[0] / (1 - B.Small[1]);
+	return 2 * UE_DOUBLE_PI / (Astro::GaussK / FMath::Pow(A, 1.5));
+}
+
+FVector FBodyCatalog::OrbitPoint(int32 I, double JD, double U) const
+{
+	const FBody& B = List[I];
+	const double E2 = U * 2 * UE_DOUBLE_PI;
+	if (B.bHasElements)
+	{
+		const double T = (JD - Astro::J2000) / 36525.0;
+		double V[6];
+		for (int32 K = 0; K < 6; ++K) V[K] = B.El[0][K] + B.El[1][K] * T;
+		return Astro::KeplerPositionE(V[0], V[1], V[2] * Astro::Deg, V[5] * Astro::Deg, (V[4] - V[5]) * Astro::Deg, E2) * Astro::AU;
+	}
+	if (B.bHasSmall)
+	{
+		const double E = B.Small[1];
+		if (E >= 1) return FVector::ZeroVector;
+		return Astro::KeplerPositionE(B.Small[0] / (1 - E), E, B.Small[2] * Astro::Deg, B.Small[3] * Astro::Deg, B.Small[4] * Astro::Deg, E2) * Astro::AU;
+	}
+	if (B.Id == FName("moon")) return Astro::MoonGeocentric(JD + (U - 1.0) * 27.321661);
+	if (B.bHasMoonOrbit && B.Parent != INDEX_NONE)
+	{
+		FVector V = FVector(FMath::Cos(E2), FMath::Sin(E2), 0) * B.MoonA;
+		if (B.MoonInc != 0) V = RotX(V, B.MoonInc * Astro::Deg);
+		const FBody& P = List[B.Parent];
+		return P.bHasPole ? FVector(Astro::BodyToEcliptic(P.Pole[0], P.Pole[1], 0).TransformVector(V)) : V;
+	}
+	return FVector::ZeroVector;
+}
+
 FMatrix FBodyCatalog::Orientation(int32 I, double JD, const TArray<FVector>& PositionsKm) const
 {
 	const FBody& B = List[I];

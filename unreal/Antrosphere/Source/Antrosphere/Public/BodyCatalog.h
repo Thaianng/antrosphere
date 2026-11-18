@@ -52,6 +52,15 @@ public:
 	/** Heliocentric ecliptic J2000 position in km of every body at a Julian date (UT). Satellites without data stay at their parent. */
 	void Positions(double JD, TArray<FVector>& OutKm) const;
 
+	/** Orbit for drawing: the body it is relative to (Sun or parent), and a point at parameter U ∈ [0, 1] in km relative
+	 *  to that centre. Planets and small bodies: the osculating ellipse at JD, U = eccentric anomaly / 2π. Moons: their
+	 *  circle. Earth's Moon: its true (Meeus) path over the last sidereal month, ending where it is now (not closed). */
+	int32 OrbitCenter(int32 Body) const;
+	bool OrbitClosed(int32 Body) const { return List[Body].Id != FName("moon"); }
+	FVector OrbitPoint(int32 Body, double JD, double U) const;
+	/** Orbital period in days (for the Moon's trail and for sampling). */
+	double OrbitPeriodDays(int32 Body, double JD) const;
+
 	/** Body-fixed axes (x → prime meridian, z → north) to ecliptic, at JD; moons are tidally locked to their parent. */
 	FMatrix Orientation(int32 Body, double JD, const TArray<FVector>& PositionsKm) const;
 

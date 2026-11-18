@@ -14,6 +14,7 @@ class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
+class ULineBatchComponent;
 
 UCLASS()
 class ANTROSPHERE_API AUniverse : public AActor
@@ -41,6 +42,13 @@ public:
 	 *  from Data/photometry.json. */
 	double SolarLux1AU = 128000;
 	double SunCenterLuminance = 2.0e9;
+
+	/** Orbit lines (a drawing aid, toggled with O). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look")
+	bool bShowOrbits = true;
+
+	/** Body whose orbit is highlighted. */
+	int32 HighlightOrbit = INDEX_NONE;
 
 	/** Sunlight reaching a body (lux): 1/r² from its true distance to the Sun. */
 	double SunlightLux(int32 Body) const;
@@ -76,6 +84,7 @@ private:
 
 	void Build();
 	void LoadPhotometry();
+	void DrawOrbits();
 	void Advance(double Seconds);
 
 	FBodyCatalog Bodies;
@@ -88,6 +97,7 @@ private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> SunLight;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> StarSphere;
+	UPROPERTY() TObjectPtr<ULineBatchComponent> OrbitLines;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
 	UPROPERTY() TObjectPtr<UMaterialInterface> EarthLit;
