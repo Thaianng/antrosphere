@@ -77,20 +77,37 @@ wire(base, [(t_alb, "RGB", "C"), (vec(m, "Tint", (1, 1, 1, 1), -1000, 250), "", 
             (scalar(m, "Saturation", 1.0, -1000, 400), "", "Sat")])
 lit = scalar(m, "Lit", 0.0, -1000, 450)
 ecl = eclipse_node(m, placeholder, -1000, 1200)
+sun_l = vec(m, "SunDir", (1, 0, 0, 0), -1400, 2500)
+shadow = cloud_shadow_node(m, placeholder, sun_l, -1000, 2500)
+sun_v = custom(m, "return V * S;", ["V", "S"], F3, -600, 1200, "sunlight after eclipses and cloud shadows")
+wire(sun_v, [(ecl, "", "V"), (shadow, "", "S")])
+ecl = sun_v
 bc = custom(m, "return saturate(B) * Lit * Vis;", ["B", "Lit", "Vis"], F3, -300, -200, "engine-lit base colour")
 wire(bc, [(base, "", "B"), (lit, "", "Lit"), (ecl, "", "Vis")])
 sp = custom(m, "return 0.3 * Lit * dot(Vis, float3(0.2126, 0.7152, 0.0722));", ["Lit", "Vis"], F1, -300, -100, "specular only when engine-lit")
 wire(sp, [(lit, "", "Lit"), (ecl, "", "Vis")])
+# A body smaller than a pixel is drawn a little larger and dimmer by the same factor (FluxScale = (true/drawn)²), so
+# it keeps its true total brightness instead of flickering out between pixels.
+flux = scalar(m, "FluxScale", 1.0, -1000, 1100)
+# City lights (Earth): night map in cd/m² (Data/photometry.json "earth"), on from 3° of Sun elevation down to −9°.
+night = custom(m,
+    "float d = dot(normalize(N), normalize(L)); float k = saturate((0.05 - d) / 0.2);\n"
+    "return (1.0 - Lit) * pow(max(C - Floor, 0), G) * Nits * k * Flux;",
+    ["C", "N", "L", "Floor", "G", "Nits", "Lit", "Flux"], F3, -300, 400, "city lights, cd/m2")
+wire(night, [(tex_param(m, "Night", placeholder, -1400, 1700), "RGB", "C"), (node(m, NWS, -1400, 1950), "", "N"), (sun_l, "", "L"),
+             (scalar(m, "NightFloor", 0.03, -1400, 2050), "", "Floor"), (scalar(m, "NightGamma", 1.5, -1400, 2100), "", "G"),
+             (scalar(m, "NightNits", 0.0, -1400, 2150), "", "Nits"), (lit, "", "Lit"), (flux, "", "Flux")])
 phot = custom(m,
     "float3 n = normalize(N);\n"
     "float mu0 = saturate(dot(n, normalize(L)));\n"
     "float mu = saturate(dot(n, normalize(V)));\n"
     "float f = Model > 0.5 ? 2.0 * mu0 / max(mu0 + mu, 1e-4) : mu0;\n"
-    "return (1.0 - Lit) * B * E * (f / 3.14159265) * Vis;",
-    ["B", "N", "V", "L", "E", "Model", "Lit", "Vis"], F3, -300, 100, "photometric radiance, cd/m2")
+    "return (1.0 - Lit) * B * E * (f / 3.14159265) * Vis * Flux + Night;",
+    ["B", "N", "V", "L", "E", "Model", "Lit", "Vis", "Flux", "Night"], F3, -300, 100, "photometric radiance + city lights, cd/m2")
 wire(phot, [(base, "", "B"), (node(m, NWS, -1000, 550), "", "N"), (node(m, VWS, -1000, 650), "", "V"),
             (vec(m, "SunDir", (1, 0, 0, 0), -1000, 750), "", "L"), (scalar(m, "Irradiance", 128000.0, -1000, 900), "", "E"),
-            (scalar(m, "Model", 1.0, -1000, 1000), "", "Model"), (lit, "", "Lit"), (ecl, "", "Vis")])
+            (scalar(m, "Model", 1.0, -1000, 1000), "", "Model"), (lit, "", "Lit"), (ecl, "", "Vis"), (flux, "", "Flux"),
+            (night, "", "Night")])
 MEL.connect_material_property(bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(sp, "", MP.MP_SPECULAR)
 MEL.connect_material_property(scalar(m, "Roughness", 0.9, -300, 0), "", MP.MP_ROUGHNESS)
@@ -127,13 +144,13 @@ ring = custom(r,
     "float3 n = normalize(N); float a = dot(n, normalize(L)), b = dot(n, normalize(V));\n"
     "float mu0 = abs(a), mu = abs(b);\n"
     "float f = 2.0 * mu0 / max(mu0 + mu, 1e-4) * (a * b >= 0 ? 1.0 : Trans);\n"
-    "return C * S * E * (f / 3.14159265) * Vis;",
-    ["C", "S", "E", "N", "V", "L", "Trans", "Vis"], F3, -400, 0, "ring radiance, cd/m2")
+    "return C * S * E * (f / 3.14159265) * Vis * Flux;",
+    ["C", "S", "E", "N", "V", "L", "Trans", "Vis", "Flux"], F3, -400, 0, "ring radiance, cd/m2")
 ring_ecl = eclipse_node(r, placeholder, -1000, 1200)
 wire(ring, [(t_ring, "RGB", "C"), (scalar(r, "AlbedoScale", 1.0, -1000, 250), "", "S"), (scalar(r, "Irradiance", 1400.0, -1000, 350), "", "E"),
             (node(r, NWS, -1000, 450), "", "N"), (node(r, VWS, -1000, 550), "", "V"),
             (vec(r, "SunDir", (1, 0, 0, 0), -1000, 650), "", "L"), (scalar(r, "Transmission", 0.15, -1000, 800), "", "Trans"),
-            (ring_ecl, "", "Vis")])
+            (ring_ecl, "", "Vis"), (scalar(r, "FluxScale", 1.0, -1000, 900), "", "Flux")])
 MEL.connect_material_property(ring, "", MP.MP_EMISSIVE_COLOR)
 # the strip's alpha is the opacity at normal incidence; along a slanted line of sight the path through the ring is longer
 ring_op = custom(r, "float mu = abs(dot(normalize(N), normalize(V)));\nreturn 1.0 - pow(saturate(1.0 - A), 1.0 / max(mu, 1e-3));",
@@ -168,6 +185,105 @@ wire(gal, [(node(sky, VWS, -1000, -200), "", "V"), (tobj, "", "Map"),
            (node(sky, unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, -1000, 450), "", "Disk")])
 MEL.connect_material_property(gal, "", MP.MP_EMISSIVE_COLOR)
 MEL.recompile_material(sky); EAL.save_loaded_asset(sky)
+
+# ── Earth's cloud layer ── a translucent shell at the cloud-top height. Reflectance = map · k, opacity = reflectance /
+# thick-deck albedo: a Lambert deck of albedo CloudThick where thick, ground showing through where thin.
+# Always shaded here (cd/m²), also under the SkyAtmosphere: the engine lights translucent surfaces with the atmosphere's
+# transmittance for a viewer at the world origin, which in our moving space reddens and darkens them. The sunbeam's
+# transmittance down to the cloud top is computed instead: Rayleigh and Mie optical depth from the Chapman function
+# (Schüler 2012 approximation) with the same coefficients as the SkyAtmosphere, ozone as a thin layer at 25 km
+# (Unreal's default profile, column optical depth 15 km × absorption), and none once the Sun is below the limb.
+EARTH = PHOT["earth"]
+ATMO = next(x for x in bodies if x["id"] == "earth")["atmo"]
+TC = unreal.TextureCompressionSettings
+earth_clouds = texture("T_Earth_Clouds", "/Game/Earth/Textures", srgb=False, compression=TC.TC_GRAYSCALE)
+earth_night = texture("T_Earth_Night", "/Game/Earth/Textures")
+cl = fresh_material("M_Cloud", f"{D}/Materials")
+cl.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+cl.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+t_cl = tex_param(cl, "Clouds", earth_clouds, -1000, 0, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+cl_ecl = eclipse_node(cl, placeholder, -1000, 1500)
+cl_at = scalar(cl, "CloudThick", EARTH["cloud_thick_albedo"], -1000, 400)
+op = custom(cl, "return saturate(C * K / At);", ["C", "K", "At"], F1, -400, 300, "cloud opacity")
+wire(op, [(t_cl, "R", "C"), (scalar(cl, "CloudK", MEAN["earth"]["cloud_k"], -1000, 500), "", "K"), (cl_at, "", "At")])
+cl_em = custom(cl, """struct FAir
+{
+    float Ch(float X, float h, float mu)
+    {
+        float c = sqrt(X + h);
+        if (mu >= 0) return c / (c * mu + 1) * exp(-h);
+        float x0 = sqrt(1 - mu * mu) * (X + h), c0 = sqrt(x0);
+        return 2 * c0 * exp(X - x0) - c / (1 - c * mu) * exp(-h);
+    }
+};
+FAir A;
+float mu = dot(normalize(N), normalize(L));
+float r = Rp + Hc;
+if (mu <= -sqrt(max(0.0, 1 - (Rp / r) * (Rp / r)))) return 0;
+float3 tau = BR * HR * A.Ch(Rp / HR, Hc / HR, mu) + BM * HM * A.Ch(Rp / HM, Hc / HM, mu);
+float s = r / (Rp + 25.0);
+tau += O3 / sqrt(max(1e-4, 1 - s * s * (1 - mu * mu)));
+return At * E * saturate(mu) / 3.14159265 * exp(-tau) * Vis * Flux;""",
+    ["At", "E", "N", "L", "Vis", "Flux", "Rp", "Hc", "BR", "HR", "BM", "HM", "O3"], F3, -400, 0,
+    "cloud-top radiance, cd/m2 (sunlight through the air above)")
+wire(cl_em, [(cl_at, "", "At"), (scalar(cl, "Irradiance", 128000.0, -1000, 600), "", "E"), (node(cl, NWS, -1000, 700), "", "N"),
+             (vec(cl, "SunDir", (1, 0, 0, 0), -1000, 800), "", "L"), (cl_ecl, "", "Vis"),
+             (scalar(cl, "FluxScale", 1.0, -1000, 900), "", "Flux"),
+             (scalar(cl, "PlanetRadiusKm", 6371.0, -1000, 1000), "", "Rp"), (scalar(cl, "CloudTopKm", EARTH["cloud_top_km"], -1000, 1050), "", "Hc"),
+             (vec(cl, "RayleighPerKm", (*[v * 1000 for v in ATMO["rayleigh"]], 0), -1000, 1100), "", "BR"),
+             (scalar(cl, "RayleighHeightKm", ATMO["hR"] / 1000, -1000, 1150), "", "HR"),
+             (scalar(cl, "MieExtinctionPerKm", ATMO["mie"] * 1000 * 1.11, -1000, 1200), "", "BM"),
+             (scalar(cl, "MieHeightKm", ATMO["hM"] / 1000, -1000, 1250), "", "HM"),
+             (vec(cl, "OzoneTau", (0.00065 * 15, 0.001881 * 15, 0.000085 * 15, 0), -1000, 1300), "", "O3")])
+MEL.connect_material_property(cl_em, "", MP.MP_EMISSIVE_COLOR)
+MEL.connect_material_property(op, "", MP.MP_OPACITY)
+MEL.recompile_material(cl); EAL.save_loaded_asset(cl)
+
+# ── glare ── the Sun's veiling glare in a human eye (CIE 146:2002, Data/photometry.json "glare"), drawn on a small sphere
+# around the camera over everything. The Sun's disc is integrated with 19 samples (its own size matters up close).
+GL = PHOT["glare"]
+g = fresh_material("M_Glare", f"{D}/Materials")
+g.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+g.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+g.set_editor_property("two_sided", True)
+for k, v in [("disable_depth_test", True), ("use_translucency_vertex_fog", False), ("apply_fogging", False)]:
+    try:
+        g.set_editor_property(k, v)
+    except Exception as e:
+        log("glare material: no", k, e)
+glare = custom(g,
+    "float3 d = -normalize(V), s = normalize(S);\n"
+    "float3 a = normalize(cross(s, abs(s.z) < 0.9 ? float3(0, 0, 1) : float3(1, 0, 0))), b = cross(s, a);\n"
+    "float ageK = 1.0 + pow(Age / 62.5, 4.0);\n"
+    "float ph = atan2(dot(d, b), dot(d, a)) / 6.2831853 + 0.5;\n"
+    "float u = ph * 240.0, i0 = floor(u), fr = smoothstep(0.0, 1.0, u - i0);\n"
+    "float h0 = frac(sin(i0 * 12.9898) * 43758.5453), h1 = frac(sin(fmod(i0 + 1.0, 240.0) * 12.9898) * 43758.5453);\n"
+    "float n = lerp(h0, h1, fr);\n"
+    "float len = 1.0 + 5.0 * frac(sin(floor(ph * 60.0) * 78.233) * 12345.678);\n"
+    "float f = 0;\n"
+    "// 19 samples stand for the disc: each one's glare is smoothed over its share of it, and the needles (a point-source\n"
+    "// effect) fade out once the disc is more than a degree or two wide\n"
+    "float tmin = max(0.1, 0.3 * degrees(Rs));\n"
+    "float cor = Corona * saturate(1.5 - degrees(Rs) / 2.0);\n"
+    "for (int i = 0; i < 19; i++)\n"
+    "{\n"
+    "    // centre, 6 at 0.5 r, 12 at 0.87 r (equal-area rings)\n"
+    "    float rr = i == 0 ? 0.0 : (i < 7 ? 0.5 : 0.87);\n"
+    "    float ph = i == 0 ? 0.0 : (i < 7 ? (i - 1) * 1.0471976 : (i - 7) * 0.5235988 + 0.2617994);\n"
+    "    float3 q = normalize(s + tan(Rs) * rr * (cos(ph) * a + sin(ph) * b));\n"
+    "    float t = max(degrees(acos(clamp(dot(d, q), -1.0, 1.0))), tmin);\n"
+    "    float m = 1.0 + cor *(4.0 * n * n * n - 1.0) * saturate(1.5 - t / len);\n"
+    "    f += (10.0 / (t * t * t) * m + (5.0 / (t * t) + 0.1 * P / t) * ageK + 0.0025 * P) * saturate((100.0 - t) / 10.0);\n"
+    "}\n"
+    "return Rgb * (E * f / 19.0);",
+    ["V", "S", "Rs", "E", "Age", "P", "Rgb", "Corona"], F3, -400, 0, "veiling glare, cd/m2")
+wire(glare, [(node(g, VWS, -1000, 0), "", "V"), (vec(g, "SunDir", (1, 0, 0, 0), -1000, 100), "", "S"),
+             (scalar(g, "SunRadius", 0.00465, -1000, 200), "", "Rs"), (scalar(g, "Illuminance", 0.0, -1000, 300), "", "E"),
+             (scalar(g, "Age", GL["age"], -1000, 400), "", "Age"), (scalar(g, "Pigment", GL["pigment"], -1000, 500), "", "P"),
+             (vec(g, "BlackbodyRgb", (*MEAN["sun_rgb"], 1), -1000, 600), "", "Rgb"),
+             (scalar(g, "Corona", GL.get("ciliary_corona", 0.8), -1000, 700), "", "Corona")])
+MEL.connect_material_property(glare, "", MP.MP_EMISSIVE_COLOR)
+MEL.recompile_material(g); EAL.save_loaded_asset(g)
 log("materials ok")
 
 made = []
@@ -192,8 +308,15 @@ for b in bodies:
         lin = [(c / 255 / 12.92) if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in ph["true_srgb"]]
         y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
         vectors = [("Tint", (lin[0] / y, lin[1] / y, lin[2] / y, 1))]
-    instance(f"MI_{b['id']}", m, [("Albedo", t)], [("AlbedoScale", scale), ("Model", 1.0 if ph["model"] == "ls" else 0.0),
-                                                    ("Saturation", ph.get("saturation", 1.0))], vectors)
+    extra_t, extra_s = [], []
+    if b["id"] == "earth":
+        extra_t = [("Clouds", earth_clouds), ("Night", earth_night)]
+        extra_s = [("CloudK", MEAN["earth"]["cloud_k"]), ("CloudThick", EARTH["cloud_thick_albedo"]),
+                   ("CloudHeightRatio", EARTH["cloud_top_km"] / b["radius"]),
+                   ("NightNits", EARTH["night_cd_m2"]), ("NightFloor", EARTH["night_floor"]), ("NightGamma", EARTH["night_gamma"])]
+        instance("MI_earth_clouds", cl)
+    instance(f"MI_{b['id']}", m, [("Albedo", t)] + extra_t, [("AlbedoScale", scale), ("Model", 1.0 if ph["model"] == "ls" else 0.0),
+                                                    ("Saturation", ph.get("saturation", 1.0))] + extra_s, vectors)
     if b.get("rings") and (SRC / f"T_{b['id']}_ring.png").exists():
         mesh_path = f"{D}/Meshes/SM_Ring_{b['id']}"
         if EAL.does_asset_exist(mesh_path):

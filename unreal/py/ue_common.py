@@ -249,3 +249,44 @@ def eclipse_node(mat, ring_texture, x, y):
     for src, out, pin in pins:
         MEL.connect_material_expressions(src, out, c, pin)
     return c
+
+
+# Cloud shadows on the ground. The cloud that shades a ground point sits where the sunbeam crosses the cloud layer:
+# displaced towards the Sun by h·tan(z) along the surface. The displacement is turned into a UV offset with the
+# sphere's own mapping (u grows eastwards over 2π·cos φ, v southwards over π, in units of the radius), so it holds at
+# any scale. A thick deck (opacity 1) lets through diffusely 1 − its albedo. CloudK = 0 turns it off.
+CLOUD_SHADOW_HLSL = r"""
+float3 n = normalize(N), l = normalize(L), p = normalize(Pole);
+float mu0 = dot(n, l);
+if (K <= 0 || mu0 <= 0) return 1;
+float3 D = (l - n * mu0) * (HR / max(mu0, 0.05));
+float3 north = p - n * dot(n, p);
+float cphi = length(north);
+if (cphi < 0.02) return 1;
+north /= cphi;
+float3 east = normalize(cross(n, p));
+float2 uv = UV + float2(dot(D, east) / (2 * PI * cphi), -dot(D, north) / PI);
+float a = saturate(K * Clouds.SampleGrad(CloudsSampler, uv, ddx(UV), ddy(UV)).r / At);
+return 1 - a * At;
+"""
+
+
+def cloud_shadow_node(mat, clouds_texture, light, x, y, k=0.0, thick=0.8, height_ratio=0.0):
+    """Sunlight let through by the cloud layer above a ground point (0..1). light: a node giving the direction to the Sun.
+    Parameters: Clouds (texture), CloudK, CloudThick, CloudHeightRatio (cloud height / radius), Pole (world, +Z default)."""
+    F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+    c = custom(mat, CLOUD_SHADOW_HLSL, ["N", "L", "Pole", "UV", "Clouds", "K", "At", "HR"], F1, x, y, "cloud shadow")
+    tobj = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x - 400, y + 300)
+    tobj.set_editor_property("parameter_name", "Clouds")
+    tobj.set_editor_property("texture", clouds_texture)
+    pole = MEL.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, x - 400, y + 200)
+    pole.set_editor_property("parameter_name", "Pole")
+    pole.set_editor_property("default_value", unreal.LinearColor(0, 0, 1, 0))
+    for src, out, pin in [(MEL.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, x - 400, y), "", "N"),
+                          (light, "", "L"), (pole, "", "Pole"),
+                          (MEL.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, x - 400, y + 100), "", "UV"),
+                          (tobj, "", "Clouds"), (scalar(mat, "CloudK", k, x - 400, y + 400), "", "K"),
+                          (scalar(mat, "CloudThick", thick, x - 400, y + 450), "", "At"),
+                          (scalar(mat, "CloudHeightRatio", height_ratio, x - 400, y + 500), "", "HR")]:
+        MEL.connect_material_expressions(src, out, c, pin)
+    return c

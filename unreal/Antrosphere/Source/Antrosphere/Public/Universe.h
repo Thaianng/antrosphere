@@ -50,6 +50,32 @@ public:
 	/** Body whose orbit is highlighted. */
 	int32 HighlightOrbit = INDEX_NONE;
 
+	/** The Sun's veiling glare as a human eye sees it (CIE 146:2002 disability glare), toggled with G. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look")
+	bool bGlare = true;
+
+	/** Angular size of one screen pixel (radians), set by the camera each frame. A body smaller than a pixel is drawn one
+	 *  pixel wide and dimmed by the same area factor, so its total light is conserved. */
+	double PixelRadians = 0.0;
+
+	/** Mean luminance of the night sky (cd/m²), from Data/photometry.json. */
+	double SkyLuminance = 1.5e-4;
+
+	/** Fraction of the Sun's disc seen from a point (heliocentric ecliptic km), every drawn body but Exclude hiding part
+	 *  of it (uniform disc, true sizes). OutRed: the share of sunlight refracted into Earth's umbra (as in the materials). */
+	double SunVisibleFrom(const FVector& PointKm, int32 Exclude, double* OutRed = nullptr) const;
+
+	/** Exposure meter reading on a body (lux, as incident light on an 18 % grey card): the mean over rays through the
+	 *  middle of the frame, or over the body's disc when it is small in frame, of sunlight · cos(incidence) · eclipse,
+	 *  OutNightKey: the brightest of Earth's city lights among those rays (cd/m²), 0 if none. */
+	double MeterLux(int32 Body, const FVector& CamKm, const FVector& LookEcl, double HalfFovRad, double* OutNightKey = nullptr) const;
+
+	/** Veiling glare from the Sun (cd/m²) seen in an ecliptic direction from the camera, as drawn (0 with G off). */
+	double GlareAt(const FVector& DirEcl) const;
+
+	/** Mean veiling glare (cd/m²) over a frame looking along LookEcl (horizontal half field of view, width/height). */
+	double GlareFrameMean(const FVector& LookEcl, double HalfFovX, double Aspect) const;
+
 	/** Sunlight reaching a body (lux): 1/r² from its true distance to the Sun. */
 	double SunlightLux(int32 Body) const;
 
@@ -82,6 +108,10 @@ private:
 		double Radius = 0;
 		FVector RingNormal = FVector::UpVector;
 		double RingScale = 1;
+		FVector Pole = FVector::UpVector;                // body's north pole, Unreal world
+		float Flux = 1.f;                                // (true / drawn size)² for discs below a pixel
+		UStaticMeshComponent* Clouds = nullptr;          // Earth's cloud layer
+		UMaterialInstanceDynamic* CloudShade = nullptr;
 	};
 
 	void Build();
@@ -89,6 +119,7 @@ private:
 	void DrawOrbits();
 	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;
 	void Advance(double Seconds);
+	double EarthNightAt(const FMatrix& BodyToEcl, const FVector& NormalEcl) const;
 
 	FBodyCatalog Bodies;
 	TArray<FVector> PosKm;
@@ -104,4 +135,15 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> EarthLit;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SunShade;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Glare;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlareShade;
+
+	// Earth: cloud-top height, city-light scale, and the meter's coarse night-light map (Data/earth_grid.json, 2° cells).
+	double CloudTopKm = 6.0;
+	double GlareAge = 25, GlarePigment = 0.5;     // CIE glare observer (Data/photometry.json "glare")
+	double GlareLux = 0;                          // the Sun's illuminance at the camera × its visible fraction, this frame
+	FVector GlareDirEcl = FVector::XAxisVector;
+	double NightNits = 0.3;
+	TArray<float> EarthNight;                     // brightest city light per 2° cell, cd/m²
 };

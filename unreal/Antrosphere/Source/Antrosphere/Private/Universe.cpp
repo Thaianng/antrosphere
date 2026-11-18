@@ -18,6 +18,20 @@ namespace
 	constexpr double CmPerKm = 1e5;
 	constexpr double MeshRadius = 100.0;      // SM_Sphere_512 and SM_Ring_* are built with radius 100
 	constexpr double StarSphereCm = 6.0e12;   // beyond every compressed body (Hale–Bopp at aphelion lands near 4e12)
+	constexpr double GlareSphereCm = 1000.0;  // the glare is drawn on a 10 m sphere around the camera, over everything
+	constexpr double MinDiscPixels = 1.0;     // smallest drawn angular radius, in pixels
+	constexpr int32 GridW = 180, GridH = 90;  // Data/earth_grid.json
+
+	/** Fraction of a uniform disc of angular radius As left visible by a disc of radius Ao whose centre is Th away. */
+	double DiscVisible(double Th, double As, double Ao)
+	{
+		if (Th >= As + Ao) return 1;
+		if (Th <= FMath::Abs(Ao - As)) return Ao >= As ? 0 : 1 - (Ao * Ao) / (As * As);
+		const double K1 = As * As * FMath::Acos(FMath::Clamp((Th * Th + As * As - Ao * Ao) / (2 * Th * As), -1.0, 1.0));
+		const double K2 = Ao * Ao * FMath::Acos(FMath::Clamp((Th * Th + Ao * Ao - As * As) / (2 * Th * Ao), -1.0, 1.0));
+		const double K3 = 0.5 * FMath::Sqrt(FMath::Max(0.0, (-Th + As + Ao) * (Th + As - Ao) * (Th - As + Ao) * (Th + As + Ao)));
+		return FMath::Clamp(1 - (K1 + K2 - K3) / (UE_DOUBLE_PI * As * As), 0.0, 1.0);
+	}
 
 	template <class T>
 	T* LoadAsset(const FString& Path)
@@ -73,6 +87,12 @@ AUniverse::AUniverse()
 	StarSphere->SetupAttachment(Root);
 	StarSphere->SetCastShadow(false);
 	StarSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Glare = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Glare"));
+	Glare->SetupAttachment(Root);
+	Glare->SetCastShadow(false);
+	Glare->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Glare->SetTranslucentSortPriority(1000);
 }
 
 void AUniverse::BeginPlay()
@@ -93,10 +113,32 @@ void AUniverse::LoadPhotometry()
 		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root_) && Root_.IsValid())
 	{
 		Root_->TryGetNumberField(TEXT("solar_lux_1au"), SolarLux1AU);
+		Root_->TryGetNumberField(TEXT("sky_mean_cd_m2"), SkyLuminance);
 		const TSharedPtr<FJsonObject>* Sun;
 		if (Root_->TryGetObjectField(TEXT("sun"), Sun)) (*Sun)->TryGetNumberField(TEXT("center_luminance_cd_m2"), SunCenterLuminance);
+		const TSharedPtr<FJsonObject>* GlareObj;
+		if (Root_->TryGetObjectField(TEXT("glare"), GlareObj))
+		{
+			(*GlareObj)->TryGetNumberField(TEXT("age"), GlareAge);
+			(*GlareObj)->TryGetNumberField(TEXT("pigment"), GlarePigment);
+		}
+		const TSharedPtr<FJsonObject>* Earth;
+		if (Root_->TryGetObjectField(TEXT("earth"), Earth))
+		{
+			(*Earth)->TryGetNumberField(TEXT("cloud_top_km"), CloudTopKm);
+			(*Earth)->TryGetNumberField(TEXT("night_cd_m2"), NightNits);
+		}
 	}
-	UE_LOG(LogUniverse, Log, TEXT("Sunlight at 1 AU: %.0f lux; photosphere %.3g cd/m2"), SolarLux1AU, SunCenterLuminance);
+	TSharedPtr<FJsonObject> Grid;
+	const TArray<TSharedPtr<FJsonValue>>* Night = nullptr;
+	if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/earth_grid.json")))
+		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Grid) && Grid.IsValid()
+		&& Grid->TryGetArrayField(TEXT("night_max"), Night) && Night->Num() == GridW * GridH)
+	{
+		EarthNight.Reset(GridW * GridH);
+		for (const TSharedPtr<FJsonValue>& V : *Night) EarthNight.Add(float(V->AsNumber()));
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Sunlight at 1 AU: %.0f lux; photosphere %.3g cd/m2; Earth night map %d cells"), SolarLux1AU, SunCenterLuminance, EarthNight.Num());
 }
 
 void AUniverse::Build()
@@ -115,7 +157,18 @@ void AUniverse::Build()
 		StarSphere->SetMaterial(0, SkyLook);
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
-	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth"))) EarthLit = UMaterialInstanceDynamic::Create(E, this);
+	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
+	{
+		EarthLit = UMaterialInstanceDynamic::Create(E, this);
+		EarthLit->SetScalarParameterValue("NightIntensity", float(NightNits));   // the shot's artistic default → cd/m²
+	}
+	if (UMaterialInterface* G = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Glare")))
+	{
+		GlareShade = UMaterialInstanceDynamic::Create(G, this);
+		Glare->SetStaticMesh(Sphere);
+		Glare->SetMaterial(0, GlareShade);
+		Glare->SetWorldScale3D(FVector(GlareSphereCm / MeshRadius));
+	}
 
 	Drawn_.SetNum(Bodies.Bodies().Num());
 	for (int32 I = 0; I < Bodies.Bodies().Num(); ++I)
@@ -131,7 +184,11 @@ void AUniverse::Build()
 		// Shadow maps break down on planet-sized casters (blotchy self-shadowing); eclipses and ring shadows: to do in the materials.
 		M->SetCastShadow(false);
 		FDrawn& Dr = Drawn_[I];
-		if (B.Kind == EBodyKind::Star) M->SetMaterial(0, Look);
+		if (B.Kind == EBodyKind::Star)
+		{
+			SunShade = UMaterialInstanceDynamic::Create(Look, this);
+			M->SetMaterial(0, SunShade);
+		}
 		else
 		{
 			Dr.Shade = UMaterialInstanceDynamic::Create(Look, this);
@@ -141,6 +198,23 @@ void AUniverse::Build()
 		M->RegisterComponent();
 		Meshes.Add(M);
 		Dr.Mesh = M;
+
+		UMaterialInterface* CloudLook = LoadAsset<UMaterialInterface>(FString::Printf(TEXT("/Game/Universe/Materials/MI_%s_clouds"), *B.Id.ToString()));
+		if (CloudLook)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Clouds_%s"), *B.Id.ToString()));
+			C->SetupAttachment(Root);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetStaticMesh(Sphere);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCastShadow(false);
+			Dr.CloudShade = UMaterialInstanceDynamic::Create(CloudLook, this);
+			Shades.Add(Dr.CloudShade);
+			C->SetMaterial(0, Dr.CloudShade);
+			C->RegisterComponent();
+			Meshes.Add(C);
+			Dr.Clouds = C;
+		}
 
 		if (B.RingOuterKm > 0)
 		{
@@ -228,14 +302,31 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		Dr.Location = Astro::ToUnreal(Rel * S) * CmPerKm;
 		Dr.Radius = B.RadiusKm * S * CmPerKm;
 		const FQuat Rot = ToUnrealRotation(Bodies.Orientation(I, JD, PosKm));
-		const double R = Dr.Radius / MeshRadius;
+		Dr.Pole = Rot.GetAxisZ();
+		// Below a pixel, draw one pixel wide and dim by the area factor: the total light (what the eye sees of a far planet,
+		// or of the Sun from Neptune) stays true. Dr.Radius stays true for eclipses, labels and picking.
+		double Grow = 1.0;
+		const double Dist = Rel.Size();
+		if (PixelRadians > 0 && Dist > B.RadiusKm)
+		{
+			const double Ang = FMath::Asin(B.RadiusKm / Dist), MinAng = MinDiscPixels * PixelRadians;
+			if (Ang < MinAng) Grow = FMath::Tan(MinAng) / FMath::Tan(Ang);
+		}
+		Dr.Flux = float(1.0 / (Grow * Grow));
+		const double R = Dr.Radius / MeshRadius * Grow;
 		// SkyAtmosphere is a perfect sphere: bodies drawn with one stay round (their flattening is < 1 %, invisible).
 		const double Flat = HasSkyAtmosphere(B) ? 0.0 : B.Flattening;
 		Dr.Mesh->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(R, R, R * (1.0 - Flat))));
+		if (Dr.Clouds)
+		{
+			const double RC = (B.RadiusKm + CloudTopKm) * S * CmPerKm / MeshRadius * Grow;
+			Dr.Clouds->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(RC, RC, RC * (1.0 - Flat))));
+		}
+		if (B.Kind == EBodyKind::Star && SunShade) SunShade->SetScalarParameterValue("Intensity", float(SunCenterLuminance * Dr.Flux));
 
 		if (Dr.Ring)
 		{
-			const double RR = B.RingOuterKm * S * CmPerKm / MeshRadius;
+			const double RR = B.RingOuterKm * S * CmPerKm / MeshRadius * Grow;
 			Dr.Ring->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(RR, RR, RR)));
 			Dr.RingNormal = Rot.GetAxisZ();
 			Dr.RingScale = S;
@@ -262,10 +353,19 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		}
 		M->SetScalarParameterValue("Irradiance", Lux);
 		M->SetScalarParameterValue("Lit", bLit ? 1.f : 0.f);
+		M->SetScalarParameterValue("FluxScale", Dr.Flux);
+		M->SetVectorParameterValue("Pole", FLinearColor(Dr.Pole.X, Dr.Pole.Y, Dr.Pole.Z, 0));
 		SetEclipses(M, I, SunDir, SunRadius);
+		if (Dr.CloudShade)
+		{
+			Dr.CloudShade->SetScalarParameterValue("Irradiance", Lux);
+			Dr.CloudShade->SetScalarParameterValue("FluxScale", Dr.Flux);
+			SetEclipses(Dr.CloudShade, I, SunDir, SunRadius);
+		}
 		if (Dr.RingShade)
 		{
 			Dr.RingShade->SetScalarParameterValue("Irradiance", Lux);
+			Dr.RingShade->SetScalarParameterValue("FluxScale", Dr.Flux);
 			SetEclipses(Dr.RingShade, I, SunDir, SunRadius);
 			// the planet shades its own rings
 			Dr.RingShade->SetVectorParameterValue("Occ0", FLinearColor(Dr.Location.X, Dr.Location.Y, Dr.Location.Z, Dr.Radius));
@@ -275,6 +375,23 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	}
 
 	DrawOrbits();
+
+	// The Sun's glare in the eye: its illuminance at the camera (1/r²) times the part of its disc not hidden by a body.
+	if (GlareShade)
+	{
+		const FVector ToSun = PosKm[Sun] - CamKm;
+		const double D = ToSun.Size();
+		const double Vis = bGlare && D > List[Sun].RadiusKm ? SunVisibleFrom(CamKm, INDEX_NONE) : 0.0;
+		const double E = SolarLux1AU * FMath::Square(Astro::AU / D) * Vis;
+		GlareLux = E;
+		GlareDirEcl = ToSun / D;
+		const FVector Dir = Astro::ToUnreal(ToSun / D);
+		Glare->SetWorldLocation(FVector::ZeroVector);
+		Glare->SetVisibility(E > 0);
+		GlareShade->SetVectorParameterValue("SunDir", FLinearColor(Dir.X, Dir.Y, Dir.Z, 0));
+		GlareShade->SetScalarParameterValue("SunRadius", float(FMath::Asin(FMath::Min(1.0, List[Sun].RadiusKm / D))));
+		GlareShade->SetScalarParameterValue("Illuminance", float(E));
+	}
 
 	// The engine's sun light only shades the body under the atmosphere (or the focus): true direction and illuminance there,
 	// and the Sun's true angular size as the light's source angle.
@@ -353,6 +470,185 @@ void AUniverse::SetEclipses(UMaterialInstanceDynamic* M, int32 I, const FVector&
 		M->SetScalarParameterValue("RingInner", float(List[I].RingInnerKm * Self.RingScale * CmPerKm));
 		M->SetScalarParameterValue("RingOuter", float(List[I].RingOuterKm * Self.RingScale * CmPerKm));
 	}
+}
+
+double AUniverse::SunVisibleFrom(const FVector& P, int32 Exclude, double* OutRed) const
+{
+	const TArray<FBody>& List = Bodies.Bodies();
+	const int32 Sun = Bodies.Find("sun");
+	if (OutRed) *OutRed = 0;
+	if (!PosKm.IsValidIndex(Sun)) return 1;
+	const FVector ToSun = PosKm[Sun] - P;
+	const double DSun = ToSun.Size();
+	if (DSun <= List[Sun].RadiusKm) return 1;
+	const FVector L = ToSun / DSun;
+	const double As = FMath::Asin(List[Sun].RadiusKm / DSun);
+	double Vis = 1, Red = 0;
+	for (int32 J = 0; J < Drawn_.Num(); ++J)
+	{
+		if (J == Exclude || J == Sun || !Drawn_[J].Mesh) continue;
+		const FVector D = PosKm[J] - P;
+		const double Dist = D.Size();
+		if (Dist <= List[J].RadiusKm || Dist >= DSun) continue;
+		const FVector Dn = D / Dist;
+		const double C = FVector::DotProduct(Dn, L);
+		if (C <= 0) continue;
+		const double Th = FMath::Atan2(FVector::CrossProduct(Dn, L).Size(), C);
+		const double Ao = FMath::Asin(List[J].RadiusKm / Dist);
+		if (Th >= As + Ao) continue;
+		const double V = DiscVisible(Th, As, Ao);
+		if (List[J].Id == FName("earth") && V < 1)
+		{
+			// light refracted into the umbra, reddened: 1e-4 of sunlight on the axis to 1e-3 at the edge (luminance ≈ 1.08×)
+			const double Edge = FMath::Clamp(Th / FMath::Max(Ao - As, 1e-6), 0.0, 1.0);
+			Red += (1 - V) * FMath::Lerp(1e-4, 1e-3, Edge * Edge) * 1.077;
+		}
+		Vis *= V;
+	}
+	if (OutRed) *OutRed = Red;
+	return Vis;
+}
+
+double AUniverse::GlareAt(const FVector& Dir) const
+{
+	// CIE 146:2002 general disability glare equation (point source; M_Glare also integrates over the Sun's disc)
+	if (GlareLux <= 0) return 0;
+	const double T = FMath::Max(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Dir.GetSafeNormal(), GlareDirEcl), -1.0, 1.0))), 0.1);
+	const double AgeK = 1.0 + FMath::Pow(GlareAge / 62.5, 4.0);
+	const double F = 10.0 / (T * T * T) + (5.0 / (T * T) + 0.1 * GlarePigment / T) * AgeK + 0.0025 * GlarePigment;
+	return GlareLux * F * FMath::Clamp((100.0 - T) / 10.0, 0.0, 1.0);
+}
+
+double AUniverse::GlareFrameMean(const FVector& Look, double HalfFovX, double Aspect) const
+{
+	// Mean veiling luminance over a 16:9 frame, as an averaging meter sees it. The glare's core (within 2° of the Sun)
+	// holds most of its light and is far finer than any sampling grid: it enters as its integral (computed once) when the
+	// Sun is in frame; the rest is sampled on a 32 × 18 grid.
+	if (GlareLux <= 0) return 0;
+	constexpr double CoreDeg = 2.0;
+	static double CoreIntegral = -1, CoreAge = -1, CorePig = -1;
+	if (CoreAge != GlareAge || CorePig != GlarePigment)
+	{
+		const double AgeK = 1.0 + FMath::Pow(GlareAge / 62.5, 4.0);
+		double I = 0;
+		constexpr int32 Steps = 2000;
+		for (int32 K = 0; K < Steps; ++K)
+		{
+			const double T = (K + 0.5) / Steps * CoreDeg, Td = FMath::Max(T, 0.1);
+			I += 2 * UE_DOUBLE_PI * FMath::Sin(FMath::DegreesToRadians(T)) * FMath::DegreesToRadians(CoreDeg / Steps)
+				* (10.0 / (Td * Td * Td) + (5.0 / (Td * Td) + 0.1 * GlarePigment / Td) * AgeK + 0.0025 * GlarePigment);
+		}
+		CoreIntegral = I;
+		CoreAge = GlareAge;
+		CorePig = GlarePigment;
+	}
+	FVector Right = FVector::CrossProduct(Look, FVector::ZAxisVector);
+	if (Right.SizeSquared() < 1e-6) Right = FVector::CrossProduct(Look, FVector::XAxisVector);
+	Right.Normalize();
+	const FVector Up = FVector::CrossProduct(Right, Look);
+	const double Tx = FMath::Tan(HalfFovX), Ty = Tx / Aspect;
+	double Tail = 0;
+	constexpr int32 NX = 32, NY = 18;
+	for (int32 I = 0; I < NX; ++I)
+		for (int32 J = 0; J < NY; ++J)
+		{
+			const FVector D = (Look + Right * (Tx * ((I + 0.5) / NX * 2 - 1)) + Up * (Ty * ((J + 0.5) / NY * 2 - 1))).GetSafeNormal();
+			if (FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(D, GlareDirEcl), -1.0, 1.0))) >= CoreDeg) Tail += GlareAt(D);
+		}
+	Tail /= NX * NY;
+	double Core = 0;
+	const double Z = FVector::DotProduct(GlareDirEcl, Look);
+	if (Z > 0)
+	{
+		const double X = FMath::Abs(FVector::DotProduct(GlareDirEcl, Right) / Z), Y = FMath::Abs(FVector::DotProduct(GlareDirEcl, Up) / Z);
+		const double M = FMath::Tan(FMath::DegreesToRadians(CoreDeg));
+		const double W = FMath::Clamp((Tx - X) / (2 * M) + 0.5, 0.0, 1.0) * FMath::Clamp((Ty - Y) / (2 * M) + 0.5, 0.0, 1.0);
+		Core = W * GlareLux * CoreIntegral / (4 * Tx * Ty);   // the frame's solid angle in the tangent plane
+	}
+	return Tail + Core;
+}
+
+double AUniverse::EarthNightAt(const FMatrix& BodyToEcl, const FVector& NormalEcl) const
+{
+	const FVector G = BodyToEcl.InverseTransformVector(NormalEcl).GetSafeNormal();   // body-fixed: x → 0°/0°, y → 90°E, z → north
+	const double Lat = FMath::Asin(FMath::Clamp(G.Z, -1.0, 1.0)), Lon = FMath::Atan2(G.Y, G.X);
+	const int32 Col = FMath::Clamp(FMath::FloorToInt32((Lon + UE_DOUBLE_PI) / (2 * UE_DOUBLE_PI) * GridW), 0, GridW - 1);
+	const int32 Row = FMath::Clamp(FMath::FloorToInt32((UE_DOUBLE_HALF_PI - Lat) / UE_DOUBLE_PI * GridH), 0, GridH - 1);
+	return EarthNight[Row * GridW + Col];
+}
+
+double AUniverse::MeterLux(int32 Body, const FVector& Cam, const FVector& Look, double HalfFov, double* OutNightKey) const
+{
+	if (OutNightKey) *OutNightKey = 0;
+	const TArray<FBody>& List = Bodies.Bodies();
+	const int32 Sun = Bodies.Find("sun");
+	if (!PosKm.IsValidIndex(Body) || !PosKm.IsValidIndex(Sun)) return SolarLux1AU;
+	const FBody& B = List[Body];
+	const FVector C = PosKm[Body];
+	const double R = B.RadiusKm;
+	const double Lux = SunlightLux(Body);
+	auto Hit = [&](const FVector& D, TArray<FVector, TInlineAllocator<64>>& Out)
+	{
+		const FVector Oc = Cam - C;
+		const double Bq = FVector::DotProduct(Oc, D), Disc = Bq * Bq - (Oc.SizeSquared() - R * R);
+		if (Disc < 0) return;
+		const double T = -Bq - FMath::Sqrt(Disc);
+		if (T > 0) Out.Add((Oc + D * T) / R);
+	};
+	auto Basis = [](const FVector& F, FVector& A, FVector& Bv)
+	{
+		A = FVector::CrossProduct(F, FVector::ZAxisVector);
+		if (A.SizeSquared() < 1e-6) A = FVector::CrossProduct(F, FVector::XAxisVector);
+		A.Normalize();
+		Bv = FVector::CrossProduct(A, F);
+	};
+	// rays through the middle of a 16:9 frame (60 % of its width and height)...
+	TArray<FVector, TInlineAllocator<64>> Normals;
+	FVector Right, Up;
+	Basis(Look, Right, Up);
+	const double T = FMath::Tan(HalfFov) * 0.6;
+	for (int32 I = 0; I < 9; ++I)
+		for (int32 J = 0; J < 5; ++J)
+			Hit((Look + Right * (T * (I / 4.0 - 1)) + Up * (T * 0.5625 * (J / 2.0 - 1))).GetSafeNormal(), Normals);
+	// ...or, when the body is small in frame, over its disc
+	if (Normals.Num() < 6)
+	{
+		Normals.Reset();
+		const FVector U = (C - Cam).GetSafeNormal();
+		const double Tb = FMath::Tan(FMath::Asin(FMath::Min(1.0, R / FMath::Max((C - Cam).Size(), R)))) * 0.98;
+		FVector A, Bv;
+		Basis(U, A, Bv);
+		for (int32 X = -3; X <= 3; ++X)
+			for (int32 Y = -3; Y <= 3; ++Y)
+				if (X * X + Y * Y <= 12) Hit((U + (A * X + Bv * Y) * (Tb / 3.5)).GetSafeNormal(), Normals);
+	}
+	if (Normals.Num() == 0) return Lux * 2.0 / 3.0;
+	const bool bLights = B.Id == FName("earth") && EarthNight.Num() == GridW * GridH;
+	const FMatrix M = bLights ? Bodies.Orientation(Body, JD, PosKm) : FMatrix::Identity;
+	// Sunlit parts are averaged. City lights are sparse points on black: an average would bury them and blow them out,
+	// so like a night photographer the meter keys on the brightest light it sees (per 2° cell of the night map).
+	double Sum = 0, NightKey = 0;
+	for (const FVector& N : Normals)
+	{
+		const FVector P = C + N * R;
+		const double Mu0 = FVector::DotProduct(N, (PosKm[Sun] - P).GetSafeNormal());
+		double E = 0;
+		if (Mu0 > 0 && Lux > 0)
+		{
+			double Red;
+			const double V = SunVisibleFrom(P, Body, &Red);
+			E = Lux * Mu0 * (V + Red);
+		}
+		if (bLights)
+		{
+			// city lights (cd/m²) as the illuminance that would make an 18 % grey card that bright: E = π L / 0.18
+			const double K = FMath::Clamp((0.05 - Mu0) / 0.2, 0.0, 1.0);
+			if (K > 0) NightKey = FMath::Max(NightKey, EarthNightAt(M, N) * K);
+		}
+		Sum += E;
+	}
+	if (OutNightKey) *OutNightKey = NightKey;
+	return Sum / Normals.Num();
 }
 
 void AUniverse::DrawOrbits()

@@ -94,7 +94,8 @@ void AExplorerHUD::DrawHUD()
 	DrawText(Clock, FLinearColor::White, 24, 20, Big, 1.0f);
 	DrawText(U->bPaused ? TEXT("tạm dừng") : Rate(U->TimeScale), FLinearColor(0.7f, 0.8f, 1.f), 24, 46, Small, 1.0f);
 	const FString Meter = Pawn->ExposureOffsetEV() != 0 ? FString::Printf(TEXT(" (lệch %+.0f EV so với đo sáng)"), Pawn->ExposureOffsetEV()) : FString(TEXT(" (đo sáng tự động)"));
-	DrawText(FString::Printf(TEXT("phơi sáng EV100 %.1f"), Pawn->ExposureEV100()) + Meter, FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
+	DrawText(FString::Printf(TEXT("phơi sáng EV100 %.1f"), Pawn->ExposureEV100()) + Meter + (U->bGlare ? TEXT("  ·  lóa: như mắt người") : TEXT("  ·  lóa: tắt")),
+		FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
 	if (L.IsValidIndex(Focus))
 	{
 		DrawText(L[Focus].NameVi, FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
@@ -108,7 +109,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

@@ -1,6 +1,6 @@
 """Shot EarthOrbit: dawn over Vietnam and the East Sea from a 420 km orbit. Unreal SkyAtmosphere + Blue Marble
 (same maps as the atlas) + city lights + a cloud shell. Re-run to rebuild everything from unreal/source."""
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import math
 import unreal
 from ue_common import *
@@ -72,12 +72,17 @@ glow = custom(m, "float d = dot(normalize(N), normalize(L)); float k = saturate(
               ["Night", "N", "L", "I"], F3, -500, 400, "city lights")
 for src, out, pin in [(t_night, "RGB", "Night"), (n_ws, "", "N"), (l_ws, "", "L"), (i_night, "", "I")]:
     MEL.connect_material_expressions(src, out, glow, pin)
-# eclipses (the Moon's shadow on Earth) dim the sunlit terms; city lights are unaffected
+# eclipses (the Moon's shadow on Earth) and cloud shadows dim the sunlit terms; city lights are unaffected
 ecl = eclipse_node(m, ocean, -900, 1000)
+EARTH = json.loads((UNREAL_DIR / "Antrosphere/Data/photometry.json").read_text(encoding="utf-8"))["earth"]
+CLOUD_K = json.loads((SOURCE / "universe/photometry.json").read_text())["earth"]["cloud_k"]
+shadow = cloud_shadow_node(m, clouds, l_ws, -900, 2300, CLOUD_K, EARTH["cloud_thick_albedo"], EARTH["cloud_top_km"] / R_KM)
+sun_v = custom(m, "return V * S;", ["V", "S"], F3, -500, 900, "sunlight after eclipse and cloud shadow")
+MEL.connect_material_expressions(ecl, "", sun_v, "V"); MEL.connect_material_expressions(shadow, "", sun_v, "S")
 sun_bc = custom(m, "return C * V;", ["C", "V"], F3, -300, -100, "base colour in eclipse")
-MEL.connect_material_expressions(t_day, "RGB", sun_bc, "C"); MEL.connect_material_expressions(ecl, "", sun_bc, "V")
+MEL.connect_material_expressions(t_day, "RGB", sun_bc, "C"); MEL.connect_material_expressions(sun_v, "", sun_bc, "V")
 sun_sp = custom(m, "return S * dot(V, float3(0.2126, 0.7152, 0.0722));", ["S", "V"], F1, -300, 150, "specular in eclipse")
-MEL.connect_material_expressions(spec, "", sun_sp, "S"); MEL.connect_material_expressions(ecl, "", sun_sp, "V")
+MEL.connect_material_expressions(spec, "", sun_sp, "S"); MEL.connect_material_expressions(sun_v, "", sun_sp, "V")
 MEL.connect_material_property(sun_bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(rough, "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(sun_sp, "", MP.MP_SPECULAR)
@@ -89,10 +94,12 @@ c = fresh_material("M_CloudShell", f"{D}/Materials")
 c.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
 c.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
 t_cl = tex_param(c, "Clouds", clouds, -700, 0, G)
-op = custom(c, "return saturate(pow(saturate(C), 1.15) * 1.05);", ["C"], F1, -350, 0, "cloud opacity")
+# reflectance = map · k; opacity = reflectance / thick-deck albedo (see Data/photometry.json "earth")
+op = custom(c, f"return saturate(C * {CLOUD_K} / {EARTH['cloud_thick_albedo']});", ["C"], F1, -350, 0, "cloud opacity")
 MEL.connect_material_expressions(t_cl, "R", op, "C")
 white = MEL.create_material_expression(c, unreal.MaterialExpressionConstant3Vector, -350, -200)
-white.set_editor_property("constant", unreal.LinearColor(0.92, 0.93, 0.95, 1))
+At = EARTH["cloud_thick_albedo"]
+white.set_editor_property("constant", unreal.LinearColor(At, At, At, 1))
 MEL.connect_material_property(white, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(op, "", MP.MP_OPACITY)
 MEL.recompile_material(c); EAL.save_loaded_asset(c)

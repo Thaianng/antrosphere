@@ -4,6 +4,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
 #include "EngineUtils.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "HighResScreenshot.h"
 #include "Misc/CommandLine.h"
@@ -66,18 +68,41 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Catalog().Bodies()[Body].RadiusKm;
 	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
 	FString Toward;
-	if (FParse::Value(FCommandLine::Get(), TEXT("Toward="), Toward))
+	const bool bToward = FParse::Value(FCommandLine::Get(), TEXT("Toward="), Toward);
+	const bool bAway = !bToward && FParse::Value(FCommandLine::Get(), TEXT("Away="), Toward);
+	if (bToward || bAway)
 	{
-		// look at the body from the side that faces another one (e.g. Earth from the Moon's direction: where its shadow falls)
+		// look at the body from the side that faces another one (e.g. Earth from the Moon's direction: where its shadow falls),
+		// or from the opposite side (-Away=sun: the night side, the Sun behind the body)
 		const int32 T = Universe->Catalog().Find(FName(*Toward));
 		if (Universe->PositionsKm().IsValidIndex(T))
 		{
-			const FVector D = (Universe->PositionsKm()[T] - Universe->PositionsKm()[Body]).GetSafeNormal();
+			const FVector D = (Universe->PositionsKm()[T] - Universe->PositionsKm()[Body]).GetSafeNormal() * (bAway ? -1.0 : 1.0);
 			Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 			Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
 		}
 	}
+	FString Over;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Over="), Over, false))
+	{
+		TArray<FString> P;
+		Over.ParseIntoArray(P, TEXT(","));
+		if (P.Num() == 2)
+		{
+			const double La = FCString::Atod(*P[0]) * Astro::Deg, Lo = FCString::Atod(*P[1]) * Astro::Deg;
+			const FVector G(FMath::Cos(La) * FMath::Cos(Lo), FMath::Cos(La) * FMath::Sin(Lo), FMath::Sin(La));
+			const FVector D = Universe->Catalog().Orientation(Body, Universe->JulianDate(), Universe->PositionsKm()).TransformVector(G).GetSafeNormal();
+			Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
+			const FVector S = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - Universe->PositionsKm()[Body]).GetSafeNormal();
+			UE_LOG(LogTemp, Log, TEXT("Over %s: JD %.5f dir %s, sun elevation %.1f deg"), *Over, Universe->JulianDate(), *D.ToString(),
+				FMath::RadiansToDegrees(FMath::Asin(FVector::DotProduct(D, S))));
+		}
+	}
+	if (FParse::Value(FCommandLine::Get(), TEXT("YawOff="), V)) Yaw = TargetYaw = Yaw + V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("PitchOff="), V)) Pitch = TargetPitch = Pitch + V;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
 }
 
 void AExplorerPawn::TourTick(float DeltaSeconds)
@@ -178,6 +203,12 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 		LookDir = OrbitLook;
 	}
 	Universe->HighlightOrbit = Focus;
+	if (GEngine && GEngine->GameViewport)
+	{
+		FVector2D Size;
+		GEngine->GameViewport->GetViewportSize(Size);
+		if (Size.X > 0) Universe->PixelRadians = 2.0 * FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView) / 2) / Size.X;
+	}
 	Universe->Place(CamKm, Focus);
 	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
@@ -187,21 +218,36 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 {
 	// A photographer's meter. The camera is fixed at ISO 100, 1/250 s, f/16 (EV100 = log2(16²·250) ≈ 15.97, "sunny 16"),
-	// right for a sunlit subject at 1 AU. The meter reads the sunlight on the focused body and opens up by log2 of how much
-	// dimmer it is (+6.5 EV at Saturn); for the Sun itself it stops down to the photosphere, like a solar filter.
+	// right for a sunlit subject at 1 AU seen face-on. The meter reads the light falling on the focused body where the
+	// frame looks at it (sunlight · cos incidence, eclipses, Earth's city lights) and opens up by log2 of how much dimmer
+	// that is: +6.5 EV at Saturn, ~+11 EV for the Moon in Earth's umbra, ~+20 EV for cities at night. With nothing lit it
+	// opens down to the night sky. For the Sun itself it stops down to the photosphere, like a solar filter.
 	// Everything else in frame keeps its true brightness relative to the subject, so faint stars stay invisible beside a
 	// sunlit planet, as in real photographs, unless the user opens up with ].
 	constexpr double BaseEV = 15.966;
 	const TArray<FBody>& L = Universe->Catalog().Bodies();
 	double Target = BaseEV;
+	const double HalfFov = FMath::DegreesToRadians(Camera->FieldOfView) / 2;
+	const double Floor = UE_DOUBLE_PI * Universe->SkyLuminance / 0.18;   // the night sky as an 18 % grey card
+	const double Glare = Universe->bGlare ? UE_DOUBLE_PI * Universe->GlareFrameMean(LookDir, HalfFov, 16.0 / 9.0) / 0.18 : 0.0;
 	if (L[Focus].Kind == EBodyKind::Star)
 	{
-		Target = FMath::Log2(Universe->SunCenterLuminance / 1.2) + 1.0;   // disc centre just under white (L_white ≈ 1.2 · 2^EV100 cd/m²), limb darkening visible
+		// Near the Sun (disc wider than 8°): stop down to the photosphere, disc centre just under white
+		// (L_white ≈ 1.2 · 2^EV100 cd/m²) so limb darkening and granulation show. From afar the Sun is a blinding point:
+		// meter the frame like the eye, on its glare. Blend in between (2°–8° angular radius).
+		const double R = FMath::Asin(FMath::Min(1.0, L[Focus].RadiusKm / FMath::Max((CamKm - Universe->PositionsKm()[Focus]).Size(), 1.0)));
+		const double Filter = FMath::Log2(Universe->SunCenterLuminance / 1.2) + 1.0;
+		const double Eye = BaseEV + FMath::Log2(FMath::Max(Glare, Floor) / (Universe->SolarLux1AU * 2.0 / 3.0));
+		Target = FMath::Lerp(Eye, Filter, FMath::Clamp((FMath::RadiansToDegrees(R) - 2.0) / 6.0, 0.0, 1.0));
 	}
 	else
 	{
-		const double Lux = Universe->SunlightLux(Focus);
-		if (Lux > 0) Target = BaseEV + FMath::Log2(Lux / Universe->SolarLux1AU);
+		// the Sun's glare veils the frame like any other light: with the Sun in or near the frame the meter stops down for it
+		double NightKey = 0;
+		const double Lux = Universe->MeterLux(Focus, CamKm, LookDir, HalfFov, &NightKey) + Glare;
+		Target = BaseEV + FMath::Log2(FMath::Max(Lux, Floor) / (Universe->SolarLux1AU * 2.0 / 3.0));   // face-on full disc: mean cos = 2/3
+		// city lights: the brightest one in view a stop over white, as in night photographs from the ISS (≈ EV100 −2)
+		if (NightKey > 0) Target = FMath::Max(Target, FMath::Log2(NightKey / 1.2) - 1.0);
 	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
 	CurrentEV100 = MeteredEV - UserEV;
@@ -270,6 +316,9 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Meter(FInputChord(EKeys::BackSpace), IE_Pressed);
 	Meter.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { UserEV = 0; });
 	Input->KeyBindings.Add(Meter);
+	FInputKeyBinding Glare(FInputChord(EKeys::G), IE_Pressed);
+	Glare.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bGlare = !Universe->bGlare; });
+	Input->KeyBindings.Add(Glare);
 	FInputKeyBinding Orbits(FInputChord(EKeys::O), IE_Pressed);
 	Orbits.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bShowOrbits = !Universe->bShowOrbits; });
 	Input->KeyBindings.Add(Orbits);

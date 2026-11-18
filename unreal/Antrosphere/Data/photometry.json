@@ -4,6 +4,17 @@
  "sun": {"radius_km": 695700, "teff_k": 5772, "center_luminance_cd_m2": 2.0e9, "limb_u": 0.6, "granulation": 0.06},
  "sky_mean_cd_m2": 1.5e-4,
  "rings": {"saturn": {"mean_if": 0.4}},
+ "earth": {
+  "_doc": "Clouds and city lights. The cloud map's value times k (photometry.py) is the cloud's reflectance; opacity = reflectance / thick_albedo (capped at 1), so a thick deck is a Lambert surface of albedo thick_albedo and thin cloud lets the ground show through. k is chosen so that the whole disc (ground under cloud, cloud, cloud shadows) has Earth's Bond albedo, about 0.30 (CERES, Stephens et al. 2015). The model is Lambertian: it gets the energy right but not Earth's backscatter at full phase (measured geometric albedo 0.434 vs 0.2 here). Cloud tops at 6 km (global mean of all clouds is about 3-6 km). City lights: the Black Marble map's sRGB value above a 0.03 floor, to the power 1.5, times night_cd_m2: map white = 0.3 cd/m2, the brightest urban cores (VIIRS DNB a few hundred nW/cm2/sr, and ISS night photographs exposed near EV100 -2 that bring cores to white); an order-of-magnitude calibration. Lights fade in between Sun 3 deg above and 9 deg below the horizon.",
+  "bond_albedo": 0.30, "cloud_thick_albedo": 0.8, "cloud_top_km": 6.0,
+  "night_cd_m2": 0.3, "night_floor": 0.03, "night_gamma": 1.5
+ },
+ "glare": {
+  "_corona": "ciliary corona: the 10/t^3 term is broken into radial needles of random length (lens fibres; Simpson 1953, Spencer et al. 1995). Statistical pattern, mean factor 1, so the CIE total is unchanged; 0 = smooth.",
+  "ciliary_corona": 0.8,
+  "_doc": "Glare around the Sun as a human eye sees it: CIE 146:2002 general disability glare equation, veiling luminance L = E * (10/t^3 + (5/t^2 + 0.1 p/t)(1 + (A/62.5)^4) + 0.0025 p) cd/m2 with E the Sun's illuminance at the eye (lux) and t the angle from the Sun in degrees (valid 0.1-100 deg; clamped below 0.1, faded out between 90 and 100). A = age, p = eye pigmentation (0 very dark, 0.5 brown, 1 light). Scaled by the fraction of the Sun's disc not hidden by bodies.",
+  "age": 25, "pigment": 0.5
+ },
  "bodies": {
   "mercury": {"p": 0.142, "model": "ls"},
   "venus": {"p": 0.689, "model": "lambert"},

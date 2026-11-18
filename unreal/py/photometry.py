@@ -62,5 +62,63 @@ for p in sorted((SRC / "universe").glob("T_*.png")):
     if p.stem.endswith("_ring"):
         continue
     out["mean"][p.stem[2:]] = round(mean_luminance(p), 5)
+# ── Earth's clouds and lights (see Data/photometry.json "earth") ──
+DATA = ROOT / "Antrosphere" / "Data"
+E = json.loads((DATA / "photometry.json").read_text(encoding="utf-8"))["earth"]
+
+
+def grid(path, w, mode):
+    im = Image.open(path).convert(mode).resize((w, w // 2), Image.BOX)
+    return np.asarray(im, dtype=np.float64) / 255.0
+
+
+def srgb_lum(a):
+    lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    return lin @ np.array([0.2126, 0.7152, 0.0722])
+
+
+W = 1024
+cloud_raw = grid(SRC / "T_Earth_Clouds.png", W, "L")      # imported with sRGB off: the material reads the raw value
+ground = srgb_lum(grid(SRC / "universe" / "T_earth.png", W, "RGB"))
+night = srgb_lum(grid(SRC / "T_Earth_Night.png", W, "RGB"))
+rows = np.cos((np.arange(W // 2) + 0.5) / (W // 2) * math.pi - math.pi / 2)[:, None] * np.ones((1, W))
+area_mean = lambda x: float((x * rows).sum() / rows.sum())
+At = E["cloud_thick_albedo"]
+
+
+def disc_albedo(k):
+    a = np.clip(k * cloud_raw / At, 0, 1)
+    # ground seen through the gaps, lit through the cloud above it (diffuse transmission 1 - At of a thick deck), plus cloud
+    return area_mean(ground * (1 - a) * (1 - a * At) + At * a)
+
+
+lo, hi = 0.0, 5.0
+for _ in range(60):
+    mid = 0.5 * (lo + hi)
+    lo, hi = (mid, hi) if disc_albedo(mid) < E["bond_albedo"] else (lo, mid)
+k = 0.5 * (lo + hi)
+alpha = np.clip(k * cloud_raw / At, 0, 1)
+out["earth"] = {"cloud_k": round(k, 4), "cloud_cover_mean": round(area_mean(alpha), 4),
+                "cloud_thick_frac": round(area_mean(alpha >= 1.0), 4), "disc_albedo": round(disc_albedo(k), 4),
+                "ground_mean": round(area_mean(ground), 4)}
+
+# Coarse maps for the exposure meter (2° cells, rows north → south, columns 180°W → 180°E, as the textures):
+# day = disc reflectance (ground through the cloud gaps + cloud), night = city-light luminance seen through the clouds, cd/m².
+city = np.maximum(night - E["night_floor"], 0) ** E["night_gamma"] * E["night_cd_m2"] * (1 - alpha)
+day = ground * (1 - alpha) + At * alpha
+cell = lambda x: np.asarray(Image.fromarray(x.astype(np.float32)).resize((180, 90), Image.BOX), dtype=np.float64)
+# The meter keys night views on the brightest lights, so each cell keeps its brightest texel (full-resolution maps).
+full_cloud = np.asarray(Image.open(SRC / "T_Earth_Clouds.png").convert("L"), dtype=np.float32) / 255.0
+full_night = np.asarray(Image.open(SRC / "T_Earth_Night.png").convert("RGB"), dtype=np.float32) / 255.0
+full_night = np.where(full_night <= 0.04045, full_night / 12.92, ((full_night + 0.055) / 1.055) ** 2.4) @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+full_city = np.maximum(full_night - E["night_floor"], 0) ** E["night_gamma"] * E["night_cd_m2"] * (1 - np.clip(k * full_cloud / At, 0, 1))
+H, Wf = full_city.shape
+rmax = np.maximum.reduceat(full_city, (np.arange(90) * H) // 90, axis=0)
+cmax = np.maximum.reduceat(rmax, (np.arange(180) * Wf) // 180, axis=1)
+(DATA / "earth_grid.json").write_text(json.dumps({
+    "_doc": "photometry.py: 180x90 cells of 2 deg, rows from 90N, columns from 180W. day: mean reflectance (Lambert albedo) of ground + clouds; night: mean city-light luminance through clouds, cd/m2 (before the twilight fade); night_max: the brightest texel of the 8k map in the cell, cd/m2.",
+    "day": [round(float(v), 4) for v in cell(day).ravel()],
+    "night": [float(f"{v:.3g}") for v in cell(city).ravel()],
+    "night_max": [float(f"{v:.3g}") for v in cmax.ravel()]}, separators=(",", ":")))
 (SRC / "universe" / "photometry.json").write_text(json.dumps(out, indent=1))
 print(json.dumps(out))
