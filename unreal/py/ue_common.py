@@ -140,3 +140,18 @@ def new_level(path):
     unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([folder], True)
     if not unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).new_level(path):
         raise RuntimeError(f"new_level failed: {path}")
+
+
+def classic_mesh(path, lods=((1.0, 1.0), (0.3, 0.25), (0.08, 0.06), (0.02, 0.015))):
+    """No Nanite (at planetary scale its clusters show as facets on the limb): classic LODs (screen size, triangle share)."""
+    mesh = EAL.load_asset(path)
+    ns = mesh.get_editor_property("nanite_settings")
+    ns.set_editor_property("enabled", False)
+    mesh.set_editor_property("nanite_settings", ns)
+    opts = unreal.EditorScriptingMeshReductionOptions()
+    opts.set_editor_property("auto_compute_lod_screen_size", False)
+    opts.set_editor_property("reduction_settings", [unreal.EditorScriptingMeshReductionSettings(percent_triangles=t, screen_size=s) for s, t in lods])
+    sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)   # None inside a commandlet
+    (sms or unreal.EditorStaticMeshLibrary).set_lods(mesh, opts)
+    EAL.save_loaded_asset(mesh)
+    log("mesh", path, "lods", mesh.get_num_lods())

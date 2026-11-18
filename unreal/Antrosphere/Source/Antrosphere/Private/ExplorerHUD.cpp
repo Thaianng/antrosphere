@@ -1,0 +1,111 @@
+#include "ExplorerHUD.h"
+#include "ExplorerPawn.h"
+#include "Universe.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+#include "GameFramework/PlayerController.h"
+
+namespace
+{
+	FString Distance(double Km)
+	{
+		if (Km >= 0.1 * 149597870.7) return FString::Printf(TEXT("%.2f AU"), Km / 149597870.7);
+		if (Km >= 10000) return FString::Printf(TEXT("%s km"), *FText::AsNumber(FMath::RoundToInt64(Km)).ToString());
+		if (Km >= 10) return FString::Printf(TEXT("%.0f km"), Km);
+		return FString::Printf(TEXT("%.0f m"), Km * 1000);
+	}
+
+	FString Rate(double S)
+	{
+		if (S == 0) return TEXT("dừng");
+		const double A = FMath::Abs(S);
+		const TCHAR* Sign = S < 0 ? TEXT("−") : TEXT("");
+		if (A >= 31557600) return FString::Printf(TEXT("%s%g năm/giây"), Sign, A / 31557600);
+		if (A >= 2592000) return FString::Printf(TEXT("%s%g tháng/giây"), Sign, A / 2592000);
+		if (A >= 604800) return FString::Printf(TEXT("%s%g tuần/giây"), Sign, A / 604800);
+		if (A >= 86400) return FString::Printf(TEXT("%s%g ngày/giây"), Sign, A / 86400);
+		if (A >= 3600) return FString::Printf(TEXT("%s%g giờ/giây"), Sign, A / 3600);
+		if (A >= 60) return FString::Printf(TEXT("%s%g phút/giây"), Sign, A / 60);
+		return FString::Printf(TEXT("%s%gx thời gian thực"), Sign, A);
+	}
+}
+
+AExplorerGameMode::AExplorerGameMode()
+{
+	DefaultPawnClass = AExplorerPawn::StaticClass();
+	HUDClass = AExplorerHUD::StaticClass();
+}
+
+void AExplorerHUD::DrawHUD()
+{
+	Super::DrawHUD();
+	APlayerController* PC = GetOwningPlayerController();
+	const AExplorerPawn* Pawn = PC ? Cast<AExplorerPawn>(PC->GetPawn()) : nullptr;
+	const AUniverse* U = Pawn ? Pawn->GetUniverse() : nullptr;
+	if (!U || !Canvas) return;
+	UFont* Small = GEngine->GetSmallFont();
+	UFont* Big = GEngine->GetMediumFont();
+	const TArray<FBody>& L = U->Catalog().Bodies();
+	const int32 Focus = Pawn->FocusBody();
+
+	// Labels: planets, dwarfs and the Sun always; moons and small bodies only once they separate from their parent.
+	TArray<FVector2D> Placed;
+	for (int32 I = 0; I < L.Num(); ++I)
+	{
+		FVector Loc;
+		double R;
+		FVector2D S;
+		if (!U->Drawn(I, Loc, R) || !PC->ProjectWorldLocationToScreen(Loc, S)) continue;
+		const FBody& B = L[I];
+		// hidden behind a nearer body's disc
+		bool bBehind = false;
+		for (int32 J = 0; J < L.Num() && !bBehind; ++J)
+		{
+			FVector OL;
+			double OR;
+			if (J == I || !U->Drawn(J, OL, OR) || OL.Size() >= Loc.Size()) continue;
+			const FVector Dir = Loc.GetSafeNormal();
+			const double Along = FVector::DotProduct(OL, Dir);
+			bBehind = Along > 0 && (OL - Dir * Along).Size() < OR;
+		}
+		if (bBehind) continue;
+		if (B.Kind == EBodyKind::Moon || B.Kind == EBodyKind::Asteroid || B.Kind == EBodyKind::Comet)
+		{
+			FVector PL;
+			double PR;
+			FVector2D PS;
+			const bool bNearParent = B.Parent != INDEX_NONE && U->Drawn(B.Parent, PL, PR) && PC->ProjectWorldLocationToScreen(PL, PS) && FVector2D::Distance(S, PS) < 40;
+			if (bNearParent && I != Focus) continue;
+			if (B.Kind != EBodyKind::Moon && I != Focus && Loc.Size() > 3e12) continue;   // keep the outer view clean
+		}
+		bool bCrowded = false;
+		for (const FVector2D& P : Placed) bCrowded |= FVector2D::Distance(P, S) < 18;
+		if (bCrowded && I != Focus) continue;
+		Placed.Add(S);
+		const FLinearColor C = I == Focus ? FLinearColor(1.f, 0.85f, 0.45f) : FLinearColor(0.75f, 0.85f, 1.f, 0.85f);
+		DrawRect(C, S.X - 1.5f, S.Y - 1.5f, 3, 3);
+		DrawText(B.NameVi, C, S.X + 7, S.Y - 8, Small, 1.0f);
+	}
+
+	// Clock (Vietnam time), speed, focus.
+	const FDateTime Vn = U->SimUtc + FTimespan::FromHours(7);
+	const FString Clock = FString::Printf(TEXT("%02d/%02d/%04d  %02d:%02d:%02d (giờ VN)"), Vn.GetDay(), Vn.GetMonth(), Vn.GetYear(), Vn.GetHour(), Vn.GetMinute(), Vn.GetSecond());
+	DrawText(Clock, FLinearColor::White, 24, 20, Big, 1.0f);
+	DrawText(U->bPaused ? TEXT("tạm dừng") : Rate(U->TimeScale), FLinearColor(0.7f, 0.8f, 1.f), 24, 46, Small, 1.0f);
+	if (L.IsValidIndex(Focus))
+	{
+		DrawText(L[Focus].NameVi, FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		const FString Where = L[Focus].Kind == EBodyKind::Star ? FString::Printf(TEXT("độ cao %s"), *Distance(Pawn->Altitude()))
+			: FString::Printf(TEXT("độ cao %s  ·  cách Mặt Trời %s"), *Distance(Pawn->Altitude()), *Distance(U->PositionsKm()[Focus].Size()));
+		DrawText(Where,
+			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+	}
+	if (bShowHelp)
+	{
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại");
+		float W, H;
+		GetTextSize(Help, W, H, Small, 1.0f);
+		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);
+	}
+}

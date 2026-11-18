@@ -43,6 +43,7 @@ def direction(up, east, north, az, el):
 if EAL.does_asset_exist("/Game/Common/SM_Sphere_512"):
     EAL.delete_asset("/Game/Common/SM_Sphere_512")
 sphere = import_file(SOURCE / "SM_Sphere_512.obj", "/Game/Common", "SM_Sphere_512")
+classic_mesh("/Game/Common/SM_Sphere_512")
 TC = unreal.TextureCompressionSettings
 day = texture("T_Earth_Day", f"{D}/Textures")
 night = texture("T_Earth_Night", f"{D}/Textures")

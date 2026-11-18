@@ -2,7 +2,14 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.8",
 	"Category": "",
-	"Description": "Antrosphere film studio: hero shots for M\u1ed9t Ch\u00fat V\u0169 Tr\u1ee5, built by scripts in ../py",
+	"Description": "Antrosphere: desktop explorer of the Solar System and film studio for Một Chút Vũ Trụ",
+	"Modules": [
+		{
+			"Name": "Antrosphere",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
 	"Plugins": [
 		{
 			"Name": "PythonScriptPlugin",

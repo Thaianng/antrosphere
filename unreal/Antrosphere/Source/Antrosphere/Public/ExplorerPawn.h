@@ -1,0 +1,76 @@
+// The explorer's eye: orbits a focused body, zooms from its surface to the edge of the Solar System and flies between
+// bodies. The camera stays at the Unreal origin; AUniverse moves the Solar System around it.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "ExplorerPawn.generated.h"
+
+class UCameraComponent;
+class AUniverse;
+
+UCLASS()
+class ANTROSPHERE_API AExplorerPawn : public APawn
+{
+	GENERATED_BODY()
+public:
+	AExplorerPawn();
+
+	AUniverse* GetUniverse() const { return Universe; }
+	int32 FocusBody() const { return Focus; }
+	/** Camera height above the focused body's surface, km. */
+	double Altitude() const;
+	/** True while flying from one body to another. */
+	bool IsFlying() const { return FlyT < 1.0; }
+
+	/** Fly to a body by catalog index; the view ends at a distance that frames it. */
+	void FlyTo(int32 Body);
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+	virtual void PossessedBy(AController* NewController) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	FVector OrbitOffsetKm() const;
+	double FramingDistance(int32 Body) const;
+	void Pick();
+
+	void Look(float V) { if (bDragging) TargetYaw += V * 0.25; }
+	void LookUp(float V) { if (bDragging) TargetPitch = FMath::Clamp(TargetPitch + V * 0.25, -89.0, 89.0); }
+	void Zoom(float V);
+	void FocusIndex(int32 N);
+	void NextMoon();
+	void Faster();
+	void Slower();
+
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<AUniverse> Universe;
+
+	int32 Focus = INDEX_NONE;
+	double Distance = 20000;          // km from the focus centre
+	double TargetDistance = 20000;
+	double Yaw = 200, Pitch = 15;     // degrees, around the focus in ecliptic axes
+	double TargetYaw = 200, TargetPitch = 15;
+	bool bDragging = false;
+	float PressTime = 0;
+
+	// fly-to
+	double FlyT = 1.0;
+	FVector FlyFromKm = FVector::ZeroVector;
+	FVector FlyFromLook = FVector::XAxisVector;
+	FVector CamKm = FVector::ZeroVector;
+	FVector LookDir = FVector::XAxisVector;   // ecliptic
+
+	// Self-test / stills from the command line: -Tour=earth,moon,saturn -ShotDir=C:/x [-Date=2026-11-18T01:30:00 -Yaw=.. -Pitch=.. -Dist=<radii>]
+	// Each stop is framed at once (no flight), held a few seconds for textures to stream, saved as <ShotDir>/<id>.png; then the app quits.
+	void TourTick(float DeltaSeconds);
+	void View(int32 Body);
+	TArray<FString> Tour;
+	FString ShotDir;
+	int32 TourStep = -1;
+	double TourClock = 0;
+	bool bShotRequested = false;
+};

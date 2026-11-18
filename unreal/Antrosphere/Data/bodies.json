@@ -1,0 +1,4175 @@
+{
+ "bodies": [
+  {
+   "id": "sun",
+   "name": "Sun",
+   "kind": "star",
+   "radius": 695700,
+   "tex": "2k_sun.webp",
+   "pole": [
+    286.13,
+    63.87,
+    84.176,
+    14.1844
+   ],
+   "desc": "G-type main-sequence star",
+   "facts": [
+    [
+     "Type",
+     "G2V star"
+    ],
+    [
+     "Radius",
+     "695,700 km"
+    ],
+    [
+     "Mass",
+     "1.989 × 10³⁰ kg"
+    ],
+    [
+     "Surface gravity",
+     "274 m/s²"
+    ],
+    [
+     "Rotation",
+     "25.4 d (equator)"
+    ],
+    [
+     "Surface temp.",
+     "5,772 K"
+    ],
+    [
+     "Age",
+     "4.6 billion yr"
+    ]
+   ]
+  },
+  {
+   "id": "mercury",
+   "name": "Mercury",
+   "kind": "planet",
+   "radius": 2439.7,
+   "tex": "2k_mercury.webp",
+   "airless": true,
+   "pole": [
+    281.0103,
+    61.4155,
+    329.5988,
+    6.1385108
+   ],
+   "el": [
+    [
+     0.38709927,
+     0.20563593,
+     7.00497902,
+     252.2503235,
+     77.45779628,
+     48.33076593
+    ],
+    [
+     3.7e-7,
+     0.00001906,
+     -0.00594749,
+     149472.67411175,
+     0.16047689,
+     -0.12534081
+    ]
+   ],
+   "desc": "1st planet from the Sun",
+   "facts": [
+    [
+     "Type",
+     "Terrestrial"
+    ],
+    [
+     "Radius",
+     "2,439.7 km"
+    ],
+    [
+     "Mass",
+     "3.301 × 10²³ kg"
+    ],
+    [
+     "Gravity",
+     "3.70 m/s²"
+    ],
+    [
+     "Day (sidereal)",
+     "58.65 d"
+    ],
+    [
+     "Year",
+     "87.97 d"
+    ],
+    [
+     "Moons",
+     "0"
+    ],
+    [
+     "Mean temp.",
+     "167 °C"
+    ]
+   ]
+  },
+  {
+   "id": "venus",
+   "name": "Venus",
+   "kind": "planet",
+   "radius": 6051.8,
+   "tex": "2k_venus_atmosphere.webp",
+   "pole": [
+    272.76,
+    67.16,
+    160.2,
+    -1.4813688
+   ],
+   "el": [
+    [
+     0.72333566,
+     0.00677672,
+     3.39467605,
+     181.9790995,
+     131.60246718,
+     76.67984255
+    ],
+    [
+     0.0000039,
+     -0.00004107,
+     -0.0007889,
+     58517.81538729,
+     0.00268329,
+     -0.27769418
+    ]
+   ],
+   "atmo": {
+    "height": 250,
+    "baseAltitude": 65,
+    "rayleigh": [
+     0.000014,
+     0.000011,
+     0.000006
+    ],
+    "mie": 0.000008,
+    "hR": 15900,
+    "hM": 6000,
+    "g": 0.7,
+    "sun": 18
+   },
+   "desc": "2nd planet from the Sun",
+   "facts": [
+    [
+     "Type",
+     "Terrestrial"
+    ],
+    [
+     "Radius",
+     "6,051.8 km"
+    ],
+    [
+     "Mass",
+     "4.867 × 10²⁴ kg"
+    ],
+    [
+     "Gravity",
+     "8.87 m/s²"
+    ],
+    [
+     "Day (sidereal)",
+     "−243.0 d (retrograde)"
+    ],
+    [
+     "Year",
+     "224.7 d"
+    ],
+    [
+     "Moons",
+     "0"
+    ],
+    [
+     "Surface temp.",
+     "464 °C"
+    ],
+    [
+     "Pressure",
+     "92 bar"
+    ]
+   ]
+  },
+  {
+   "id": "earth",
+   "name": "Earth",
+   "kind": "planet",
+   "radius": 6378.1,
+   "flat": 0.00335,
+   "tex": "earth",
+   "el": [
+    [
+     1.00000261,
+     0.01671123,
+     -0.00001531,
+     100.46457166,
+     102.93768193,
+     0
+    ],
+    [
+     0.00000562,
+     -0.00004392,
+     -0.01294668,
+     35999.37244981,
+     0.32327364,
+     0
+    ]
+   ],
+   "atmo": {
+    "height": 100,
+    "rayleigh": [
+     0.0000055,
+     0.000013,
+     0.0000224
+    ],
+    "mie": 0.000006,
+    "hR": 8000,
+    "hM": 1200,
+    "g": 0.758,
+    "sun": 7
+   },
+   "desc": "3rd planet from the Sun",
+   "facts": [
+    [
+     "Type",
+     "Terrestrial"
+    ],
+    [
+     "Radius",
+     "6,371 km"
+    ],
+    [
+     "Mass",
+     "5.972 × 10²⁴ kg"
+    ],
+    [
+     "Gravity",
+     "9.81 m/s²"
+    ],
+    [
+     "Day (sidereal)",
+     "23 h 56 m"
+    ],
+    [
+     "Year",
+     "365.25 d"
+    ],
+    [
+     "Moons",
+     "1"
+    ],
+    [
+     "Axial tilt",
+     "23.44°"
+    ],
+    [
+     "Mean temp.",
+     "15 °C"
+    ]
+   ]
+  },
+  {
+   "id": "moon",
+   "name": "Moon",
+   "kind": "moon",
+   "parent": "earth",
+   "radius": 1737.4,
+   "tex": "2k_moon.webp",
+   "airless": true,
+   "desc": "Earth's only natural satellite",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Radius",
+     "1,737.4 km"
+    ],
+    [
+     "Mass",
+     "7.342 × 10²² kg"
+    ],
+    [
+     "Gravity",
+     "1.62 m/s²"
+    ],
+    [
+     "Orbit",
+     "27.32 d"
+    ],
+    [
+     "Distance",
+     "384,400 km"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "mars",
+   "name": "Mars",
+   "kind": "planet",
+   "radius": 3396.2,
+   "flat": 0.00589,
+   "tex": "2k_mars.webp",
+   "pole": [
+    317.269,
+    54.432,
+    176.049,
+    350.891982443
+   ],
+   "el": [
+    [
+     1.52371034,
+     0.0933941,
+     1.84969142,
+     -4.55343205,
+     -23.94362959,
+     49.55953891
+    ],
+    [
+     0.00001847,
+     0.00007882,
+     -0.00813131,
+     19140.30268499,
+     0.44441088,
+     -0.29257343
+    ]
+   ],
+   "atmo": {
+    "height": 60,
+    "rayleigh": [
+     0.0000199,
+     0.0000136,
+     0.0000058
+    ],
+    "mie": 0.000004,
+    "hR": 11100,
+    "hM": 3000,
+    "g": 0.76,
+    "sun": 9
+   },
+   "desc": "4th planet from the Sun",
+   "facts": [
+    [
+     "Type",
+     "Terrestrial"
+    ],
+    [
+     "Radius",
+     "3,389.5 km"
+    ],
+    [
+     "Mass",
+     "6.417 × 10²³ kg"
+    ],
+    [
+     "Gravity",
+     "3.71 m/s²"
+    ],
+    [
+     "Day (sidereal)",
+     "24 h 37 m"
+    ],
+    [
+     "Year",
+     "687.0 d"
+    ],
+    [
+     "Moons",
+     "2"
+    ],
+    [
+     "Axial tilt",
+     "25.19°"
+    ],
+    [
+     "Mean temp.",
+     "−65 °C"
+    ]
+   ]
+  },
+  {
+   "id": "jupiter",
+   "name": "Jupiter",
+   "kind": "planet",
+   "radius": 71492,
+   "flat": 0.06487,
+   "tex": "2k_jupiter.webp",
+   "pole": [
+    268.056595,
+    64.495303,
+    284.95,
+    870.536
+   ],
+   "el": [
+    [
+     5.202887,
+     0.04838624,
+     1.30439695,
+     34.39644051,
+     14.72847983,
+     100.47390909
+    ],
+    [
+     -0.00011607,
+     -0.00013253,
+     -0.00183714,
+     3034.74612775,
+     0.21252668,
+     0.20469106
+    ]
+   ],
+   "atmo": {
+    "height": 600,
+    "rayleigh": [
+     0.000002,
+     0.000003,
+     0.000005
+    ],
+    "mie": 5e-7,
+    "hR": 27000,
+    "hM": 10000,
+    "g": 0.7,
+    "sun": 5
+   },
+   "desc": "5th planet · gas giant",
+   "facts": [
+    [
+     "Type",
+     "Gas giant"
+    ],
+    [
+     "Radius",
+     "69,911 km"
+    ],
+    [
+     "Mass",
+     "1.898 × 10²⁷ kg"
+    ],
+    [
+     "Gravity",
+     "24.79 m/s²"
+    ],
+    [
+     "Day",
+     "9 h 56 m"
+    ],
+    [
+     "Year",
+     "11.86 yr"
+    ],
+    [
+     "Moons",
+     "95"
+    ],
+    [
+     "Cloud-top temp.",
+     "−110 °C"
+    ]
+   ]
+  },
+  {
+   "id": "saturn",
+   "name": "Saturn",
+   "kind": "planet",
+   "radius": 60268,
+   "flat": 0.09796,
+   "tex": "2k_saturn.webp",
+   "pole": [
+    40.589,
+    83.537,
+    38.9,
+    810.7939024
+   ],
+   "el": [
+    [
+     9.53667594,
+     0.05386179,
+     2.48599187,
+     49.95424423,
+     92.59887831,
+     113.66242448
+    ],
+    [
+     -0.0012506,
+     -0.00050991,
+     0.00193609,
+     1222.49362201,
+     -0.41897216,
+     -0.28867794
+    ]
+   ],
+   "atmo": {
+    "height": 600,
+    "rayleigh": [
+     0.000002,
+     0.0000025,
+     0.0000035
+    ],
+    "mie": 5e-7,
+    "hR": 59500,
+    "hM": 15000,
+    "g": 0.7,
+    "sun": 5
+   },
+   "rings": [
+    69700,
+    141700
+   ],
+   "desc": "6th planet · ringed gas giant",
+   "facts": [
+    [
+     "Type",
+     "Gas giant"
+    ],
+    [
+     "Radius",
+     "58,232 km"
+    ],
+    [
+     "Mass",
+     "5.683 × 10²⁶ kg"
+    ],
+    [
+     "Gravity",
+     "10.44 m/s²"
+    ],
+    [
+     "Day",
+     "10 h 33 m"
+    ],
+    [
+     "Year",
+     "29.46 yr"
+    ],
+    [
+     "Moons",
+     "274"
+    ],
+    [
+     "Ring span",
+     "~282,000 km"
+    ]
+   ]
+  },
+  {
+   "id": "uranus",
+   "name": "Uranus",
+   "kind": "planet",
+   "radius": 25559,
+   "flat": 0.02293,
+   "tex": "2k_uranus.webp",
+   "pole": [
+    257.311,
+    -15.175,
+    203.81,
+    -501.1600928
+   ],
+   "el": [
+    [
+     19.18916464,
+     0.04725744,
+     0.77263783,
+     313.23810451,
+     170.9542763,
+     74.01692503
+    ],
+    [
+     -0.00196176,
+     -0.00004397,
+     -0.00242939,
+     428.48202785,
+     0.40805281,
+     0.04240589
+    ]
+   ],
+   "atmo": {
+    "height": 800,
+    "rayleigh": [
+     0.0000025,
+     0.000008,
+     0.00001
+    ],
+    "mie": 5e-7,
+    "hR": 27700,
+    "hM": 8000,
+    "g": 0.7,
+    "sun": 7
+   },
+   "desc": "7th planet · ice giant",
+   "facts": [
+    [
+     "Type",
+     "Ice giant"
+    ],
+    [
+     "Radius",
+     "25,362 km"
+    ],
+    [
+     "Mass",
+     "8.681 × 10²⁵ kg"
+    ],
+    [
+     "Gravity",
+     "8.87 m/s²"
+    ],
+    [
+     "Day",
+     "−17 h 14 m (retrograde)"
+    ],
+    [
+     "Year",
+     "84.0 yr"
+    ],
+    [
+     "Moons",
+     "28"
+    ],
+    [
+     "Axial tilt",
+     "97.77°"
+    ]
+   ]
+  },
+  {
+   "id": "neptune",
+   "name": "Neptune",
+   "kind": "planet",
+   "radius": 24764,
+   "flat": 0.01708,
+   "tex": "2k_neptune.webp",
+   "pole": [
+    299.36,
+    43.46,
+    249.978,
+    541.1397757
+   ],
+   "el": [
+    [
+     30.06992276,
+     0.00859048,
+     1.77004347,
+     -55.12002969,
+     44.96476227,
+     131.78422574
+    ],
+    [
+     0.00026291,
+     0.00005105,
+     0.00035372,
+     218.45945325,
+     -0.32241464,
+     -0.00508664
+    ]
+   ],
+   "atmo": {
+    "height": 800,
+    "rayleigh": [
+     0.000002,
+     0.000006,
+     0.000016
+    ],
+    "mie": 5e-7,
+    "hR": 19700,
+    "hM": 8000,
+    "g": 0.7,
+    "sun": 7
+   },
+   "desc": "8th planet · ice giant",
+   "facts": [
+    [
+     "Type",
+     "Ice giant"
+    ],
+    [
+     "Radius",
+     "24,622 km"
+    ],
+    [
+     "Mass",
+     "1.024 × 10²⁶ kg"
+    ],
+    [
+     "Gravity",
+     "11.15 m/s²"
+    ],
+    [
+     "Day",
+     "16 h 6 m"
+    ],
+    [
+     "Year",
+     "164.8 yr"
+    ],
+    [
+     "Moons",
+     "16"
+    ],
+    [
+     "Wind speed",
+     "up to 2,100 km/h"
+    ]
+   ]
+  },
+  {
+   "id": "pluto",
+   "name": "Pluto",
+   "kind": "dwarf",
+   "radius": 1188.3,
+   "tex": "moons/pluto.webp",
+   "airless": true,
+   "pole": [
+    132.993,
+    -6.163,
+    302.695,
+    -56.3625225
+   ],
+   "el": [
+    [
+     39.48211675,
+     0.2488273,
+     17.14001206,
+     238.92903833,
+     224.06891629,
+     110.30393684
+    ],
+    [
+     -0.00031596,
+     0.0000517,
+     0.00004818,
+     145.20780515,
+     -0.04062942,
+     -0.01183482
+    ]
+   ],
+   "desc": "Dwarf planet · Kuiper Belt",
+   "facts": [
+    [
+     "Type",
+     "Dwarf planet"
+    ],
+    [
+     "Radius",
+     "1,188 km"
+    ],
+    [
+     "Mass",
+     "1.303 × 10²² kg"
+    ],
+    [
+     "Gravity",
+     "0.62 m/s²"
+    ],
+    [
+     "Day",
+     "−6.39 d"
+    ],
+    [
+     "Year",
+     "248 yr"
+    ],
+    [
+     "Moons",
+     "5"
+    ],
+    [
+     "Mission",
+     "New Horizons (2015)"
+    ]
+   ]
+  },
+  {
+   "id": "ceres",
+   "name": "Ceres",
+   "kind": "dwarf",
+   "radius": 469.7,
+   "tex": "moons/ceres.webp",
+   "airless": true,
+   "pole": [
+    291.418,
+    66.764,
+    170.65,
+    952.1532635
+   ],
+   "small": [
+    2.545159361382861,
+    0.07969229514816586,
+    10.58802780183462,
+    80.24862682043221,
+    73.29421453021587,
+    2461599.841466614
+   ],
+   "desc": "Dwarf planet · Asteroid Belt",
+   "facts": [
+    [
+     "Type",
+     "Dwarf planet"
+    ],
+    [
+     "Radius",
+     "469.7 km"
+    ],
+    [
+     "Mass",
+     "9.38 × 10²⁰ kg"
+    ],
+    [
+     "Gravity",
+     "0.28 m/s²"
+    ],
+    [
+     "Day",
+     "9 h 4 m"
+    ],
+    [
+     "Year",
+     "4.60 yr"
+    ],
+    [
+     "Mission",
+     "Dawn (2015–18)"
+    ]
+   ]
+  },
+  {
+   "id": "vesta",
+   "name": "Vesta",
+   "kind": "asteroid",
+   "radius": 262.7,
+   "tex": "moons/vesta.webp",
+   "airless": true,
+   "small": [
+    2.148361914524259,
+    0.09020374382834395,
+    7.143925545058711,
+    103.701293265032,
+    151.4686478221564,
+    2460901.587379843
+   ],
+   "desc": "Main-belt asteroid · Dawn (2011–12)",
+   "facts": [
+    [
+     "Type",
+     "Main-belt asteroid"
+    ],
+    [
+     "Diameter",
+     "525 km"
+    ],
+    [
+     "Semi-major axis",
+     "2.361 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.090"
+    ],
+    [
+     "Inclination",
+     "7.14°"
+    ],
+    [
+     "Period",
+     "3.63 yr"
+    ]
+   ]
+  },
+  {
+   "id": "pallas",
+   "name": "Pallas",
+   "kind": "asteroid",
+   "radius": 256.5,
+   "tex": "2k_moon.webp",
+   "airless": true,
+   "small": [
+    2.130621471209779,
+    0.2307000995648547,
+    34.93279321851542,
+    172.8866193357694,
+    310.9699161652136,
+    2461695.0311643826
+   ],
+   "tint": [
+    0.62,
+    0.6,
+    0.58
+   ],
+   "desc": "Main-belt asteroid",
+   "facts": [
+    [
+     "Type",
+     "Main-belt asteroid"
+    ],
+    [
+     "Diameter",
+     "513 km"
+    ],
+    [
+     "Semi-major axis",
+     "2.770 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.231"
+    ],
+    [
+     "Inclination",
+     "34.93°"
+    ],
+    [
+     "Period",
+     "4.61 yr"
+    ]
+   ]
+  },
+  {
+   "id": "eros",
+   "name": "Eros",
+   "kind": "asteroid",
+   "radius": 8.4,
+   "tex": "2k_moon.webp",
+   "airless": true,
+   "small": [
+    1.133233327946397,
+    0.2228779627700761,
+    10.82854410314273,
+    304.2679713350896,
+    178.9181319135911,
+    2461088.8134940397
+   ],
+   "tint": [
+    0.62,
+    0.6,
+    0.58
+   ],
+   "desc": "Near-Earth asteroid · NEAR Shoemaker",
+   "facts": [
+    [
+     "Type",
+     "Near-Earth asteroid"
+    ],
+    [
+     "Diameter",
+     "17 km"
+    ],
+    [
+     "Semi-major axis",
+     "1.458 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.223"
+    ],
+    [
+     "Inclination",
+     "10.83°"
+    ],
+    [
+     "Period",
+     "1.76 yr"
+    ]
+   ]
+  },
+  {
+   "id": "bennu",
+   "name": "Bennu",
+   "kind": "asteroid",
+   "radius": 0.245,
+   "tex": "2k_moon.webp",
+   "airless": true,
+   "small": [
+    0.8968944004459729,
+    0.2037450762416414,
+    6.03494377024794,
+    2.06086619569642,
+    66.22306084084298,
+    2455439.1419408727
+   ],
+   "tint": [
+    0.62,
+    0.6,
+    0.58
+   ],
+   "desc": "Near-Earth asteroid · OSIRIS-REx",
+   "facts": [
+    [
+     "Type",
+     "Near-Earth asteroid"
+    ],
+    [
+     "Diameter",
+     "490 m"
+    ],
+    [
+     "Semi-major axis",
+     "1.126 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.204"
+    ],
+    [
+     "Inclination",
+     "6.03°"
+    ],
+    [
+     "Period",
+     "1.20 yr"
+    ]
+   ]
+  },
+  {
+   "id": "apophis",
+   "name": "Apophis",
+   "kind": "asteroid",
+   "radius": 0.17,
+   "tex": "2k_moon.webp",
+   "airless": true,
+   "small": [
+    0.7460509677535309,
+    0.1911492279663492,
+    3.340996879880978,
+    203.8936514240762,
+    126.6795706895841,
+    2461042.919201488
+   ],
+   "tint": [
+    0.62,
+    0.6,
+    0.58
+   ],
+   "desc": "Near-Earth asteroid · Earth flyby 13 Apr 2029",
+   "facts": [
+    [
+     "Type",
+     "Near-Earth asteroid"
+    ],
+    [
+     "Diameter",
+     "340 m"
+    ],
+    [
+     "Semi-major axis",
+     "0.922 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.191"
+    ],
+    [
+     "Inclination",
+     "3.34°"
+    ],
+    [
+     "Period",
+     "0.89 yr"
+    ]
+   ]
+  },
+  {
+   "id": "halley",
+   "name": "1P/Halley",
+   "kind": "comet",
+   "radius": 5.5,
+   "small": [
+    0.5748638313743413,
+    0.9679359956953211,
+    162.1905300439129,
+    59.09894720612437,
+    112.2414314637764,
+    2446469.9736161465
+   ],
+   "desc": "Periodic comet · 75–79 yr",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~11 km"
+    ],
+    [
+     "Perihelion",
+     "0.575 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.9679"
+    ],
+    [
+     "Inclination",
+     "162.2°"
+    ],
+    [
+     "Period",
+     "75.9 yr"
+    ],
+    [
+     "Last perihelion",
+     "1986-02-08"
+    ]
+   ]
+  },
+  {
+   "id": "encke",
+   "name": "2P/Encke",
+   "kind": "comet",
+   "radius": 2.4,
+   "small": [
+    0.3394821819631164,
+    0.8470279034259183,
+    11.342270038,
+    334.0454694778515,
+    187.2630430521377,
+    2460240.009056779
+   ],
+   "desc": "Periodic comet · 3.3 yr",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~5 km"
+    ],
+    [
+     "Perihelion",
+     "0.339 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.8470"
+    ],
+    [
+     "Inclination",
+     "11.3°"
+    ],
+    [
+     "Period",
+     "3.3 yr"
+    ],
+    [
+     "Last perihelion",
+     "2023-10-22"
+    ]
+   ]
+  },
+  {
+   "id": "halebopp",
+   "name": "Hale-Bopp",
+   "kind": "comet",
+   "radius": 30,
+   "small": [
+    0.890537663547794,
+    0.9949810027633206,
+    89.28759424740302,
+    282.7334213961641,
+    130.4146670659176,
+    2450537.134907144
+   ],
+   "desc": "Great Comet of 1997",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~60 km"
+    ],
+    [
+     "Perihelion",
+     "0.891 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.9950"
+    ],
+    [
+     "Inclination",
+     "89.3°"
+    ],
+    [
+     "Period",
+     "2363.5 yr"
+    ],
+    [
+     "Last perihelion",
+     "1997-03-29"
+    ]
+   ]
+  },
+  {
+   "id": "ponsbrooks",
+   "name": "12P/Pons-Brooks",
+   "kind": "comet",
+   "radius": 15,
+   "small": [
+    0.7808611331423883,
+    0.9545612442767357,
+    74.19091017013747,
+    255.8553510995133,
+    198.9879994677832,
+    2460421.631159499
+   ],
+   "desc": "Periodic comet · 71 yr",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~30 km"
+    ],
+    [
+     "Perihelion",
+     "0.781 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.9546"
+    ],
+    [
+     "Inclination",
+     "74.2°"
+    ],
+    [
+     "Period",
+     "71.2 yr"
+    ],
+    [
+     "Last perihelion",
+     "2024-04-21"
+    ]
+   ]
+  },
+  {
+   "id": "67p",
+   "name": "67P/Churyumov–Gerasimenko",
+   "kind": "comet",
+   "radius": 2,
+   "small": [
+    1.243265640702404,
+    0.6409081308996354,
+    7.040294937543767,
+    50.13557377155012,
+    12.79824970228189,
+    2457247.588657812
+   ],
+   "desc": "Periodic comet · Rosetta",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~4 km"
+    ],
+    [
+     "Perihelion",
+     "1.243 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.6409"
+    ],
+    [
+     "Inclination",
+     "7.0°"
+    ],
+    [
+     "Period",
+     "6.4 yr"
+    ],
+    [
+     "Last perihelion",
+     "2015-08-13"
+    ]
+   ]
+  },
+  {
+   "id": "neowise",
+   "name": "C/2020 F3 NEOWISE",
+   "kind": "comet",
+   "radius": 2.5,
+   "small": [
+    0.2946512493809196,
+    0.9991780262531292,
+    128.9375027594809,
+    61.01042818536988,
+    37.2786584481257,
+    2459034.178898044
+   ],
+   "desc": "Great comet of 2020",
+   "facts": [
+    [
+     "Type",
+     "Comet"
+    ],
+    [
+     "Nucleus",
+     "~5 km"
+    ],
+    [
+     "Perihelion",
+     "0.295 AU"
+    ],
+    [
+     "Eccentricity",
+     "0.9992"
+    ],
+    [
+     "Inclination",
+     "128.9°"
+    ],
+    [
+     "Period",
+     "6787.0 yr"
+    ],
+    [
+     "Last perihelion",
+     "2020-07-03"
+    ]
+   ]
+  },
+  {
+   "id": "phobos",
+   "name": "Phobos",
+   "kind": "moon",
+   "parent": "mars",
+   "radius": 11.27,
+   "tex": "moons/phobos.webp",
+   "airless": true,
+   "moon": {
+    "a": 9376,
+    "P": 0.31891023,
+    "L0": 35
+   },
+   "tint": [
+    0.55,
+    0.5,
+    0.46
+   ],
+   "desc": "Moon of Mars",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Mars"
+    ],
+    [
+     "Radius",
+     "11.27 km"
+    ],
+    [
+     "Orbit radius",
+     "9,376 km"
+    ],
+    [
+     "Orbital period",
+     "0.32 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "deimos",
+   "name": "Deimos",
+   "kind": "moon",
+   "parent": "mars",
+   "radius": 6.2,
+   "tex": "moons/deimos.webp",
+   "airless": true,
+   "moon": {
+    "a": 23463.2,
+    "P": 1.263,
+    "L0": 220
+   },
+   "tint": [
+    0.6,
+    0.55,
+    0.5
+   ],
+   "desc": "Moon of Mars",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Mars"
+    ],
+    [
+     "Radius",
+     "6.2 km"
+    ],
+    [
+     "Orbit radius",
+     "23,463.2 km"
+    ],
+    [
+     "Orbital period",
+     "1.26 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "io",
+   "name": "Io",
+   "kind": "moon",
+   "parent": "jupiter",
+   "radius": 1821.6,
+   "tex": "moons/io.webp",
+   "airless": true,
+   "moon": {
+    "a": 421700,
+    "P": 1.769137786,
+    "L0": 163.8
+   },
+   "desc": "Moon of Jupiter",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Jupiter"
+    ],
+    [
+     "Radius",
+     "1,821.6 km"
+    ],
+    [
+     "Orbit radius",
+     "421,700 km"
+    ],
+    [
+     "Orbital period",
+     "1.77 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "europa",
+   "name": "Europa",
+   "kind": "moon",
+   "parent": "jupiter",
+   "radius": 1560.8,
+   "tex": "moons/europa.webp",
+   "airless": true,
+   "moon": {
+    "a": 671034,
+    "P": 3.551181,
+    "L0": 358.4
+   },
+   "desc": "Moon of Jupiter",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Jupiter"
+    ],
+    [
+     "Radius",
+     "1,560.8 km"
+    ],
+    [
+     "Orbit radius",
+     "671,034 km"
+    ],
+    [
+     "Orbital period",
+     "3.55 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "ganymede",
+   "name": "Ganymede",
+   "kind": "moon",
+   "parent": "jupiter",
+   "radius": 2634.1,
+   "tex": "moons/ganymede.webp",
+   "airless": true,
+   "moon": {
+    "a": 1070412,
+    "P": 7.15455296,
+    "L0": 5.7
+   },
+   "desc": "Moon of Jupiter",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Jupiter"
+    ],
+    [
+     "Radius",
+     "2,634.1 km"
+    ],
+    [
+     "Orbit radius",
+     "1,070,412 km"
+    ],
+    [
+     "Orbital period",
+     "7.15 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "callisto",
+   "name": "Callisto",
+   "kind": "moon",
+   "parent": "jupiter",
+   "radius": 2410.3,
+   "tex": "moons/callisto.webp",
+   "airless": true,
+   "moon": {
+    "a": 1882709,
+    "P": 16.6890184,
+    "L0": 224.8
+   },
+   "desc": "Moon of Jupiter",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Jupiter"
+    ],
+    [
+     "Radius",
+     "2,410.3 km"
+    ],
+    [
+     "Orbit radius",
+     "1,882,709 km"
+    ],
+    [
+     "Orbital period",
+     "16.69 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "mimas",
+   "name": "Mimas",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 198.2,
+   "tex": "moons/mimas.webp",
+   "airless": true,
+   "moon": {
+    "a": 185539,
+    "P": 0.942422,
+    "L0": 10
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "198.2 km"
+    ],
+    [
+     "Orbit radius",
+     "185,539 km"
+    ],
+    [
+     "Orbital period",
+     "0.94 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "enceladus",
+   "name": "Enceladus",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 252.1,
+   "tex": "moons/enceladus.webp",
+   "airless": true,
+   "moon": {
+    "a": 237948,
+    "P": 1.370218,
+    "L0": 90
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "252.1 km"
+    ],
+    [
+     "Orbit radius",
+     "237,948 km"
+    ],
+    [
+     "Orbital period",
+     "1.37 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "tethys",
+   "name": "Tethys",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 531.1,
+   "tex": "moons/tethys.webp",
+   "airless": true,
+   "moon": {
+    "a": 294619,
+    "P": 1.887802,
+    "L0": 200
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "531.1 km"
+    ],
+    [
+     "Orbit radius",
+     "294,619 km"
+    ],
+    [
+     "Orbital period",
+     "1.89 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "dione",
+   "name": "Dione",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 561.4,
+   "tex": "moons/dione.webp",
+   "airless": true,
+   "moon": {
+    "a": 377396,
+    "P": 2.736915,
+    "L0": 290
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "561.4 km"
+    ],
+    [
+     "Orbit radius",
+     "377,396 km"
+    ],
+    [
+     "Orbital period",
+     "2.74 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "rhea",
+   "name": "Rhea",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 763.8,
+   "tex": "moons/rhea.webp",
+   "airless": true,
+   "moon": {
+    "a": 527108,
+    "P": 4.518212,
+    "L0": 30
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "763.8 km"
+    ],
+    [
+     "Orbit radius",
+     "527,108 km"
+    ],
+    [
+     "Orbital period",
+     "4.52 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "titan",
+   "name": "Titan",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 2574.7,
+   "tex": "moons/titan-haze.webp",
+   "airless": false,
+   "moon": {
+    "a": 1221870,
+    "P": 15.945421,
+    "L0": 120
+   },
+   "atmo": {
+    "height": 600,
+    "rayleigh": [
+     0.000009,
+     0.000005,
+     0.0000012
+    ],
+    "mie": 0.000003,
+    "hR": 40000,
+    "hM": 20000,
+    "g": 0.7,
+    "sun": 14
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "2,574.7 km"
+    ],
+    [
+     "Orbit radius",
+     "1,221,870 km"
+    ],
+    [
+     "Orbital period",
+     "15.95 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "iapetus",
+   "name": "Iapetus",
+   "kind": "moon",
+   "parent": "saturn",
+   "radius": 734.5,
+   "tex": "moons/iapetus.webp",
+   "airless": true,
+   "moon": {
+    "a": 3560820,
+    "P": 79.3215,
+    "L0": 250,
+    "inc": 15.47
+   },
+   "desc": "Moon of Saturn",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Saturn"
+    ],
+    [
+     "Radius",
+     "734.5 km"
+    ],
+    [
+     "Orbit radius",
+     "3,560,820 km"
+    ],
+    [
+     "Orbital period",
+     "79.32 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "miranda",
+   "name": "Miranda",
+   "kind": "moon",
+   "parent": "uranus",
+   "radius": 235.8,
+   "tex": "moons/miranda.webp",
+   "airless": true,
+   "moon": {
+    "a": 129390,
+    "P": 1.413479,
+    "L0": 40
+   },
+   "desc": "Moon of Uranus",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Uranus"
+    ],
+    [
+     "Radius",
+     "235.8 km"
+    ],
+    [
+     "Orbit radius",
+     "129,390 km"
+    ],
+    [
+     "Orbital period",
+     "1.41 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "ariel",
+   "name": "Ariel",
+   "kind": "moon",
+   "parent": "uranus",
+   "radius": 578.9,
+   "tex": "moons/ariel.webp",
+   "airless": true,
+   "moon": {
+    "a": 191020,
+    "P": 2.520379,
+    "L0": 130
+   },
+   "desc": "Moon of Uranus",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Uranus"
+    ],
+    [
+     "Radius",
+     "578.9 km"
+    ],
+    [
+     "Orbit radius",
+     "191,020 km"
+    ],
+    [
+     "Orbital period",
+     "2.52 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "umbriel",
+   "name": "Umbriel",
+   "kind": "moon",
+   "parent": "uranus",
+   "radius": 584.7,
+   "tex": "moons/umbriel.webp",
+   "airless": true,
+   "moon": {
+    "a": 266000,
+    "P": 4.144177,
+    "L0": 250
+   },
+   "tint": [
+    0.55,
+    0.55,
+    0.57
+   ],
+   "desc": "Moon of Uranus",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Uranus"
+    ],
+    [
+     "Radius",
+     "584.7 km"
+    ],
+    [
+     "Orbit radius",
+     "266,000 km"
+    ],
+    [
+     "Orbital period",
+     "4.14 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "titania",
+   "name": "Titania",
+   "kind": "moon",
+   "parent": "uranus",
+   "radius": 788.9,
+   "tex": "moons/titania.webp",
+   "airless": true,
+   "moon": {
+    "a": 435910,
+    "P": 8.705872,
+    "L0": 320
+   },
+   "desc": "Moon of Uranus",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Uranus"
+    ],
+    [
+     "Radius",
+     "788.9 km"
+    ],
+    [
+     "Orbit radius",
+     "435,910 km"
+    ],
+    [
+     "Orbital period",
+     "8.71 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "oberon",
+   "name": "Oberon",
+   "kind": "moon",
+   "parent": "uranus",
+   "radius": 761.4,
+   "tex": "moons/oberon.webp",
+   "airless": true,
+   "moon": {
+    "a": 583520,
+    "P": 13.463239,
+    "L0": 60
+   },
+   "desc": "Moon of Uranus",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Uranus"
+    ],
+    [
+     "Radius",
+     "761.4 km"
+    ],
+    [
+     "Orbit radius",
+     "583,520 km"
+    ],
+    [
+     "Orbital period",
+     "13.46 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "triton",
+   "name": "Triton",
+   "kind": "moon",
+   "parent": "neptune",
+   "radius": 1353.4,
+   "tex": "moons/triton.webp",
+   "airless": true,
+   "moon": {
+    "a": 354759,
+    "P": -5.876854,
+    "L0": 0,
+    "inc": 23
+   },
+   "desc": "Moon of Neptune",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Neptune"
+    ],
+    [
+     "Radius",
+     "1,353.4 km"
+    ],
+    [
+     "Orbit radius",
+     "354,759 km"
+    ],
+    [
+     "Orbital period",
+     "5.88 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "charon",
+   "name": "Charon",
+   "kind": "moon",
+   "parent": "pluto",
+   "radius": 606,
+   "tex": "moons/charon.webp",
+   "airless": true,
+   "moon": {
+    "a": 19591,
+    "P": 6.38723,
+    "L0": 0
+   },
+   "desc": "Moon of Pluto",
+   "facts": [
+    [
+     "Type",
+     "Natural satellite"
+    ],
+    [
+     "Parent",
+     "Pluto"
+    ],
+    [
+     "Radius",
+     "606 km"
+    ],
+    [
+     "Orbit radius",
+     "19,591 km"
+    ],
+    [
+     "Orbital period",
+     "6.39 d"
+    ],
+    [
+     "Rotation",
+     "Tidally locked"
+    ]
+   ]
+  },
+  {
+   "id": "iss",
+   "name": "ISS",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0545,
+   "desc": "International Space Station",
+   "facts": [
+    [
+     "Type",
+     "Artificial satellite"
+    ],
+    [
+     "NORAD ID",
+     "25544"
+    ],
+    [
+     "Crew",
+     "7 (typical)"
+    ],
+    [
+     "Mass",
+     "~420,000 kg"
+    ],
+    [
+     "Size",
+     "109 × 73 m"
+    ],
+    [
+     "Launched",
+     "1998"
+    ]
+   ],
+   "model": {
+    "url": "models/iss.glb",
+    "size": 109
+   },
+   "norad": 25544
+  },
+  {
+   "id": "css",
+   "name": "Tiangong",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.028,
+   "desc": "Chinese Space Station",
+   "facts": [
+    [
+     "Type",
+     "Artificial satellite"
+    ],
+    [
+     "NORAD ID",
+     "48274"
+    ],
+    [
+     "Crew",
+     "3"
+    ],
+    [
+     "Mass",
+     "~100,000 kg"
+    ],
+    [
+     "Launched",
+     "2021"
+    ]
+   ],
+   "norad": 48274
+  },
+  {
+   "id": "hst",
+   "name": "Hubble",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0066,
+   "desc": "Hubble Space Telescope",
+   "facts": [
+    [
+     "Type",
+     "Artificial satellite"
+    ],
+    [
+     "NORAD ID",
+     "20580"
+    ],
+    [
+     "Mirror",
+     "2.4 m"
+    ],
+    [
+     "Mass",
+     "11,110 kg"
+    ],
+    [
+     "Length",
+     "13.2 m"
+    ],
+    [
+     "Launched",
+     "1990"
+    ]
+   ],
+   "model": {
+    "url": "models/hubble.glb",
+    "size": 13.2
+   },
+   "norad": 20580
+  },
+  {
+   "id": "chandra",
+   "name": "Chandra",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0069,
+   "desc": "Chandra X-ray Observatory (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "25867"
+    ],
+    [
+     "Observes",
+     "X-rays"
+    ],
+    [
+     "Mirror",
+     "1.2 m, nested grazing-incidence"
+    ],
+    [
+     "Orbit",
+     "64-hour ellipse reaching a third of the way to the Moon"
+    ],
+    [
+     "Launched",
+     "1999"
+    ]
+   ],
+   "model": {
+    "url": "models/chandra.glb",
+    "size": 13.8
+   },
+   "norad": 25867
+  },
+  {
+   "id": "xmm",
+   "name": "XMM-Newton",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.005,
+   "desc": "X-ray Multi-Mirror Mission (ESA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "25989"
+    ],
+    [
+     "Observes",
+     "X-rays"
+    ],
+    [
+     "Mirrors",
+     "3 × 58 nested shells"
+    ],
+    [
+     "Launched",
+     "1999"
+    ]
+   ],
+   "model": {
+    "url": "models/xmm.glb",
+    "size": 10
+   },
+   "norad": 25989
+  },
+  {
+   "id": "swift",
+   "name": "Swift",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0028,
+   "desc": "Neil Gehrels Swift Observatory (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "28485"
+    ],
+    [
+     "Observes",
+     "Gamma-ray bursts, X-rays, UV"
+    ],
+    [
+     "Known for",
+     "Catching gamma-ray bursts within a minute"
+    ],
+    [
+     "Launched",
+     "2004"
+    ]
+   ],
+   "model": {
+    "url": "models/swift.glb",
+    "size": 5.6
+   },
+   "norad": 28485
+  },
+  {
+   "id": "fermi",
+   "name": "Fermi",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0014,
+   "desc": "Fermi Gamma-ray Space Telescope (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "33053"
+    ],
+    [
+     "Observes",
+     "Gamma rays"
+    ],
+    [
+     "Known for",
+     "Saw the gamma-ray burst 1.7 s after GW170817"
+    ],
+    [
+     "Launched",
+     "2008"
+    ]
+   ],
+   "model": {
+    "url": "models/fermi.glb",
+    "size": 2.8
+   },
+   "norad": 33053
+  },
+  {
+   "id": "nustar",
+   "name": "NuSTAR",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0054,
+   "desc": "Nuclear Spectroscopic Telescope Array (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "38358"
+    ],
+    [
+     "Observes",
+     "Hard X-rays"
+    ],
+    [
+     "Mast",
+     "10 m, unfolded in orbit"
+    ],
+    [
+     "Launched",
+     "2012"
+    ]
+   ],
+   "model": {
+    "url": "models/nustar.glb",
+    "size": 11
+   },
+   "norad": 38358
+  },
+  {
+   "id": "ixpe",
+   "name": "IXPE",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0026,
+   "desc": "Imaging X-ray Polarimetry Explorer (NASA/ASI)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "49954"
+    ],
+    [
+     "Observes",
+     "X-ray polarisation"
+    ],
+    [
+     "Launched",
+     "2021"
+    ]
+   ],
+   "model": {
+    "url": "models/ixpe.glb",
+    "size": 5.2
+   },
+   "norad": 49954
+  },
+  {
+   "id": "sdo",
+   "name": "SDO",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0032,
+   "desc": "Solar Dynamics Observatory (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "36395"
+    ],
+    [
+     "Observes",
+     "The Sun, UV and visible"
+    ],
+    [
+     "Orbit",
+     "Geosynchronous, 36,000 km"
+    ],
+    [
+     "Known for",
+     "The live sunspot map on this site's Sun"
+    ],
+    [
+     "Launched",
+     "2010"
+    ]
+   ],
+   "model": {
+    "url": "models/sdo.glb",
+    "size": 6.3
+   },
+   "norad": 36395
+  },
+  {
+   "id": "hinode",
+   "name": "Hinode",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.002,
+   "desc": "Hinode, Solar-B (JAXA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "29479"
+    ],
+    [
+     "Observes",
+     "The Sun, X-ray to visible"
+    ],
+    [
+     "Launched",
+     "2006"
+    ]
+   ],
+   "model": {
+    "url": "models/hinode.glb",
+    "size": 4
+   },
+   "norad": 29479
+  },
+  {
+   "id": "iris",
+   "name": "IRIS",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0011,
+   "desc": "Interface Region Imaging Spectrograph (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "39197"
+    ],
+    [
+     "Observes",
+     "The Sun, UV"
+    ],
+    [
+     "Launched",
+     "2013"
+    ]
+   ],
+   "model": {
+    "url": "models/iris.glb",
+    "size": 3.7
+   },
+   "norad": 39197
+  },
+  {
+   "id": "astrosat",
+   "name": "AstroSat",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0011,
+   "desc": "AstroSat (ISRO), India's first space observatory",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "40930"
+    ],
+    [
+     "Observes",
+     "UV to X-rays"
+    ],
+    [
+     "Launched",
+     "2015"
+    ]
+   ],
+   "model": {
+    "url": "models/astrosat.glb",
+    "size": 6
+   },
+   "norad": 40930
+  },
+  {
+   "id": "tess",
+   "name": "TESS",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.002,
+   "desc": "Transiting Exoplanet Survey Satellite (NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "43435"
+    ],
+    [
+     "Observes",
+     "Visible (planet transits)"
+    ],
+    [
+     "Orbit",
+     "13.7 days, in step with the Moon"
+    ],
+    [
+     "Found",
+     "Over 600 confirmed planets, including TOI-700 d"
+    ],
+    [
+     "Launched",
+     "2018"
+    ]
+   ],
+   "model": {
+    "url": "models/tess.glb",
+    "size": 3.9
+   },
+   "norad": 43435
+  },
+  {
+   "id": "hxmt",
+   "name": "Insight-HXMT",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0012,
+   "desc": "Hard X-ray Modulation Telescope (CNSA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "NORAD ID",
+     "42758"
+    ],
+    [
+     "Observes",
+     "Hard X-rays"
+    ],
+    [
+     "Launched",
+     "2017"
+    ]
+   ],
+   "model": {
+    "url": "models/hxmt.glb",
+    "size": 6
+   },
+   "norad": 42758
+  },
+  {
+   "id": "jwst",
+   "name": "JWST",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0107,
+   "desc": "James Webb Space Telescope (NASA/ESA/CSA)",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "Observes",
+     "Infrared"
+    ],
+    [
+     "Where",
+     "Around Sun–Earth L2, 1.5 million km out"
+    ],
+    [
+     "Mirror",
+     "6.5 m, 18 gold-coated segments"
+    ],
+    [
+     "Sunshield",
+     "21 × 14 m, five layers"
+    ],
+    [
+     "Cold side",
+     "~40 K (−233 °C)"
+    ],
+    [
+     "Launched",
+     "25 Dec 2021"
+    ]
+   ],
+   "model": {
+    "url": "models/jwst.glb",
+    "size": 21
+   }
+  },
+  {
+   "id": "gaia",
+   "name": "Gaia",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.005,
+   "desc": "Gaia (ESA), mapped 2 billion stars",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "Observes",
+     "Visible (astrometry)"
+    ],
+    [
+     "Where",
+     "Around Sun–Earth L2, 1.5 million km out"
+    ],
+    [
+     "Result",
+     "Positions and motions of ~1.8 billion stars"
+    ],
+    [
+     "Retired",
+     "27 Mar 2025; nudged out of L2 into orbit around the Sun"
+    ],
+    [
+     "Launched",
+     "19 Dec 2013"
+    ]
+   ],
+   "model": {
+    "url": "models/gaia.glb",
+    "size": 10
+   }
+  },
+  {
+   "id": "euclid",
+   "name": "Euclid",
+   "kind": "satellite",
+   "parent": "earth",
+   "radius": 0.0024,
+   "desc": "Euclid (ESA), mapping dark matter and dark energy",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "Observes",
+     "Visible and near-infrared"
+    ],
+    [
+     "Where",
+     "Around Sun–Earth L2, 1.5 million km out"
+    ],
+    [
+     "Mirror",
+     "1.2 m"
+    ],
+    [
+     "Survey",
+     "A third of the sky, billions of galaxies"
+    ],
+    [
+     "Launched",
+     "1 Jul 2023"
+    ]
+   ],
+   "model": {
+    "url": "models/euclid.glb",
+    "size": 4.5
+   }
+  },
+  {
+   "id": "voyager1",
+   "name": "Voyager 1",
+   "kind": "satellite",
+   "radius": 0.006,
+   "desc": "The farthest human-made object, in interstellar space since 2012",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Jupiter (5 Mar 1979), Saturn and Titan (12 Nov 1980)"
+    ],
+    [
+     "Termination shock",
+     "16 Dec 2004, at 94 AU"
+    ],
+    [
+     "Heliopause",
+     "25 Aug 2012, at 121.6 AU: into interstellar space"
+    ],
+    [
+     "Pale Blue Dot",
+     "Photographed Earth from 6 billion km, 14 Feb 1990"
+    ],
+    [
+     "Carries",
+     "The Golden Record"
+    ],
+    [
+     "Status",
+     "Still in contact; power runs out in the 2030s"
+    ],
+    [
+     "Launched",
+     "5 Sep 1977"
+    ]
+   ],
+   "model": {
+    "url": "models/voyager-detail.glb",
+    "size": 12,
+    "rot": [
+     1.5707963267948966,
+     0,
+     0
+    ]
+   },
+   "probe": "voyager1"
+  },
+  {
+   "id": "voyager2",
+   "name": "Voyager 2",
+   "kind": "satellite",
+   "radius": 0.006,
+   "desc": "The only spacecraft to have visited Uranus and Neptune",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Jupiter (1979), Saturn (1981), Uranus (24 Jan 1986), Neptune (25 Aug 1989)"
+    ],
+    [
+     "Termination shock",
+     "30 Aug 2007, at 84 AU"
+    ],
+    [
+     "Heliopause",
+     "5 Nov 2018, at 119 AU"
+    ],
+    [
+     "Carries",
+     "The Golden Record"
+    ],
+    [
+     "Status",
+     "Still in contact; power runs out in the 2030s"
+    ],
+    [
+     "Launched",
+     "20 Aug 1977"
+    ]
+   ],
+   "model": {
+    "url": "models/voyager-detail.glb",
+    "size": 12,
+    "rot": [
+     1.5707963267948966,
+     0,
+     0
+    ]
+   },
+   "probe": "voyager2"
+  },
+  {
+   "id": "pioneer10",
+   "name": "Pioneer 10",
+   "kind": "satellite",
+   "radius": 0.0045,
+   "desc": "First through the asteroid belt and first to Jupiter",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flyby",
+     "Jupiter, 4 Dec 1973"
+    ],
+    [
+     "Carries",
+     "The Pioneer plaque"
+    ],
+    [
+     "Last signal",
+     "23 Jan 2003, at 80 AU"
+    ],
+    [
+     "Heading",
+     "Towards Aldebaran, ~2 million years away"
+    ],
+    [
+     "Launched",
+     "3 Mar 1972"
+    ]
+   ],
+   "model": {
+    "url": "models/pioneer.glb",
+    "size": 9,
+    "rot": [
+     0,
+     3.141592653589793,
+     0
+    ]
+   },
+   "probe": "pioneer10"
+  },
+  {
+   "id": "pioneer11",
+   "name": "Pioneer 11",
+   "kind": "satellite",
+   "radius": 0.0045,
+   "desc": "First spacecraft to reach Saturn",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Jupiter (3 Dec 1974), Saturn (1 Sep 1979)"
+    ],
+    [
+     "Carries",
+     "The Pioneer plaque"
+    ],
+    [
+     "Last signal",
+     "30 Sep 1995, at 44 AU"
+    ],
+    [
+     "Heading",
+     "Towards the constellation Aquila"
+    ],
+    [
+     "Launched",
+     "6 Apr 1973"
+    ]
+   ],
+   "model": {
+    "url": "models/pioneer.glb",
+    "size": 9,
+    "rot": [
+     0,
+     3.141592653589793,
+     0
+    ]
+   },
+   "probe": "pioneer11"
+  },
+  {
+   "id": "newhorizons",
+   "name": "New Horizons",
+   "kind": "satellite",
+   "radius": 0.00135,
+   "desc": "First to Pluto, then Arrokoth in the Kuiper belt",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Jupiter (28 Feb 2007), Pluto (14 Jul 2015, 12,500 km), Arrokoth (1 Jan 2019, 3,500 km)"
+    ],
+    [
+     "Speed at launch",
+     "16.3 km/s, the fastest ever from Earth"
+    ],
+    [
+     "Status",
+     "Still working, in the Kuiper belt"
+    ],
+    [
+     "Launched",
+     "19 Jan 2006"
+    ]
+   ],
+   "model": {
+    "url": "models/newhorizons.glb",
+    "size": 2.7,
+    "rot": [
+     1.5707963267948966,
+     0,
+     0
+    ]
+   },
+   "probe": "newhorizons"
+  },
+  {
+   "id": "parker",
+   "name": "Parker Solar Probe",
+   "kind": "satellite",
+   "radius": 0.0015,
+   "desc": "Flying through the Sun's outer atmosphere, the closest any craft has come to a star",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Closest pass",
+     "24 Dec 2024, 6.1 million km above the surface"
+    ],
+    [
+     "Top speed",
+     "~192 km/s, the fastest human-made object"
+    ],
+    [
+     "Venus flybys",
+     "Seven, 2018–2024, each pulling it closer"
+    ],
+    [
+     "Heat shield",
+     "11.4 cm carbon foam, faces ~1,400 °C"
+    ],
+    [
+     "Launched",
+     "12 Aug 2018"
+    ]
+   ],
+   "model": {
+    "url": "models/parker.glb",
+    "size": 3,
+    "rot": [
+     0,
+     3.141592653589793,
+     0
+    ]
+   },
+   "probe": "parker"
+  },
+  {
+   "id": "juno",
+   "name": "Juno",
+   "kind": "satellite",
+   "radius": 0.01,
+   "desc": "In polar orbit around Jupiter since 2016",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "5 Jul 2016"
+    ],
+    [
+     "Orbit",
+     "Polar, skimming ~4,000 km over the cloud tops"
+    ],
+    [
+     "Power",
+     "Three 9 m solar panels, the farthest solar-powered craft"
+    ],
+    [
+     "Moons",
+     "Close passes of Ganymede (2021), Europa (2022), Io (2023–24)"
+    ],
+    [
+     "Launched",
+     "5 Aug 2011"
+    ]
+   ],
+   "model": {
+    "url": "models/juno.glb",
+    "size": 20,
+    "rot": [
+     1.5707963267948966,
+     0,
+     0
+    ]
+   },
+   "probe": "juno"
+  },
+  {
+   "id": "cassini",
+   "name": "Cassini",
+   "kind": "satellite",
+   "radius": 0.0034,
+   "desc": "Thirteen years around Saturn, 2004–2017",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "1 Jul 2004"
+    ],
+    [
+     "Huygens",
+     "Landed on Titan, 14 Jan 2005"
+    ],
+    [
+     "Found",
+     "Water jets from Enceladus, seas of methane on Titan"
+    ],
+    [
+     "Grand Finale",
+     "22 dives between Saturn and its rings"
+    ],
+    [
+     "End",
+     "Plunged into Saturn, 15 Sep 2017"
+    ],
+    [
+     "Launched",
+     "15 Oct 1997"
+    ]
+   ],
+   "model": {
+    "url": "models/cassini.glb",
+    "size": 6.8
+   },
+   "probe": "cassini"
+  },
+  {
+   "id": "galileo",
+   "name": "Galileo",
+   "kind": "satellite",
+   "radius": 0.0045,
+   "desc": "First spacecraft to orbit Jupiter, 1995–2003",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "On the way",
+     "Asteroids Gaspra (1991) and Ida with its moon Dactyl (1993); watched comet Shoemaker–Levy 9 hit Jupiter (1994)"
+    ],
+    [
+     "Arrived",
+     "7 Dec 1995, dropping a probe into Jupiter's atmosphere"
+    ],
+    [
+     "Found",
+     "Signs of an ocean under Europa's ice"
+    ],
+    [
+     "End",
+     "Plunged into Jupiter, 21 Sep 2003"
+    ],
+    [
+     "Launched",
+     "18 Oct 1989"
+    ]
+   ],
+   "model": {
+    "url": "models/galileo.glb",
+    "size": 9
+   },
+   "probe": "galileo"
+  },
+  {
+   "id": "rosetta",
+   "name": "Rosetta",
+   "kind": "satellite",
+   "radius": 0.016,
+   "desc": "First to orbit a comet, and to set a lander down on one",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "On the way",
+     "Earth three times, Mars (2007), asteroids Šteins (2008) and Lutetia (2010)"
+    ],
+    [
+     "Arrived",
+     "67P/Churyumov–Gerasimenko, 6 Aug 2014"
+    ],
+    [
+     "Philae",
+     "Landed on the comet, 12 Nov 2014"
+    ],
+    [
+     "End",
+     "Set down on the comet, 30 Sep 2016"
+    ],
+    [
+     "Launched",
+     "2 Mar 2004"
+    ]
+   ],
+   "model": {
+    "url": "models/rosetta.glb",
+    "size": 32
+   },
+   "probe": "rosetta"
+  },
+  {
+   "id": "bepicolombo",
+   "name": "BepiColombo",
+   "kind": "satellite",
+   "radius": 0.0015,
+   "desc": "A joint ESA/JAXA mission to explore Mercury",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Earth (2020), Venus twice (2020–21), Mercury six times (2021–25)"
+    ],
+    [
+     "Orbiters",
+     "MPO (ESA) and Mio (JAXA)"
+    ],
+    [
+     "Transfer module",
+     "Separated 3 Sep 2026"
+    ],
+    [
+     "Arrival (planned)",
+     "Mercury capture, 21 Nov 2026; science from Apr 2027"
+    ],
+    [
+     "Launched",
+     "20 Oct 2018"
+    ]
+   ],
+   "probe": "bepicolombo"
+  },
+  {
+   "id": "juice",
+   "name": "JUICE",
+   "kind": "satellite",
+   "radius": 0.0135,
+   "desc": "Jupiter Icy Moons Explorer (ESA), bound for Ganymede",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Moon and Earth (Aug 2024), Venus (Aug 2025), Earth (Sep 2026, Jan 2029)"
+    ],
+    [
+     "Arrival",
+     "Jupiter, July 2031"
+    ],
+    [
+     "Goal",
+     "The first orbit around another planet's moon, Ganymede, from 2034"
+    ],
+    [
+     "Launched",
+     "14 Apr 2023"
+    ]
+   ],
+   "model": {
+    "url": "models/juice.glb",
+    "size": 27
+   },
+   "probe": "juice"
+  },
+  {
+   "id": "europaclipper",
+   "name": "Europa Clipper",
+   "kind": "satellite",
+   "radius": 0.01525,
+   "desc": "NASA's largest planetary probe, to study Europa's ocean",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Mars (1 Mar 2025), Earth (Dec 2026)"
+    ],
+    [
+     "Arrival",
+     "Jupiter, April 2030"
+    ],
+    [
+     "Plan",
+     "49 close passes of Europa"
+    ],
+    [
+     "Launched",
+     "14 Oct 2024"
+    ]
+   ],
+   "model": {
+    "url": "models/europaclipper.glb",
+    "size": 30.5
+   },
+   "probe": "europaclipper"
+  },
+  {
+   "id": "lucy",
+   "name": "Lucy",
+   "kind": "satellite",
+   "radius": 0.008,
+   "desc": "Touring the Trojan asteroids that share Jupiter's orbit",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Asteroids",
+     "Dinkinesh and its moon Selam (Nov 2023), Donaldjohanson (Apr 2025)"
+    ],
+    [
+     "Next",
+     "Six Trojans, 2027–2033"
+    ],
+    [
+     "Flybys",
+     "Earth (2022, 2024)"
+    ],
+    [
+     "Launched",
+     "16 Oct 2021"
+    ]
+   ],
+   "model": {
+    "url": "models/lucy.glb",
+    "size": 16
+   },
+   "probe": "lucy"
+  },
+  {
+   "id": "psyche",
+   "name": "Psyche",
+   "kind": "satellite",
+   "radius": 0.0125,
+   "desc": "Bound for 16 Psyche, a metal-rich asteroid",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flyby",
+     "Mars, May 2026"
+    ],
+    [
+     "Arrival",
+     "16 Psyche, 2029"
+    ],
+    [
+     "Engines",
+     "Solar-electric Hall thrusters"
+    ],
+    [
+     "Launched",
+     "13 Oct 2023"
+    ]
+   ],
+   "model": {
+    "url": "models/psyche.glb",
+    "size": 25
+   },
+   "probe": "psyche"
+  },
+  {
+   "id": "mro",
+   "name": "MRO",
+   "kind": "satellite",
+   "radius": 0.0068,
+   "desc": "Mars Reconnaissance Orbiter: sharp eyes on Mars since 2006",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "10 Mar 2006"
+    ],
+    [
+     "Camera",
+     "HiRISE, sees objects under 1 m across"
+    ],
+    [
+     "Role",
+     "Relay for the rovers on the ground"
+    ],
+    [
+     "Launched",
+     "12 Aug 2005"
+    ]
+   ],
+   "model": {
+    "url": "models/mro.glb",
+    "size": 13.6
+   },
+   "probe": "mro"
+  },
+  {
+   "id": "maven",
+   "name": "MAVEN",
+   "kind": "satellite",
+   "radius": 0.0057,
+   "desc": "Studying how Mars lost its atmosphere",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "22 Sep 2014"
+    ],
+    [
+     "Found",
+     "The solar wind strips Mars's upper air away"
+    ],
+    [
+     "Launched",
+     "18 Nov 2013"
+    ]
+   ],
+   "model": {
+    "url": "models/maven.glb",
+    "size": 11.4
+   },
+   "probe": "maven"
+  },
+  {
+   "id": "odyssey",
+   "name": "Mars Odyssey",
+   "kind": "satellite",
+   "radius": 0.0029,
+   "desc": "The longest-working spacecraft at Mars",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "24 Oct 2001"
+    ],
+    [
+     "Found",
+     "Water ice just under the surface"
+    ],
+    [
+     "Launched",
+     "7 Apr 2001"
+    ]
+   ],
+   "model": {
+    "url": "models/odyssey.glb",
+    "size": 5.8
+   },
+   "probe": "odyssey"
+  },
+  {
+   "id": "marsexpress",
+   "name": "Mars Express",
+   "kind": "satellite",
+   "radius": 0.021,
+   "desc": "ESA's first mission to another planet",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Arrived",
+     "25 Dec 2003"
+    ],
+    [
+     "Found",
+     "Methane in the air, water ice buried at the south pole"
+    ],
+    [
+     "Launched",
+     "2 Jun 2003"
+    ]
+   ],
+   "model": {
+    "url": "models/marsexpress.glb",
+    "size": 42
+   },
+   "probe": "marsexpress"
+  },
+  {
+   "id": "lro",
+   "name": "LRO",
+   "kind": "satellite",
+   "radius": 0.00215,
+   "desc": "Lunar Reconnaissance Orbiter, mapping the Moon since 2009",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Orbit",
+     "Polar, about 50 km up at first"
+    ],
+    [
+     "Saw",
+     "The Apollo landing sites, with their tracks"
+    ],
+    [
+     "Launched",
+     "18 Jun 2009"
+    ]
+   ],
+   "model": {
+    "url": "models/lro-detail.glb",
+    "size": 4.3
+   },
+   "probe": "lro"
+  },
+  {
+   "id": "messenger",
+   "name": "MESSENGER",
+   "kind": "satellite",
+   "radius": 0.0030499999999999998,
+   "desc": "First spacecraft to orbit Mercury",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flybys",
+     "Earth, Venus twice, Mercury three times"
+    ],
+    [
+     "Orbit",
+     "Mercury, 18 Mar 2011 – 30 Apr 2015"
+    ],
+    [
+     "Found",
+     "Water ice in Mercury's polar craters"
+    ],
+    [
+     "End",
+     "Crashed into Mercury, 30 Apr 2015"
+    ],
+    [
+     "Launched",
+     "3 Aug 2004"
+    ]
+   ],
+   "model": {
+    "url": "models/messenger.glb",
+    "size": 6.1
+   },
+   "probe": "messenger"
+  },
+  {
+   "id": "dawn",
+   "name": "Dawn",
+   "kind": "satellite",
+   "radius": 0.00985,
+   "desc": "First to orbit two worlds beyond Earth: Vesta and Ceres",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Engines",
+     "Ion thrusters"
+    ],
+    [
+     "Vesta",
+     "Jul 2011 – Sep 2012"
+    ],
+    [
+     "Ceres",
+     "From Mar 2015; out of fuel 31 Oct 2018, still circling it"
+    ],
+    [
+     "Launched",
+     "27 Sep 2007"
+    ]
+   ],
+   "model": {
+    "url": "models/dawn.glb",
+    "size": 19.7
+   },
+   "probe": "dawn"
+  },
+  {
+   "id": "near",
+   "name": "NEAR Shoemaker",
+   "kind": "satellite",
+   "radius": 0.002,
+   "desc": "First to orbit an asteroid, and to land on one",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flyby",
+     "Asteroid Mathilde, 27 Jun 1997"
+    ],
+    [
+     "Eros",
+     "In orbit from 14 Feb 2000"
+    ],
+    [
+     "End",
+     "Landed on Eros, 12 Feb 2001"
+    ],
+    [
+     "Launched",
+     "17 Feb 1996"
+    ]
+   ],
+   "model": {
+    "url": "models/near.glb",
+    "size": 4
+   },
+   "probe": "near"
+  },
+  {
+   "id": "stardust",
+   "name": "Stardust",
+   "kind": "satellite",
+   "radius": 0.0025,
+   "desc": "Caught dust from comet Wild 2 and brought it home",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Comet",
+     "Wild 2, 2 Jan 2004"
+    ],
+    [
+     "Sample",
+     "Capsule landed in Utah, 15 Jan 2006"
+    ],
+    [
+     "Next",
+     "Revisited comet Tempel 1, 15 Feb 2011"
+    ],
+    [
+     "End",
+     "24 Mar 2011"
+    ],
+    [
+     "Launched",
+     "7 Feb 1999"
+    ]
+   ],
+   "model": {
+    "url": "models/stardust.glb",
+    "size": 5
+   },
+   "probe": "stardust"
+  },
+  {
+   "id": "deepimpact",
+   "name": "Deep Impact",
+   "kind": "satellite",
+   "radius": 0.00375,
+   "desc": "Fired an impactor into comet Tempel 1",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Impact",
+     "4 Jul 2005"
+    ],
+    [
+     "Then",
+     "As EPOXI: comet Hartley 2, 4 Nov 2010"
+    ],
+    [
+     "End",
+     "Contact lost, Aug 2013"
+    ],
+    [
+     "Launched",
+     "12 Jan 2005"
+    ]
+   ],
+   "model": {
+    "url": "models/deepimpact.glb",
+    "size": 7.5
+   },
+   "probe": "deepimpact"
+  },
+  {
+   "id": "osirisrex",
+   "name": "OSIRIS-REx",
+   "kind": "satellite",
+   "radius": 0.0031,
+   "desc": "Brought a sample of asteroid Bennu to Earth",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Bennu",
+     "Dec 2018 – May 2021; touched down 20 Oct 2020"
+    ],
+    [
+     "Sample",
+     "Capsule landed in Utah, 24 Sep 2023 (121.6 g)"
+    ],
+    [
+     "Next",
+     "As OSIRIS-APEX: Apophis, 2029"
+    ],
+    [
+     "Launched",
+     "8 Sep 2016"
+    ]
+   ],
+   "model": {
+    "url": "models/osirisrex.glb",
+    "size": 6.2
+   },
+   "probe": "osirisrex"
+  },
+  {
+   "id": "hayabusa2",
+   "name": "Hayabusa2",
+   "kind": "satellite",
+   "radius": 0.003,
+   "desc": "Brought samples of asteroid Ryugu to Earth (JAXA)",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Ryugu",
+     "Jun 2018 – Nov 2019, two touchdowns"
+    ],
+    [
+     "Sample",
+     "Capsule landed in Australia, 6 Dec 2020 (5.4 g)"
+    ],
+    [
+     "Next",
+     "Asteroid 1998 KY26, 2031"
+    ],
+    [
+     "Launched",
+     "3 Dec 2014"
+    ]
+   ],
+   "model": {
+    "url": "models/hayabusa2.glb",
+    "size": 6
+   },
+   "probe": "hayabusa2"
+  },
+  {
+   "id": "dart",
+   "name": "DART",
+   "kind": "satellite",
+   "radius": 0.0095,
+   "desc": "Crashed into the moonlet Dimorphos to test planetary defence",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Impact",
+     "26 Sep 2022, at 6.1 km/s"
+    ],
+    [
+     "Result",
+     "Shortened Dimorphos's orbit by 33 minutes"
+    ],
+    [
+     "Launched",
+     "24 Nov 2021"
+    ]
+   ],
+   "model": {
+    "url": "models/dart.glb",
+    "size": 19
+   },
+   "probe": "dart"
+  },
+  {
+   "id": "ulysses",
+   "name": "Ulysses",
+   "kind": "satellite",
+   "radius": 0.0028,
+   "desc": "First to fly over the Sun's poles (ESA/NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Flyby",
+     "Jupiter, 8 Feb 1992, to swing out of the planets' plane"
+    ],
+    [
+     "Orbit",
+     "Over both solar poles, three times"
+    ],
+    [
+     "End",
+     "30 Jun 2009"
+    ],
+    [
+     "Launched",
+     "6 Oct 1990"
+    ]
+   ],
+   "model": {
+    "url": "models/ulysses.glb",
+    "size": 5.6
+   },
+   "probe": "ulysses"
+  },
+  {
+   "id": "solarorbiter",
+   "name": "Solar Orbiter",
+   "kind": "satellite",
+   "radius": 0.007,
+   "desc": "First pictures of the Sun's poles (ESA/NASA)",
+   "facts": [
+    [
+     "Type",
+     "Space probe"
+    ],
+    [
+     "Orbit",
+     "Down to 0.28 AU, tilting higher with each Venus flyby"
+    ],
+    [
+     "Found",
+     "\"Campfires\": tiny flares all over the Sun"
+    ],
+    [
+     "Launched",
+     "10 Feb 2020"
+    ]
+   ],
+   "model": {
+    "url": "models/solarorbiter.glb",
+    "size": 14
+   },
+   "probe": "solarorbiter"
+  },
+  {
+   "id": "keplertel",
+   "name": "Kepler",
+   "kind": "satellite",
+   "radius": 0.00235,
+   "desc": "Found thousands of planets by watching stars dim",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "Orbit",
+     "Around the Sun, trailing Earth"
+    ],
+    [
+     "Found",
+     "Over 2,600 confirmed exoplanets"
+    ],
+    [
+     "Retired",
+     "15 Nov 2018"
+    ],
+    [
+     "Launched",
+     "7 Mar 2009"
+    ]
+   ],
+   "model": {
+    "url": "models/kepler.glb",
+    "size": 4.7
+   },
+   "probe": "keplertel"
+  },
+  {
+   "id": "spitzer",
+   "name": "Spitzer",
+   "kind": "satellite",
+   "radius": 0.00225,
+   "desc": "NASA's infrared Great Observatory",
+   "facts": [
+    [
+     "Type",
+     "Space telescope"
+    ],
+    [
+     "Orbit",
+     "Around the Sun, trailing Earth"
+    ],
+    [
+     "Found",
+     "Helped find TRAPPIST-1's seven planets"
+    ],
+    [
+     "Retired",
+     "30 Jan 2020"
+    ],
+    [
+     "Launched",
+     "25 Aug 2003"
+    ]
+   ],
+   "model": {
+    "url": "models/spitzer.glb",
+    "size": 4.5
+   },
+   "probe": "spitzer"
+  }
+ ],
+ "features": [
+  [
+   "Mount Everest",
+   "earth",
+   27.988,
+   86.925,
+   "Highest mountain on Earth · 8,849 m"
+  ],
+  [
+   "K2",
+   "earth",
+   35.881,
+   76.513,
+   "Karakoram · 8,611 m"
+  ],
+  [
+   "Fansipan",
+   "earth",
+   22.303,
+   103.775,
+   "Roof of Indochina · 3,143 m"
+  ],
+  [
+   "Grand Canyon",
+   "earth",
+   36.1,
+   -112.1,
+   "Arizona · 1.8 km deep"
+  ],
+  [
+   "Mount Fuji",
+   "earth",
+   35.361,
+   138.727,
+   "Japan · 3,776 m"
+  ],
+  [
+   "Kilimanjaro",
+   "earth",
+   -3.068,
+   37.356,
+   "Tanzania · 5,895 m"
+  ],
+  [
+   "Aconcagua",
+   "earth",
+   -32.653,
+   -70.011,
+   "Andes · 6,961 m"
+  ],
+  [
+   "Mont Blanc",
+   "earth",
+   45.833,
+   6.865,
+   "Alps · 4,806 m"
+  ],
+  [
+   "Mauna Kea",
+   "earth",
+   19.821,
+   -155.468,
+   "Hawaii · 4,207 m"
+  ],
+  [
+   "Olympus Mons",
+   "mars",
+   18.65,
+   -133.8,
+   "Tallest volcano in the Solar System · 21.9 km"
+  ],
+  [
+   "Valles Marineris",
+   "mars",
+   -13.9,
+   -59.2,
+   "Canyon system · 4,000 km long, 7 km deep"
+  ],
+  [
+   "Arsia Mons",
+   "mars",
+   -8.26,
+   -120.09,
+   "Tharsis shield volcano · 17.8 km"
+  ],
+  [
+   "Hellas Planitia",
+   "mars",
+   -42.4,
+   70.5,
+   "Impact basin · 7 km deep"
+  ],
+  [
+   "Gale Crater",
+   "mars",
+   -5.4,
+   137.8,
+   "Curiosity rover (2012–)"
+  ],
+  [
+   "Jezero Crater",
+   "mars",
+   18.38,
+   77.58,
+   "Perseverance rover (2021–)"
+  ],
+  [
+   "Tycho",
+   "moon",
+   -43.31,
+   -11.36,
+   "Young crater · 85 km wide"
+  ],
+  [
+   "Copernicus",
+   "moon",
+   9.62,
+   -20.08,
+   "Crater · 93 km wide"
+  ],
+  [
+   "Aristarchus",
+   "moon",
+   23.7,
+   -47.4,
+   "Brightest large crater on the Moon"
+  ],
+  [
+   "Tranquility Base",
+   "moon",
+   0.674,
+   23.473,
+   "Apollo 11 landing site (1969)"
+  ],
+  [
+   "Montes Apenninus",
+   "moon",
+   18.9,
+   -3.7,
+   "Lunar mountain range · 5 km high"
+  ],
+  [
+   "Caloris Planitia",
+   "mercury",
+   30.5,
+   170.2,
+   "Impact basin · 1,550 km wide"
+  ],
+  [
+   "Rembrandt",
+   "mercury",
+   -32.9,
+   87.9,
+   "Impact basin · 715 km wide"
+  ],
+  [
+   "Occator",
+   "ceres",
+   19.82,
+   -120.67,
+   "Crater with bright salt deposits"
+  ],
+  [
+   "Ahuna Mons",
+   "ceres",
+   -10.48,
+   -43.8,
+   "Ice volcano · 4 km high"
+  ],
+  [
+   "Rheasilvia",
+   "vesta",
+   -75,
+   -59,
+   "Giant impact basin with a 22 km central peak"
+  ]
+ ]
+}

@@ -1,0 +1,304 @@
+#include "ExplorerPawn.h"
+#include "AstroMath.h"
+#include "Universe.h"
+#include "Camera/CameraComponent.h"
+#include "Components/InputComponent.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HighResScreenshot.h"
+#include "Misc/CommandLine.h"
+#include "UnrealClient.h"
+
+namespace
+{
+	// Time steps for , and . (simulated seconds per real second).
+	const double Rates[] = {-31557600, -2592000, -604800, -86400, -3600, -60, -1, 0, 1, 60, 3600, 86400, 604800, 2592000, 31557600};
+	constexpr double FlySeconds = 4.0;
+	double Ease(double T) { return T * T * T * (T * (T * 6 - 15) + 10); }   // smootherstep
+}
+
+AExplorerPawn::AExplorerPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	RootComponent = Camera;
+	Camera->SetFieldOfView(50.f);
+	// Physical exposure fixed at a sunlit scene (ISO 100, 1/250 s, f/16 ≈ EV 16): night sides stay dark, as in space.
+	FPostProcessSettings& PP = Camera->PostProcessSettings;
+	PP.bOverride_AutoExposureMethod = true;  PP.AutoExposureMethod = AEM_Manual;
+	PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true; PP.AutoExposureApplyPhysicalCameraExposure = true;
+	PP.bOverride_CameraISO = true;           PP.CameraISO = 100;
+	PP.bOverride_CameraShutterSpeed = true;  PP.CameraShutterSpeed = 250;
+	PP.bOverride_DepthOfFieldFstop = true;   PP.DepthOfFieldFstop = 16;
+	PP.bOverride_AutoExposureBias = true;    PP.AutoExposureBias = 1.0f;
+	PP.bOverride_BloomIntensity = true;      PP.BloomIntensity = 0.35f;
+	PP.bOverride_VignetteIntensity = true;   PP.VignetteIntensity = 0.2f;
+	PP.bOverride_MotionBlurAmount = true;    PP.MotionBlurAmount = 0.f;
+	PP.bOverride_LensFlareIntensity = true;  PP.LensFlareIntensity = 0.f;
+}
+
+void AExplorerPawn::BeginPlay()
+{
+	Super::BeginPlay();
+	for (TActorIterator<AUniverse> It(GetWorld()); It; ++It) { Universe = *It; break; }
+	if (!Universe) Universe = GetWorld()->SpawnActor<AUniverse>();
+	AddTickPrerequisiteActor(Universe);
+	FString List;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Tour="), List, false)) List.ParseIntoArray(Tour, TEXT(","));
+	FParse::Value(FCommandLine::Get(), TEXT("ShotDir="), ShotDir);
+	FString Date;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Date="), Date))
+	{
+		FDateTime T;
+		if (FDateTime::ParseIso8601(*Date, T)) { Universe->SimUtc = T; Universe->bPaused = true; }
+	}
+}
+
+void AExplorerPawn::View(int32 Body)
+{
+	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Body)) return;
+	FlyTo(Body);
+	FlyT = 1.0;
+	double V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Yaw="), V)) Yaw = TargetYaw = V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Catalog().Bodies()[Body].RadiusKm;
+}
+
+void AExplorerPawn::TourTick(float DeltaSeconds)
+{
+	if (Tour.Num() == 0) return;
+	TourClock += DeltaSeconds;
+	if (TourStep < 0 || (bShotRequested && TourClock > 1.0))
+	{
+		if (++TourStep >= Tour.Num())
+		{
+			FGenericPlatformMisc::RequestExit(false);
+			Tour.Reset();
+			return;
+		}
+		View(Universe->Catalog().Find(FName(*Tour[TourStep])));
+		TourClock = 0;
+		bShotRequested = false;
+	}
+	else if (!bShotRequested && TourClock > 6.0)
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep] + TEXT(".png")), false, false);
+		bShotRequested = true;
+		TourClock = 0;
+	}
+}
+
+void AExplorerPawn::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	if (APlayerController* PC = Cast<APlayerController>(NewController))
+	{
+		PC->bShowMouseCursor = true;
+		PC->bEnableClickEvents = true;
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(Mode);
+	}
+}
+
+double AExplorerPawn::FramingDistance(int32 Body) const
+{
+	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Body)) return 20000;
+	const FBody& B = Universe->Catalog().Bodies()[Body];
+	return B.RadiusKm * (B.RingOuterKm > 0 ? 7.0 : 3.6);
+}
+
+double AExplorerPawn::Altitude() const
+{
+	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Focus)) return 0;
+	return (CamKm - Universe->PositionsKm()[Focus]).Size() - Universe->Catalog().Bodies()[Focus].RadiusKm;
+}
+
+FVector AExplorerPawn::OrbitOffsetKm() const
+{
+	const double Y = Yaw * Astro::Deg, P = Pitch * Astro::Deg;
+	return FVector(FMath::Cos(P) * FMath::Cos(Y), FMath::Cos(P) * FMath::Sin(Y), FMath::Sin(P)) * Distance;
+}
+
+void AExplorerPawn::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!Universe || Universe->PositionsKm().Num() == 0) return;
+	if (Focus == INDEX_NONE)
+	{
+		Focus = Universe->Catalog().Find("earth");
+		Distance = TargetDistance = FramingDistance(Focus);
+		const FVector ToSun = -Universe->PositionsKm()[Focus].GetSafeNormal();
+		Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(ToSun.Y, ToSun.X)) - 35;
+	}
+	TourTick(DeltaSeconds);
+	if (!Universe->PositionsKm().IsValidIndex(Focus)) return;
+	const FBody& B = Universe->Catalog().Bodies()[Focus];
+	const double K = 1.0 - FMath::Exp(-10.0 * DeltaSeconds);
+	Yaw += (TargetYaw - Yaw) * K;
+	Pitch += (TargetPitch - Pitch) * K;
+	// zoom in log space so it feels the same at 100 km and at 1 AU
+	TargetDistance = FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
+	Distance = FMath::Exp(FMath::Loge(Distance) + (FMath::Loge(TargetDistance) - FMath::Loge(Distance)) * K);
+
+	const FVector FocusKm = Universe->PositionsKm()[Focus];
+	const FVector OrbitKm = FocusKm + OrbitOffsetKm();
+	const FVector OrbitLook = (FocusKm - OrbitKm).GetSafeNormal();
+	if (FlyT < 1.0)
+	{
+		FlyT = FMath::Min(1.0, FlyT + DeltaSeconds / FlySeconds);
+		const double E = Ease(FlyT);
+		// Travel in log-distance from the target so the last approach slows down instead of crashing in.
+		const double D0 = (FlyFromKm - FocusKm).Size(), D1 = Distance;
+		const FVector Dir = ((FlyFromKm - FocusKm).GetSafeNormal() * (1 - E) + (OrbitKm - FocusKm).GetSafeNormal() * E).GetSafeNormal();
+		CamKm = FocusKm + Dir * FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(D0, 1.0)), FMath::Loge(D1), E));
+		const double LookE = Ease(FMath::Min(1.0, FlyT * 2.5));   // turn towards the target first, then travel
+		LookDir = (FlyFromLook * (1 - LookE) + (FocusKm - CamKm).GetSafeNormal() * LookE).GetSafeNormal();
+	}
+	else
+	{
+		CamKm = OrbitKm;
+		LookDir = OrbitLook;
+	}
+	Universe->Place(CamKm, Focus);
+	SetActorLocation(FVector::ZeroVector);
+	SetActorRotation(Astro::ToUnreal(LookDir).Rotation());
+}
+
+void AExplorerPawn::FlyTo(int32 Body)
+{
+	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Body)) return;
+	FlyFromKm = CamKm;
+	FlyFromLook = LookDir;
+	Focus = Body;
+	Distance = TargetDistance = FramingDistance(Body);
+	// arrive on the sunlit side, a little above the equator plane
+	const FVector ToSun = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - Universe->PositionsKm()[Body]).GetSafeNormal();
+	const double SunYaw = FMath::RadiansToDegrees(FMath::Atan2(ToSun.Y, ToSun.X));
+	Yaw = TargetYaw = Universe->Catalog().Bodies()[Body].Kind == EBodyKind::Star ? Yaw : SunYaw - 35;
+	Pitch = TargetPitch = 12;
+	const FBody& T = Universe->Catalog().Bodies()[Body];
+	if (T.RingOuterKm > 0 && T.bHasPole)
+	{
+		// Rings: arrive on their sunlit face, about 20° above the ring plane (from the dark face they are only a black band).
+		const FVector Pole = FVector(Astro::BodyToEcliptic(T.Pole[0], T.Pole[1], 0).TransformVector(FVector::ZAxisVector));
+		const double Want = (FVector::DotProduct(ToSun, Pole) >= 0 ? 1 : -1) * FMath::Sin(20 * Astro::Deg);
+		double Best = TNumericLimits<double>::Max();
+		for (int32 P = -75; P <= 75; ++P)
+		{
+			const double Y = Yaw * Astro::Deg, Q = P * Astro::Deg;
+			const FVector Dir(FMath::Cos(Q) * FMath::Cos(Y), FMath::Cos(Q) * FMath::Sin(Y), FMath::Sin(Q));
+			const double Err = FMath::Abs(FVector::DotProduct(Dir, Pole) - Want);
+			if (Err < Best) { Best = Err; Pitch = TargetPitch = P; }
+		}
+	}
+	FlyT = 0;
+}
+
+void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
+{
+	Super::SetupPlayerInputComponent(Input);
+	Input->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AExplorerPawn::Pick).bConsumeInput = false;
+	Input->BindAxisKey(EKeys::MouseX, this, &AExplorerPawn::Look);
+	Input->BindAxisKey(EKeys::MouseY, this, &AExplorerPawn::LookUp);
+	Input->BindAxisKey(EKeys::MouseWheelAxis, this, &AExplorerPawn::Zoom);
+	Input->BindKey(EKeys::Tab, IE_Pressed, this, &AExplorerPawn::NextMoon);
+	Input->BindKey(EKeys::Period, IE_Pressed, this, &AExplorerPawn::Faster);
+	Input->BindKey(EKeys::Comma, IE_Pressed, this, &AExplorerPawn::Slower);
+	const FKey Digits[] = {EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
+	for (int32 N = 0; N < 10; ++N)
+	{
+		FInputKeyBinding B(FInputChord(Digits[N]), IE_Pressed);
+		B.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::FocusIndex, N);
+		Input->KeyBindings.Add(B);
+	}
+	FInputKeyBinding Pause(FInputChord(EKeys::SpaceBar), IE_Pressed);
+	Pause.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bPaused = !Universe->bPaused; });
+	Input->KeyBindings.Add(Pause);
+	FInputKeyBinding Now(FInputChord(EKeys::N), IE_Pressed);
+	Now.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) { Universe->SimUtc = FDateTime::UtcNow(); Universe->TimeScale = 1; Universe->bPaused = false; } });
+	Input->KeyBindings.Add(Now);
+	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
+	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
+	Input->KeyBindings.Add(Moon);
+}
+
+void AExplorerPawn::Zoom(float V)
+{
+	if (V != 0) TargetDistance *= FMath::Pow(0.82, V);
+	// orbit while a mouse button is held
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		bDragging = PC->IsInputKeyDown(EKeys::LeftMouseButton) || PC->IsInputKeyDown(EKeys::RightMouseButton);
+	}
+}
+
+void AExplorerPawn::FocusIndex(int32 N)
+{
+	static const FName Order[] = {"sun", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"};
+	if (Universe) FlyTo(Universe->Catalog().Find(Order[N]));
+}
+
+void AExplorerPawn::NextMoon()
+{
+	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Focus)) return;
+	const TArray<FBody>& L = Universe->Catalog().Bodies();
+	// the system of the focused body: the planet itself, then its moons in catalog order
+	const int32 Host = L[Focus].Kind == EBodyKind::Moon && L[Focus].Parent != INDEX_NONE ? L[Focus].Parent : Focus;
+	TArray<int32> System = {Host};
+	for (int32 I = 0; I < L.Num(); ++I)
+	{
+		if (L[I].Parent == Host && L[I].Kind == EBodyKind::Moon) System.Add(I);
+	}
+	const int32 At = System.Find(Focus);
+	FlyTo(System[(At + 1) % System.Num()]);
+}
+
+void AExplorerPawn::Faster()
+{
+	if (!Universe) return;
+	int32 I = 0;
+	while (I < UE_ARRAY_COUNT(Rates) - 1 && Rates[I] <= Universe->TimeScale) ++I;
+	Universe->TimeScale = Rates[I];
+}
+
+void AExplorerPawn::Slower()
+{
+	if (!Universe) return;
+	int32 I = UE_ARRAY_COUNT(Rates) - 1;
+	while (I > 0 && Rates[I] >= Universe->TimeScale) --I;
+	Universe->TimeScale = Rates[I];
+}
+
+void AExplorerPawn::Pick()
+{
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !Universe) return;
+	const float Now = GetWorld()->GetRealTimeSeconds();
+	const bool bDouble = Now - PressTime < 0.35f;
+	PressTime = Now;
+	if (!bDouble) return;
+	// double-click: the body whose disc (or label dot) is under the cursor, nearest first
+	float MX, MY;
+	if (!PC->GetMousePosition(MX, MY)) return;
+	int32 Best = INDEX_NONE;
+	double BestDepth = TNumericLimits<double>::Max();
+	for (int32 I = 0; I < Universe->Catalog().Bodies().Num(); ++I)
+	{
+		FVector Loc;
+		double R;
+		FVector2D Screen;
+		if (!Universe->Drawn(I, Loc, R) || !PC->ProjectWorldLocationToScreen(Loc, Screen)) continue;
+		FVector2D Edge;
+		const FVector Side = FVector::CrossProduct(Loc.GetSafeNormal(), FVector::UpVector).GetSafeNormal() * R;
+		const double Px = PC->ProjectWorldLocationToScreen(Loc + Side, Edge) ? (Edge - Screen).Size() : 0;
+		if (FVector2D::Distance(Screen, FVector2D(MX, MY)) <= FMath::Max(Px, 14.0) && Loc.Size() < BestDepth)
+		{
+			Best = I;
+			BestDepth = Loc.Size();
+		}
+	}
+	if (Best != INDEX_NONE) FlyTo(Best);
+}
