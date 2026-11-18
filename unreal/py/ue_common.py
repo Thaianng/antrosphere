@@ -155,3 +155,97 @@ def classic_mesh(path, lods=((1.0, 1.0), (0.3, 0.25), (0.08, 0.06), (0.02, 0.015
     (sms or unreal.EditorStaticMeshLibrary).set_lods(mesh, opts)
     EAL.save_loaded_asset(mesh)
     log("mesh", path, "lods", mesh.get_num_lods())
+
+
+# Fraction of the Sun's disc visible from a surface point, for eclipses computed geometrically (shadow maps break down
+# on planet-sized casters). Uniform-disc overlap of the Sun (angular radius As, true for the receiving body) with up to
+# four occluding spheres (xyz centre in camera-relative cm, w radius; w = 0 unused), times the slant transmission of a
+# ring plane (normal-incidence transmission 1 − alpha of the ring strip, (1 − a)^(1/|μ0|) along the sunlight).
+ECLIPSE_HLSL = r"""
+struct FEclipse
+{
+    float Vis(float3 P, float3 L, float As, float4 O)
+    {
+        if (O.w <= 0) return 1;
+        float3 D = O.xyz - P; float dist = length(D);
+        if (dist <= O.w * 1.0001) return 1;
+        float3 Dn = D / dist;
+        float c = dot(Dn, L);
+        if (c <= 0) return 1;
+        float th = atan2(length(cross(Dn, L)), c);
+        float ao = asin(saturate(O.w / dist));
+        if (th >= As + ao) return 1;
+        if (th <= abs(ao - As)) return ao >= As ? 0 : 1 - (ao * ao) / (As * As);
+        float k1 = As * As * acos(clamp((th * th + As * As - ao * ao) / (2 * th * As), -1, 1));
+        float k2 = ao * ao * acos(clamp((th * th + ao * ao - As * As) / (2 * th * ao), -1, 1));
+        float k3 = 0.5 * sqrt(max(0, (-th + As + ao) * (th + As - ao) * (th - As + ao) * (th + As + ao)));
+        return saturate(1 - (k1 + k2 - k3) / (3.14159265 * As * As));
+    }
+};
+FEclipse E;
+float3 l = normalize(L);
+float4 vk = float4(E.Vis(P, l, As, O0), E.Vis(P, l, As, O1), E.Vis(P, l, As, O2), E.Vis(P, l, As, O3));
+float v = vk.x * vk.y * vk.z * vk.w;
+// Sunlight refracted by Earth's atmosphere into its umbra (lunar eclipses): ~1e-4 of full sunlight on the shadow axis
+// rising to ~1e-3 at the umbra's edge (Danjon L 2-3), reddened by the long air path. Empirical, Earth only (OccAtmo).
+float3 red = 0;
+[unroll] for (int k = 0; k < 4; k++)
+{
+    float4 O = k == 0 ? O0 : k == 1 ? O1 : k == 2 ? O2 : O3;
+    if (Atmo[k] > 0 && vk[k] < 1)
+    {
+        float3 D = O.xyz - P; float dist = length(D);
+        float th = atan2(length(cross(D / dist, l)), dot(D / dist, l));
+        float ao = asin(saturate(O.w / dist));
+        float edge = saturate(th / max(ao - As, 1e-6));
+        red += (1 - vk[k]) * lerp(1e-4, 1e-3, edge * edge) * float3(1.0, 0.32, 0.10) * 2.4;
+    }
+}
+if (ROut > 0)
+{
+    float3 n = normalize(RN); float dn = dot(l, n);
+    if (abs(dn) > 1e-5)
+    {
+        float t = dot(RC - P, n) / dn;
+        if (t > 0)
+        {
+            float r = length(P + l * t - RC);
+            if (r > RIn && r < ROut)
+            {
+                float a = Ring.SampleLevel(RingSampler, float2((r - RIn) / (ROut - RIn), 0.5), 0).a;
+                v *= pow(saturate(1 - a), 1 / abs(dn));
+            }
+        }
+    }
+}
+return v.xxx + red;
+"""
+
+
+def eclipse_node(mat, ring_texture, x, y):
+    """Custom node 'sunlight visible' (0..1) with its parameters: SunDir, SunRadius (rad), Occ0..Occ3, RingCenter,
+    RingNormal, RingInner, RingOuter (cm), RingStrip. All default to 'no eclipse'."""
+    F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    c = custom(mat, ECLIPSE_HLSL, ["P", "L", "As", "O0", "O1", "O2", "O3", "RC", "RN", "RIn", "ROut", "Ring", "Atmo"], F3, x, y,
+               "sunlight reaching the surface (eclipses), RGB")
+    wp = MEL.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, x - 400, y - 100)
+    wp.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
+
+    def v4(name, val, yy):
+        e = MEL.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, x - 400, yy)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", unreal.LinearColor(*val))
+        return e
+
+    ring = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x - 400, y + 1000)
+    ring.set_editor_property("parameter_name", "RingStrip")
+    ring.set_editor_property("texture", ring_texture)
+    pins = [(wp, "", "P"), (v4("SunDir", (1, 0, 0, 0), y), "", "L"), (scalar(mat, "SunRadius", 0.00465, x - 400, y + 100), "", "As")]
+    for k in range(4):
+        pins.append((v4(f"Occ{k}", (0, 0, 0, 0), y + 200 + 100 * k), "RGBA", f"O{k}"))   # centre + radius: all four channels
+    pins += [(v4("RingCenter", (0, 0, 0, 0), y + 650), "", "RC"), (v4("RingNormal", (0, 0, 1, 0), y + 750), "", "RN"),
+             (scalar(mat, "RingInner", 0.0, x - 400, y + 850), "", "RIn"), (scalar(mat, "RingOuter", 0.0, x - 400, y + 900), "", "ROut"),
+             (ring, "", "Ring"), (v4("OccAtmo", (0, 0, 0, 0), y + 1100), "RGBA", "Atmo")]
+    for src, out, pin in pins:
+        MEL.connect_material_expressions(src, out, c, pin)
+    return c

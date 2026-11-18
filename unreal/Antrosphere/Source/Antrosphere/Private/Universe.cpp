@@ -115,7 +115,7 @@ void AUniverse::Build()
 		StarSphere->SetMaterial(0, SkyLook);
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
-	EarthLit = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth"));
+	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth"))) EarthLit = UMaterialInstanceDynamic::Create(E, this);
 
 	Drawn_.SetNum(Bodies.Bodies().Num());
 	for (int32 I = 0; I < Bodies.Bodies().Num(); ++I)
@@ -233,24 +233,44 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		const double Flat = HasSkyAtmosphere(B) ? 0.0 : B.Flattening;
 		Dr.Mesh->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(R, R, R * (1.0 - Flat))));
 
-		// True sunlight at this body: direction from its real position, illuminance 1/r².
-		const FVector SunDir = Astro::ToUnreal(PosKm[Sun] - PosKm[I]).GetSafeNormal();
-		const float Lux = float(SunlightLux(I));
-		if (Dr.Shade)
-		{
-			const bool bLit = I == AtmoBody;
-			Dr.Shade->SetVectorParameterValue("SunDir", FLinearColor(SunDir.X, SunDir.Y, SunDir.Z, 0));
-			Dr.Shade->SetScalarParameterValue("Irradiance", Lux);
-			Dr.Shade->SetScalarParameterValue("Lit", bLit ? 1.f : 0.f);
-			// Earth has its own engine-lit material (night lights, ocean glint) while the atmosphere is on it.
-			if (B.Id == FName("earth") && EarthLit) Dr.Mesh->SetMaterial(0, bLit ? EarthLit.Get() : Dr.Shade);
-		}
 		if (Dr.Ring)
 		{
 			const double RR = B.RingOuterKm * S * CmPerKm / MeshRadius;
 			Dr.Ring->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(RR, RR, RR)));
-			Dr.RingShade->SetVectorParameterValue("SunDir", FLinearColor(SunDir.X, SunDir.Y, SunDir.Z, 0));
+			Dr.RingNormal = Rot.GetAxisZ();
+			Dr.RingScale = S;
+		}
+	}
+
+	for (int32 I = 0; I < Drawn_.Num(); ++I)
+	{
+		FDrawn& Dr = Drawn_[I];
+		if (!Dr.Shade) continue;
+		const FBody& B = List[I];
+		// True sunlight at this body: direction from its real position, illuminance 1/r², the Sun's true angular radius.
+		const FVector ToSunKm = PosKm[Sun] - PosKm[I];
+		const FVector SunDir = Astro::ToUnreal(ToSunKm).GetSafeNormal();
+		const double SunRadius = FMath::Atan(List[Sun].RadiusKm / ToSunKm.Size());
+		const float Lux = float(SunlightLux(I));
+		const bool bLit = I == AtmoBody;
+		UMaterialInstanceDynamic* M = Dr.Shade;
+		// Earth has its own engine-lit material (night lights, ocean glint) while the atmosphere is on it.
+		if (B.Id == FName("earth") && EarthLit)
+		{
+			Dr.Mesh->SetMaterial(0, bLit ? static_cast<UMaterialInterface*>(EarthLit.Get()) : Dr.Shade);
+			if (bLit) M = EarthLit;
+		}
+		M->SetScalarParameterValue("Irradiance", Lux);
+		M->SetScalarParameterValue("Lit", bLit ? 1.f : 0.f);
+		SetEclipses(M, I, SunDir, SunRadius);
+		if (Dr.RingShade)
+		{
 			Dr.RingShade->SetScalarParameterValue("Irradiance", Lux);
+			SetEclipses(Dr.RingShade, I, SunDir, SunRadius);
+			// the planet shades its own rings
+			Dr.RingShade->SetVectorParameterValue("Occ0", FLinearColor(Dr.Location.X, Dr.Location.Y, Dr.Location.Z, Dr.Radius));
+			Dr.RingShade->SetVectorParameterValue("OccAtmo", FLinearColor(0, 0, 0, 0));
+			Dr.RingShade->SetScalarParameterValue("RingOuter", 0.f);
 		}
 	}
 
@@ -286,6 +306,52 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		Sky->SetMieExponentialDistribution(A.MieScaleHeightKm);
 		Sky->SetMieAnisotropy(A.MieG);
 		Sky->SetOtherAbsorptionScale(B.Id == FName("earth") ? 0.001881f : 0.f);   // ozone only on Earth
+	}
+}
+
+void AUniverse::SetEclipses(UMaterialInstanceDynamic* M, int32 I, const FVector& SunDir, double SunRadius) const
+{
+	// Up to four bodies that can hide part of the Sun from body I, picked from true positions: sunward of it and within
+	// the shadow cone plus penumbra (R_i + R_j + t·tan(sun radius) off the Sun line). Positions sent to the material are
+	// scene positions; nearby bodies share the same compression, so the geometry between them is preserved.
+	const TArray<FBody>& List = Bodies.Bodies();
+	const FVector L = (PosKm[Bodies.Find("sun")] - PosKm[I]).GetSafeNormal();
+	struct FCand { int32 J; double T; };
+	TArray<FCand, TInlineAllocator<8>> Cands;
+	for (int32 J = 0; J < Drawn_.Num(); ++J)
+	{
+		if (J == I || !Drawn_[J].Mesh || List[J].Kind == EBodyKind::Star) continue;
+		const FVector V = PosKm[J] - PosKm[I];
+		const double T = FVector::DotProduct(V, L);
+		if (T <= 0) continue;
+		const double Off = (V - L * T).Size();
+		if (Off < List[I].RadiusKm + List[J].RadiusKm + T * FMath::Tan(SunRadius)) Cands.Add({J, T});
+	}
+	Cands.Sort([](const FCand& A, const FCand& B) { return A.T < B.T; });
+	M->SetVectorParameterValue("SunDir", FLinearColor(SunDir.X, SunDir.Y, SunDir.Z, 0));
+	M->SetScalarParameterValue("SunRadius", float(SunRadius));
+	static const FName Occ[] = {"Occ0", "Occ1", "Occ2", "Occ3"};
+	float Atmo[4] = {0, 0, 0, 0};
+	for (int32 K = 0; K < 4; ++K)
+	{
+		FLinearColor O(0, 0, 0, 0);
+		if (Cands.IsValidIndex(K))
+		{
+			const FDrawn& D = Drawn_[Cands[K].J];
+			O = FLinearColor(D.Location.X, D.Location.Y, D.Location.Z, D.Radius);
+			Atmo[K] = List[Cands[K].J].Id == FName("earth") ? 1.f : 0.f;   // refracted red light: measured for Earth only
+		}
+		M->SetVectorParameterValue(Occ[K], O);
+	}
+	M->SetVectorParameterValue("OccAtmo", FLinearColor(Atmo[0], Atmo[1], Atmo[2], Atmo[3]));
+	// A ringed body's rings shade its own surface.
+	const FDrawn& Self = Drawn_[I];
+	if (Self.Ring && List[I].RingOuterKm > 0)
+	{
+		M->SetVectorParameterValue("RingCenter", FLinearColor(Self.Location.X, Self.Location.Y, Self.Location.Z, 0));
+		M->SetVectorParameterValue("RingNormal", FLinearColor(Self.RingNormal.X, Self.RingNormal.Y, Self.RingNormal.Z, 0));
+		M->SetScalarParameterValue("RingInner", float(List[I].RingInnerKm * Self.RingScale * CmPerKm));
+		M->SetScalarParameterValue("RingOuter", float(List[I].RingOuterKm * Self.RingScale * CmPerKm));
 	}
 }
 

@@ -80,11 +80,14 @@ private:
 		UMaterialInstanceDynamic* RingShade = nullptr;
 		FVector Location = FVector::ZeroVector;
 		double Radius = 0;
+		FVector RingNormal = FVector::UpVector;
+		double RingScale = 1;
 	};
 
 	void Build();
 	void LoadPhotometry();
 	void DrawOrbits();
+	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;
 	void Advance(double Seconds);
 
 	FBodyCatalog Bodies;
@@ -100,5 +103,5 @@ private:
 	UPROPERTY() TObjectPtr<ULineBatchComponent> OrbitLines;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
-	UPROPERTY() TObjectPtr<UMaterialInterface> EarthLit;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> EarthLit;
 };

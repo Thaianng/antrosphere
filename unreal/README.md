@@ -39,9 +39,18 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   - Exposure: a meter on the focused body (ISO 100 · 1/250 · f/16 at 1 AU, opening by log2 of the lux ratio; stopped
     down to the photosphere for the Sun). Stars vanish beside a sunlit planet, as in real photos; `]` opens up
     (astrophotography is around EV100 −7), `[` stops down, Backspace returns to the meter.
-  - Approximations: no opposition surge or Hapke roughness; moons on circular orbits (as the web); Neptune's true
-    colour from Irwin et al. 2024 read off a figure; albedo table pending an independent cross-check; no eclipses or
-    ring shadows yet; city-light brightness on Earth is not calibrated.
+  - Eclipses, computed in the materials from geometry (no shadow maps): the fraction of the Sun's disc (true angular
+    size at the receiving body) hidden by up to four bodies picked from true positions; ring shadows on Saturn by
+    slant transmission (1 − a)^(1/|μ0|); Saturn's shadow on its rings; light refracted by Earth's atmosphere into its
+    umbra (empirical: 1e-4 → 1e-3 of sunlight from axis to edge, reddened; Danjon L ≈ 2–3). Checked: lunar eclipse
+    2026-03-03 (greatest 11:35 UTC in the ephemeris vs 11:33 published; partial at 10:30/10:45, penumbral at 09:40),
+    total solar eclipse 2027-08-02 (umbra over Egypt at 10:07 UTC), 2026-08-12 (γ ≈ 0.9: shadow near the limb).
+    `node tests/eclipse_check.ts` prints the geometry. Views: `-Toward=moon` looks at a body from another's side.
+  - Approximations: no opposition surge or Hapke roughness; moons on circular orbits (as the web), so their shadow
+    transits are not timed exactly; Neptune's true colour from Irwin et al. 2024 read off a figure; albedo table pending
+    an independent cross-check; the Sun's disc is uniform in eclipse overlap (no limb darkening there); occluders are
+    spheres (Saturn's flattening ignored for its ring shadow); city-light brightness on Earth is not calibrated; the
+    exposure meter ignores eclipses (open up with `]` for a lunar eclipse, about +12 EV).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a
   viewer at the world origin with +Z up → sunset red); the SkyAtmosphere ground sphere must sit below the tessellated
   mesh (facets dip ~0.1 km inside) or the surface counts as underground (black); flattened gas giants get no

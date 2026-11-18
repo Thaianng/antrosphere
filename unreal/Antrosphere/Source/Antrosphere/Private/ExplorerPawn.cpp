@@ -65,6 +65,18 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Catalog().Bodies()[Body].RadiusKm;
 	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
+	FString Toward;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Toward="), Toward))
+	{
+		// look at the body from the side that faces another one (e.g. Earth from the Moon's direction: where its shadow falls)
+		const int32 T = Universe->Catalog().Find(FName(*Toward));
+		if (Universe->PositionsKm().IsValidIndex(T))
+		{
+			const FVector D = (Universe->PositionsKm()[T] - Universe->PositionsKm()[Body]).GetSafeNormal();
+			Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
+		}
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 }
 

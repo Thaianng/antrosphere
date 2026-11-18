@@ -76,20 +76,21 @@ base = custom(m, "float y = dot(C, float3(0.2126, 0.7152, 0.0722));\n"
 wire(base, [(t_alb, "RGB", "C"), (vec(m, "Tint", (1, 1, 1, 1), -1000, 250), "", "T"), (scalar(m, "AlbedoScale", 1.0, -1000, 350), "", "S"),
             (scalar(m, "Saturation", 1.0, -1000, 400), "", "Sat")])
 lit = scalar(m, "Lit", 0.0, -1000, 450)
-bc = custom(m, "return saturate(B) * Lit;", ["B", "Lit"], F3, -300, -200, "engine-lit base colour")
-wire(bc, [(base, "", "B"), (lit, "", "Lit")])
-sp = custom(m, "return 0.3 * Lit;", ["Lit"], F1, -300, -100, "specular only when engine-lit")
-wire(sp, [(lit, "", "Lit")])
+ecl = eclipse_node(m, placeholder, -1000, 1200)
+bc = custom(m, "return saturate(B) * Lit * Vis;", ["B", "Lit", "Vis"], F3, -300, -200, "engine-lit base colour")
+wire(bc, [(base, "", "B"), (lit, "", "Lit"), (ecl, "", "Vis")])
+sp = custom(m, "return 0.3 * Lit * dot(Vis, float3(0.2126, 0.7152, 0.0722));", ["Lit", "Vis"], F1, -300, -100, "specular only when engine-lit")
+wire(sp, [(lit, "", "Lit"), (ecl, "", "Vis")])
 phot = custom(m,
     "float3 n = normalize(N);\n"
     "float mu0 = saturate(dot(n, normalize(L)));\n"
     "float mu = saturate(dot(n, normalize(V)));\n"
     "float f = Model > 0.5 ? 2.0 * mu0 / max(mu0 + mu, 1e-4) : mu0;\n"
-    "return (1.0 - Lit) * B * E * (f / 3.14159265);",
-    ["B", "N", "V", "L", "E", "Model", "Lit"], F3, -300, 100, "photometric radiance, cd/m2")
+    "return (1.0 - Lit) * B * E * (f / 3.14159265) * Vis;",
+    ["B", "N", "V", "L", "E", "Model", "Lit", "Vis"], F3, -300, 100, "photometric radiance, cd/m2")
 wire(phot, [(base, "", "B"), (node(m, NWS, -1000, 550), "", "N"), (node(m, VWS, -1000, 650), "", "V"),
             (vec(m, "SunDir", (1, 0, 0, 0), -1000, 750), "", "L"), (scalar(m, "Irradiance", 128000.0, -1000, 900), "", "E"),
-            (scalar(m, "Model", 1.0, -1000, 1000), "", "Model"), (lit, "", "Lit")])
+            (scalar(m, "Model", 1.0, -1000, 1000), "", "Model"), (lit, "", "Lit"), (ecl, "", "Vis")])
 MEL.connect_material_property(bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(sp, "", MP.MP_SPECULAR)
 MEL.connect_material_property(scalar(m, "Roughness", 0.9, -300, 0), "", MP.MP_ROUGHNESS)
@@ -126,13 +127,19 @@ ring = custom(r,
     "float3 n = normalize(N); float a = dot(n, normalize(L)), b = dot(n, normalize(V));\n"
     "float mu0 = abs(a), mu = abs(b);\n"
     "float f = 2.0 * mu0 / max(mu0 + mu, 1e-4) * (a * b >= 0 ? 1.0 : Trans);\n"
-    "return C * S * E * (f / 3.14159265);",
-    ["C", "S", "E", "N", "V", "L", "Trans"], F3, -400, 0, "ring radiance, cd/m2")
+    "return C * S * E * (f / 3.14159265) * Vis;",
+    ["C", "S", "E", "N", "V", "L", "Trans", "Vis"], F3, -400, 0, "ring radiance, cd/m2")
+ring_ecl = eclipse_node(r, placeholder, -1000, 1200)
 wire(ring, [(t_ring, "RGB", "C"), (scalar(r, "AlbedoScale", 1.0, -1000, 250), "", "S"), (scalar(r, "Irradiance", 1400.0, -1000, 350), "", "E"),
             (node(r, NWS, -1000, 450), "", "N"), (node(r, VWS, -1000, 550), "", "V"),
-            (vec(r, "SunDir", (1, 0, 0, 0), -1000, 650), "", "L"), (scalar(r, "Transmission", 0.15, -1000, 800), "", "Trans")])
+            (vec(r, "SunDir", (1, 0, 0, 0), -1000, 650), "", "L"), (scalar(r, "Transmission", 0.15, -1000, 800), "", "Trans"),
+            (ring_ecl, "", "Vis")])
 MEL.connect_material_property(ring, "", MP.MP_EMISSIVE_COLOR)
-MEL.connect_material_property(t_ring, "A", MP.MP_OPACITY)
+# the strip's alpha is the opacity at normal incidence; along a slanted line of sight the path through the ring is longer
+ring_op = custom(r, "float mu = abs(dot(normalize(N), normalize(V)));\nreturn 1.0 - pow(saturate(1.0 - A), 1.0 / max(mu, 1e-3));",
+                 ["A", "N", "V"], F1, -400, 300, "slant opacity")
+wire(ring_op, [(t_ring, "A", "A"), (node(r, NWS, -700, 400), "", "N"), (node(r, VWS, -700, 500), "", "V")])
+MEL.connect_material_property(ring_op, "", MP.MP_OPACITY)
 MEL.recompile_material(r); EAL.save_loaded_asset(r)
 
 # ── sky ── the Milky Way map is galactic equirectangular (as in the web atlas). Sample it by view direction rotated

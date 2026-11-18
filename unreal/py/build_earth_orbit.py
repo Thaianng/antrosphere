@@ -72,9 +72,15 @@ glow = custom(m, "float d = dot(normalize(N), normalize(L)); float k = saturate(
               ["Night", "N", "L", "I"], F3, -500, 400, "city lights")
 for src, out, pin in [(t_night, "RGB", "Night"), (n_ws, "", "N"), (l_ws, "", "L"), (i_night, "", "I")]:
     MEL.connect_material_expressions(src, out, glow, pin)
-MEL.connect_material_property(t_day, "RGB", MP.MP_BASE_COLOR)
+# eclipses (the Moon's shadow on Earth) dim the sunlit terms; city lights are unaffected
+ecl = eclipse_node(m, ocean, -900, 1000)
+sun_bc = custom(m, "return C * V;", ["C", "V"], F3, -300, -100, "base colour in eclipse")
+MEL.connect_material_expressions(t_day, "RGB", sun_bc, "C"); MEL.connect_material_expressions(ecl, "", sun_bc, "V")
+sun_sp = custom(m, "return S * dot(V, float3(0.2126, 0.7152, 0.0722));", ["S", "V"], F1, -300, 150, "specular in eclipse")
+MEL.connect_material_expressions(spec, "", sun_sp, "S"); MEL.connect_material_expressions(ecl, "", sun_sp, "V")
+MEL.connect_material_property(sun_bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(rough, "", MP.MP_ROUGHNESS)
-MEL.connect_material_property(spec, "", MP.MP_SPECULAR)
+MEL.connect_material_property(sun_sp, "", MP.MP_SPECULAR)
 MEL.connect_material_property(glow, "", MP.MP_EMISSIVE_COLOR)
 MEL.recompile_material(m); EAL.save_loaded_asset(m)
 
