@@ -1,0 +1,9 @@
+# Everything under Content is rebuilt by the scripts in py/ from source/ (itself made by py/prep_sources.py).
+Antrosphere/Binaries/
+Antrosphere/Intermediate/
+Antrosphere/Saved/
+Antrosphere/DerivedDataCache/
+Antrosphere/Content/
+source/
+renders/
+__pycache__/
