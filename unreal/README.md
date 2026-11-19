@@ -25,11 +25,12 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   exactly as main.ts), `Universe` (scene rebuilt around the camera each frame: true scale within 4 million km, farther
   bodies pulled in on a log scale with the same angular size), `ExplorerPawn` (orbit / zoom / fly-to, time controls),
   `ExplorerHUD` (Vietnamese labels, clock in Vietnam time).
-- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, Tab = next moon, `,` `.` = time
+- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
   `-Over=16,106` (above a latitude, longitude; logs the Sun's elevation there), `-YawOff= -PitchOff=` (degrees added),
+  `-Tour=milkyway -Dist=<kpc from the centre> -GalLat=<° above the plane> -GalLon=<°, 180 = the Sun's side>` for the Galaxy,
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
   - Sunlight 128 000 lux at 1 AU, falling as 1/r² (Neptune: 0.11 %). Each body is shaded from its TRUE direction to the
@@ -156,6 +157,19 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     stars, they show only at night-sky exposures (M31's core ~20 mag/arcsec²). Their footprints ("mask" ellipses) are
     filled from the surrounding sky in the Milky Way map (prep_stars.py), so their light is not counted twice.
     `python py/prep_dso.py --test` writes a synthetic V = 5 ellipse at M31 to check the chain.
+  - The Milky Way from outside (H): `python py/prep_milkyway.py` turns the model of tests/milkyway_model.json
+    (py/milkyway/mwmodel.py; parameters, sources, disagreements and the far side's status in tests/milkyway_research.md;
+    py/milkyway/build_model.py made the JSON from source/milkyway_dl with source/colors_dl) into a 512 × 512 × 64 volume
+    (±20 kpc, 78 pc texels; z slices sinh-spaced, 13 pc in the midplane) of emitted light (cd/m² per kpc, per component
+    colour: thin/thick disc, young arm light with HII lines, bar/bulge, long bar, nuclear disc) and V-band dust opacity,
+    log-encoded in a 16-bit atlas (Data/milkyway.json holds grid, encoding, frame). M_Galaxy ray-marches it on a shell
+    around the camera, ~¼ of the height above the plane per step, dust per channel by CCM89, exact per step for constant
+    emission and dust. Checked against the model: R0 ring 23.09 mag/arcsec² (model 23.09), edge-on centre 22.24 (22.21),
+    edge-on peak 18.52 (18.56), bulge at 1 kpc 19.98 (20.09); total light 2.96e10 L☉ (M_V −21.37). The nuclear disc
+    (75 pc) is averaged over a texel, so the face-on core reads 16.5 against 15.8 at 50 pc. The sky seen from the Sun
+    (map, catalog stars, deep-sky images) fades into the model between 30 pc and 1 kpc from the Sun. The exposure keys
+    the inner disc (white 0.005 cd/m²). Limits: a smooth model (no clusters, HII knots or dust filaments; from inside it
+    is a soft band), far-side arms are joins, not measurements; no stellar halo, no satellites (LMC/SMC) in 3D.
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

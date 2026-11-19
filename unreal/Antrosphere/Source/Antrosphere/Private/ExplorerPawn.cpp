@@ -133,7 +133,8 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 			Tour.Reset();
 			return;
 		}
-		View(Universe->Catalog().Find(FName(*Tour[TourStep])));
+		if (Tour[TourStep] == TEXT("milkyway")) ViewGalaxy();
+		else View(Universe->Catalog().Find(FName(*Tour[TourStep])));
 		MeteredEV = 1e9;   // re-meter at once for the new subject
 		TourClock = 0;
 		bShotRequested = false;
@@ -168,6 +169,7 @@ double AExplorerPawn::FramingDistance(int32 Body) const
 
 double AExplorerPawn::Altitude() const
 {
+	if (bGalaxy && Universe) return (CamKm - Universe->GalacticCentreKm()).Size();
 	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Focus)) return 0;
 	return (CamKm - Universe->PositionsKm()[Focus]).Size() - Universe->Catalog().Bodies()[Focus].RadiusKm;
 }
@@ -195,11 +197,12 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	const double K = 1.0 - FMath::Exp(-10.0 * DeltaSeconds);
 	Yaw += (TargetYaw - Yaw) * K;
 	Pitch += (TargetPitch - Pitch) * K;
-	// zoom in log space so it feels the same at 100 km and at 1 AU
-	TargetDistance = FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
+	// zoom in log space so it feels the same at 100 km and at 1 AU; around the Galaxy from 0.3 kpc to 3 Mpc
+	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 0.3 * AUniverse::KmPerKpc, 3000.0 * AUniverse::KmPerKpc)
+		: FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
 	Distance = FMath::Exp(FMath::Loge(Distance) + (FMath::Loge(TargetDistance) - FMath::Loge(Distance)) * K);
 
-	const FVector FocusKm = Universe->PositionsKm()[Focus];
+	const FVector FocusKm = bGalaxy ? Universe->GalacticCentreKm() : Universe->PositionsKm()[Focus];
 	const FVector OrbitKm = FocusKm + OrbitOffsetKm();
 	const FVector OrbitLook = (FocusKm - OrbitKm).GetSafeNormal();
 	if (FlyT < 1.0)
@@ -265,15 +268,57 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 		// city lights: the brightest one in view a stop over white, as in night photographs from the ISS (≈ EV100 −2)
 		if (NightKey > 0) Target = FMath::Max(Target, FMath::Log2(NightKey / 1.2) - 1.0);
 	}
+	if (Universe->GalaxyWeight() > 0)
+	{
+		// the Galaxy from outside: keyed so the inner disc (~21 mag/arcsec², 4e-4 cd/m²) sits in the mid-tones and the
+		// bulge (15.8 face-on) burns out a little, as in a galaxy photograph. 0.005 cd/m² is white.
+		Target = FMath::Lerp(Target, FMath::Log2(0.005 / 1.2), Universe->GalaxyWeight());
+	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
 	CurrentEV100 = MeteredEV - UserEV;
 	if (Universe) Universe->WhiteNits = 1.2 * FMath::Pow(2.0, CurrentEV100);
 	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - CurrentEV100);
 }
 
+void AExplorerPawn::FlyToGalaxy()
+{
+	if (!Universe || !Universe->HasGalaxy()) return;
+	FlyFromKm = CamKm;
+	FlyFromLook = LookDir;
+	Focus = Universe->Catalog().Find("sun");
+	bGalaxy = true;
+	Distance = TargetDistance = 70.0 * AUniverse::KmPerKpc;
+	// from 40° above the plane, on the Sun's side of the centre, so the Sun's place is in view
+	const FVector D = Universe->GalacticToEcliptic(FVector(-FMath::Cos(40 * Astro::Deg), 0, FMath::Sin(40 * Astro::Deg)));
+	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
+	FlyT = 0;
+}
+
+void AExplorerPawn::ViewGalaxy()
+{
+	// stills: -Dist=<kpc from the centre> -GalLat=<° above the plane, 90 = from the north galactic pole>
+	// -GalLon=<° around the centre, 180 = the Sun's side, 90 = towards l = 90°>
+	FlyToGalaxy();
+	if (!bGalaxy) return;
+	FlyT = 1.0;
+	double V, Lat = 40, Lon = 180;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * AUniverse::KmPerKpc;
+	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
+	FParse::Value(FCommandLine::Get(), TEXT("GalLat="), Lat);
+	FParse::Value(FCommandLine::Get(), TEXT("GalLon="), Lon);
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
+	const double A = Lat * Astro::Deg, O = Lon * Astro::Deg;
+	const FVector D = Universe->GalacticToEcliptic(FVector(FMath::Cos(A) * FMath::Cos(O), FMath::Cos(A) * FMath::Sin(O), FMath::Sin(A)));
+	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
+}
+
 void AExplorerPawn::FlyTo(int32 Body)
 {
 	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Body)) return;
+	bGalaxy = false;
 	FlyFromKm = CamKm;
 	FlyFromLook = LookDir;
 	Focus = Body;
@@ -339,6 +384,9 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Orbits(FInputChord(EKeys::O), IE_Pressed);
 	Orbits.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bShowOrbits = !Universe->bShowOrbits; });
 	Input->KeyBindings.Add(Orbits);
+	FInputKeyBinding Galaxy(FInputChord(EKeys::H), IE_Pressed);
+	Galaxy.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy) FlyTo(Universe->Catalog().Find("sun")); else FlyToGalaxy(); });
+	Input->KeyBindings.Add(Galaxy);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);

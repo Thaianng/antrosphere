@@ -102,6 +102,12 @@ AUniverse::AUniverse()
 	DeepSky->SetCastShadow(false);
 	DeepSky->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	GalaxyShell = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Galaxy"));
+	GalaxyShell->SetupAttachment(Root);
+	GalaxyShell->SetCastShadow(false);
+	GalaxyShell->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GalaxyShell->SetVisibility(false);
+
 	BodyPoints = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("BodyPoints"));
 	BodyPoints->SetupAttachment(Root);
 	BodyPoints->SetCastShadow(false);
@@ -195,11 +201,16 @@ void AUniverse::Build()
 	if (UMaterialInterface* SkyLook = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_SkyGalactic")))
 	{
 		StarSphere->SetStaticMesh(Sphere);
-		StarSphere->SetMaterial(0, SkyLook);
+		SkyShade = UMaterialInstanceDynamic::Create(SkyLook, this);
+		float Nits = 0;
+		SkyShade->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Nits")), Nits);
+		SkyNits = Nits;
+		StarSphere->SetMaterial(0, SkyShade);
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
 	LoadStars();
 	LoadDeepSky();
+	LoadGalaxy();
 	LoadPhaseCurves();
 	LoadComets();
 	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
@@ -428,9 +439,86 @@ void AUniverse::LoadDeepSky()
 		M->SetScalarParameterValue("NitsPerUnit", float(Lux / (YMean * Image->GetSurfaceWidth() * Image->GetSurfaceHeight() * OmegaTexel)));
 		DeepSky->SetMaterial(Section, M);
 		DeepSkyShades.Add(M);
+		DeepSkyNits.Add(Lux / (YMean * Image->GetSurfaceWidth() * Image->GetSurfaceHeight() * OmegaTexel));
 		++Section;
 	}
 	UE_LOG(LogUniverse, Log, TEXT("Deep-sky objects: %d"), Section);
+}
+
+void AUniverse::LoadGalaxy()
+{
+	// Data/milkyway.json (py/prep_milkyway.py): the ecliptic → galactocentric rotation and the Sun's galactocentric place;
+	// the volume itself is the material's texture.
+	FString Text;
+	TSharedPtr<FJsonObject> R;
+	if (!FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/milkyway.json")))
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), R) || !R.IsValid())
+		return;
+	const TArray<TSharedPtr<FJsonValue>>* Rows;
+	const TArray<TSharedPtr<FJsonValue>>* Sun;
+	if (!R->TryGetArrayField(TEXT("ecliptic_to_galactocentric"), Rows) || Rows->Num() != 3 || !R->TryGetArrayField(TEXT("sun_kpc"), Sun) || Sun->Num() != 3)
+		return;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const TArray<TSharedPtr<FJsonValue>>& Row = (*Rows)[I]->AsArray();
+		EclToGal[I] = FVector(Row[0]->AsNumber(), Row[1]->AsNumber(), Row[2]->AsNumber());
+	}
+	SunGalKpc = FVector((*Sun)[0]->AsNumber(), (*Sun)[1]->AsNumber(), (*Sun)[2]->AsNumber());
+	UMaterialInterface* Look = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Galaxy"));
+	UStaticMesh* Sphere = LoadAsset<UStaticMesh>(TEXT("/Game/Common/SM_Sphere_512"));
+	if (!Look || !Sphere) return;
+	GalaxyShade = UMaterialInstanceDynamic::Create(Look, this);
+	for (int32 I = 0; I < 3; ++I)
+	{
+		GalaxyShade->SetVectorParameterValue(*FString::Printf(TEXT("Row%d"), I), FLinearColor(EclToGal[I].X, EclToGal[I].Y, EclToGal[I].Z, 0));
+	}
+	GalaxyShell->SetStaticMesh(Sphere);
+	GalaxyShell->SetMaterial(0, GalaxyShade);
+	GalaxyShell->SetWorldScale3D(FVector(5.8e12 / MeshRadius));   // between the catalog stars (5e12) and the sky map (6e12)
+	bHasGalaxy = true;
+	UE_LOG(LogUniverse, Log, TEXT("Milky Way: Sun at %s kpc, centre %s km away"), *SunGalKpc.ToString(), *FString::Printf(TEXT("%.4g"), GalacticCentreKm().Size()));
+}
+
+FVector AUniverse::GalacticKpc(const FVector& Km) const
+{
+	const int32 Sun = Bodies.Find("sun");
+	const FVector Rel = (Km - (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector)) / KmPerKpc;
+	return SunGalKpc + FVector(FVector::DotProduct(EclToGal[0], Rel), FVector::DotProduct(EclToGal[1], Rel), FVector::DotProduct(EclToGal[2], Rel));
+}
+
+FVector AUniverse::GalacticCentreKm() const
+{
+	// the inverse rotation is the transpose
+	const FVector G = -SunGalKpc;
+	const FVector Ecl = EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z;
+	const int32 Sun = Bodies.Find("sun");
+	return (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector) + Ecl * KmPerKpc;
+}
+
+void AUniverse::UpdateGalaxy()
+{
+	if (!bHasGalaxy) return;
+	// From the Sun's neighbourhood the sky is the measured one (map, catalog, images, all with directions from the Sun);
+	// farther out it is the model. Cross-fade over 30 pc – 1 kpc of distance from the Sun (log scale).
+	const int32 Sun = Bodies.Find("sun");
+	const double Pc = (CameraKm - (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector)).Size() / KmPerKpc * 1000.0;
+	GalaxyW = FMath::SmoothStep(0.0, 1.0, (FMath::LogX(10.0, FMath::Max(Pc, 1e-9)) - FMath::LogX(10.0, 30.0)) / (3.0 - FMath::LogX(10.0, 30.0)));
+	GalaxyShell->SetVisibility(GalaxyW > 0);
+	if (GalaxyW > 0)
+	{
+		const FVector C = GalacticKpc(CameraKm);
+		GalaxyShade->SetVectorParameterValue("CamKpc", FLinearColor(C.X, C.Y, C.Z, 0));
+		GalaxyShade->SetScalarParameterValue("Weight", float(GalaxyW));
+	}
+	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4) return;
+	GalaxyWShown = GalaxyW;
+	const float Near = float(1.0 - GalaxyW);
+	if (SkyShade) SkyShade->SetScalarParameterValue("Nits", float(SkyNits) * Near);
+	if (StarShade) StarShade->SetScalarParameterValue("Gain", Near);
+	for (int32 I = 0; I < DeepSkyShades.Num(); ++I) DeepSkyShades[I]->SetScalarParameterValue("NitsPerUnit", float(DeepSkyNits[I]) * Near);
+	StarSphere->SetVisibility(Near > 0);
+	StarPoints->SetVisibility(Near > 0);
+	DeepSky->SetVisibility(Near > 0);
 }
 
 void AUniverse::LoadPhaseCurves()
@@ -632,6 +720,7 @@ double AUniverse::BodyLuxAtCamera(int32 I) const
 void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 {
 	CameraKm = CamKm;
+	UpdateGalaxy();
 	for (UMaterialInstanceDynamic* M : {StarShade.Get(), BodyGlareShade.Get()})
 	{
 		if (!M) continue;

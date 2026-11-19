@@ -478,6 +478,91 @@ for oid, orec in (json.loads(DSO_JSON.read_text(encoding="utf-8"))["objects"].it
     t.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
     EAL.save_loaded_asset(t)
 
+# ── the Milky Way from outside ── (C++ shows it once the camera leaves the Sun's neighbourhood; Data/milkyway.json and
+# the volume atlas from py/prep_milkyway.py). Ray-marched on a shell around the camera: per step the light emitted
+# (cd/m² per kpc) times the transmission of the dust before it, each channel through its own optical depth
+# (CCM89 A_ch/A_V), the step treated exactly for constant emission and dust: ΔL = j (1 − e^(−κΔs)) / κ · e^(−τ).
+# Steps follow the structure: ~¼ of the height above the plane (+60 pc) vertically, ≤ 120 pc (more far from the plane)
+# along it, jittered per pixel within the step. Directions: Unreal → ecliptic (y flipped) → galactocentric (Row0..2).
+MW_JSON = UNREAL_DIR / "Antrosphere/Data/milkyway.json"
+if MW_JSON.exists() and (SOURCE / "T_MilkyWay.png").exists():
+    MW = json.loads(MW_JSON.read_text(encoding="utf-8"))
+    G_, E_ = MW["grid"], MW["encoding"]
+    mw_tex_path = f"{D}/Textures/T_MilkyWay"
+    mw_asset = UNREAL_DIR / "Antrosphere/Content/Universe/Textures/T_MilkyWay.uasset"
+    if EAL.does_asset_exist(mw_tex_path) and mw_asset.exists() and mw_asset.stat().st_mtime > (SOURCE / "T_MilkyWay.png").stat().st_mtime:
+        mw_tex = unreal.load_asset(mw_tex_path)
+    else:
+        if EAL.does_asset_exist(mw_tex_path):
+            EAL.delete_asset(mw_tex_path)
+        mw_tex = import_file(SOURCE / "T_MilkyWay.png", f"{D}/Textures", "T_MilkyWay")
+        mw_tex.set_editor_property("srgb", False)
+        mw_tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_HDR)   # RGBA16F, no blocks
+        mw_tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        mw_tex.set_editor_property("never_stream", True)
+        mw_tex.set_editor_property("filter", unreal.TextureFilter.TF_BILINEAR)
+        mw_tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+        mw_tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        EAL.save_loaded_asset(mw_tex)
+    gx = fresh_material("M_Galaxy", f"{D}/Materials")
+    gx.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    gx.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    gx.set_editor_property("two_sided", True)
+    gvol = node(gx, unreal.MaterialExpressionTextureObjectParameter, -1000, 0)
+    gvol.set_editor_property("parameter_name", "Volume")
+    gvol.set_editor_property("texture", mw_tex)
+    n_, nz_, tl_ = G_["n"], G_["nz"], G_["tiles"]
+    kr = MW["dust_rgb_over_v"]
+    GALAXY_PS = f"""if (W <= 0.0) return 0;
+float3 v = -normalize(V);
+float3 e = float3(v.x, -v.y, v.z);
+float3 rd = normalize(float3(dot(R0.xyz, e), dot(R1.xyz, e), dot(R2.xyz, e)));
+float3 ro = Cam.xyz;
+const float B = {G_['half_kpc']}, ZM = {G_['zmax_kpc']}, Z0 = {G_['z0_kpc']}, N = {n_}.0, NZ = {nz_}.0, TL = {tl_}.0;
+const float AZ = {math.asinh(G_['zmax_kpc'] / G_['z0_kpc'])};
+float3 rs = float3(abs(rd.x) > 1e-7 ? rd.x : 1e-7, abs(rd.y) > 1e-7 ? rd.y : 1e-7, abs(rd.z) > 1e-7 ? rd.z : 1e-7);
+float3 ta = (float3(-B, -B, -ZM) - ro) / rs, tb = (float3(B, B, ZM) - ro) / rs;
+float3 tn = min(ta, tb), tf = max(ta, tb);
+float t = max(max(tn.x, tn.y), max(tn.z, 0.0)), t1 = min(min(tf.x, tf.y), tf.z);
+if (t1 <= t) return 0;
+float jit = frac(52.9829189 * frac(dot(Parameters.SvPosition.xy, float2(0.06711056, 0.00583715))));
+const float3 KR = float3({kr[0]}, {kr[1]}, {kr[2]});
+float3 Lsum = 0, tau = 0;
+for (int i = 0; i < 900 && t < t1; i++)
+{{
+    float3 p = ro + rd * t;
+    float ds = min(0.25 * (abs(p.z) + 0.06) / max(abs(rd.z), 1e-4), 0.12 * (1.0 + abs(p.z) / 0.4));
+    ds = min(clamp(ds, 0.006, 2.0), t1 - t);
+    float3 q = ro + rd * (t + ds * jit);
+    float2 xy = clamp((q.xy + B) / (2.0 * B) * N, 0.5, N - 0.5);
+    float zs = sign(q.z) * log(abs(q.z) / Z0 + sqrt(q.z * q.z / (Z0 * Z0) + 1.0));
+    float s = clamp((zs / AZ + 1.0) * 0.5 * NZ - 0.5, 0.0, NZ - 1.0);
+    float k0 = floor(s), k1 = min(k0 + 1.0, NZ - 1.0), f = s - k0;
+    float2 o0 = float2(fmod(k0, TL), floor(k0 / TL)) * N, o1 = float2(fmod(k1, TL), floor(k1 / TL)) * N;
+    float4 a0 = Volume.SampleLevel(VolumeSampler, (o0 + xy) / (N * TL), 0);
+    float4 a1 = Volume.SampleLevel(VolumeSampler, (o1 + xy) / (N * TL), 0);
+    float4 c = lerp(a0, a1, f) * 65535.0;
+    float3 em = step(0.5, c.rgb) * exp2(({E_['rgb_hi'] - E_['rgb_range']} + (c.rgb - 1.0) / 65534.0 * {E_['rgb_range']}) * 3.32192809);
+    float kap = c.a > 0.5 ? exp2(({E_['dust_hi'] - E_['dust_range']} + (c.a - 1.0) / 65534.0 * {E_['dust_range']}) * 3.32192809) : 0;
+    float3 a = kap * KR * ds;
+    float3 T = exp(-tau);
+    float3 g = float3(a.x > 1e-4 ? (1.0 - exp(-a.x)) / a.x : 1.0 - 0.5 * a.x, a.y > 1e-4 ? (1.0 - exp(-a.y)) / a.y : 1.0 - 0.5 * a.y,
+                      a.z > 1e-4 ? (1.0 - exp(-a.z)) / a.z : 1.0 - 0.5 * a.z);
+    Lsum += T * em * ds * g;
+    tau += a;
+    t += ds;
+    if (max(T.x, max(T.y, T.z)) < 1e-4) break;
+}}
+return Lsum * W;"""
+    gem = custom(gx, GALAXY_PS, ["V", "Volume", "Cam", "R0", "R1", "R2", "W"], F3, -400, 0, "Milky Way volume, cd/m2")
+    wire(gem, [(node(gx, VWS, -1000, -200), "", "V"), (gvol, "", "Volume"),
+               (vec(gx, "CamKpc", (-8.275, 0, 0.02, 0), -1000, 200), "", "Cam"),
+               (vec(gx, "Row0", (1, 0, 0, 0), -1000, 300), "", "R0"), (vec(gx, "Row1", (0, 1, 0, 0), -1000, 400), "", "R1"),
+               (vec(gx, "Row2", (0, 0, 1, 0), -1000, 500), "", "R2"), (scalar(gx, "Weight", 0.0, -1000, 600), "", "W")])
+    MEL.connect_material_property(gem, "", MP.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(gx); EAL.save_loaded_asset(gx)
+    log("milky way volume", mw_tex.blueprint_get_size_x(), "x", mw_tex.blueprint_get_size_y())
+
 # ── real shapes of small bodies ── (py/prep_shapes.py): SM_Shape_<id>, same units and frame as SM_Sphere_512
 SHAPES_JSON = UNREAL_DIR / "Antrosphere/Data/shapes.json"
 for sid, srec in (json.loads(SHAPES_JSON.read_text(encoding="utf-8"))["bodies"].items() if SHAPES_JSON.exists() else []):

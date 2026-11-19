@@ -30,6 +30,11 @@ public:
 	/** Fly to a body by catalog index; the view ends at a distance that frames it. */
 	void FlyTo(int32 Body);
 
+	/** The Milky Way from outside (H): the orbit pivots on the Galactic centre, tens of kpc out. */
+	void FlyToGalaxy();
+	bool InGalaxy() const { return bGalaxy; }
+	FVector CameraKm() const { return CamKm; }
+
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -55,6 +60,7 @@ private:
 	UPROPERTY() TObjectPtr<AUniverse> Universe;
 
 	int32 Focus = INDEX_NONE;
+	bool bGalaxy = false;             // orbiting the Galactic centre (Focus stays the Sun)
 	double Distance = 20000;          // km from the focus centre
 	double TargetDistance = 20000;
 	double Yaw = 200, Pitch = 15;     // degrees, around the focus in ecliptic axes
@@ -76,6 +82,7 @@ private:
 	// Each stop is framed at once (no flight), held a few seconds for textures to stream, saved as <ShotDir>/<id>.png; then the app quits.
 	void TourTick(float DeltaSeconds);
 	void View(int32 Body);
+	void ViewGalaxy();
 	TArray<FString> Tour;
 	FString ShotDir;
 	int32 TourStep = -1;

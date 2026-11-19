@@ -1,0 +1,1506 @@
+{
+ "_doc": "Quantitative Milky Way model for the Antrosphere galactic view. Every number has value, unit, uncertainty, source and trust: src = read in the source PDF (arXiv full text, read for this file); calc = computed here (build_model.py) from sourced inputs; summary = from a web-search summary only; unverified = from memory or an adopted assumption. Frame: galactocentric, right-handed, kpc: origin Sgr A*, +x from the Sun towards the GC (Sun at x = -R0), +y towards l = 90 deg (rotation direction at the Sun), +z towards the NGP; the disc rotates clockwise seen from +z. Azimuth beta (Reid 2019): 0 towards the Sun, increasing with rotation: x = -R cos beta, y = R sin beta. Colours are LINEAR sRGB (D65), luminance Y = 0.2126R+0.7152G+0.0722B = 1, same convention as true_colors.json (Sun = [1.0975, 0.9768, 0.9432]). Luminosity densities in Lsun,V/pc^3, surface brightness in V mag/arcsec^2 (M_sun,V = 4.81). Built by source/milkyway_dl/build_model.py; reasoning in tests/milkyway_research.md.",
+ "frame": {
+  "R0": {
+   "value": 8.275,
+   "unit": "kpc",
+   "uncertainty": "+-0.009 stat +-0.033 sys",
+   "source": "GRAVITY Collaboration 2021, A&A 647, A59 (arXiv 2101.12098) eq. 38",
+   "trust": "src",
+   "note": "GRAVITY 2019 (A&A 625, L10): 8.178 +-0.013 +-0.022; the 2021 aberration correction resolved the difference; Reid+2019 masers: 8.15 +-0.15"
+  },
+  "z_sun": {
+   "value": 0.0208,
+   "unit": "kpc",
+   "uncertainty": 0.0003,
+   "source": "Bennett & Bovy 2019, MNRAS 482, 1417 (arXiv 1809.03507)",
+   "trust": "src",
+   "note": "BHG16 recommend 25 +-5 pc; Reid 2019 used 5.5 pc for masers. Use 20.8 pc"
+  },
+  "sgr_a_star_icrs": {
+   "value": {
+    "ra_deg": 266.41683708,
+    "dec_deg": -29.00781056,
+    "sexagesimal": "17 45 40.0409  -29 00 28.118 (J2000)"
+   },
+   "unit": "deg",
+   "uncertainty": "~1 mas",
+   "source": "Reid & Brunthaler 2004, ApJ 616, 872 (arXiv astro-ph/0408107)",
+   "trust": "src"
+  },
+  "sgr_a_star_galactic": {
+   "value": {
+    "l_deg": 359.94425,
+    "b_deg": -0.04616
+   },
+   "unit": "deg",
+   "uncertainty": "~1e-6 deg",
+   "source": "computed with the matrix below",
+   "trust": "calc"
+  },
+  "mass_sgr_a_star": {
+   "value": 4297000.0,
+   "unit": "Msun",
+   "uncertainty": 13000.0,
+   "source": "GRAVITY 2021 (arXiv 2101.12098)",
+   "trust": "src"
+  },
+  "icrs_to_galactic_matrix": {
+   "value": [
+    [
+     -0.0548755604,
+     -0.8734370902,
+     -0.4838350155
+    ],
+    [
+     0.4941094279,
+     -0.44482963,
+     0.7469822445
+    ],
+    [
+     -0.867666149,
+     -0.1980763734,
+     0.4559837762
+    ]
+   ],
+   "unit": "",
+   "uncertainty": "exact definition",
+   "source": "Hipparcos Catalogue (ESA 1997) Vol.1 sect. 1.5.3: NGP at ICRS (192.85948, +27.12825) deg, l of the ascending node of the galactic plane on the equator l_Omega = 32.93192 deg",
+   "trust": "calc",
+   "note": "r_gal = A r_icrs for unit vectors; rows are the galactic x (l=0,b=0), y (l=90), z (NGP) axes in ICRS. Reproduces the published Hipparcos A_G matrix to 5e-11; IAU 1958 definition carried to J2000 (Reid & Brunthaler 2004 appendix: NGP 12h51m26.282s +27d07m42.01s, theta = 122.932 deg)"
+  },
+  "galactocentric_transform": {
+   "value": "1) u = A r_icrs (or u = (cos b cos l, cos b sin l, sin b) from l,b); p = d u (heliocentric galactic, kpc). 2) rotate so the GC (Sgr A*: l_gc = 359.94425, b_gc = -0.04616) lies on +x: p' = Ry(b_gc) Rz(l_gc) p with Rz(a) = [[cos a, sin a, 0], [-sin a, cos a, 0], [0,0,1]], Ry(a) = [[cos a, 0, sin a], [0,1,0], [-sin a, 0, cos a]]. 3) p'' = p' - (R0, 0, 0). 4) tilt so the Sun sits z_sun above the plane: theta = asin(z_sun/R0), r_gc = [[cos t, 0, sin t], [0,1,0], [-sin t, 0, cos t]] p''. The Sun ends at (-8.27497, 0, +0.0208) kpc. Simple form (error < 10 pc near the GC): x = d cos b cos l - R0, y = d cos b sin l, z = d sin b + z_sun.",
+   "unit": "",
+   "uncertainty": "",
+   "source": "astropy Galactocentric frame convention (roll = 0); implemented in mwmodel.helio_gal_to_galcen",
+   "trust": "calc"
+  },
+  "sun_velocity_note": {
+   "value": {
+    "v_c_R0": 229.0,
+    "solar_peculiar_UVW": [
+     11.1,
+     12.24,
+     7.25
+    ]
+   },
+   "unit": "km/s",
+   "uncertainty": "v_c +-0.2 stat, 2-5% sys",
+   "source": "Eilers+2019 (ApJ 871, 120) for v_c; Schoenrich, Binney & Dehnen 2010 UVW [unverified]",
+   "trust": "src"
+  }
+ },
+ "stellar_disc": {
+  "thin_scale_length": {
+   "value": 2.6,
+   "unit": "kpc",
+   "uncertainty": 0.5,
+   "source": "Bland-Hawthorn & Gerhard 2016 (BHG16, ARA&A 54, 529) sect. 5.1.2",
+   "trust": "src",
+   "note": "Juric+2008: 2.6 (20%); McMillan 2017: 2.50; DS01 NIR: 2.26; Lian+2024 find a broken profile (flat 3.5-7.5 kpc, R50 = 5.75 +-0.38 kpc) [summary]"
+  },
+  "thin_scale_height": {
+   "value": 0.3,
+   "unit": "kpc",
+   "uncertainty": 0.05,
+   "source": "BHG16 (exponential)",
+   "trust": "src",
+   "note": "Juric+2008: 300 pc (bias corrected)"
+  },
+  "thick_scale_length": {
+   "value": 2.0,
+   "unit": "kpc",
+   "uncertainty": 0.2,
+   "source": "BHG16 sect. 5.2.2 (high-[alpha/Fe] definition)",
+   "trust": "src",
+   "note": "Juric+2008: 3.6 kpc; McMillan 2017: 3.02"
+  },
+  "thick_scale_height": {
+   "value": 0.9,
+   "unit": "kpc",
+   "uncertainty": 0.18,
+   "source": "BHG16",
+   "trust": "src",
+   "note": "Juric+2008: 900 pc"
+  },
+  "thick_to_thin_local_density": {
+   "value": 0.04,
+   "unit": "",
+   "uncertainty": 0.02,
+   "source": "BHG16",
+   "trust": "src",
+   "note": "Juric+2008: 0.12"
+  },
+  "thick_to_thin_surface_density_R0": {
+   "value": 0.12,
+   "unit": "",
+   "uncertainty": 0.04,
+   "source": "BHG16",
+   "trust": "src"
+  },
+  "thin_disc_mass": {
+   "value": 35000000000.0,
+   "unit": "Msun",
+   "uncertainty": 10000000000.0,
+   "source": "BHG16",
+   "trust": "src"
+  },
+  "thick_disc_mass": {
+   "value": 6000000000.0,
+   "unit": "Msun",
+   "uncertainty": 3000000000.0,
+   "source": "BHG16",
+   "trust": "src"
+  },
+  "total_stellar_mass": {
+   "value": 50000000000.0,
+   "unit": "Msun",
+   "uncertainty": 10000000000.0,
+   "source": "BHG16 sect. 6.4",
+   "trust": "src",
+   "note": "Licquia & Newman 2015: 6.08 +-1.14e10; McMillan 2017: 5.43e10"
+  },
+  "mcmillan2017_discs": {
+   "value": {
+    "thin": {
+     "Sigma0": 896,
+     "Rd": 2.5,
+     "zd": 0.3
+    },
+    "thick": {
+     "Sigma0": 183,
+     "Rd": 3.02,
+     "zd": 0.9
+    }
+   },
+   "unit": "Msun/pc^2, kpc",
+   "uncertainty": "see paper",
+   "source": "McMillan 2017, MNRAS 465, 76 Table 3",
+   "trust": "src",
+   "note": "mass model, for dynamics"
+  },
+  "local_surface_brightness_V": {
+   "value": {
+    "thin": 19.92,
+    "thick": 4.43,
+    "total": 24.35
+   },
+   "unit": "Lsun,V/pc^2",
+   "uncertainty": "~10%",
+   "source": "Flynn et al. 2006, MNRAS 372, 1149 Table 5 (solar column)",
+   "trust": "src",
+   "note": "= 23.14 / 24.78 / 22.93 V mag/arcsec^2; the Sun sits in an inter-arm region; Flynn estimate +10% for the azimuthal average"
+  },
+  "model_thin_SigmaV_R0": {
+   "value": 21.912000000000003,
+   "unit": "Lsun,V/pc^2",
+   "uncertainty": "~15%",
+   "source": "Flynn+06 thin x 1.10",
+   "trust": "calc"
+  },
+  "model_thick_SigmaV_R0": {
+   "value": 2.5,
+   "unit": "Lsun,V/pc^2",
+   "uncertainty": "+-1.5",
+   "source": "adopted: Flynn+06 gives 4.43 but BHG16's 12% thick surface-mass fraction with an old-population M/L_V ~2.5 gives ~1.5",
+   "trust": "unverified"
+  },
+  "young_light_fraction": {
+   "value": 0.08,
+   "unit": "of thin-disc V light",
+   "uncertainty": "factor 2",
+   "source": "SFR 1.65 Msun/yr (Licquia & Newman 2015) x 100 Myr with M/L_V ~0.07-0.1",
+   "trust": "unverified",
+   "note": "carried in the arms; part of (not added to) the thin disc"
+  },
+  "young_scale_height": {
+   "value": 0.05,
+   "unit": "kpc",
+   "uncertainty": 0.02,
+   "source": "OB stars (Maiz-Apellaniz 2001 ~34 pc for O-B5) [unverified]; masers: rms z = 20 pc (R<7) + 36 pc/kpc (R-7) (Reid+2019 sect. 3.1) [src]",
+   "trust": "unverified"
+  },
+  "truncation": {
+   "value": {
+    "R_t": 14.0,
+    "outer_efold": 1.0
+   },
+   "unit": "kpc",
+   "uncertainty": "R_t 12-16",
+   "source": "DS01 NIR cut-off 10.5 kpc [src]; Minniti+2011 13.9 kpc, Sale+2010 13 kpc [unverified]; Cepheids reach >= 20 kpc (Chen+2019) [src]",
+   "trust": "unverified",
+   "note": "soft edge; not a hard cut"
+  },
+  "flare": {
+   "value": {
+    "starts_R": 8.275,
+    "hz(R)": "hz(R0) exp((R-R0)/10 kpc)"
+   },
+   "unit": "kpc",
+   "uncertainty": "large",
+   "source": "flaring seen in HI and Cepheids (Chen+2019 Fig. 4) [src, qualitative]; amplitude adopted [unverified]",
+   "trust": "unverified"
+  },
+  "warp": {
+   "value": {
+    "form": "z_w = a (R - R_w)^b sin(phi - phi_w), R > R_w",
+    "R_w": 7.72,
+    "a": 0.06,
+    "b": 1.33,
+    "phi_w_deg": 17.5,
+    "linear_alternative": {
+     "R_w": 9.26,
+     "a": 0.148,
+     "b": 1
+    },
+    "R0_used": 8.0
+   },
+   "unit": "kpc, deg",
+   "uncertainty": {
+    "R_w": 0.27,
+    "a": 0.012,
+    "b": 0.08,
+    "phi_w": "1.0 formal, 3 sys"
+   },
+   "source": "Chen et al. 2019, Nature Astronomy 3, 320 (arXiv 1902.00998) Table 1, classical Cepheids",
+   "trust": "src",
+   "note": "phi measured from the Sun in the sense of rotation (same as beta); z>0 (north) towards beta = 107.5 deg, i.e. the 1st/2nd quadrants, as the HI warp. At R = 15 kpc z_w = 0.83 kpc. Line of nodes twists (leading) beyond 12 kpc. DS01 dust warp: R_w 7.0 kpc, quadratic 72.8 pc/kpc^2 [src]"
+  }
+ },
+ "bar_bulge": {
+  "bar_angle": {
+   "value": 28.0,
+   "unit": "deg",
+   "uncertainty": "27 +-2 (b/p bulge, WG13); 28-33 (long bar, WGP15)",
+   "source": "Wegg & Gerhard 2013 (MNRAS 435, 1874); Wegg, Gerhard & Portail 2015 (MNRAS 450, 4050)",
+   "trust": "src",
+   "note": "near end at positive longitudes (1st quadrant): major-axis unit vector towards the near end = (-cos a, +sin a, 0)"
+  },
+  "bp_bulge_scale_lengths": {
+   "value": [
+    0.7,
+    0.44,
+    0.18
+   ],
+   "unit": "kpc",
+   "uncertainty": "",
+   "source": "WG13 (exponential along the axes, inner 1 kpc)",
+   "trust": "src",
+   "note": "axis ratios 10:6.3:2.6; face-on projected 1:2.1 to 2 kpc; X-shape maximal at x = 1.5 +-0.2 kpc"
+  },
+  "long_bar_half_length": {
+   "value": 5.0,
+   "unit": "kpc",
+   "uncertainty": 0.2,
+   "source": "WGP15 (2-component bar); 4.6 +-0.3 for the thin bar alone",
+   "trust": "src",
+   "note": "scale heights: thin bar 180 pc, super-thin 45 pc; masses 7e9 / 3e9 Msun (BHG16)"
+  },
+  "pattern_speed": {
+   "value": 37.5,
+   "unit": "km/s/kpc",
+   "uncertainty": "+-3; literature 33-41",
+   "source": "Portail+2017 model used by Sormani+2022 (37.5) [src]; BHG16 43 +-9 [src]; Sanders+2019 41 +-3; Clarke & Gerhard 2022 33.3 +-1.8 [unverified]",
+   "trust": "src",
+   "note": "corotation ~6 kpc"
+  },
+  "density_law": {
+   "value": {
+    "form": "Sormani et al. 2022 (MNRAS 514, L1; arXiv 2204.13114) analytic fit to the Portail+2017 M2M model: rho = rho_bar1 + rho_bar2 (b/p bar) + rho_bar3 (long bar ends); see mwmodel.s22_bar1/s22_bari",
+    "eq_bar1": "rho1 sech(a^m) [1 + alpha (exp(-a+^n) + exp(-a-^n))] exp(-(r/rcut)^2); a = {[(|x|/x1)^cperp + (|y|/y1)^cperp]^(cpar/cperp) + (|z|/z1)^cpar}^(1/cpar); a+- = sqrt(((x +- c z)/xc)^2 + (y/yc)^2); r = sqrt(x^2+y^2+z^2)",
+    "eq_bar23": "rho_i exp(-a_i^n_i) sech^2(z/z_i) exp(-(R/R_i,out)^n_i,out) exp(-(R_i,in/R)^n_i,in); a_i = [(|x|/x_i)^cperp_i + (|y|/y_i)^cperp_i]^(1/cperp_i)",
+    "params": {
+     "rho1": 0.316,
+     "x1": 0.49,
+     "y1": 0.392,
+     "z1": 0.229,
+     "cpar": 1.991,
+     "cperp": 2.232,
+     "m": 0.873,
+     "alpha": 0.626,
+     "n": 1.94,
+     "c": 1.342,
+     "xc": 0.751,
+     "yc": 0.469,
+     "rcut": 4.37,
+     "rho2": 0.05,
+     "x2": 5.364,
+     "y2": 0.959,
+     "z2": 0.611,
+     "n2": 3.051,
+     "cp2": 0.97,
+     "R2out": 3.19,
+     "R2in": 0.558,
+     "n2out": 16.731,
+     "n2in": 3.196,
+     "rho3": 1743.049,
+     "x3": 0.478,
+     "y3": 0.267,
+     "z3": 0.252,
+     "n3": 0.98,
+     "cp3": 1.879,
+     "R3out": 2.204,
+     "R3in": 7.607,
+     "n3out": -27.291,
+     "n3in": 1.63
+    },
+    "masses_1e10Msun": {
+     "bar1": 1.28,
+     "bar2": 0.33,
+     "bar3": 0.22
+    }
+   },
+   "unit": "1e10 Msun/kpc^3, kpc",
+   "uncertainty": "fit to one dynamical model",
+   "source": "Sormani+2022 Table 1",
+   "trust": "src",
+   "note": "equations reconstructed from the PDF and verified: integrating them gives 1.274/0.337/0.217e10 Msun vs the paper's 1.28/0.33/0.22 [calc]. x along the bar major axis, z to the NGP."
+  },
+  "model_bar_mass_scale": {
+   "value": 0.6,
+   "unit": "x Sormani masses",
+   "uncertainty": "+-0.2",
+   "source": "chosen so bar1+bar2 = 0.97e10 Msun, the bulge+bar EXCESS over exponential discs that run to the centre (Licquia & Newman 2015: 0.91 +-0.07e10 [src]); the full 1.4-1.7e10 Msun in the VVV box (Portail+2015 via BHG16 [src]) includes the inner disc",
+   "trust": "calc"
+  },
+  "bulge_ML_V": {
+   "value": 3.0,
+   "unit": "Msun/Lsun,V",
+   "uncertainty": "+-0.7",
+   "source": "old ~10 Gyr Kroupa population (SSP models)",
+   "trust": "unverified"
+  },
+  "mcmillan2017_bulge": {
+   "value": {
+    "rho0": 98.4,
+    "r0": 0.075,
+    "rcut": 2.1,
+    "q": 0.5,
+    "alpha": 1.8,
+    "M": 9230000000.0
+   },
+   "unit": "Msun/pc^3, kpc",
+   "uncertainty": "",
+   "source": "McMillan 2017 eq. 1 and Table 3 (axisymmetrised Bissantz & Gerhard 2002)",
+   "trust": "src",
+   "note": "axisymmetric alternative"
+  }
+ },
+ "nuclear": {
+  "nuclear_stellar_disc": {
+   "value": {
+    "radius": 0.23,
+    "scale_height": 0.045,
+    "break_radius": 0.09,
+    "mass": 1400000000.0
+   },
+   "unit": "kpc, Msun",
+   "uncertainty": {
+    "radius": 0.02,
+    "scale_height": 0.005,
+    "mass": 600000000.0
+   },
+   "source": "Launhardt, Zylka & Mezger 2002 (A&A 384, 112) abstract; BHG16 (r_NSD 90 pc, h 45 pc)",
+   "trust": "src",
+   "note": "Nuclear bulge luminosity 2.5 +-1e9 Lsun (bolometric/NIR) [src]; model: exponential 75 pc x 45 pc, M/L_V 2.5 [unverified]"
+  },
+  "nuclear_star_cluster": {
+   "value": {
+    "half_light_radius": 0.0042,
+    "mass": 18000000.0,
+    "axis_ratio": 0.71,
+    "L_4.5um": 41000000.0
+   },
+   "unit": "kpc, Msun, Lsun",
+   "uncertainty": {
+    "half_light_radius": 0.0004,
+    "mass": 3000000.0
+   },
+   "source": "Schoedel+2014 via BHG16 sect. 3",
+   "trust": "src",
+   "note": "sub-pixel at galactic scale; a point of light at the centre"
+  }
+ },
+ "spiral_arms": {
+  "form": {
+   "value": "ln(R/R_kink) = -(beta - beta_kink) tan(psi); psi = psi_lt for beta <= beta_kink, psi_gt above",
+   "unit": "",
+   "uncertainty": "",
+   "source": "Reid et al. 2019, ApJ 885, 131 (arXiv 1910.03357) sect. 3",
+   "trust": "src",
+   "note": "beta = Galactocentric azimuth, 0 towards the Sun, increasing in the direction of rotation; R0 = 8.15 kpc in the fits: scale radii by R0/8.15 for R0 = 8.275"
+  },
+  "table2": {
+   "value": {
+    "3kpc_near": {
+     "N": 3,
+     "l_tan": 337.0,
+     "data": [
+      15,
+      18
+     ],
+     "beta_kink": 15,
+     "R_kink": 3.52,
+     "psi_lt": -4.2,
+     "psi_gt": -4.2,
+     "w": 0.18
+    },
+    "Norma": {
+     "N": 11,
+     "l_tan": 327.5,
+     "data": [
+      5,
+      54
+     ],
+     "beta_kink": 18,
+     "R_kink": 4.46,
+     "psi_lt": -1.0,
+     "psi_gt": 19.5,
+     "w": 0.14
+    },
+    "Sct_Cen": {
+     "N": 36,
+     "l_tan": 306.1,
+     "data": [
+      0,
+      104
+     ],
+     "beta_kink": 23,
+     "R_kink": 4.91,
+     "psi_lt": 14.1,
+     "psi_gt": 12.1,
+     "w": 0.23
+    },
+    "Sgr_Car": {
+     "N": 35,
+     "l_tan": 285.6,
+     "data": [
+      2,
+      97
+     ],
+     "beta_kink": 24,
+     "R_kink": 6.04,
+     "psi_lt": 17.1,
+     "psi_gt": 1.0,
+     "w": 0.27
+    },
+    "Local": {
+     "N": 28,
+     "l_tan": null,
+     "data": [
+      -8,
+      34
+     ],
+     "beta_kink": 9,
+     "R_kink": 8.26,
+     "psi_lt": 11.4,
+     "psi_gt": 11.4,
+     "w": 0.31
+    },
+    "Perseus": {
+     "N": 41,
+     "l_tan": null,
+     "data": [
+      -23,
+      115
+     ],
+     "beta_kink": 40,
+     "R_kink": 8.87,
+     "psi_lt": 10.3,
+     "psi_gt": 8.7,
+     "w": 0.35
+    },
+    "Outer": {
+     "N": 11,
+     "l_tan": null,
+     "data": [
+      -16,
+      71
+     ],
+     "beta_kink": 18,
+     "R_kink": 12.24,
+     "psi_lt": 3.0,
+     "psi_gt": 9.4,
+     "w": 0.65
+    }
+   },
+   "unit": "deg, kpc",
+   "uncertainty": "see table (+-)",
+   "source": "Reid+2019 Table 2 (uncertainties: see md)",
+   "trust": "src",
+   "note": "data = azimuth range covered by parallaxes; w = Gaussian 1-sigma width at R_kink"
+  },
+  "width_vs_radius": {
+   "value": "sigma(R) = 0.336 + 0.036 (R - 8.15) kpc (in plane); z rms = 20 pc (R<7), 20 + 36 (R - 7) pc",
+   "unit": "kpc",
+   "uncertainty": "",
+   "source": "Reid+2019 sect. 3 and 3.1",
+   "trust": "src"
+  },
+  "mean_pitch_major_arms": {
+   "value": 10,
+   "unit": "deg",
+   "uncertainty": "",
+   "source": "Reid+2019 sect. 8.1 (length-weighted)",
+   "trust": "src"
+  },
+  "arm_centrelines_for_rendering": {
+   "value": {
+    "Norma_Outer": [
+     {
+      "beta_start": 54.0,
+      "beta_end": 18.0,
+      "R_start": 3.5703,
+      "psi": 19.5,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 18.0,
+      "beta_end": 5.0,
+      "R_start": 4.46,
+      "psi": -1.0,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 5.0,
+      "beta_end": -60.0,
+      "R_start": 4.4424,
+      "psi": -1.0,
+      "status": "tangency",
+      "note": "Norma pitch continued past its 4th-quadrant CO/HI tangency (l = 327.5 deg prior)"
+     },
+     {
+      "beta_start": -60.0,
+      "beta_end": -230.0,
+      "R_start": 4.3553,
+      "psi": 13.452,
+      "status": "joined",
+      "note": "behind the GC, unmeasured: Norma joined to the Outer arm as in Reid+2019 Fig. 1"
+     },
+     {
+      "beta_start": -230.0,
+      "beta_end": -289.0,
+      "R_start": 8.856,
+      "psi": 9.4,
+      "status": "extrapolated",
+      "note": "Outer-arm pitch continued inward (far 1st quadrant)"
+     },
+     {
+      "beta_start": -289.0,
+      "beta_end": -342.0,
+      "R_start": 10.502,
+      "psi": 9.4,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": -342.0,
+      "beta_end": -376.0,
+      "R_start": 12.2399,
+      "psi": 3.0,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": -376.0,
+      "beta_end": -480.0,
+      "R_start": 12.6265,
+      "psi": 3.0,
+      "status": "extrapolated",
+      "note": "Outer arm into the 3rd quadrant"
+     }
+    ],
+    "Sct_Cen_OSC": [
+     {
+      "beta_start": 104.0,
+      "beta_end": 23.0,
+      "R_start": 3.6263,
+      "psi": 12.1,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 23.0,
+      "beta_end": 0.0,
+      "R_start": 4.9101,
+      "psi": 14.1,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 0.0,
+      "beta_end": -240.0,
+      "R_start": 5.431,
+      "psi": 14.1,
+      "status": "co_traced",
+      "note": "Centaurus tangency (l = 306 deg), then behind the GC to the Outer-Scutum-Centaurus arm (CO: Dame & Thaddeus 2011; maser G007.47+00.05, Sanna+2017)"
+     }
+    ],
+    "Sgr_Car": [
+     {
+      "beta_start": 225.0,
+      "beta_end": 97.0,
+      "R_start": 4.243,
+      "psi": 8.425,
+      "status": "extrapolated",
+      "note": "inner end taken to the bar near (X,Y) = (-3,-3) kpc by symmetry with Norma (Reid+2019 3.2.3)"
+     },
+     {
+      "beta_start": 97.0,
+      "beta_end": 24.0,
+      "R_start": 5.9071,
+      "psi": 1.0,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 24.0,
+      "beta_end": 2.0,
+      "R_start": 6.0399,
+      "psi": 17.1,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 2.0,
+      "beta_end": -33.0,
+      "R_start": 6.7972,
+      "psi": 17.1,
+      "status": "tangency",
+      "note": "to the Carina tangency (l = 283 deg prior)"
+     },
+     {
+      "beta_start": -33.0,
+      "beta_end": -200.0,
+      "R_start": 8.2025,
+      "psi": 10.0,
+      "status": "co_traced",
+      "note": "pitch 10 deg to follow the CO l-v trace of the Carina arm (Reid+2019 3.2.3)"
+     }
+    ],
+    "Perseus": [
+     {
+      "beta_start": 262.0,
+      "beta_end": 115.0,
+      "R_start": 4.9026,
+      "psi": 8.7,
+      "status": "extrapolated",
+      "note": "inner part through the far 4th quadrant; may start near (X,Y) = (-3.5,-0.5) kpc (Reid+2019 3.2.4)"
+     },
+     {
+      "beta_start": 115.0,
+      "beta_end": 40.0,
+      "R_start": 7.2599,
+      "psi": 8.7,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 40.0,
+      "beta_end": -23.0,
+      "R_start": 8.87,
+      "psi": 10.3,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": -23.0,
+      "beta_end": -120.0,
+      "R_start": 10.8319,
+      "psi": 10.3,
+      "status": "extrapolated",
+      "note": "3rd quadrant: star formation weakens (Koo+2017); Gaia DR3 sees an outer continuation"
+     }
+    ],
+    "Local": [
+     {
+      "beta_start": 34.0,
+      "beta_end": 9.0,
+      "R_start": 7.5643,
+      "psi": 11.4,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": 9.0,
+      "beta_end": -8.0,
+      "R_start": 8.26,
+      "psi": 11.4,
+      "status": "measured",
+      "note": "Reid+2019 Table 2 fit to maser parallaxes"
+     },
+     {
+      "beta_start": -8.0,
+      "beta_end": -40.0,
+      "R_start": 8.7692,
+      "psi": 11.4,
+      "status": "gaia_young",
+      "note": "Gaia EDR3 young stars: the Local arm extends >= 4 kpc into the 3rd quadrant (Poggio+2021)"
+     }
+    ],
+    "3kpc_near": [
+     {
+      "beta_start": 18.0,
+      "beta_end": 15.0,
+      "R_start": 3.5336,
+      "psi": -4.2,
+      "status": "measured",
+      "note": "bar-related, 3 sources only"
+     }
+    ]
+   },
+   "unit": "deg (unwrapped beta), kpc (Reid scale)",
+   "uncertainty": "status per segment",
+   "source": "Reid 2019 Table 2 + text (tangency priors, CO traces) + Poggio+2021",
+   "trust": "calc",
+   "note": "R(beta) = R_start exp(-(beta - beta_start) tan psi). status: measured = within the parallax data; tangency = constrained by CO/HI tangent longitude; co_traced = CO l-v trace with kinematic distances; gaia_young = Gaia young-star overdensities; joined/extrapolated = assumption (far side of the GC)"
+  },
+  "gaia_updates": {
+   "value": "Gaia EDR3 UMS stars (Poggio+2021, A&A 651, A104) and Gaia DR3 OB stars/Cepheids (Gaia Collab., Drimmel+2023, A&A 674, A37): Local arm >= 8 kpc long, extends >= 4 kpc into the 3rd quadrant; larger Perseus pitch in the 3rd quadrant; an outer arm continuing Perseus; RGB stars show the bar but no clear spiral density",
+   "unit": "",
+   "uncertainty": "",
+   "source": "abstracts of arXiv 2103.01970 and 2206.06207",
+   "trust": "src"
+  },
+  "contrast": {
+   "value": {
+    "young_stars_masers_HII": "arm-confined (essentially all masers lie on arms; arm/inter-arm >~ 5-10)",
+    "dust_gas": "arm/inter-arm ~ 2-4 (DS01 dust arms rho_a g(R) vs disc: ~3 at R0)",
+    "old_stars_NIR": "+10% on the azimuthal mean at R0 (Flynn+06 from Bissantz & Gerhard 2002); DS01 K-band arm amplitude B_K = 1.28 +-0.24 but carried by a ~18 Myr population",
+    "model": {
+     "old_arm_amp": 0.25,
+     "old_width_factor": 3.0,
+     "young_width_factor": 2.0,
+     "dust_arm_amp": 3.0
+    }
+   },
+   "unit": "",
+   "uncertainty": "factor ~2",
+   "source": "DS01 Table 1-2 [src]; Flynn+06 [src]; external-galaxy arm contrasts [unverified]",
+   "trust": "summary"
+  }
+ },
+ "dust": {
+  "model": {
+   "value": "tau_V/kpc = k exp(-R/h_r) sech^2((z - z_warp)/h_z(R)) (1 + A_d S_arm)/<1 + A_d S_arm>_ring; hole inside 0.5 R0: value at 0.5 R0 x exp(-((R - 0.5R0)/0.25R0)^2); h_z(R) = h0 + 14.8 pc/kpc (R - 4.4 kpc) beyond 4.4 kpc",
+   "unit": "",
+   "uncertainty": "",
+   "source": "Drimmel & Spergel 2001 (ApJ 556, 181; arXiv astro-ph/0101259) eqs. 13-14 + Table 1; arms from Reid 2019",
+   "trust": "calc"
+  },
+  "scale_length": {
+   "value": 2.26,
+   "unit": "kpc",
+   "uncertainty": 0.16,
+   "source": "DS01 Table 1 (0.28 R0 for R0 = 8 kpc); model uses 0.28 x 8.275 = 2.34",
+   "trust": "src"
+  },
+  "scale_height": {
+   "value": 0.1344,
+   "unit": "kpc",
+   "uncertainty": 0.0085,
+   "source": "DS01 Table 1 (sech^2 scale)",
+   "trust": "src"
+  },
+  "flare": {
+   "value": 0.0148,
+   "unit": "kpc/kpc beyond 4.40 kpc",
+   "uncertainty": 0.0099,
+   "source": "DS01 Table 1",
+   "trust": "src"
+  },
+  "arms_DS01": {
+   "value": {
+    "rho_a": 162,
+    "r_m": 6.71,
+    "r_a": 2.07,
+    "c_a_pc_per_kpc": 64.1,
+    "h0_a_pc": 80.0,
+    "Sgr_Car_reduction": 0.407
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "DS01 Table 1",
+   "trust": "src",
+   "note": "Gaussian arm half-width w = c_a R (sigma = 0.045 R, close to Reid's 0.336 kpc at R0)"
+  },
+  "AV_per_kpc_midplane_R0": {
+   "value": 1.0,
+   "unit": "mag/kpc",
+   "uncertainty": "0.7-1.8",
+   "source": "calibration choice: diffuse-ISM averages ~0.7 mag/kpc to the classic 1.8 mag/kpc",
+   "trust": "unverified",
+   "note": "model at the Sun's azimuth: 1.29 mag/kpc"
+  },
+  "model_checks": {
+   "value": {
+    "A_V_Sun_to_SgrA": 23.9,
+    "A_V_Sun_to_NGP": 0.217,
+    "faceon_column_A_V_by_R": {
+     "2": 0.546,
+     "4": 1.568,
+     "6": 0.835,
+     "8.275": 0.382,
+     "12": 0.1
+    }
+   },
+   "unit": "mag",
+   "uncertainty": "",
+   "source": "integrated through this model",
+   "trust": "calc",
+   "note": "observed: A_Ks ~2.4-2.7 to Sgr A* i.e. A_V ~20-45 depending on the law [unverified]; NGP E(B-V) ~0.015-0.02 i.e. A_V ~0.05 [unverified]. The model has no Local Bubble (Sun really sits in a ~100 pc cavity)."
+  },
+  "extinction_law": {
+   "value": {
+    "law": "CCM89 R_V = 3.1",
+    "A_B/A_V": 1.2999,
+    "A_channel/A_V_linear_sRGB": [
+     0.848,
+     1.0137,
+     1.3239
+    ],
+    "A_Halpha/A_V": 0.8177
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "Cardelli, Clayton & Mathis 1989 [unverified coefficients from memory]; channel factors computed for the whole-MW SED through a tau_V = 0.2 screen",
+   "trust": "calc",
+   "note": "line of sight: A_V = 1.0857 * integral tau_V/kpc ds; channel transmission exp(-tau_V k_ch)"
+  },
+  "scattering_note": {
+   "value": "absorption only; dust albedo ~0.6 in V would return part of the light, so a pure-absorption model over-attenuates face-on by ~30-50% of the attenuation",
+   "unit": "",
+   "uncertainty": "",
+   "source": "general RT result",
+   "trust": "unverified"
+  }
+ },
+ "hii_and_young": {
+  "wise_hii_catalogue": {
+   "value": {
+    "total": 8000,
+    "known_HII": 1500,
+    "radio_candidates": 2500,
+    "radio_quiet": 4000,
+    "with_distances": 1500
+   },
+   "unit": "objects",
+   "uncertainty": "",
+   "source": "Anderson et al. 2014, ApJS 212, 1 (arXiv 1312.6202) abstract",
+   "trust": "src",
+   "note": "concentrated in the arms and the 4-8 kpc molecular ring, more confined to the plane in the inner Galaxy"
+  },
+  "SFR": {
+   "value": 1.65,
+   "unit": "Msun/yr",
+   "uncertainty": 0.19,
+   "source": "Licquia & Newman 2015 (ApJ 806, 96)",
+   "trust": "src",
+   "note": "Kroupa IMF; Chomiuk & Povich 2011: 1.9 +-0.4"
+  },
+  "L_Halpha_intrinsic": {
+   "value": 3.07e+41,
+   "unit": "erg/s",
+   "uncertainty": "+-25%",
+   "source": "SFR with Kennicutt & Evans 2012: log SFR = log L(Ha) - 41.27 [unverified]",
+   "trust": "calc",
+   "note": "before dust; total line light incl. [NII], Hbeta, [OIII], [SII]: 6.42e+41 erg/s = 1.68e+08 Lsun"
+  },
+  "hii_emission_luminance": {
+   "value": 122000000.0,
+   "unit": "Lsun,Y (luminance-equivalent)",
+   "uncertainty": "factor 2",
+   "source": "this file",
+   "trust": "calc",
+   "note": "0.41% of the stellar luminance: negligible for the whole-galaxy colour, visible as pink knots in the arms at close range"
+  },
+  "hii_line_colour": {
+   "value": [
+    2.2373,
+    0.6288,
+    1.0333
+   ],
+   "unit": "linear sRGB, Y=1",
+   "uncertainty": "",
+   "source": "lines: Halpha 1, [NII]6584 0.30, [NII]6548 0.10, Hbeta 1/2.86 (case B), [OIII]5007 0.15, 4959 0.05, [SII] 0.08+0.06 [unverified ratios]",
+   "trust": "calc",
+   "note": "out of gamut, desaturated towards white at constant Y"
+  }
+ },
+ "luminosity_colour": {
+  "M_V_galaxy": {
+   "value": -21.37,
+   "unit": "mag",
+   "uncertainty": 0.4,
+   "source": "BHG16 Table 2 (from LNB15 analogues; R0 = 8.2, Rd = 2.6)",
+   "trust": "src",
+   "note": "LNB15 Table 3: M_V - 5 log h = -20.74 (+0.37/-0.39) -> -21.51 for h = 0.7; vdKruit 1986 M_B = -20.3, B-V 0.83; dVaucouleurs 1983 M_B -20.2, B-V 0.53"
+  },
+  "L_V_galaxy_literature": {
+   "value": 29600000000.0,
+   "unit": "Lsun,V",
+   "uncertainty": "+-40%",
+   "source": "from BHG16 M_V",
+   "trust": "calc"
+  },
+  "integrated_colours_faceon": {
+   "value": {
+    "U-B": 0.149,
+    "B-V": 0.744,
+    "V-R": 0.541,
+    "R-I": 0.598,
+    "u-r": 2.043,
+    "g-r": 0.682,
+    "r-i": 0.296
+   },
+   "unit": "mag",
+   "uncertainty": {
+    "B-V": "+0.068/-0.054",
+    "g-r": "+0.066/-0.056"
+   },
+   "source": "Licquia, Newman & Brinchmann 2015 Tables 1, 3",
+   "trust": "src",
+   "note": "BHG16 Table 2: B-V 0.73, g-r 0.65, M/L_V = 1.70"
+  },
+  "flynn_I_band": {
+   "value": {
+    "L_I_total": 38000000000.0,
+    "M_I": -22.3,
+    "L_I_disc": "2.5-3e10",
+    "L_bulge_NIR": 10000000000.0
+   },
+   "unit": "Lsun",
+   "uncertainty": "+-0.6e10",
+   "source": "Flynn+06 sect. 5",
+   "trust": "src"
+  },
+  "model_component_L_V": {
+   "value": {
+    "thin_old": 20200000000.0,
+    "young": 1020000000.0,
+    "thick": 3870000000.0,
+    "bulge_bar": 3220000000.0,
+    "long_bar": 650000000.0,
+    "nsd": 568000000.0
+   },
+   "unit": "Lsun,V",
+   "uncertainty": "+-30%",
+   "source": "this model, integrated",
+   "trust": "calc"
+  },
+  "model_component_share_V": {
+   "value": {
+    "thin_old": 0.684,
+    "young": 0.034,
+    "thick": 0.131,
+    "bulge_bar": 0.109,
+    "long_bar": 0.022,
+    "nsd": 0.019
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "this model",
+   "trust": "calc"
+  },
+  "model_L_V_total": {
+   "value": 29500000000.0,
+   "unit": "Lsun,V",
+   "uncertainty": "+-30%",
+   "source": "this model",
+   "trust": "calc",
+   "note": "M_V = -21.37 (literature -21.37 +-0.4)"
+  },
+  "model_dust_attenuation": {
+   "value": {
+    "faceon_mag": 0.278,
+    "edgeon_mag": 1.166,
+    "faceon_E_B_V": 0.07
+   },
+   "unit": "mag",
+   "uncertainty": "",
+   "source": "this model, absorption only",
+   "trust": "calc"
+  },
+  "model_intrinsic_B_V": {
+   "value": 0.674,
+   "unit": "mag",
+   "uncertainty": "",
+   "source": "this model, no dust",
+   "trust": "calc"
+  },
+  "component_colours": {
+   "value": {
+    "whole_MW_faceon_LNB15": {
+     "rgb_linear_Y1": [
+      1.2328,
+      0.9466,
+      0.8433
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "UB": 0.149,
+      "BV": 0.744,
+      "VR": 0.541,
+      "RI": 0.598
+     },
+     "synthetic_B_minus_V": 0.744,
+     "synthetic_g_minus_r_AB": 0.666,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "Licquia, Newman & Brinchmann 2015 (ApJ 809, 96) Table 3, rest-frame z=0 Johnson-Cousins; colour of SDSS Milky-Way analogues, i.e. as seen from outside at low inclination INCLUDING their own dust",
+     "colour_source_trust": "src"
+    },
+    "whole_MW_BHG16": {
+     "rgb_linear_Y1": [
+      1.234,
+      0.945,
+      0.8552
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "UB": 0.14,
+      "BV": 0.73,
+      "VR": 0.54,
+      "RI": 0.58
+     },
+     "synthetic_B_minus_V": 0.73,
+     "synthetic_g_minus_r_AB": 0.659,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "Bland-Hawthorn & Gerhard 2016 (ARA&A 54, 529) Table 2",
+     "colour_source_trust": "src"
+    },
+    "thin_disc_solar_column": {
+     "rgb_linear_Y1": [
+      1.0605,
+      0.9755,
+      1.0641
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.53,
+      "VI": 0.84
+     },
+     "synthetic_B_minus_V": 0.53,
+     "synthetic_g_minus_r_AB": 0.372,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "Flynn et al. 2006 (MNRAS 372, 1149) Table 5, thin disc, column (surface) colours",
+     "colour_source_trust": "src"
+    },
+    "thick_disc": {
+     "rgb_linear_Y1": [
+      1.2615,
+      0.9491,
+      0.7343
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.89,
+      "VI": 1.13
+     },
+     "synthetic_B_minus_V": 0.89,
+     "synthetic_g_minus_r_AB": 0.772,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "Flynn et al. 2006 Table 5, thick disc column colours",
+     "colour_source_trust": "src"
+    },
+    "solar_column_total": {
+     "rgb_linear_Y1": [
+      1.0943,
+      0.9709,
+      1.0107
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.58,
+      "VI": 0.9
+     },
+     "synthetic_B_minus_V": 0.58,
+     "synthetic_g_minus_r_AB": 0.435,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "Flynn et al. 2006 Table 5, total local column",
+     "colour_source_trust": "src"
+    },
+    "bulge_bar": {
+     "rgb_linear_Y1": [
+      1.296,
+      0.9434,
+      0.6891
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.95,
+      "VI": 1.2
+     },
+     "synthetic_B_minus_V": 0.95,
+     "synthetic_g_minus_r_AB": 0.838,
+     "fit_residual_max": 0.0,
+     "trust": "calc_from_unverified",
+     "colour_source": "old (~10 Gyr), ~solar-metallicity stellar population (SSP models, e.g. Maraston 2005 / BC03); no direct integrated measurement of the dust-free Galactic bulge light was found",
+     "colour_source_trust": "unverified"
+    },
+    "young_arm_light": {
+     "rgb_linear_Y1": [
+      0.6723,
+      1.0231,
+      1.7359
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.05,
+      "VI": 0.15
+     },
+     "synthetic_B_minus_V": 0.05,
+     "synthetic_g_minus_r_AB": -0.339,
+     "fit_residual_max": 0.0001,
+     "trust": "calc_from_unverified",
+     "colour_source": "continuous star formation over ~100 Myr (Starburst99-like); dominated by B/A stars",
+     "colour_source_trust": "unverified"
+    },
+    "thin_disc_old_calibrated": {
+     "rgb_linear_Y1": [
+      1.1202,
+      0.9682,
+      0.9615
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.6291755159409007,
+      "VI": 0.9198913878412811
+     },
+     "synthetic_B_minus_V": 0.629,
+     "synthetic_g_minus_r_AB": 0.489,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "B-V solved so that the rendered face-on Galaxy (with this model's dust) has LNB15 B-V = 0.744; V-I interpolated on the Flynn+06 thin/thick colour line"
+    },
+    "thin_disc_total_calibrated": {
+     "rgb_linear_Y1": [
+      1.0955,
+      0.9718,
+      0.9982
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.5930554782062147,
+      "VI": 0.8698913878412811
+     },
+     "synthetic_B_minus_V": 0.593,
+     "synthetic_g_minus_r_AB": 0.443,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "old + young thin disc, luminosity-weighted"
+    },
+    "whole_MW_dust_free_model": {
+     "rgb_linear_Y1": [
+      1.1538,
+      0.9627,
+      0.9172
+     ],
+     "desaturated": false,
+     "input_colours": {
+      "BV": 0.6741340143154367,
+      "VI": 1.0
+     },
+     "synthetic_B_minus_V": 0.674,
+     "synthetic_g_minus_r_AB": 0.548,
+     "fit_residual_max": 0.0,
+     "trust": "calc",
+     "colour_source": "whole Galaxy WITHOUT dust in this model; V-I ~1.0 assumed"
+    }
+   },
+   "unit": "linear sRGB, Y=1",
+   "uncertainty": "~2-3% per channel for the fit; colour inputs dominate",
+   "source": "colours -> smooth SED = Sun x r(lambda) fitted to the Bessell UBVRI band ratios relative to the Sun (U-B 0.166, B-V 0.653, V-Rc 0.356, R-I 0.345), integrated against CIE 1931 2deg, XYZ -> sRGB (IEC 61966-2-1)",
+   "trust": "calc",
+   "note": "renderer mapping: thin_old -> thin_disc_old_calibrated, young -> young_arm_light, thick -> thick_disc, bulge/bar/NSD -> bulge_bar, long bar -> thin_disc_old_calibrated"
+  },
+  "component_to_colour_map": {
+   "value": {
+    "thin_old": "thin_disc_old_calibrated",
+    "young": "young_arm_light",
+    "thick": "thick_disc",
+    "bulge_bar": "bulge_bar",
+    "long_bar": "thin_disc_old_calibrated",
+    "nsd": "bulge_bar"
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "this model",
+   "trust": "calc"
+  }
+ },
+ "external_view": {
+  "surface_brightness_V": {
+   "value": {
+    "faceon_centre_with_dust": 15.79,
+    "faceon_centre_no_dust": 15.77,
+    "faceon_R0_ring_mean_with_dust": 23.09,
+    "faceon_R0_ring_mean_no_dust": 22.91,
+    "faceon_Sun_position_no_dust": 22.86,
+    "edgeon_centre_midplane_with_dust": 22.21,
+    "edgeon_centre_peak_with_dust": 18.56,
+    "edgeon_bulge_at_z_1kpc_with_dust": 20.09,
+    "edgeon_projected_R0_midplane_with_dust": 22.38,
+    "edgeon_projected_R0_peak_with_dust": 21.53
+   },
+   "unit": "mag/arcsec^2",
+   "uncertainty": "+-0.3",
+   "source": "this model (absorption-only dust)",
+   "trust": "calc",
+   "note": "literature check: solar column 22.93 (Flynn+06) [src]; Freeman-law disc central 21.65 B (21.0 V) for typical spirals [unverified]"
+  },
+  "R25_B_faceon": {
+   "value": 11.75,
+   "unit": "kpc",
+   "uncertainty": "+-1.5",
+   "source": "this model",
+   "trust": "calc",
+   "note": "Chen+2019 quote R25 = 3 Rd = 7.8 kpc (Rd 2.6)"
+  },
+  "R50_V_faceon": {
+   "value": 3.48,
+   "unit": "kpc",
+   "uncertainty": "+-0.7",
+   "source": "this model",
+   "trust": "calc",
+   "note": "Lian+2024: 5.75 +-0.38 kpc [summary]"
+  },
+  "radial_profile_V_faceon": {
+   "value": [
+    [
+     0.0,
+     18.17
+    ],
+    [
+     1.0,
+     19.61
+    ],
+    [
+     2.0,
+     20.49
+    ],
+    [
+     3.0,
+     21.19
+    ],
+    [
+     4.0,
+     21.66
+    ],
+    [
+     5.0,
+     22.01
+    ],
+    [
+     6.0,
+     22.37
+    ],
+    [
+     7.0,
+     22.72
+    ],
+    [
+     8.0,
+     23.08
+    ],
+    [
+     9.0,
+     23.46
+    ],
+    [
+     10.0,
+     23.86
+    ],
+    [
+     11.0,
+     24.26
+    ],
+    [
+     12.0,
+     24.66
+    ],
+    [
+     13.0,
+     25.08
+    ],
+    [
+     14.0,
+     25.74
+    ],
+    [
+     15.0,
+     27.25
+    ],
+    [
+     16.0,
+     28.82
+    ],
+    [
+     17.0,
+     30.34
+    ],
+    [
+     18.0,
+     31.86
+    ],
+    [
+     19.0,
+     33.38
+    ]
+   ],
+   "unit": "[R kpc, mag/arcsec^2]",
+   "uncertainty": "",
+   "source": "this model, ring means with dust",
+   "trust": "calc"
+  },
+  "observers": {
+   "value": {
+    "M31": {
+     "galactocentric_distance_kpc": 769.0,
+     "inclination_deg": 68.6,
+     "seen_from": "south",
+     "attenuation_mag": 0.57,
+     "m_V": 3.63,
+     "angular_diameter_deg_of_30kpc": 2.24
+    },
+    "LMC": {
+     "galactocentric_distance_kpc": 49.0,
+     "inclination_deg": 56.7,
+     "seen_from": "south",
+     "attenuation_mag": 0.44,
+     "m_V": -2.48,
+     "angular_diameter_deg_of_30kpc": 35.07
+    },
+    "faceon_50kpc": {
+     "m_V": -2.59,
+     "note": "observer above the NGP, distant-observer approximation (orthographic)"
+    },
+    "edgeon_50kpc": {
+     "m_V": -1.7,
+     "note": "observer in the plane along +y"
+    },
+    "faceon_100kpc": {
+     "m_V": -1.09,
+     "note": "observer above the NGP, distant-observer approximation (orthographic)"
+    },
+    "edgeon_100kpc": {
+     "m_V": -0.2,
+     "note": "observer in the plane along +y"
+    }
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "this model (orthographic, total flux through the model's dust)",
+   "trust": "calc",
+   "note": "m_V from M31 (765 kpc, Cepheid/TRGB distance [unverified]) and from the LMC; the Galaxy would be a naked-eye object (m ~ 3) from M31"
+  },
+  "analogues": {
+   "value": {
+    "NGC4565": "edge-on Sb, R ~ 12 Mpc, prominent dust lane and boxy/peanut bulge [unverified]",
+    "M83": "face-on barred SABc [unverified]",
+    "NGC891": "edge-on Sb, closest MW analogue in size and dust lane",
+    "M109/NGC1073/NGC4314": "barred, bar-lens inner structure (BHG16 Fig. 10 compares NGC 4314)"
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "general",
+   "trust": "unverified"
+  }
+ },
+ "rotation": {
+  "eilers2019": {
+   "value": {
+    "v_c_R0": 229.0,
+    "dvdR": -1.7,
+    "range_kpc": [
+     5,
+     25
+    ]
+   },
+   "unit": "km/s, km/s/kpc",
+   "uncertainty": {
+    "v_c": "+-0.2 stat, 2-5% sys",
+    "dvdR": "+-0.1 stat, 0.46 sys"
+   },
+   "source": "Eilers et al. 2019, ApJ 871, 120 (arXiv 1810.09466) eq. 7",
+   "trust": "src",
+   "note": "v_c(R) = 229.0 - 1.7 (R - R0) km/s for 5 < R < 25 kpc; rise inside 5 kpc from the bar (not measured there)"
+  },
+  "halo_mcmillan2017": {
+   "value": {
+    "rho0": 0.00854,
+    "r_h": 19.6,
+    "profile": "NFW",
+    "M_vir": 1370000000000.0
+   },
+   "unit": "Msun/pc^3, kpc, Msun",
+   "uncertainty": "",
+   "source": "McMillan 2017 Table 3",
+   "trust": "src",
+   "note": "only for a rotation-curve animation; invisible"
+  },
+  "reid2019_theta0": {
+   "value": 236,
+   "unit": "km/s",
+   "uncertainty": 7,
+   "source": "Reid+2019 Table 3 fit A5 (R0 8.15)",
+   "trust": "src"
+  }
+ },
+ "model_parameters": {
+  "value": {
+   "R0": 8.275,
+   "z_sun": 0.0208,
+   "thin_Rd": 2.6,
+   "thin_hz": 0.3,
+   "thin_SigmaV_R0": 21.912000000000003,
+   "young_frac": 0.08,
+   "young_hz": 0.05,
+   "young_width_factor": 2.0,
+   "young_inner_taper_R": 3.5,
+   "young_tau_Myr": 20.0,
+   "spiral_corotation": 6.66,
+   "V0": 229.0,
+   "old_arm_amp": 0.25,
+   "old_width_factor": 3.0,
+   "trunc_R": 14.0,
+   "trunc_scale": 1.0,
+   "flare_R": 8.275,
+   "flare_scale": 10.0,
+   "thick_Rd": 2.0,
+   "thick_hz": 0.9,
+   "thick_SigmaV_R0": 2.5,
+   "bar_angle": 28.0,
+   "bar_mass_scale": 0.6,
+   "bar_ML_V": 3.0,
+   "longbar_ML_V": 2.0,
+   "nsd_mass": 1400000000.0,
+   "nsd_R": 0.075,
+   "nsd_hz": 0.045,
+   "nsd_ML_V": 2.5,
+   "warp_Rw": 7.72,
+   "warp_a": 0.06,
+   "warp_b": 1.33,
+   "warp_phiw": 17.5,
+   "dust_hr": 2.3376875,
+   "dust_hz": 0.1344,
+   "dust_flare_R": 4.4,
+   "dust_flare_k": 0.0148,
+   "dust_hole_R": 4.1375,
+   "dust_hole_w": 2.06875,
+   "dust_arm_amp": 3.0,
+   "AV_per_kpc_R0": 1.0
+  },
+  "unit": "see mwmodel.py",
+  "uncertainty": "",
+  "source": "mwmodel.P (adopted values used for the previews)",
+  "trust": "calc"
+ }
+}

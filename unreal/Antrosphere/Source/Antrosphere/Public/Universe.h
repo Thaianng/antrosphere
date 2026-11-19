@@ -95,6 +95,17 @@ public:
 	/** Rebuild the scene for a camera at CamKm (heliocentric ecliptic km); Light is the body whose sunlight we see. */
 	void Place(const FVector& CamKm, int32 LitBody);
 
+	/** The Milky Way (Data/milkyway.json): galactocentric kpc of a heliocentric ecliptic point, the Galactic centre in
+	 *  heliocentric ecliptic km, and how much the view is "from outside" (0 at the Sun: the sky map, catalog stars and
+	 *  deep-sky images; 1 beyond ~1 kpc: the ray-marched model), from the camera's distance to the Sun. */
+	bool HasGalaxy() const { return bHasGalaxy; }
+	FVector GalacticKpc(const FVector& Km) const;
+	FVector GalacticCentreKm() const;
+	FVector GalacticToEcliptic(const FVector& G) const { return EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z; }
+	FVector SunGalacticKpc() const { return SunGalKpc; }
+	double GalaxyWeight() const { return GalaxyW; }
+	static constexpr double KmPerKpc = 3.0856775814913673e16;
+
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
 	bool Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const;
 
@@ -127,6 +138,8 @@ private:
 	void LoadPhotometry();
 	void LoadStars();
 	void LoadDeepSky();
+	void LoadGalaxy();
+	void UpdateGalaxy();
 	void LoadPhaseCurves();
 	void LoadComets();
 	void UpdateComets();
@@ -149,6 +162,15 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StarShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> DeepSky;     // galaxies, nebulae, clusters: one calibrated image quad each
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DeepSkyShades;
+	TArray<double> DeepSkyNits;                                    // each image's NitsPerUnit, before the galaxy fade
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SkyShade;     // the Milky Way map seen from the Sun
+	double SkyNits = 0;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> GalaxyShell;      // the Milky Way from outside, ray-marched
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GalaxyShade;
+	bool bHasGalaxy = false;
+	FVector EclToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
+	FVector SunGalKpc = FVector(-8.275, 0, 0.0208);
+	double GalaxyW = 0, GalaxyWShown = -1;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CometMesh;      // one section per comet: coma, dust and ion tail blobs

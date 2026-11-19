@@ -10,6 +10,10 @@ namespace
 {
 	FString Distance(double Km)
 	{
+		constexpr double Ly = 9.4607304725808e12;
+		if (Km >= 1e6 * Ly) return FString::Printf(TEXT("%.2f triệu năm ánh sáng"), Km / Ly / 1e6);
+		if (Km >= 1000 * Ly) return FString::Printf(TEXT("%s năm ánh sáng"), *FText::AsNumber(FMath::RoundToInt64(Km / Ly / 100) * 100).ToString());
+		if (Km >= 0.1 * Ly) return FString::Printf(TEXT("%.3g năm ánh sáng"), Km / Ly);
 		if (Km >= 0.1 * 149597870.7) return FString::Printf(TEXT("%.2f AU"), Km / 149597870.7);
 		if (Km >= 10000) return FString::Printf(TEXT("%s km"), *FText::AsNumber(FMath::RoundToInt64(Km)).ToString());
 		if (Km >= 10) return FString::Printf(TEXT("%.0f km"), Km);
@@ -49,9 +53,25 @@ void AExplorerHUD::DrawHUD()
 	const TArray<FBody>& L = U->Catalog().Bodies();
 	const int32 Focus = Pawn->FocusBody();
 
+	// The Galaxy from outside: the Sun's place and the centre instead of the bodies, which have shrunk to one point.
+	const bool bOutside = U->GalaxyWeight() > 0.5;
+	if (bOutside)
+	{
+		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
+		const TPair<FVector, FString> Marks[] = {{SunKm, TEXT("Mặt Trời (chúng ta ở đây)")}, {U->GalacticCentreKm(), TEXT("tâm Ngân Hà · Sgr A*")}};
+		for (const auto& M : Marks)
+		{
+			FVector2D S;
+			if (!PC->ProjectWorldLocationToScreen(U->ToScene(M.Key), S)) continue;
+			const FLinearColor C(0.75f, 0.85f, 1.f, 0.85f);
+			DrawRect(C, S.X - 1.5f, S.Y - 1.5f, 3, 3);
+			DrawText(M.Value, C, S.X + 7, S.Y - 8, Small, 1.0f);
+		}
+	}
+
 	// Labels: planets, dwarfs and the Sun always; moons and small bodies only once they separate from their parent.
 	TArray<FVector2D> Placed;
-	for (int32 I = 0; I < L.Num(); ++I)
+	for (int32 I = 0; I < L.Num() && !bOutside; ++I)
 	{
 		FVector Loc;
 		double R;
@@ -96,7 +116,15 @@ void AExplorerHUD::DrawHUD()
 	const FString Meter = Pawn->ExposureOffsetEV() != 0 ? FString::Printf(TEXT(" (lệch %+.0f EV so với đo sáng)"), Pawn->ExposureOffsetEV()) : FString(TEXT(" (đo sáng tự động)"));
 	DrawText(FString::Printf(TEXT("phơi sáng EV100 %.1f"), Pawn->ExposureEV100()) + Meter + (U->bGlare ? TEXT("  ·  lóa: như mắt người") : TEXT("  ·  lóa: tắt")),
 		FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
-	if (L.IsValidIndex(Focus))
+	if (Pawn->InGalaxy())
+	{
+		DrawText(TEXT("Ngân Hà"), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
+		DrawText(FString::Printf(TEXT("cách tâm %s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
+			*Distance(Pawn->Altitude()), *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
+			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+	}
+	else if (L.IsValidIndex(Focus))
 	{
 		DrawText(L[Focus].NameVi, FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
 		const FString Where = L[Focus].Kind == EBodyKind::Star ? FString::Printf(TEXT("độ cao %s"), *Distance(Pawn->Altitude()))
@@ -109,7 +137,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);
