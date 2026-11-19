@@ -413,3 +413,9 @@ Ba video tham chiếu đều dùng đề tài "thứ phá vỡ lý thuyết / c�
 - IDEA-305: **Đĩa Vàng có "làm lộ" Trái Đất theo thuyết khu rừng tối không?** (comment FB 18/11)
   - Trả lời: Voyager nhỏ, chậm, 40.000 năm mới đi ngang Gliese 445; sóng radio/TV đã lan xa hơn. Tranh luận METI.
   - Dạng: phim ngắn hoặc Reel gây tranh luận.
+- IDEA-306: **Sửa máy tính cách 24 tỷ km: vụ chip nhớ hỏng của Voyager 1 (11/2023 → 4/2024)** (comment FB 18/11 "máy tính 50 năm không sự cố sao")
+  - Câu chuyện: tàu gửi về dữ liệu vô nghĩa, kỹ sư dò ra một chip trong máy tính FDS hỏng, chia nhỏ phần mềm chuyển sang chỗ nhớ khác, mỗi lệnh đi mất ~22,5 giờ.
+  - Dạng: Reel kể chuyện kiểu "phá án", series Hồ sơ tàu vũ trụ. Nguồn cần tìm (giao Codex): mốc thời gian JPL.
+- IDEA-307: **Biết Voyager sống lâu vậy, sao không gắn thêm pin hạt nhân?** (comment FB 18/11)
+  - Trả lời: khối lượng phóng, nhiệm vụ gốc 5 năm, pin RTG tự suy giảm (Pu-238 bán rã 87,7 năm + cặp nhiệt điện xuống cấp). Lịch tắt dần các thiết bị.
+  - Dạng: Reel hỏi đáp, hợp ghép với IDEA-306.
