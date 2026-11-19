@@ -205,9 +205,12 @@ MEL.recompile_material(r); EAL.save_loaded_asset(r)
 # ── sky ── the Milky Way map is galactic equirectangular (as in the web atlas). Sample it by view direction rotated
 # Unreal → ecliptic → equatorial J2000 → galactic, scaled so the sky's mean luminance is ~1.5e-4 cd/m² (≈ 22 mag/arcsec²).
 # The catalog's stars are drawn as points (below), so the map is the star-free one (py/prep_stars.py) carrying the rest:
-# the sky's mean minus the catalog's light spread over 4π.
+# the sky's mean minus the catalog's and the deep-sky images' light spread over 4π.
 STARS_META = json.loads((SRC / "stars_meta.json").read_text())
-DIFFUSE_NITS = (PHOT["sky_mean_cd_m2"] - STARS_META["catalog_lux"] / (4 * math.pi)) / STARS_META["diffuse_map_mean"]
+_dso = UNREAL_DIR / "Antrosphere/Data/dso.json"
+DSO_LUX = sum(o["lux"] for o in json.loads(_dso.read_text(encoding="utf-8"))["objects"].values()) if _dso.exists() else 0.0
+DIFFUSE_NITS = (PHOT["sky_mean_cd_m2"] - (STARS_META["catalog_lux"] + DSO_LUX) / (4 * math.pi)) / STARS_META["diffuse_map_mean"]
+log("sky: deep-sky images", f"{DSO_LUX / (4 * math.pi):.3g} cd/m2")
 log("sky: catalog", STARS_META["count"], "stars,", f"{STARS_META['catalog_lux'] / (4 * math.pi):.3g} of {PHOT['sky_mean_cd_m2']:.3g} cd/m2")
 sky = fresh_material("M_SkyGalactic", f"{D}/Materials")
 sky.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)

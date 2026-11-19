@@ -1,0 +1,16 @@
+Deep-sky objects for the sky renderer (built by source/dso_dl/_scripts/build_catalog.py; method and per-object notes in tests/dso_research.md).
+
+Each object is drawn as one quad covering image_fov_deg [width, height] around image_center_ra/dec_deg (J2000), in a gnomonic (TAN) projection with its tangent point at the image centre, north up and east LEFT (as the sky is seen from inside). The first PNG row is the northern edge.
+
+Images: 16-bit RGB PNG, LINEAR light (no sRGB transfer curve), linear sRGB / Rec.709 primaries (D65 white). The pixel values are relative surface brightness; to draw the object with its true total light, scale the image so that the sum of its luminance y_sum (sum over all pixels of 0.2126 R + 0.7152 G + 0.0722 B, raw units) carries the illuminance E = 2.54e-6 * 10^(-0.4 * vmag_total) lux * flux_fraction_in_image (the same V-to-lux factor the renderer uses for stars). Per pixel: E_px = E * Y_px / y_sum, colour = rgb_px / Y_px.
+For emission nebulae vmag_total is the synthetic Johnson V of the line spectrum; vmag_photopic_equiv is the magnitude that gives the spectrum's true photopic illuminance with the 2.54e-6 factor (use it if available: line spectra are not star-like).
+
+Foreground stars are removed (the renderer draws stars from the HYG catalogue; fainter field stars are in the background map). Globular clusters and M11 keep their own resolved member stars (Gaia proper motions); members brighter than G = 9.5 are left to HYG.
+
+mask_ellipse (when present): the object is visible in the Milky Way background map (source/T_Sky_Diffuse.png); blank the map inside this ellipse (feathered) where the quad is drawn, or the light counts twice. background_map gives the measured excess. inside / parent_mask_ellipse: an object that lies inside another object's image (30 Doradus in the LMC).
+
+Colour is the photopic, long-exposure colour. The dark-adapted eye (scotopic, rods) sees these objects without colour.
+
+Trust labels on every number (sibling keys ending in _trust): [src] read in the named catalogue or service output; [calc] computed here; [summary] from a search-engine summary only; [unverified] from memory.
+
+not_delivered (top level): objects processed but left out, with the reason (details in tests/dso_research.md).

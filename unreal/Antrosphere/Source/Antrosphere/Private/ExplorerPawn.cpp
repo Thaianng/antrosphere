@@ -49,6 +49,9 @@ void AExplorerPawn::BeginPlay()
 	FString List;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Tour="), List, false)) List.ParseIntoArray(Tour, TEXT(","));
 	FParse::Value(FCommandLine::Get(), TEXT("ShotDir="), ShotDir);
+	FParse::Value(FCommandLine::Get(), TEXT("EV100="), FixedEV100);
+	float Fov;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Fov="), Fov)) Camera->SetFieldOfView(Fov);   // horizontal, degrees
 	FString Date;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Date="), Date))
 	{
@@ -275,7 +278,7 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 		Target = FMath::Lerp(Target, FMath::Log2(0.005 / 1.2), Universe->GalaxyWeight());
 	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
-	CurrentEV100 = MeteredEV - UserEV;
+	CurrentEV100 = FixedEV100 < 1e300 ? FixedEV100 : MeteredEV - UserEV;
 	if (Universe) Universe->WhiteNits = 1.2 * FMath::Pow(2.0, CurrentEV100);
 	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - CurrentEV100);
 }

@@ -157,6 +157,15 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     stars, they show only at night-sky exposures (M31's core ~20 mag/arcsec²). Their footprints ("mask" ellipses) are
     filled from the surrounding sky in the Milky Way map (prep_stars.py), so their light is not counted twice.
     `python py/prep_dso.py --test` writes a synthetic V = 5 ellipse at M31 to check the chain.
+    Catalogue (tests/dso_catalog.json, tests/dso_research.md; fetch/processing scripts in py/dso_fetch, run from
+    source/dso_dl/_scripts): 89 objects from SDSS / Pan-STARRS / Legacy Surveys, Gaia DR3 member-star flux maps plus SHASSA
+    Hα for the LMC and SMC, SHASSA / Finkbeiner Hα for big HII regions; galaxies within ±0.17 mag of RC3 mostly.
+    75 are drawn: 13 failed an eye check on a gentle stretch (blocky Hα mosaics of Carina, NGC 7000, NGC 1499, IC 1396,
+    M16/M17/M20; chip gaps and bleed in 47 Tuc and ω Cen; junk in M62, M76, M78, NGC 253) and stay in the Milky Way map,
+    unmasked; 30 Dor is inside the LMC image. M33's colour noise is smoothed (luminance kept). Not delivered at all: M31,
+    M32, M110 (survey strips across the disc), Sculptor/Fornax dwarfs, Veil, Helix, Horsehead, Cen A and others (listed
+    in the catalogue's not_delivered). Globular cores are 0.2–0.7 mag short in the images (saturation), but the drawn
+    total is the catalogue's. Stills: `-Fov=<deg>` and `-EV100=<absolute>` (e.g. `-Sky=83.82,-5.39 -Fov=2.5 -EV100=-6`).
   - The Milky Way from outside (H): `python py/prep_milkyway.py` turns the model of tests/milkyway_model.json
     (py/milkyway/mwmodel.py; parameters, sources, disagreements and the far side's status in tests/milkyway_research.md;
     py/milkyway/build_model.py made the JSON from source/milkyway_dl with source/colors_dl) into a 512 × 512 × 64 volume

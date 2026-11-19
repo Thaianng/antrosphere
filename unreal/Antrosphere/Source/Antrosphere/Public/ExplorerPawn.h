@@ -69,6 +69,7 @@ private:
 	double UserEV = 0;            // photographer's offset, EV ([ darker, ] brighter)
 	double MeteredEV = 1e9;       // EV100 metered on the focused body (1e9 = meter at once)
 	double CurrentEV100 = 15.97;
+	double FixedEV100 = TNumericLimits<double>::Max();   // -EV100= for stills: an absolute exposure, no meter
 	float PressTime = 0;
 
 	// fly-to
