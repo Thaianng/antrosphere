@@ -1,4 +1,5 @@
 #include "ExplorerPawn.h"
+#include "HAL/IConsoleManager.h"
 #include "AstroMath.h"
 #include "Universe.h"
 #include "Camera/CameraComponent.h"
@@ -49,6 +50,16 @@ AExplorerPawn::AExplorerPawn()
 void AExplorerPawn::BeginPlay()
 {
 	Super::BeginPlay();
+	// Power: uncapped, the engine redraws as fast as it can and keeps the GPU at ~100 % even for a 5 ms scene. Cap at
+	// 60 fps while the view moves and 15 fps when it is still (UpdateFrameCap; -MaxFPS=<n> -IdleFPS=<n>, 0 = uncapped),
+	// and draw nothing while the window is in the background. Set from code: GameUserSettings' FrameRateLimit = 0
+	// overrides an ini cvar.
+	FParse::Value(FCommandLine::Get(), TEXT("MaxFPS="), MaxFpsActive);
+	MaxFpsIdle = MaxFpsActive == 0.f ? 0.f : FMath::Min(MaxFpsIdle, MaxFpsActive);
+	FParse::Value(FCommandLine::Get(), TEXT("IdleFPS="), MaxFpsIdle);
+	if (IConsoleVariable* Bg = IConsoleManager::Get().FindConsoleVariable(TEXT("t.IdleWhenNotForeground")))
+		Bg->Set(FParse::Param(FCommandLine::Get(), TEXT("RenderInBackground")) ? 0 : 1, ECVF_SetByCode);   // e.g. for power tests
+	UpdateFrameCap(true);
 	for (TActorIterator<AUniverse> It(GetWorld()); It; ++It) { Universe = *It; break; }
 	if (!Universe) Universe = GetWorld()->SpawnActor<AUniverse>();
 	AddTickPrerequisiteActor(Universe);
@@ -170,6 +181,8 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 	{
 		UE_LOG(LogTemp, Display, TEXT("TOUR TIMING %s: %d frames in %.1f s, GPU mean %.2f ms, max %.2f ms"), *Tour[TourStep], TourFrames,
 			TourClock, TourGpuMs / FMath::Max(TourFrames - 8, 1), TourGpuMax);
+		// -ProfileGPU: the engine's per-pass GPU breakdown of a settled frame, into the log
+		if (FParse::Param(FCommandLine::Get(), TEXT("ProfileGPU")) && GEngine) GEngine->Exec(GetWorld(), TEXT("ProfileGPU"));
 		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep] + TEXT(".png")), false, false);
 		bShotRequested = true;
 		TourClock = 0;
@@ -261,6 +274,23 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
 	SetActorRotation(Astro::ToUnreal(LookDir).Rotation());
+	UpdateFrameCap(FlyT < 1.0 || FMath::Abs(TargetYaw - Yaw) > 0.01 || FMath::Abs(TargetPitch - Pitch) > 0.01
+		|| FMath::Abs(FMath::Loge(TargetDistance / FMath::Max(Distance, 1e-30))) > 1e-3
+		|| (!Universe->bPaused && FMath::Abs(Universe->TimeScale) > 600.0));   // faster than 10 min/s the sky visibly moves
+}
+
+void AExplorerPawn::UpdateFrameCap(bool bMoving)
+{
+	// full rate while anything moves and for a second after (so motion ends smoothly), the idle rate otherwise; tours
+	// keep the full rate so their timings stay comparable
+	const double Now = FPlatformTime::Seconds();
+	if (bMoving) ActiveUntil = Now + 1.0;
+	const float Want = (Tour.Num() > 0 || Now < ActiveUntil) ? MaxFpsActive : MaxFpsIdle;
+	if (Want != AppliedFps && GEngine)
+	{
+		GEngine->SetMaxFPS(Want);
+		AppliedFps = Want;
+	}
 }
 
 void AExplorerPawn::UpdateExposure(float DeltaSeconds)

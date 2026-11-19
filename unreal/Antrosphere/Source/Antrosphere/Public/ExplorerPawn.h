@@ -78,6 +78,10 @@ private:
 
 	// fly-to
 	double FlyT = 1.0;
+	// frame-rate cap for power (see BeginPlay)
+	float MaxFpsActive = 60.f, MaxFpsIdle = 15.f, AppliedFps = -1.f;
+	double ActiveUntil = 0;
+	void UpdateFrameCap(bool bMoving);
 	FVector FlyFromKm = FVector::ZeroVector;
 	FVector FlyFromLook = FVector::XAxisVector;
 	FVector CamKm = FVector::ZeroVector;

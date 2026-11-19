@@ -36,6 +36,12 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   side of the hole from an S-star), `-Hole=m87` (M87* instead; Earth's side unless -GalLat/-GalLon, `-Off=<deg>` swings off
   that line), `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
+- Power (RTX 3060 Ti, Earth view, measured with nvidia-smi): uncapped the engine redraws as fast as it can (176 W, GPU 94 %).
+  The pawn caps 60 fps while the view moves (107 W) and 15 fps when it is still (18 W; the desktop alone is 11 W), and
+  draws nothing while the window is in the background (t.IdleWhenNotForeground). `-MaxFPS=<n>` `-IdleFPS=<n>` (0 =
+  uncapped), `-RenderInBackground` for tests. Tours keep the full rate. GameUserSettings' FrameRateLimit = 0 overrides
+  an ini t.MaxFPS, so the cap is set from code. Benchmark with `-MaxFPS=0`: a capped GPU downclocks and frame times
+  stretch. `-ProfileGPU` logs the engine's per-pass GPU breakdown of the tour's settled frame.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
   - Sunlight 128 000 lux at 1 AU, falling as 1/r² (Neptune: 0.11 %). Each body is shaded from its TRUE direction to the
     Sun and its own illuminance, so phases are right even for bodies far apart in the compressed scene. Only the body
@@ -219,9 +225,9 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
       shader past a register/occupancy step (Kerr 10 → 36 ms).
     A static camera sees everything behind blueshifted by (1 − 2/r)^−½ (×g⁴ on the background, ×g^(3−α) on the flow).
     Local exposure is off in the pawn (its 64 px bilateral grid printed blocks into smooth skies).
-    GPU at 1600×900 (TOUR TIMING): Kerr 30 M with all stars 13 ms (a* = 0: 9 ms), 0.3 pc 8 ms, Kerr from 1e5 M (EHT
-    view) 31 ms, the Galaxy from outside 7 ms; M87* Kerr 30 M 31 ms (seen nearly pole-on, many rays skim the spin axis
-    and take the small θ steps), a* = 0 5 ms. The renders match numpy references (rank IoU of the top 15 % ≥ 0.94).
+    GPU at 1600×900, uncapped (TOUR TIMING): Kerr 30 M with all stars 21 ms (34 with kerr.py's κ 0.02; a* = 0: 10 ms),
+    0.3 pc 8 ms, Kerr from 1e5 M (EHT view) 17 ms (31), the Galaxy from outside 7 ms; M87* Kerr 30 M 18 ms (32), a* = 0
+    5 ms. M_Galaxy is ~90 % of a hole frame; the Kerr step is κ = 0.04 (directions within 0.06 px of κ 0.02). The renders match numpy references (rank IoU of the top 15 % ≥ 0.94).
   - M87* (J, `-Tour=milkyway -Hole=m87 -DistM=30`): the same lens and flow model at M87's centre, 16.8 Mpc away
     (galactocentric position, sky axes, mass 5.38e9 M☉ of Liepold 2026, disc axis anti-parallel to the jet: research in
     tests/gc_stars_m87_research.md). θ_g = 3.16 µas, so the EHT's 42 µas ring is 13.3 M: wider than the shadow (10.4 M),

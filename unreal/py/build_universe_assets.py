@@ -562,7 +562,9 @@ if (BHOn > 0.5)
     {{
         // Kerr (py/blackhole/kerr.py is the numpy reference, checked against Bardeen's critical curve and the a → 0 limit):
         // Boyer–Lindquist, Carter-separated Hamiltonian, p_t = −E, p_φ = L; camera = ZAMO; traced backwards with RK4,
-        // step bounded so r, θ and φ change by ≤ 2 % (θ by ≤ 6 % of sin θ near the axis); ends in the horizon or past R_esc with the weak-field bend left.
+        // step bounded so r, θ and φ change by ≤ 4 % (θ by ≤ 12 % of sin θ near the axis; 4 % vs kerr.py's 2 %: escape
+        // directions within 0.06 px, flow 2e-4, Bardeen/Iyer–Hansen checks unchanged, half the steps); ends in the
+        // horizon or past R_esc with the weak-field bend left.
         struct KerrF
         {{
             float a, E, L, K;
@@ -632,7 +634,7 @@ if (BHOn > 0.5)
             float a1, b1, c1, d1, e1, a2, b2, c2, d2, e2_, a3, b3, c3, d3, e3, a4, b4, c4, d4, e4;
             KF.d(r, th, pr, pt, a1, b1, c1, d1, e1);
             // θ also by ≤ 3κ|sin θ| when L ≠ 0: rays skimming the spin axis meet a stiff L²/sin³θ barrier (kerr.py)
-            float h = -0.02 / max(max(max(abs(a1) / min(r, max(r - rp, 1e-6) * 4.0), abs(b1)), max(abs(c1), 1e-9)),
+            float h = -0.04 / max(max(max(abs(a1) / min(r, max(r - rp, 1e-6) * 4.0), abs(b1)), max(abs(c1), 1e-9)),
                                   KF.L == 0.0 ? 0.0 : abs(b1) / (3.0 * max(abs(sin(th)), 1e-7)));
             KF.d(r + 0.5 * h * a1, th + 0.5 * h * b1, pr + 0.5 * h * d1, pt + 0.5 * h * e1, a2, b2, c2, d2, e2_);
             KF.d(r + 0.5 * h * a2, th + 0.5 * h * b2, pr + 0.5 * h * d2, pt + 0.5 * h * e2_, a3, b3, c3, d3, e3);
