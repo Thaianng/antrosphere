@@ -7,6 +7,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -18,6 +19,8 @@ namespace
 	constexpr double CmPerKm = 1e5;
 	constexpr double MeshRadius = 100.0;      // SM_Sphere_512 and SM_Ring_* are built with radius 100
 	constexpr double StarSphereCm = 6.0e12;   // beyond every compressed body (Hale–Bopp at aphelion lands near 4e12)
+	constexpr double StarPointsCm = 5.0e12;   // catalog stars: inside the sky sphere, beyond every body
+	constexpr double StarBakedHalfCm = 5.0e9; // quad half-size baked into the mesh; the material resizes it to pixels
 	constexpr double GlareSphereCm = 1000.0;  // the glare is drawn on a 10 m sphere around the camera, over everything
 	constexpr double MinDiscPixels = 1.0;     // smallest drawn angular radius, in pixels
 	constexpr int32 GridW = 180, GridH = 90;  // Data/earth_grid.json
@@ -88,6 +91,17 @@ AUniverse::AUniverse()
 	StarSphere->SetCastShadow(false);
 	StarSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	StarPoints = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("StarPoints"));
+	StarPoints->SetupAttachment(Root);
+	StarPoints->SetCastShadow(false);
+	StarPoints->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	StarPoints->bUseAsyncCooking = false;
+
+	BodyPoints = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("BodyPoints"));
+	BodyPoints->SetupAttachment(Root);
+	BodyPoints->SetCastShadow(false);
+	BodyPoints->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	Glare = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Glare"));
 	Glare->SetupAttachment(Root);
 	Glare->SetCastShadow(false);
@@ -131,6 +145,14 @@ void AUniverse::LoadPhotometry()
 			(*GlareObj)->TryGetNumberField(TEXT("age"), GlareAge);
 			(*GlareObj)->TryGetNumberField(TEXT("pigment"), GlarePigment);
 		}
+		const TSharedPtr<FJsonObject>* BodiesObj;
+		if (Root_->TryGetObjectField(TEXT("bodies"), BodiesObj))
+			for (const auto& KV : (*BodiesObj)->Values)
+			{
+				const TSharedPtr<FJsonObject>* O;
+				double P;
+				if (KV.Value->TryGetObject(O) && (*O)->TryGetNumberField(TEXT("p"), P)) BodyAlbedo.Add(FName(*KV.Key), P);
+			}
 		const TSharedPtr<FJsonObject>* Earth;
 		if (Root_->TryGetObjectField(TEXT("earth"), Earth))
 		{
@@ -166,6 +188,8 @@ void AUniverse::Build()
 		StarSphere->SetMaterial(0, SkyLook);
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
+	LoadStars();
+	LoadPhaseCurves();
 	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
 	{
 		EarthLit = UMaterialInstanceDynamic::Create(E, this);
@@ -281,9 +305,154 @@ double AUniverse::SunlightLux(int32 Body) const
 	return SolarLux1AU / (R * R);
 }
 
+void AUniverse::LoadStars()
+{
+	// Data/stars.bin (py/prep_stars.py): "STAR", count, then per star x, y, z (pc, ecliptic J2000 from the Sun), V, r, g, b, d.
+	// Directions are taken from the Sun: within the Solar System the nearest star's parallax is under 2e-5 rad.
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/stars.bin"))) || Bytes.Num() < 8
+		|| FMemory::Memcmp(Bytes.GetData(), "STAR", 4) != 0)
+	{
+		UE_LOG(LogUniverse, Warning, TEXT("No Data/stars.bin: run python py/prep_stars.py"));
+		return;
+	}
+	const int32 N = FMath::Min<int32>(*reinterpret_cast<const uint32*>(Bytes.GetData() + 4), (Bytes.Num() - 8) / 32);
+	const float* F = reinterpret_cast<const float*>(Bytes.GetData() + 8);
+	TArray<FVector> V, Nrm;
+	TArray<int32> Tri;
+	TArray<FVector2D> UV0, UV1, Empty;
+	TArray<FColor> Col;
+	TArray<FProcMeshTangent> Tan;
+	V.Reserve(N * 4); Nrm.Reserve(N * 4); UV0.Reserve(N * 4); UV1.Reserve(N * 4); Col.Reserve(N * 4); Tri.Reserve(N * 6);
+	static const FVector2D Corner[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+	for (int32 I = 0; I < N; ++I)
+	{
+		const float* S = F + I * 8;
+		const FVector Dir = Astro::ToUnreal(FVector(S[0], S[1], S[2])).GetSafeNormal();
+		if (Dir.IsNearlyZero()) continue;
+		const FVector A = FMath::Abs(Dir.Z) < 0.9 ? FVector::ZAxisVector : FVector::XAxisVector;   // same basis as the material
+		const FVector E1 = FVector::CrossProduct(Dir, A).GetSafeNormal(), E2 = FVector::CrossProduct(Dir, E1);
+		const float LogLux = FMath::LogX(10.f, 2.54e-6f) - 0.4f * S[3];
+		const float Mx = FMath::Max3(S[4], S[5], S[6]);
+		const FColor C(uint8(FMath::Clamp(S[4] / Mx * 255.f, 0.f, 255.f)), uint8(FMath::Clamp(S[5] / Mx * 255.f, 0.f, 255.f)),
+		               uint8(FMath::Clamp(S[6] / Mx * 255.f, 0.f, 255.f)), 255);
+		const int32 B = V.Num();
+		for (const FVector2D& K : Corner)
+		{
+			V.Add(Dir * StarPointsCm + (E1 * K.X + E2 * K.Y) * StarBakedHalfCm);
+			Nrm.Add(Dir);
+			UV0.Add(K);
+			UV1.Add(FVector2D(LogLux, 0));
+			Col.Add(C);
+		}
+		Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+	}
+	StarPoints->CreateMeshSection(0, V, Tri, Nrm, UV0, UV1, Empty, Empty, Col, Tan, false);
+	StarCount = V.Num() / 4;
+	if (UMaterialInterface* M = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_StarPoints")))
+	{
+		StarShade = UMaterialInstanceDynamic::Create(M, this);
+		StarShade->SetScalarParameterValue("StarRadius", float(StarPointsCm));
+		StarShade->SetScalarParameterValue("BakedHalf", float(StarBakedHalfCm));
+		StarPoints->SetMaterial(0, StarShade);
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Stars: %d from the catalog"), StarCount);
+}
+
+void AUniverse::LoadPhaseCurves()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> R;
+	if (!FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/phase_curves.json")))
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), R) || !R.IsValid()) return;
+	const TArray<TSharedPtr<FJsonValue>>* A;
+	if (R->TryGetArrayField(TEXT("alpha_deg"), A)) for (const auto& V : *A) PhaseAlpha.Add(V->AsNumber());
+	const TSharedPtr<FJsonObject>* Bs;
+	if (R->TryGetObjectField(TEXT("bodies"), Bs))
+		for (const auto& KV : (*Bs)->Values)
+		{
+			const TSharedPtr<FJsonObject>* O;
+			const TArray<TSharedPtr<FJsonValue>>* D;
+			if (!KV.Value->TryGetObject(O) || !(*O)->TryGetArrayField(TEXT("dmag"), D)) continue;
+			TArray<double>& Out = PhaseDmag.Add(FName(*KV.Key));
+			for (const auto& V : *D) Out.Add(V->AsNumber());
+		}
+
+	// one glare quad per body (the Sun has its own glare); updated each frame in Place
+	TArray<FVector> V, Nrm;
+	TArray<int32> Tri;
+	TArray<FVector2D> UV0, UV1, Empty;
+	TArray<FColor> Col;
+	TArray<FProcMeshTangent> Tan;
+	static const FVector2D Corner[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+	for (int32 I = 0; I < Bodies.Bodies().Num(); ++I)
+	{
+		if (Bodies.Bodies()[I].Kind == EBodyKind::Star || !BodyAlbedo.Contains(Bodies.Bodies()[I].Id)) continue;
+		const int32 B = V.Num();
+		for (const FVector2D& K : Corner)
+		{
+			V.Add(FVector(StarPointsCm, 0, 0));
+			Nrm.Add(FVector::XAxisVector);
+			UV0.Add(K);
+			UV1.Add(FVector2D(-30, 0));
+			Col.Add(FColor::White);
+		}
+		Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+		BodyPointIndex.Add(I);
+	}
+	BodyPoints->CreateMeshSection(0, V, Tri, Nrm, UV0, UV1, Empty, Empty, Col, Tan, false);
+	BodyPoints->SetMeshSectionVisible(0, true);
+	if (UMaterialInterface* M = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_StarPoints")))
+	{
+		BodyGlareShade = UMaterialInstanceDynamic::Create(M, this);
+		BodyGlareShade->SetScalarParameterValue("StarRadius", float(StarPointsCm));
+		BodyGlareShade->SetScalarParameterValue("BakedHalf", float(StarBakedHalfCm));
+		BodyGlareShade->SetScalarParameterValue("Core", 0.f);
+		BodyGlareShade->SetScalarParameterValue("HalfPx", 0.f);
+		BodyPoints->SetMaterial(0, BodyGlareShade);
+	}
+}
+
+double AUniverse::BodyLuxAtCamera(int32 I) const
+{
+	const TArray<FBody>& List = Bodies.Bodies();
+	const int32 Sun = Bodies.Find("sun");
+	if (!PosKm.IsValidIndex(I) || !PosKm.IsValidIndex(Sun) || I == Sun) return 0;
+	const double* P = BodyAlbedo.Find(List[I].Id);
+	if (!P) return 0;
+	const FVector ToSun = PosKm[Sun] - PosKm[I], ToCam = CameraKm - PosKm[I];
+	const double D = ToCam.Size();
+	if (D <= List[I].RadiusKm) return 0;
+	const double Alpha = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(ToSun.GetSafeNormal(), ToCam.GetSafeNormal()), -1.0, 1.0)));
+	double Dmag = 0;
+	if (const TArray<double>* Dm = PhaseDmag.Find(List[I].Id); Dm && Dm->Num() == PhaseAlpha.Num() && PhaseAlpha.Num() > 1)
+	{
+		int32 K = 1;
+		while (K < PhaseAlpha.Num() - 1 && PhaseAlpha[K] < Alpha) ++K;
+		const double T = FMath::Clamp((Alpha - PhaseAlpha[K - 1]) / FMath::Max(PhaseAlpha[K] - PhaseAlpha[K - 1], 1e-9), 0.0, 1.0);
+		Dmag = FMath::Lerp((*Dm)[K - 1], (*Dm)[K], T);
+	}
+	else
+	{
+		// no curve: Lommel–Seeliger disc phase function
+		const double A = FMath::DegreesToRadians(FMath::Max(Alpha, 1e-3));
+		const double Phi = 1 - FMath::Sin(A / 2) * FMath::Tan(A / 2) * FMath::Loge(1 / FMath::Tan(A / 4));
+		Dmag = -2.5 * FMath::LogX(10.0, FMath::Max(Phi, 1e-12));
+	}
+	const double Vis = SunVisibleFrom(PosKm[I], I);
+	return *P * FMath::Pow(10.0, -0.4 * Dmag) * SunlightLux(I) * Vis * FMath::Square(List[I].RadiusKm / D);
+}
+
 void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 {
 	CameraKm = CamKm;
+	for (UMaterialInstanceDynamic* M : {StarShade.Get(), BodyGlareShade.Get()})
+	{
+		if (!M) continue;
+		if (PixelRadians > 0) M->SetScalarParameterValue("PixelRadians", float(PixelRadians));
+		M->SetScalarParameterValue("WhiteNits", float(WhiteNits));
+		M->SetScalarParameterValue("GlareOn", bGlare ? 1.f : 0.f);
+	}
 	const TArray<FBody>& List = Bodies.Bodies();
 	const int32 Sun = Bodies.Find("sun");
 	if (PosKm.Num() != List.Num() || !PosKm.IsValidIndex(Sun)) return;
@@ -385,6 +554,32 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	}
 
 	DrawOrbits();
+
+	// glare quads of the bodies: direction to each drawn body (true directions are kept by the scaled space), its light
+	if (BodyPoints && BodyPointIndex.Num() > 0)
+	{
+		TArray<FVector> V, Nrm;
+		TArray<FVector2D> UV0, UV1, Empty;
+		TArray<FColor> Col;
+		TArray<FProcMeshTangent> Tan;
+		static const FVector2D Corner[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+		for (const int32 I : BodyPointIndex)
+		{
+			const FVector Dir = Drawn_[I].Location.GetSafeNormal();
+			const double E = bGlare ? BodyLuxAtCamera(I) : 0.0;
+			const FVector A = FMath::Abs(Dir.Z) < 0.9 ? FVector::ZAxisVector : FVector::XAxisVector;
+			const FVector E1 = FVector::CrossProduct(Dir, A).GetSafeNormal(), E2 = FVector::CrossProduct(Dir, E1);
+			for (const FVector2D& K : Corner)
+			{
+				V.Add(Dir * StarPointsCm + (E1 * K.X + E2 * K.Y) * StarBakedHalfCm);
+				Nrm.Add(Dir);
+				UV0.Add(K);
+				UV1.Add(FVector2D(E > 0 ? FMath::LogX(10.0, E) : -30.0, 0));
+				Col.Add(FColor::White);
+			}
+		}
+		BodyPoints->UpdateMeshSection(0, V, Nrm, UV0, UV1, Empty, Empty, Col, Tan);
+	}
 
 	// The Sun's glare in the eye: its illuminance at the camera (1/r²) times the part of its disc not hidden by a body.
 	if (GlareShade)

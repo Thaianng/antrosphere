@@ -251,6 +251,7 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
 	CurrentEV100 = MeteredEV - UserEV;
+	if (Universe) Universe->WhiteNits = 1.2 * FMath::Pow(2.0, CurrentEV100);
 	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - CurrentEV100);
 }
 

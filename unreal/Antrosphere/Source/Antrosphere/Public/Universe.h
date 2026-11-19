@@ -15,6 +15,7 @@ class USkyAtmosphereComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class ULineBatchComponent;
+class UProceduralMeshComponent;
 
 UCLASS()
 class ANTROSPHERE_API AUniverse : public AActor
@@ -42,6 +43,13 @@ public:
 	 *  from Data/photometry.json. */
 	double SolarLux1AU = 128000;
 	double SunCenterLuminance = 2.0e9;
+	int32 StarCount = 0;
+	/** White of the current exposure, cd/m² (1.2 · 2^EV100); set by the pawn, sizes the point-source glare. */
+	double WhiteNits = 1.0;
+
+	/** Light reaching the camera from a body (lux): p · Φ(phase) · sunlight at the body · (R/d)², with its measured phase
+	 *  curve (Data/phase_curves.json) and eclipses. 0 for the Sun. */
+	double BodyLuxAtCamera(int32 Body) const;
 
 	/** Orbit lines (a drawing aid, toggled with O). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look")
@@ -116,6 +124,8 @@ private:
 
 	void Build();
 	void LoadPhotometry();
+	void LoadStars();
+	void LoadPhaseCurves();
 	void DrawOrbits();
 	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;
 	void Advance(double Seconds);
@@ -131,6 +141,14 @@ private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> SunLight;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> StarSphere;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> StarPoints;   // the catalog's stars, one quad each
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StarShade;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
+	TArray<int32> BodyPointIndex;                                  // quad → body
+	TMap<FName, double> BodyAlbedo;                                // geometric albedo p (Data/photometry.json)
+	TArray<double> PhaseAlpha;                                     // degrees
+	TMap<FName, TArray<double>> PhaseDmag;                         // Δmag(α), Data/phase_curves.json
 	UPROPERTY() TObjectPtr<ULineBatchComponent> OrbitLines;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive

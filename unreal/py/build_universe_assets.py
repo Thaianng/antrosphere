@@ -199,13 +199,23 @@ MEL.recompile_material(r); EAL.save_loaded_asset(r)
 
 # ── sky ── the Milky Way map is galactic equirectangular (as in the web atlas). Sample it by view direction rotated
 # Unreal → ecliptic → equatorial J2000 → galactic, scaled so the sky's mean luminance is ~1.5e-4 cd/m² (≈ 22 mag/arcsec²).
+# The catalog's stars are drawn as points (below), so the map is the star-free one (py/prep_stars.py) carrying the rest:
+# the sky's mean minus the catalog's light spread over 4π.
+STARS_META = json.loads((SRC / "stars_meta.json").read_text())
+DIFFUSE_NITS = (PHOT["sky_mean_cd_m2"] - STARS_META["catalog_lux"] / (4 * math.pi)) / STARS_META["diffuse_map_mean"]
+log("sky: catalog", STARS_META["count"], "stars,", f"{STARS_META['catalog_lux'] / (4 * math.pi):.3g} of {PHOT['sky_mean_cd_m2']:.3g} cd/m2")
 sky = fresh_material("M_SkyGalactic", f"{D}/Materials")
 sky.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
 sky.set_editor_property("two_sided", True)
 sky.set_editor_property("is_sky", True)
 tobj = node(sky, unreal.MaterialExpressionTextureObjectParameter, -1000, 0)
 tobj.set_editor_property("parameter_name", "Map")
-tobj.set_editor_property("texture", texture("T_Sky_Stars", "/Game/Sky/Textures"))
+sky_map = import_file(SOURCE / "T_Sky_Diffuse.png", "/Game/Sky/Textures", "T_Sky_Diffuse")   # always re-imported (prep_stars.py)
+sky_map.set_editor_property("address_x", unreal.TextureAddress.TA_WRAP)
+sky_map.set_editor_property("srgb", False)                                # 16-bit linear (prep_stars.py)
+sky_map.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_HDR_COMPRESSED)
+EAL.save_loaded_asset(sky_map)
+tobj.set_editor_property("texture", sky_map)
 gal = custom(sky,
     "float3 d = -normalize(V);\n"
     "float3 e = float3(d.x, -d.y, d.z);\n"
@@ -214,15 +224,73 @@ gal = custom(sky,
     "float3 g = float3(-0.0548755604 * q.x - 0.8734370902 * q.y - 0.4838350155 * q.z,\n"
     "                   0.4941094279 * q.x - 0.44482963 * q.y + 0.7469822445 * q.z,\n"
     "                  -0.867666149 * q.x - 0.1980763734 * q.y + 0.4559837762 * q.z);\n"
-    "float2 uv = float2(0.5 - atan2(g.y, g.x) / (2.0 * PI), 0.5 - asin(clamp(g.z, -1.0, 1.0)) / PI);\n"
+    "float2 uv = float2(0.5 - atan2(g.y, g.x) / (2.0 * PI), 0.5 + asin(clamp(g.z, -1.0, 1.0)) / PI);\n"   # map: b = +90° at the bottom
     "return Map.SampleLevel(MapSampler, uv, 0).rgb * Nits + View + Disk;",
     ["V", "Map", "Nits", "View", "Disk"], F3, -400, 0, "galactic sky, cd/m2")
 wire(gal, [(node(sky, VWS, -1000, -200), "", "V"), (tobj, "", "Map"),
-           (scalar(sky, "Nits", PHOT["sky_mean_cd_m2"] / MEAN["sky_mean"], -1000, 250), "", "Nits"),
+           (scalar(sky, "Nits", DIFFUSE_NITS, -1000, 250), "", "Nits"),
            (node(sky, unreal.MaterialExpressionSkyAtmosphereViewLuminance, -1000, 350), "", "View"),
            (node(sky, unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, -1000, 450), "", "Disk")])
 MEL.connect_material_property(gal, "", MP.MP_EMISSIVE_COLOR)
 MEL.recompile_material(sky); EAL.save_loaded_asset(sky)
+
+# ── catalog stars ── (C++ builds one quad per star from Data/stars.bin, at StarRadius around the camera, which stays at
+# the origin). A star is a point source: illuminance E = 10^LogLux lux spread over a Gaussian PSF of Sigma pixels, so
+# its peak luminance is E / (2π σ² Ω_px) and its total light is exactly E at any zoom. Colour: a blackbody at the star's
+# temperature. With glare on (G), every point source also gets the eye's veiling glare, the same CIE 146:2002 equation
+# as the Sun's: L = E · (10/θ³ + (5/θ² + 0.1p/θ)(1 + (A/62.5)⁴) + 0.0025p), θ in degrees (≥ 0.1°). The quad is resized
+# in the vertex shader to where that glare falls to 0.1 % of white at the current exposure (WhiteNits = 1.2 · 2^EV100),
+# so Jupiter in a night-sky exposure has its ~1° halo and a faint star none. The same material draws the glare of
+# planets and moons (C++, one quad each, Core = 0: their disc is drawn by itself) from their illuminance at the camera.
+st = fresh_material("M_StarPoints", f"{D}/Materials")
+st.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+st.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+st.set_editor_property("two_sided", True)
+STAR_HALF = """float E = exp2(LogLux.x * 3.32192809);
+float h = HalfPx;
+if (GlareOn > 0.5) h = max(h, min(MaxPx, pow(10.0 * E / (0.001 * White), 1.0 / 3.0) * 0.01745329 / Px));
+"""
+st_px = scalar(st, "PixelRadians", 0.001, -1000, 300)
+st_hp = scalar(st, "HalfPx", 3.0, -1000, 400)
+st_r = scalar(st, "StarRadius", 5.0e12, -1000, 500)
+st_h0 = scalar(st, "BakedHalf", 5.0e9, -1000, 600)
+st_white = scalar(st, "WhiteNits", 1.0, -1000, 650)
+st_gl = scalar(st, "GlareOn", 1.0, -1000, 700)
+st_max = scalar(st, "MaxPx", 400.0, -1000, 750)
+uv1_v = node(st, unreal.MaterialExpressionTextureCoordinate, -1000, 900)
+uv1_v.set_editor_property("coordinate_index", 1)
+wpo = custom(st, STAR_HALF +
+    "float3 n = normalize(N);\n"
+    "float3 a = abs(n.z) < 0.9 ? float3(0, 0, 1) : float3(1, 0, 0);\n"
+    "float3 e1 = normalize(cross(n, a)), e2 = cross(n, e1);\n"
+    "return (UV.x * e1 + UV.y * e2) * (h * Px * R - H0);",
+    ["N", "UV", "HalfPx", "Px", "R", "H0", "LogLux", "White", "GlareOn", "MaxPx"], F3, -400, 600, "quad to ±h pixels")
+wire(wpo, [(node(st, NWS, -1000, 800), "", "N"), (node(st, unreal.MaterialExpressionTextureCoordinate, -1000, 850), "", "UV"),
+           (st_hp, "", "HalfPx"), (st_px, "", "Px"), (st_r, "", "R"), (st_h0, "", "H0"), (uv1_v, "", "LogLux"),
+           (st_white, "", "White"), (st_gl, "", "GlareOn"), (st_max, "", "MaxPx")])
+uv1 = node(st, unreal.MaterialExpressionTextureCoordinate, -1000, 0)
+uv1.set_editor_property("coordinate_index", 1)
+st_em = custom(st, STAR_HALF +
+    "float r = length(UV) * h;\n"
+    "float3 c = C / max(dot(C, float3(0.2126, 0.7152, 0.0722)), 1e-3);\n"
+    "float L = Core * E / (6.2831853 * S * S * Px * Px) * exp(-0.5 * r * r / (S * S));\n"
+    "if (GlareOn > 0.5)\n"
+    "{\n"
+    "    float t = max(r * Px * 57.2957795, 0.1);\n"
+    "    float f = 10.0 / (t * t * t) + (5.0 / (t * t) + 0.1 * P / t) * (1.0 + pow(Age / 62.5, 4.0)) + 0.0025 * P;\n"
+    "    L += E * f * smoothstep(0.0, 1.0, (1.0 - length(UV)) * 2.0);\n"
+    "}\n"
+    "return c * L * Gain;",
+    ["UV", "LogLux", "C", "HalfPx", "Px", "S", "Gain", "Core", "White", "GlareOn", "MaxPx", "Age", "P"], F3, -400, 0, "star + glare, cd/m2")
+wire(st_em, [(node(st, unreal.MaterialExpressionTextureCoordinate, -1000, -100), "", "UV"), (uv1, "", "LogLux"),
+             (node(st, unreal.MaterialExpressionVertexColor, -1000, 100), "", "C"), (st_hp, "", "HalfPx"), (st_px, "", "Px"),
+             (scalar(st, "Sigma", 0.8, -1000, 200), "", "S"), (scalar(st, "Gain", 1.0, -1000, 250), "", "Gain"),
+             (scalar(st, "Core", 1.0, -1000, 275), "", "Core"), (st_white, "", "White"), (st_gl, "", "GlareOn"),
+             (st_max, "", "MaxPx"), (scalar(st, "Age", PHOT["glare"]["age"], -1000, 1000), "", "Age"),
+             (scalar(st, "Pigment", PHOT["glare"]["pigment"], -1000, 1050), "", "P")])
+MEL.connect_material_property(st_em, "", MP.MP_EMISSIVE_COLOR)
+MEL.connect_material_property(wpo, "", MP.MP_WORLD_POSITION_OFFSET)
+MEL.recompile_material(st); EAL.save_loaded_asset(st)
 
 # ── Earth's cloud layer ── a translucent shell at the cloud-top height. Reflectance = map · k, opacity = reflectance /
 # thick-deck albedo: a Lambert deck of albedo CloudThick where thick, ground showing through where thin.

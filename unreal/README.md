@@ -62,6 +62,22 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     gives exactly the light the bodies receive), Eddington limb darkening u = 0.6, 5772 K blackbody colour; map contrast reduced to 6 %.
   - Sky: the Milky Way map (galactic equirectangular, as on the web) sampled by direction through
     Unreal → ecliptic → equatorial → galactic (checked: Sgr A*, NGP, Deneb, Betelgeuse to 0.01°), mean 1.5e-4 cd/m².
+    The map has galactic north at the BOTTOM (v = 0.5 + b/180): until 19/11 the sky was mirrored across the galactic
+    plane; found by matching the catalog (98.9 % of stars brighter than V = 3 land on a map star, against ~5 % before).
+  - Stars: HYG v4.1 catalog (Hipparcos + Yale + Gliese, astronexus, CC BY-SA 4.0), 119 625 stars complete to V ≈ 8
+    (`python py/prep_stars.py` → Data/stars.bin, gitignored). Each is a quad that the material keeps ±3 pixels wide;
+    its light is a Gaussian PSF (σ 0.8 px) holding exactly the star's illuminance E = 2.54e-6 · 10^(−0.4 V) lux, so a
+    star's brightness is right at any zoom and exposure. Colour: a blackbody at the temperature from B−V (Ballesteros
+    2012). Positions: J2000 moved by each star's space velocity to 2026, directions from the Sun (inside the Solar
+    System the largest parallax is 2e-5 rad). Like real photographs, stars only show at night-sky exposures (`]`):
+    beside a sunlit planet they are 20 EV too faint. The Milky Way map underneath has its stars removed
+    (masked against a smooth background and filled), its dark sky smoothed where the 8-bit lossy source holds only
+    compression blocks, saved as 16-bit linear (BC6H), and scaled to the sky's mean minus the catalog's own light
+    (3.2e-5 of 1.5e-4 cd/m²).
+  - Glare of point sources (G): stars, planets and moons get the same CIE eye glare as the Sun, from their illuminance
+    at the camera (bodies: p · Φ_obs(phase) · sunlight · eclipses · (R/d)², one quad each with no core since the disc is
+    drawn). Each quad grows to where the glare falls to 0.1 % of the exposure's white, so in a night-sky exposure
+    Jupiter is the blazing object it is (≈ 300 × Regulus) instead of a 2-pixel dot; at a daylight exposure nothing shows.
   - Exposure: a meter on the focused body, sunny 16 (ISO 100 · 1/250 · f/16) for a face-on sunlit disc at 1 AU. It reads
     the light falling on the body along 45 rays through the middle of the frame (or over its disc when small):
     sunlight · cos incidence · eclipse (the same disc-overlap geometry as the materials, with the umbra's red light), so

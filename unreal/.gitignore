@@ -8,3 +8,4 @@ source/
 renders/
 __pycache__/
 Antrosphere/cesium-request-cache.sqlite*
+Antrosphere/Data/stars.bin

@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.8",
 	"Category": "",
-	"Description": "Antrosphere: desktop explorer of the Solar System and film studio for Một Chút Vũ Trụ",
+	"Description": "Antrosphere: desktop explorer of the Solar System and film studio for M\u1ed9t Ch\u00fat V\u0169 Tr\u1ee5",
 	"Modules": [
 		{
 			"Name": "Antrosphere",
@@ -33,6 +33,10 @@
 		},
 		{
 			"Name": "CesiumForUnreal",
+			"Enabled": true
+		},
+		{
+			"Name": "ProceduralMeshComponent",
 			"Enabled": true
 		}
 	]
