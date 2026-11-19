@@ -128,6 +128,41 @@ bool FBodyCatalog::Load()
 	{
 		if (!B.ParentId.IsNone()) B.Parent = Find(B.ParentId);
 	}
+	// Small bodies' real shapes and rotation states (py/prep_shapes.py, tests/shapes_research.md): the IAU rotation model
+	// replaces the atlas's arbitrary spin, the shape's mean radius replaces the table radius.
+	FString ShapesText;
+	TSharedPtr<FJsonObject> Shapes;
+	const TSharedPtr<FJsonObject>* SB = nullptr;
+	if (FFileHelper::LoadFileToString(ShapesText, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/shapes.json")))
+		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(ShapesText), Shapes) && Shapes.IsValid()
+		&& Shapes->TryGetObjectField(TEXT("bodies"), SB))
+	{
+		for (const auto& KV : (*SB)->Values)
+		{
+			const int32* I = Index.Find(FName(*KV.Key));
+			const TSharedPtr<FJsonObject>* O;
+			if (!I || !KV.Value->TryGetObject(O)) continue;
+			FBody& B = List[*I];
+			double Ra, Dec, W0, Wd;
+			if ((*O)->TryGetNumberField(TEXT("pole_ra"), Ra) && (*O)->TryGetNumberField(TEXT("pole_dec"), Dec)
+				&& (*O)->TryGetNumberField(TEXT("w0"), W0) && (*O)->TryGetNumberField(TEXT("w_dot"), Wd))
+			{
+				B.Pole[0] = Ra; B.Pole[1] = Dec; B.Pole[2] = W0; B.Pole[3] = Wd;
+				B.bHasPole = true;
+				(*O)->TryGetNumberField(TEXT("pole_ra_rate"), B.PoleRate[0]);
+				(*O)->TryGetNumberField(TEXT("pole_dec_rate"), B.PoleRate[1]);
+				(*O)->TryGetNumberField(TEXT("w_ddot"), B.WDdot);
+			}
+			FString Obj;
+			double R;
+			if ((*O)->TryGetStringField(TEXT("obj"), Obj) && !Obj.IsEmpty() && (*O)->TryGetNumberField(TEXT("mean_radius_km"), R) && R > 0)
+			{
+				B.bHasShape = true;
+				B.RadiusKm = R;
+				B.Flattening = 0;
+			}
+		}
+	}
 	UE_LOG(LogBodies, Log, TEXT("Loaded %d bodies from %s"), List.Num(), *Path);
 	return List.Num() > 0;
 }
@@ -247,7 +282,11 @@ FMatrix FBodyCatalog::Orientation(int32 I, double JD, const TArray<FVector>& Pos
 		const FVector Z = X ^ Y;
 		return FMatrix(X, Y, Z, FVector::ZeroVector);
 	}
-	if (B.bHasPole) return Astro::BodyToEcliptic(B.Pole[0], B.Pole[1], B.Pole[2] + B.Pole[3] * D);
+	if (B.bHasPole)
+	{
+		const double T = D / 36525.0;
+		return Astro::BodyToEcliptic(B.Pole[0] + B.PoleRate[0] * T, B.Pole[1] + B.PoleRate[1] * T, B.Pole[2] + B.Pole[3] * D + B.WDdot * D * D);
+	}
 	const double Spin = D * 2.5;   // the atlas spins pole-less small bodies slowly so they read as 3D
 	return Astro::BodyToEcliptic(0, 90, Spin / Astro::Deg);
 }

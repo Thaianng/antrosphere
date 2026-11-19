@@ -18,7 +18,12 @@ MIF = unreal.MaterialInstanceConstantFactoryNew()
 
 def tex(name, srgb=True):
     path = f"{D}/Textures/{name}"
-    t = EAL.load_asset(path) if EAL.does_asset_exist(path) else import_file(SRC / f"{name}.png", f"{D}/Textures", name)
+    png = SRC / f"{name}.png"
+    asset = UNREAL_DIR / "Antrosphere/Content" / (path.removeprefix("/Game/") + ".uasset")
+    stale = png.exists() and asset.exists() and png.stat().st_mtime > asset.stat().st_mtime   # the map was remade
+    if stale:
+        EAL.delete_asset(path)
+    t = EAL.load_asset(path) if EAL.does_asset_exist(path) else import_file(png, f"{D}/Textures", name)
     t.set_editor_property("srgb", srgb)
     t.set_editor_property("address_x", unreal.TextureAddress.TA_WRAP)
     t.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
@@ -393,6 +398,62 @@ wire(glare, [(node(g, VWS, -1000, 0), "", "V"), (vec(g, "SunDir", (1, 0, 0, 0), 
 MEL.connect_material_property(glare, "", MP.MP_EMISSIVE_COLOR)
 MEL.recompile_material(g); EAL.save_loaded_asset(g)
 log("materials ok")
+
+# ── comets ── (C++ Comets.cpp: coma, dust and ion tail as blobs of light, offsets from the nucleus in km). Each blob is
+# placed in the scaled space like the bodies (camera-relative km, log-compressed beyond NearKm along its line of sight)
+# and drawn as a Gaussian of σ km holding I candela: luminance I / (2π σ²), independent of distance, as surface
+# brightness is (UV1 = log10 I, log10 σ: procedural-mesh UVs are half floats). Below a pixel σ is held at 0.8 px and the luminance drops with it, so the total light stays true.
+cm = fresh_material("M_CometBlob", f"{D}/Materials")
+cm.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+cm.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+cm.set_editor_property("two_sided", True)
+cm_uv1 = node(cm, unreal.MaterialExpressionTextureCoordinate, -1200, 300)
+cm_uv1.set_editor_property("coordinate_index", 1)
+cm_nuc = vec(cm, "NucleusKm", (1e8, 0, 0, 0), -1200, 400)
+cm_near = scalar(cm, "NearKm", 4.0e6, -1200, 500)
+cm_px = scalar(cm, "PixelRadians", 0.001, -1200, 600)
+cm_uv0 = node(cm, unreal.MaterialExpressionTextureCoordinate, -1200, 700)
+cm_local = node(cm, unreal.MaterialExpressionLocalPosition, -1200, 800)
+COMET_VS = """float3 P = Nuc.xyz + Off;
+float D = max(length(P), 1.0);
+float S = D <= Near ? 1.0 : Near * (1.0 + log(D / Near)) / D;
+float sig = max(exp2(I.y * 3.32192809), 0.8 * Px * D);
+float3 n = P / D;
+float3 a = abs(n.z) < 0.9 ? float3(0, 0, 1) : float3(1, 0, 0);
+float3 e1 = normalize(cross(n, a)), e2 = cross(n, e1);
+"""
+cm_wpo = custom(cm, COMET_VS + "return (P + (UV.x * e1 + UV.y * e2) * min(3.0 * sig, 0.5 * D)) * S * 100000.0 - Off;",
+                ["Nuc", "Off", "Near", "Px", "I", "UV"], F3, -700, 600, "blob in the scaled space")
+wire(cm_wpo, [(cm_nuc, "", "Nuc"), (cm_local, "", "Off"), (cm_near, "", "Near"), (cm_px, "", "Px"), (cm_uv1, "", "I"), (cm_uv0, "", "UV")])
+# In the pixel shader LocalPosition already carries the WPO, so the blob's distance is recovered from the pixel's own
+# camera distance in the scaled space instead (inverse of the log compression; the quad spans only 3σ of it).
+COMET_PS = """float Ds = length(W - Cam) / 100000.0;
+float D = Ds <= Near ? Ds : Near * exp(Ds / Near - 1.0);
+float sig = max(exp2(I.y * 3.32192809), 0.8 * Px * D);
+float sm = sig * 1000.0;
+float3 c = C / max(dot(C, float3(0.2126, 0.7152, 0.0722)), 1e-3);
+float k = min(1.0, 0.5 * D / (3.0 * sig));   // the quad is held to half the blob's distance (camera inside a blob)
+return c * exp2(I.x * 3.32192809) / (6.2831853 * sm * sm) * exp(-4.5 * k * k * dot(UV, UV)) * Gain;"""
+cm_em = custom(cm, COMET_PS, ["W", "Cam", "Near", "Px", "I", "UV", "C", "Gain"], F3, -200, 0, "blob, cd/m2 (I / 2πσ² · Gaussian)")
+wire(cm_em, [(node(cm, unreal.MaterialExpressionWorldPosition, -450, -100), "", "W"),
+             (node(cm, unreal.MaterialExpressionCameraPositionWS, -450, -50), "", "Cam"), (cm_near, "", "Near"),
+             (cm_px, "", "Px"), (cm_uv1, "", "I"), (node(cm, unreal.MaterialExpressionTextureCoordinate, -450, 150), "", "UV"),
+             (node(cm, unreal.MaterialExpressionVertexColor, -450, 0), "", "C"), (scalar(cm, "Gain", 1.0, -450, 200), "", "Gain")])
+MEL.connect_material_property(cm_em, "", MP.MP_EMISSIVE_COLOR)
+MEL.connect_material_property(cm_wpo, "", MP.MP_WORLD_POSITION_OFFSET)
+MEL.recompile_material(cm); EAL.save_loaded_asset(cm)
+
+# ── real shapes of small bodies ── (py/prep_shapes.py): SM_Shape_<id>, same units and frame as SM_Sphere_512
+SHAPES_JSON = UNREAL_DIR / "Antrosphere/Data/shapes.json"
+for sid, srec in (json.loads(SHAPES_JSON.read_text(encoding="utf-8"))["bodies"].items() if SHAPES_JSON.exists() else []):
+    obj = SRC / f"SM_Shape_{sid}.obj"
+    if not srec.get("obj") or not obj.exists():
+        continue
+    mesh_path = f"{D}/Meshes/SM_Shape_{sid}"
+    if EAL.does_asset_exist(mesh_path):
+        EAL.delete_asset(mesh_path)
+    import_file(obj, f"{D}/Meshes", f"SM_Shape_{sid}")
+    classic_mesh(mesh_path)
 
 made = []
 for b in bodies:

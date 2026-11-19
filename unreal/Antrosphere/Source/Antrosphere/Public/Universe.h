@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "BodyCatalog.h"
+#include "Comets.h"
 #include "Universe.generated.h"
 
 class UStaticMeshComponent;
@@ -126,6 +127,8 @@ private:
 	void LoadPhotometry();
 	void LoadStars();
 	void LoadPhaseCurves();
+	void LoadComets();
+	void UpdateComets();
 	void DrawOrbits();
 	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;
 	void Advance(double Seconds);
@@ -145,6 +148,11 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StarShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CometMesh;      // one section per comet: coma, dust and ion tail blobs
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CometShades;
+	TArray<int32> CometBody;
+	TArray<FCometParams> CometPar;
+	double CometJD = -1e12;
 	TArray<int32> BodyPointIndex;                                  // quad → body
 	TMap<FName, double> BodyAlbedo;                                // geometric albedo p (Data/photometry.json)
 	TArray<double> PhaseAlpha;                                     // degrees

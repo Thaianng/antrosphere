@@ -102,6 +102,11 @@ AUniverse::AUniverse()
 	BodyPoints->SetCastShadow(false);
 	BodyPoints->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	CometMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Comets"));
+	CometMesh->SetupAttachment(Root);
+	CometMesh->SetCastShadow(false);
+	CometMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	Glare = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Glare"));
 	Glare->SetupAttachment(Root);
 	Glare->SetCastShadow(false);
@@ -190,6 +195,7 @@ void AUniverse::Build()
 	}
 	LoadStars();
 	LoadPhaseCurves();
+	LoadComets();
 	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
 	{
 		EarthLit = UMaterialInstanceDynamic::Create(E, this);
@@ -212,7 +218,8 @@ void AUniverse::Build()
 		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Body_%s"), *B.Id.ToString()));
 		M->SetupAttachment(Root);
 		M->SetMobility(EComponentMobility::Movable);
-		M->SetStaticMesh(Sphere);
+		UStaticMesh* Shape = B.bHasShape ? LoadAsset<UStaticMesh>(FString::Printf(TEXT("/Game/Universe/Meshes/SM_Shape_%s"), *B.Id.ToString())) : nullptr;
+		M->SetStaticMesh(Shape ? Shape : Sphere);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		// Shadow maps break down on planet-sized casters (blotchy self-shadowing); eclipses and ring shadows: to do in the materials.
 		M->SetCastShadow(false);
@@ -413,6 +420,118 @@ void AUniverse::LoadPhaseCurves()
 	}
 }
 
+void AUniverse::LoadComets()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> R;
+	const TSharedPtr<FJsonObject>* Cs = nullptr;
+	if (!FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/comets.json")))
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), R) || !R.IsValid() || !R->TryGetObjectField(TEXT("comets"), Cs))
+		return;
+	UMaterialInterface* Look = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_CometBlob"));
+	auto Rgb = [](const TSharedPtr<FJsonObject>& O, const TCHAR* Key, FLinearColor& C)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A;
+		if (O->TryGetArrayField(Key, A) && A->Num() == 3) C = FLinearColor((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+	};
+	for (const auto& KV : (*Cs)->Values)
+	{
+		const int32 I = Bodies.Find(FName(*KV.Key));
+		const TSharedPtr<FJsonObject>* O;
+		if (I == INDEX_NONE || !Bodies.Bodies()[I].bHasSmall || !KV.Value->TryGetObject(O) || !Look) continue;
+		FCometParams P;
+		P.bValid = (*O)->TryGetNumberField(TEXT("M1"), P.M1) && (*O)->TryGetNumberField(TEXT("K1"), P.K1);
+		const TArray<TSharedPtr<FJsonValue>>* Segs;
+		if ((*O)->TryGetArrayField(TEXT("segments"), Segs))
+			for (const TSharedPtr<FJsonValue>& V : *Segs)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& A = V->AsArray();
+				if (A.Num() >= 5) P.Segments.Add({A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber(), A[3]->AsNumber(), A[4]->AsNumber()});
+			}
+		(*O)->TryGetNumberField(TEXT("dust_fraction"), P.DustFrac);
+		(*O)->TryGetNumberField(TEXT("ion_fraction"), P.IonFrac);
+		(*O)->TryGetNumberField(TEXT("activity_r_au"), P.ActivityAU);
+		(*O)->TryGetNumberField(TEXT("dust_age_days"), P.TauDays);
+		(*O)->TryGetNumberField(TEXT("eject_km_s"), P.EjectKmS);
+		(*O)->TryGetNumberField(TEXT("ion_length_km"), P.IonLengthKm);
+		(*O)->TryGetNumberField(TEXT("coma_km"), P.ComaKm);
+		(*O)->TryGetNumberField(TEXT("head_km"), P.HeadKm);
+		Rgb(*O, TEXT("dust_rgb"), P.DustRgb);
+		Rgb(*O, TEXT("ion_rgb"), P.IonRgb);
+		Rgb(*O, TEXT("coma_rgb"), P.ComaRgb);
+		if (!P.bValid) continue;
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Look, this);
+		CometMesh->SetMaterial(CometBody.Num(), M);
+		CometShades.Add(M);
+		CometBody.Add(I);
+		CometPar.Add(P);
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Comets with comae and tails: %d"), CometBody.Num());
+}
+
+void AUniverse::UpdateComets()
+{
+	if (!CometMesh || CometBody.Num() == 0) return;
+	const TArray<FBody>& List = Bodies.Bodies();
+	if (FMath::Abs(JD - CometJD) > 0.02)
+	{
+		// rebuild the particles (positions relative to the nucleus, which barely change within half an hour)
+		CometJD = JD;
+		TArray<FCometParticle> Parts;
+		static const FVector2D Corner[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+		for (int32 C = 0; C < CometBody.Num(); ++C)
+		{
+			Comets::Build(List[CometBody[C]].Small, CometPar[C], JD, Parts);
+			TArray<FVector> V, Nrm;
+			TArray<int32> Tri;
+			TArray<FVector2D> UV0, UV1, Empty;
+			TArray<FColor> Col;
+			TArray<FProcMeshTangent> Tan;
+			for (const FCometParticle& Pt : Parts)
+			{
+				if (Pt.Candela <= 0) continue;
+				const FVector Off = Astro::ToUnreal(Pt.OffsetKm);
+				const float Mx = FMath::Max3(Pt.Rgb.R, Pt.Rgb.G, Pt.Rgb.B);
+				const FColor Cl(uint8(FMath::Clamp(Pt.Rgb.R / Mx * 255.f, 0.f, 255.f)), uint8(FMath::Clamp(Pt.Rgb.G / Mx * 255.f, 0.f, 255.f)),
+				                uint8(FMath::Clamp(Pt.Rgb.B / Mx * 255.f, 0.f, 255.f)), 255);
+				const int32 B = V.Num();
+				for (const FVector2D& K : Corner)
+				{
+					V.Add(Off + FVector(0, K.X, K.Y));   // corners 1 km apart (degenerate triangles may be dropped); the shader resizes
+					Nrm.Add(FVector::UpVector);
+					UV0.Add(K);
+					UV1.Add(FVector2D(FMath::LogX(10.0, Pt.Candela), FMath::LogX(10.0, FMath::Max(Pt.SigmaKm, 1.0))));   // UVs are half floats: logs
+					Col.Add(Cl);
+				}
+				Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+			}
+			{
+				double Sum = 0;
+				for (const FCometParticle& Pt : Parts) Sum += Pt.Candela;
+				UE_LOG(LogUniverse, Verbose, TEXT("Comet %s: %d blobs, %.3g cd in all (tail/head dust %.1f), r = %.3f AU"), *List[CometBody[C]].Id.ToString(), Parts.Num(), Sum, Comets::LastTailGain,
+					Comets::Position(List[CometBody[C]].Small, JD).Size() / Astro::AU);
+			}
+			if (V.Num() == 0) { CometMesh->ClearMeshSection(C); continue; }
+			// The vertices hold km offsets around the origin (the shader moves them): give the section bounds that enclose
+			// the whole scaled space, or it is frustum-culled as a speck at the camera. A dark, degenerate triangle does it.
+			for (const FVector& Far : {FVector(-6e12, -6e12, -6e12), FVector(6e12, 6e12, 6e12), FVector(6e12, 6e12, 6e12)})
+			{
+				V.Add(Far); Nrm.Add(FVector::UpVector); UV0.Add(FVector2D::ZeroVector); UV1.Add(FVector2D(-30, 1)); Col.Add(FColor::Black);
+			}
+			Tri.Append({V.Num() - 3, V.Num() - 2, V.Num() - 1});
+			CometMesh->CreateMeshSection(C, V, Tri, Nrm, UV0, UV1, Empty, Empty, Col, Tan, false);
+			CometMesh->SetMaterial(C, CometShades[C]);
+		}
+	}
+	for (int32 C = 0; C < CometBody.Num(); ++C)
+	{
+		const FVector N = Astro::ToUnreal(PosKm[CometBody[C]] - CameraKm);
+		CometShades[C]->SetVectorParameterValue("NucleusKm", FLinearColor(N.X, N.Y, N.Z, 0));
+		CometShades[C]->SetScalarParameterValue("NearKm", float(NearKm));
+		if (PixelRadians > 0) CometShades[C]->SetScalarParameterValue("PixelRadians", float(PixelRadians));
+	}
+}
+
 double AUniverse::BodyLuxAtCamera(int32 I) const
 {
 	const TArray<FBody>& List = Bodies.Bodies();
@@ -554,6 +673,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	}
 
 	DrawOrbits();
+	UpdateComets();
 
 	// glare quads of the bodies: direction to each drawn body (true directions are kept by the scaled space), its light
 	if (BodyPoints && BodyPointIndex.Num() > 0)

@@ -112,6 +112,26 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     magnitude; Earth from afar has no Rayleigh haze (only under the SkyAtmosphere), its phase curve is applied on top of a
     Lambert disc (geometric albedo 0.242, Robinson 2026); clouds are a static map;
     the glare is an eye's (a camera lens would scatter less and show different flare).
+  - Real shapes: Phobos, Deimos, Eros, Bennu, Apophis, 67P, Vesta, Pallas, Ceres are their spacecraft/radar/AO shape
+    models (NAIF/ESA DSKs and DAMIT; sources and checks in tests/shapes_research.md, manifest Data/shapes.json) with
+    the rotation model made for each (pole rates per century, YORP w_ddot for Bennu). `python py/prep_shapes.py`
+    turns source/shapes_dl/<id>/shape.obj into SM_Shape_<id> (units 100 = mean radius, equirectangular UVs from the
+    planetocentric direction, unwrapped across the seam), so the same maps apply. Fetch/convert scripts the research
+    used (pure-numpy DSK and CK readers) are kept in py/shapes_fetch (they run from source/shapes_dl/_scripts).
+    Limits: no self-shadowing (no shadow maps), Apophis tumbles (a uniform-spin fit, median 41° off), Phobos/Deimos
+    librations and 67P's spin change after 2015 are not modelled; no Halley shape (archive blocked).
+  - Comets (Comets.cpp, Data/comets.json made by `python py/prep_comets.py` from tests/comets.json; sources in
+    tests/comets_research.md): the head follows Yoshida's piecewise light curves m1 = M1 + 5 log Δ + K1 log r(t − L)
+    (JPL's M1/K1 are inner-coma CCD fits, 2–5 mag too faint). Visual total magnitudes leave the tails out: the dust
+    inside 1e5 km carries the dust share of m1, and the tail is all the older dust on top (Afρ argument), drawn as a
+    Finson–Probstein swarm (β 1e-3…1, n(a) ∝ a^-3.5, v = V0 √β / √r, flown under (1 − β) gravity with RK4). Ion tail
+    along the aberrated solar wind (400 km/s), CO+ blue gamut-mapped; coma C2 green mixed with the dust continuum. Each
+    blob is a Gaussian of I cd over 2πσ², placed in the log-compressed space (σ held ≥ 0.8 px; a blob around the
+    camera is cut to half its distance). Checked: NEOWISE 2020-07-15 (m ≈ 2, curved dust fan, straight ion tail),
+    Hale–Bopp 1997-03-29 (its 1997 orbit, MPEC 2017-T14, now in bodies.json). Not drawn: sodium tails, striae,
+    outbursts (12P), dust forward-scattering phase (m1 is as observed from Earth).
+- Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
+  heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a
   viewer at the world origin with +Z up → sunset red); the SkyAtmosphere ground sphere must sit below the tessellated
   mesh (facets dip ~0.1 km inside) or the surface counts as underground (black); flattened gas giants get no

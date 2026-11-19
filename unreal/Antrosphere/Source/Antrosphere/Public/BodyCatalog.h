@@ -28,6 +28,9 @@ struct FBody
 	double Flattening = 0;
 	bool bHasPole = false;
 	double Pole[4] = {0, 90, 0, 0};          // RA°, Dec°, W0°, W°/day (IAU)
+	double PoleRate[2] = {0, 0};             // RA°, Dec° per Julian century
+	double WDdot = 0;                        // °/day² (YORP spin-up, e.g. Bennu)
+	bool bHasShape = false;                  // Data/shapes.json: a real shape model (SM_Shape_<id>) replaces the sphere
 	bool bHasElements = false;
 	double El[2][6] = {};                    // JPL planet elements at J2000 and per century
 	bool bHasSmall = false;
