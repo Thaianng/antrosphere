@@ -30,7 +30,7 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
   `-Over=16,106` (above a latitude, longitude; logs the Sun's elevation there), `-YawOff= -PitchOff=` (degrees added),
-  `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
+  `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
   - Sunlight 128 000 lux at 1 AU, falling as 1/r² (Neptune: 0.11 %). Each body is shaded from its TRUE direction to the
     Sun and its own illuminance, so phases are right even for bodies far apart in the compressed scene. Only the body
@@ -134,7 +134,9 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     sources in tests/true_colors_research.md): each body's disc colour integrated from measured full-disk reflectance
     spectra or colour indices × the ASTM solar spectrum through the CIE 1931 observer, linear sRGB. A per-channel gain
     (photometry.py's mean_rgb of the map) puts it on the map, keeping the map's own colour variations and albedo.
-    Checked on renders (disc mean within the tonemapper's ~5 % saturation boost). Weakest: Venus (B−V 0.70–0.92 in
+    Checked on renders (disc mean within the tonemapper's ~5 % saturation boost). Saturn's A and B rings (Cassini VIMS
+    slopes, Filacchione 2012/2013) recolour the atlas ring strip in prep_universe.py, each texel keeping its luminance;
+    the C ring and Cassini division take the B ring's gain. Weakest: Venus (B−V 0.70–0.92 in
     the literature), the Uranian moons (assumed neutral), Phobos/Deimos/Apophis (class-average spectra).
   - Spacecraft maps (Data/maps.json, `python py/prep_maps.py` after prep_universe.py; candidates, licences, meridian
     checks in tests/maps_manifest.json + tests/maps_research.md; fetch scripts in py/maps_fetch): USGS/DLR/Schenk
@@ -147,6 +149,13 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     Deimos (licence unclear), Titan (visible haze; the 938 nm surface map awaits a labelled surface view).
     Limits: Phobos, Ceres, Vesta, Deimos maps carry baked shading (doubled on the shape models); Mars has seasonal frost
     in Hellas; Jupiter's map is one date (the Great Red Spot drifts ~1–2°/month).
+  - Deep sky (LoadDeepSky; Data/dso.json from `python py/prep_dso.py` ← tests/dso_catalog.json): galaxies, nebulae
+    and clusters as calibrated linear 16-bit images (background and foreground stars removed), each a gnomonic quad just
+    inside the stars' shell (north up, east left), lit so the image holds exactly its catalogue light:
+    L = E · Y / (mean Y · W·H · Ω_centre texel · cos³θ), E = 2.54e-6 · 10^(−0.4 V) · flux fraction in the image. Like the
+    stars, they show only at night-sky exposures (M31's core ~20 mag/arcsec²). Their footprints ("mask" ellipses) are
+    filled from the surrounding sky in the Milky Way map (prep_stars.py), so their light is not counted twice.
+    `python py/prep_dso.py --test` writes a synthetic V = 5 ellipse at M31 to check the chain.
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

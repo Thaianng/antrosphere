@@ -5,7 +5,8 @@ The 'abs' colour is used: reflectance × the measured solar spectrum, linear sRG
 stars are drawn in their own (blackbody) colours, so sunlight reflected by a grey body must carry the Sun's colour too.
 Left out:
 - Earth: its map is real surface reflectance with its own clouds and calibration;
-- the Saturn ring entries and Iapetus's two hemispheres: the maps carry those differences, the disc mean is used.
+- Iapetus's two hemispheres: the map carries that difference, the disc mean is used.
+- the Saturn ring entries go to "rings" (A and B ring colour; py/prep_universe.py recolours the ring strip with them).
 The comet nuclei without a measured colour get 67P's (a generic dark, reddish nucleus), marked as such."""
 import json
 from pathlib import Path
@@ -27,5 +28,8 @@ for b in bodies:
     e = src[key]
     out["bodies"][bid] = {"rgb": e["abs"], "method": e["method"], "trust": e["trust"],
                           **({"note": "no measured colour: 67P's nucleus colour"} if key != bid else {})}
+# Saturn's A and B rings (radii: Cassini division 117,580–122,170 km, A ring outer edge 136,775 km, B inner 92,000 km)
+out["rings"] = {"saturn": {k: {"rgb": src[f"saturn_ring_{k}"]["abs"], "km": km, "trust": src[f"saturn_ring_{k}"]["trust"]}
+                           for k, km in (("a", [122170, 136775]), ("b", [92000, 117580]))}}
 (UNREAL / "Antrosphere/Data/true_colors.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print(len(out["bodies"]), "bodies:", ", ".join(out["bodies"]))

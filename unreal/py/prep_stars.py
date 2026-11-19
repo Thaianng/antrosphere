@@ -115,6 +115,45 @@ def write_png16(path, rgb):
                 + chunk(b"IDAT", zlib.compress(raw.tobytes(), 6)) + chunk(b"IEND", b""))
 
 
+EQ_TO_GAL = np.array([[-0.0548755604, -0.8734370902, -0.4838350155],
+                      [0.4941094279, -0.4448296300, 0.7469822445],
+                      [-0.8676661490, -0.1980763734, 0.4559837762]])
+
+
+def dso_mask(w, h):
+    """Map pixels inside the deep-sky objects' mask ellipses (Data/dso.json "mask": ra, dec, semi-axes a ≥ b and
+    position angle east of north, degrees). The map is galactic equirectangular: u = 0.5 − l/360°, v = 0.5 + b/180°."""
+    m = np.zeros((h, w), dtype=bool)
+    f = ROOT / "Antrosphere" / "Data" / "dso.json"
+    if not f.exists():
+        return m
+    for o in json.loads(f.read_text(encoding="utf-8"))["objects"].values():
+        for e in o.get("mask", []):
+            a0, d0 = math.radians(e["ra"]), math.radians(e["dec"])
+            n0 = np.array([math.cos(d0) * math.cos(a0), math.cos(d0) * math.sin(a0), math.sin(d0)])
+            east = np.array([-math.sin(a0), math.cos(a0), 0.0])
+            north = np.cross(n0, east)
+            g0 = EQ_TO_GAL @ n0
+            l0, b0 = math.atan2(g0[1], g0[0]), math.asin(g0[2])
+            r = math.radians(e["a"]) * 1.02
+            rows = np.arange(max(0, int((0.5 + (b0 - r) / math.pi) * h) - 1), min(h, int((0.5 + (b0 + r) / math.pi) * h) + 2))
+            span = math.pi if abs(b0) + r >= math.pi / 2 - 1e-3 else math.asin(min(1.0, math.sin(r) / math.cos(b0)))
+            c0 = (0.5 - l0 / (2 * math.pi)) * w
+            cols = np.arange(int(c0 - span / (2 * math.pi) * w) - 1, int(c0 + span / (2 * math.pi) * w) + 2) % w
+            cols = np.unique(cols)
+            bb = (rows[:, None] + 0.5) / h * math.pi - math.pi / 2
+            ll = (0.5 - (cols[None, :] + 0.5) / w) * 2 * math.pi
+            g = np.stack(np.broadcast_arrays(np.cos(bb) * np.cos(ll), np.cos(bb) * np.sin(ll), np.sin(bb)), axis=-1)
+            p = g @ EQ_TO_GAL                    # galactic → equatorial (the matrix is orthogonal)
+            z = p @ n0
+            xi, eta = (p @ east) / np.maximum(z, 1e-9), (p @ north) / np.maximum(z, 1e-9)
+            pa = math.radians(e.get("pa", 0.0))
+            u, v = xi * math.sin(pa) + eta * math.cos(pa), xi * math.cos(pa) - eta * math.sin(pa)
+            inside = (z > 0) & ((u / math.tan(math.radians(e["a"]))) ** 2 + (v / math.tan(math.radians(e.get("b", e["a"])))) ** 2 <= 1)
+            m[np.ix_(rows, cols)] |= inside
+    return m
+
+
 def diffuse():
     """Star-free sky, linear, 16-bit → source/T_Sky_Diffuse.png.
     1. Stars: a smooth background (median of 4 × 4-pixel blocks over 5 × 5 blocks, about 50′, upsampled); every pixel
@@ -134,6 +173,7 @@ def diffuse():
     star = np.asarray(Image.fromarray((star * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
     filled = np.where(star[..., None], g, a) / 255.0
     lin = np.where(filled <= 0.04045, filled / 12.92, ((filled + 0.055) / 1.055) ** 2.4).astype(np.float32)
+
     def box(x, r, axis):
         # running mean of width 2r+1 (edge-padded), along one axis
         pad = [(0, 0)] * x.ndim
@@ -150,6 +190,20 @@ def diffuse():
         for _ in range(3):
             x = box(box(x, r, 0), r, 1)
         return x
+
+    dso = dso_mask(w, h)
+    if dso.any():
+        # 3. The deep-sky objects drawn as their own calibrated images (Data/dso.json) are in the map too: their footprints
+        #    are filled from the surrounding sky (normalised convolution, finest scale that reaches in), so their light is
+        #    counted once.
+        keep = (~dso).astype(np.float32)
+        todo = dso.copy()
+        for sigma in (4, 12, 36, 108):
+            num, den = blur(lin * keep[..., None], sigma), blur(keep, sigma)
+            ok = todo & (den > 0.2)
+            lin[ok] = num[ok] / den[ok][:, None]
+            todo &= ~ok
+        print(f"deep-sky footprints filled: {dso.mean():.2%} of the map, {todo.sum()} pixels left unfilled")
     wide, fine = blur(lin, 12), blur(lin, 1.0)
     lum8 = ((np.clip(wide @ lw, 0, 1) ** (1 / 2.4)) * 1.055 - 0.055) * 255      # wide-blurred brightness, sRGB levels
     k = np.clip((lum8 - 5.0) / 8.0, 0, 1)[..., None]

@@ -97,6 +97,11 @@ AUniverse::AUniverse()
 	StarPoints->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	StarPoints->bUseAsyncCooking = false;
 
+	DeepSky = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("DeepSky"));
+	DeepSky->SetupAttachment(Root);
+	DeepSky->SetCastShadow(false);
+	DeepSky->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	BodyPoints = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("BodyPoints"));
 	BodyPoints->SetupAttachment(Root);
 	BodyPoints->SetCastShadow(false);
@@ -194,6 +199,7 @@ void AUniverse::Build()
 		StarSphere->SetWorldScale3D(FVector(StarSphereCm / MeshRadius));
 	}
 	LoadStars();
+	LoadDeepSky();
 	LoadPhaseCurves();
 	LoadComets();
 	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
@@ -364,6 +370,67 @@ void AUniverse::LoadStars()
 		StarPoints->SetMaterial(0, StarShade);
 	}
 	UE_LOG(LogUniverse, Log, TEXT("Stars: %d from the catalog"), StarCount);
+}
+
+void AUniverse::LoadDeepSky()
+{
+	// Data/dso.json (py/prep_dso.py): per object the image's centre, east and north unit vectors (ecliptic J2000), the
+	// tangents of its half field (gnomonic image, north up, east left as seen from inside), the illuminance its light
+	// gives at the Sun (lux) and the image's mean luminance in texture units. The material spreads that light over the
+	// image: L = E · Y_texel / (mean Y · W·H · Ω_centre texel · cos³θ), the gnomonic texel shrinking off-centre.
+	FString Text;
+	TSharedPtr<FJsonObject> R;
+	const TSharedPtr<FJsonObject>* Objs = nullptr;
+	if (!FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/dso.json")))
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), R) || !R.IsValid() || !R->TryGetObjectField(TEXT("objects"), Objs))
+		return;
+	UMaterialInterface* Look = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_DeepSky"));
+	if (!Look) return;
+	auto Vec = [](const TSharedPtr<FJsonObject>& O, const TCHAR* Key)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* A;
+		return O->TryGetArrayField(Key, A) && A->Num() == 3 ? Astro::ToUnreal(FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber())) : FVector::ZeroVector;
+	};
+	constexpr double DeepSkyCm = 4.9e12;   // just inside the catalog stars' shell, beyond every body
+	int32 Section = 0;
+	for (const auto& KV : (*Objs)->Values)
+	{
+		const TSharedPtr<FJsonObject>* O;
+		if (!KV.Value->TryGetObject(O)) continue;
+		const FVector N = Vec(*O, TEXT("center")), East = Vec(*O, TEXT("east")), North = Vec(*O, TEXT("north"));
+		double Tw = 0, Th = 0, Lux = 0, YMean = 0;
+		FString Tex;
+		if (N.IsNearlyZero() || !(*O)->TryGetNumberField(TEXT("tan_half_w"), Tw) || !(*O)->TryGetNumberField(TEXT("tan_half_h"), Th)
+			|| !(*O)->TryGetNumberField(TEXT("lux"), Lux) || !(*O)->TryGetNumberField(TEXT("y_mean"), YMean) || !(*O)->TryGetStringField(TEXT("texture"), Tex))
+			continue;
+		UTexture* Image = LoadAsset<UTexture>(FString::Printf(TEXT("/Game/Universe/DeepSky/%s"), *Tex));
+		if (!Image || YMean <= 0) continue;
+		// corners: u to the right = west (−east), v down = south
+		TArray<FVector> V, Nrm;
+		TArray<FVector2D> UV0, Empty;
+		TArray<FColor> Col;
+		TArray<FProcMeshTangent> Tan;
+		static const FVector2D Corner[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+		for (const FVector2D& K : Corner)
+		{
+			V.Add((N + East * ((0.5 - K.X) * 2 * Tw) + North * ((0.5 - K.Y) * 2 * Th)) * DeepSkyCm);
+			Nrm.Add(-N);
+			UV0.Add(K);
+			Col.Add(FColor::White);
+		}
+		DeepSky->CreateMeshSection(Section, V, {0, 1, 2, 0, 2, 3}, Nrm, UV0, Empty, Empty, Empty, Col, Tan, false);
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Look, this);
+		const double OmegaTexel = (2 * Tw / Image->GetSurfaceWidth()) * (2 * Th / Image->GetSurfaceHeight());
+		M->SetTextureParameterValue("Image", Image);
+		M->SetScalarParameterValue("TanHalfW", float(Tw));
+		M->SetScalarParameterValue("TanHalfH", float(Th));
+		// L = Lux · Y / (YMean · W·H · Ωtexel): the scale is per unit texel value, before the cos³θ term
+		M->SetScalarParameterValue("NitsPerUnit", float(Lux / (YMean * Image->GetSurfaceWidth() * Image->GetSurfaceHeight() * OmegaTexel)));
+		DeepSky->SetMaterial(Section, M);
+		DeepSkyShades.Add(M);
+		++Section;
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Deep-sky objects: %d"), Section);
 }
 
 void AUniverse::LoadPhaseCurves()

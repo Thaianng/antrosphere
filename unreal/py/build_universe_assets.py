@@ -443,6 +443,41 @@ MEL.connect_material_property(cm_em, "", MP.MP_EMISSIVE_COLOR)
 MEL.connect_material_property(cm_wpo, "", MP.MP_WORLD_POSITION_OFFSET)
 MEL.recompile_material(cm); EAL.save_loaded_asset(cm)
 
+# ── deep sky ── (C++ LoadDeepSky; Data/dso.json from py/prep_dso.py): galaxies, nebulae and clusters as gnomonic
+# images (north up, east left), linear 16-bit RGB. NitsPerUnit = E / (mean Y · W·H · Ω of the centre texel), so the image
+# carries exactly the object's catalogue light; texels off-centre subtend Ω·cos³θ, hence the 1/cos³θ.
+ds = fresh_material("M_DeepSky", f"{D}/Materials")
+ds.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+ds.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+ds.set_editor_property("two_sided", True)
+ds_img = tex_param(ds, "Image", sky_map, -900, 0, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+ds_em = custom(ds, "float2 t = (2.0 * UV - 1.0) * float2(Tw, Th);\n"
+                   "float c = rsqrt(1.0 + dot(t, t));\n"
+                   "return max(C, 0.0) * K / (c * c * c);",
+               ["C", "UV", "Tw", "Th", "K"], F3, -400, 0, "catalogue light over the image, cd/m2")
+wire(ds_em, [(ds_img, "RGB", "C"), (node(ds, unreal.MaterialExpressionTextureCoordinate, -900, 250), "", "UV"),
+             (scalar(ds, "TanHalfW", 0.01, -900, 300), "", "Tw"), (scalar(ds, "TanHalfH", 0.01, -900, 350), "", "Th"),
+             (scalar(ds, "NitsPerUnit", 1.0, -900, 400), "", "K")])
+MEL.connect_material_property(ds_em, "", MP.MP_EMISSIVE_COLOR)
+MEL.recompile_material(ds); EAL.save_loaded_asset(ds)
+DSO_JSON = UNREAL_DIR / "Antrosphere/Data/dso.json"
+for oid, orec in (json.loads(DSO_JSON.read_text(encoding="utf-8"))["objects"].items() if DSO_JSON.exists() else []):
+    png = UNREAL_DIR / orec["file"]
+    name = orec["texture"]
+    if not png.exists():
+        continue
+    asset = UNREAL_DIR / "Antrosphere/Content/Universe/DeepSky" / f"{name}.uasset"
+    if EAL.does_asset_exist(f"{D}/DeepSky/{name}") and asset.exists() and asset.stat().st_mtime > png.stat().st_mtime:
+        continue
+    if EAL.does_asset_exist(f"{D}/DeepSky/{name}"):
+        EAL.delete_asset(f"{D}/DeepSky/{name}")
+    t = import_file(png, f"{D}/DeepSky", name)
+    t.set_editor_property("srgb", False)                                        # linear 16-bit (prep_dso.py)
+    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_HDR_COMPRESSED)
+    t.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    t.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    EAL.save_loaded_asset(t)
+
 # ── real shapes of small bodies ── (py/prep_shapes.py): SM_Shape_<id>, same units and frame as SM_Sphere_512
 SHAPES_JSON = UNREAL_DIR / "Antrosphere/Data/shapes.json"
 for sid, srec in (json.loads(SHAPES_JSON.read_text(encoding="utf-8"))["bodies"].items() if SHAPES_JSON.exists() else []):

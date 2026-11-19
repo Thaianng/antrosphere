@@ -99,6 +99,22 @@ void AExplorerPawn::View(int32 Body)
 				FMath::RadiansToDegrees(FMath::Asin(FVector::DotProduct(D, S))));
 		}
 	}
+	FString Sky;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Sky="), Sky, false))
+	{
+		// look along a sky direction (RA°, Dec° J2000) past the body: the camera sits on the body's far side from it
+		TArray<FString> P;
+		Sky.ParseIntoArray(P, TEXT(","));
+		if (P.Num() == 2)
+		{
+			const double A = FCString::Atod(*P[0]) * Astro::Deg, De = FCString::Atod(*P[1]) * Astro::Deg, Ob = 23.4392911 * Astro::Deg;
+			const FVector Eq(FMath::Cos(De) * FMath::Cos(A), FMath::Cos(De) * FMath::Sin(A), FMath::Sin(De));
+			const FVector Ecl(Eq.X, Eq.Y * FMath::Cos(Ob) + Eq.Z * FMath::Sin(Ob), -Eq.Y * FMath::Sin(Ob) + Eq.Z * FMath::Cos(Ob));
+			const FVector D = -Ecl.GetSafeNormal();   // the orbit offset is in ecliptic km, like -Toward
+			Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
+		}
+	}
 	if (FParse::Value(FCommandLine::Get(), TEXT("YawOff="), V)) Yaw = TargetYaw = Yaw + V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PitchOff="), V)) Pitch = TargetPitch = Pitch + V;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;

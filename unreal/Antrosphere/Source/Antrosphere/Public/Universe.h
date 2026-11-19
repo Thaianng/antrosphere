@@ -126,6 +126,7 @@ private:
 	void Build();
 	void LoadPhotometry();
 	void LoadStars();
+	void LoadDeepSky();
 	void LoadPhaseCurves();
 	void LoadComets();
 	void UpdateComets();
@@ -146,6 +147,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> StarSphere;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> StarPoints;   // the catalog's stars, one quad each
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StarShade;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> DeepSky;     // galaxies, nebulae, clusters: one calibrated image quad each
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DeepSkyShades;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CometMesh;      // one section per comet: coma, dust and ion tail blobs

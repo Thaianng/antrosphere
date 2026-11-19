@@ -46,6 +46,35 @@ for b in bodies:
     im = heal_seam(im)
     im.save(dst, compress_level=3)
     print("prep", b["id"], src.name, im.size)
+def ring_true_colour(im, spec, inner_km, outer_km):
+    """The atlas strip's colours are an artist's; Data/true_colors.json "rings" gives the measured colour of the A and B
+    rings (Cassini VIMS). Each texel keeps its luminance; its colour is moved by the per-channel gain that takes the
+    region's mean onto the measured one (the C ring and the Cassini division take the B ring's gain, the A ring's beyond)."""
+    a = np.asarray(im.convert("RGBA"), dtype=np.float64) / 255.0
+    lin = np.where(a[..., :3] <= 0.04045, a[..., :3] / 12.92, ((a[..., :3] + 0.055) / 1.055) ** 2.4)
+    luma = np.array([0.2126, 0.7152, 0.0722])
+    r = inner_km + (np.arange(a.shape[1]) + 0.5) / a.shape[1] * (outer_km - inner_km)
+    gains = {}
+    for k in ("a", "b"):
+        lo, hi = spec[k]["km"]
+        m = (r >= lo) & (r < hi)
+        w = a[:, m, 3:4]
+        c = (lin[:, m] * w).sum((0, 1)) / w.sum((0, 1))
+        gains[k] = np.array(spec[k]["rgb"]) / (c / (c @ luma))
+    t = np.clip((r - spec["b"]["km"][1]) / (spec["a"]["km"][0] - spec["b"]["km"][1]), 0, 1)[:, None]
+    g = gains["b"] * (1 - t) + gains["a"] * t
+    out = lin * g[None]
+    out *= ((lin @ luma) / np.maximum(out @ luma, 1e-9))[..., None]
+    enc = np.where(out <= 0.0031308, out * 12.92, 1.055 * np.clip(out, 0, 1) ** (1 / 2.4) - 0.055)
+    a[..., :3] = np.clip(enc, 0, 1)
+    return Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
 ring = TEX / "2k_saturn_ring_alpha.png"
-Image.open(ring).save(OUT / "T_saturn_ring.png")
-print("prep saturn ring", Image.open(ring).size, Image.open(ring).mode)
+RINGS = json.loads((ROOT / "unreal/Antrosphere/Data/true_colors.json").read_text(encoding="utf-8")).get("rings", {})
+saturn = next(b for b in bodies if b["id"] == "saturn")
+im = Image.open(ring)
+if "saturn" in RINGS:
+    im = ring_true_colour(im, RINGS["saturn"], *saturn["rings"])
+im.save(OUT / "T_saturn_ring.png")
+print("prep saturn ring", im.size, im.mode, "true colour" if "saturn" in RINGS else "atlas colour")
