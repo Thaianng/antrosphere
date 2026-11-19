@@ -1,0 +1,2109 @@
+{
+ "_doc": "Black-hole reference data for the Antrosphere black-hole view (Sgr A*, M87*), built by source/bh_dl/build_model.py; reasoning in tests/blackhole_research.md. Every number: value, unit, uncertainty, source, trust. trust: src = read in the source PDF (arXiv/journal text in source/bh_dl/papers); calc = computed here from sourced inputs; summary = from a web-search summary only; unverified = from memory or an adopted assumption. Geometric units: M = GM/c^2 (r_g). Sky angles: position angle (PA) east of north. Colours: LINEAR sRGB (D65) normalised to luminance Y = 1 (same convention as true_colors.json). Photometry: V mag, V mag/arcsec^2, illuminance E = 2.54e-6 * 10^(-0.4 V) lux, luminance L = 10.8e4 * 10^(-0.4 mu_V) cd/m^2.",
+ "sgr_a_star": {
+  "mass": {
+   "value": 4297000.0,
+   "unit": "Msun",
+   "uncertainty": "+-0.012e6 stat (S2+S29+S38+S55 fit); rescales as M ~ R0^2",
+   "source": "GRAVITY Collab. 2022, A&A 657, L12 (arXiv 2112.07478) Table B.1; same value in GRAVITY 2021 (arXiv 2101.12098) Table 2",
+   "trust": "src"
+  },
+  "distance_R0": {
+   "value": 8275.0,
+   "unit": "pc",
+   "uncertainty": "+-9 stat +-33 sys",
+   "source": "GRAVITY Collab. 2021, A&A 647, A59 (arXiv 2101.12098) eq. 38",
+   "trust": "src",
+   "note": "GRAVITY 2022 Table B.1: 8277 +-9 pc (4-star fit). Use 8275 to match milkyway_model.json."
+  },
+  "mass_distance_alternatives": {
+   "GRAVITY_2019": {
+    "value": {
+     "M": 4152000.0,
+     "R0_pc": 8178
+    },
+    "unit": "Msun, pc",
+    "uncertainty": "M +-0.014e6; R0 +-13 stat +-22 sys",
+    "source": "GRAVITY Collab. 2019, A&A 625, L10 (arXiv 1904.05721) Table 1 and abstract",
+    "trust": "src",
+    "note": "superseded by the 2021 aberration correction"
+   },
+   "Do_2019_GR_fixed": {
+    "value": {
+     "M": 3964000.0,
+     "R0_pc": 7946
+    },
+    "unit": "Msun, pc",
+    "uncertainty": "M +-0.047 +-0.026 e6; R0 +-50 +-32",
+    "source": "Do et al. 2019, Science 365, 664 (arXiv 1907.10731) p. 5",
+    "trust": "src",
+    "note": "free-redshift fit: 3.984e6, 7971 pc. EHT Sgr A* Paper I Table 1 quotes Keck 3.951e6 / 7935 pc (Do 2019 with a different prior)"
+   },
+   "Do_2019_rescaled_to_8277pc": {
+    "value": 4299000.0,
+    "unit": "Msun",
+    "uncertainty": "+-0.063e6",
+    "source": "GRAVITY 2022 Table B.1 (M ~ R0^2 rescaling of Do 2019)",
+    "trust": "src",
+    "note": "Keck and VLTI agree on M/R0^2; they disagree on R0 itself by ~4 %"
+   },
+   "EHT_2022": {
+    "value": 4000000.0,
+    "unit": "Msun",
+    "uncertainty": "+1.1 -0.6 e6",
+    "source": "EHT Sgr A* Paper I (arXiv 2311.08680) Table 1",
+    "trust": "src",
+    "note": "from theta_g = 4.8 +1.4 -0.7 uas, GRMHD-calibrated; consistent, much less precise"
+   }
+  },
+  "theta_g": {
+   "value": 5.12572,
+   "unit": "uas",
+   "uncertainty": "+-0.02 (EHT Paper I quotes 5.125 +-0.009 +-0.020 uas for VLTI)",
+   "source": "calc: G M /(c^2 R0) with GRAVITY 2022 mass and R0 = 8275 pc",
+   "trust": "calc",
+   "note": "Keck (Do 2019, GR fixed): 4.924 uas; GRAVITY 2019: 5.012 uas; EHT image (Paper I): 4.8 +1.4 -0.7 uas"
+  },
+  "r_g": {
+   "value": 6345250000.0,
+   "unit": "m",
+   "uncertainty": "0.3 %",
+   "source": "calc: G M / c^2",
+   "trust": "calc",
+   "note": "= 0.0424 AU = 2.0564e-07 pc; GM/c^3 = 21.17 s"
+  },
+  "distance_modulus": {
+   "value": 14.5888,
+   "unit": "mag",
+   "uncertainty": "+-0.009",
+   "source": "calc: 5 log10(R0/10 pc)",
+   "trust": "calc"
+  },
+  "sky_position": {
+   "value": {
+    "ra_deg": 266.417,
+    "dec_deg": -29.0078,
+    "l_deg": 359.944,
+    "b_deg": -0.04616
+   },
+   "unit": "deg",
+   "uncertainty": "~1 mas",
+   "source": "Reid & Brunthaler 2004, ApJ 616, 872; (l, b) from milkyway_model.json frame",
+   "trust": "src"
+  },
+  "galactic_north_PA_at_SgrA": {
+   "value": 301.396,
+   "unit": "deg east of north",
+   "uncertainty": "<0.01",
+   "source": "calc: Hipparcos ICRS->galactic matrix (ESA 1997), tangent plane at Sgr A*",
+   "trust": "calc",
+   "note": "Galactic plane runs along PA 31.40 / 211.40; increasing l points to PA 31.40. Sky frame for orbits: x_east, y_north, z = line of sight AWAY from Earth (radial velocity > 0). Galactocentric (milkyway_model.json): +x Sun->GC = +z_away; +z_gal (NGP) = sky direction at this PA; +y_gal (l = 90 deg) = east/north direction at PA(gal north) - 90 deg ... see research note sect. A6 for the matrix."
+  },
+  "sky_to_galactic_matrix": {
+   "value": [
+    [
+     -0.000180884,
+     0.00125029,
+     0.999999
+    ],
+    [
+     0.520944,
+     0.85359,
+     -0.000973002
+    ],
+    [
+     -0.853591,
+     0.520944,
+     -0.000805729
+    ]
+   ],
+   "unit": "",
+   "uncertainty": "exact (tilt of Sgr A* off l=0,b=0 is 0.06 deg, included)",
+   "source": "calc: rows = galactic unit vectors (x to l=0, y to l=90, z to NGP) in sky basis (east, north, away from Earth)",
+   "trust": "calc",
+   "note": "v_gal = M @ v_sky. Galactocentric x (Sun->GC) is ~ +away; this is the heliocentric galactic triad, parallel to the galactocentric axes of milkyway_model.json up to the Sun z-offset tilt (~0.14 deg)"
+  },
+  "spin_and_inclination": {
+   "EHT_2022": {
+    "value": {
+     "inclination_deg": "< 50 (i = 30 favoured), spin prograde a* = 0.5 or 0.94, MAD"
+    },
+    "unit": "",
+    "uncertainty": "model-dependent",
+    "source": "EHT Sgr A* Paper I (arXiv 2311.08680) sect. 6 and Fig. 4; Paper V (arXiv 2311.09478)",
+    "trust": "src",
+    "note": "only two fiducial GRMHD models pass all constraints: MAD, prograde spin, i = 30 deg, R_high = 160. Ring orientation NOT constrained (Paper I Table 1 note a). EHT cannot tell i from 180 - i."
+   },
+   "GRAVITY_2023_flares": {
+    "value": {
+     "inclination_deg": 154.9,
+     "Omega_deg": 177.3,
+     "radius_rg": 8.9,
+     "period_min": 60
+    },
+    "unit": "deg, r_g, min",
+    "uncertainty": "i +-4.6; Omega +24 -23; R +1.5 -1.3; P +-3",
+    "source": "GRAVITY Collab. 2023, A&A 677, L10 (arXiv 2307.11821) Table 2 and sect. 4",
+    "trust": "src",
+    "note": "clockwise on the sky (i > 90). Polarisation alone: i = 157 +-5. Angles in the stellar-orbit convention. Flare angular momentum is aligned with the clockwise stellar disc (i 126, Omega 104 per Gillessen 2017 Fig. 12)."
+   },
+   "flare_angular_momentum_vector_sky": {
+    "value": {
+     "north": -0.0199825,
+     "east": -0.423729,
+     "away": 0.905569,
+     "PA_of_projection_deg": 267.3
+    },
+    "unit": "unit vector",
+    "uncertainty": "Omega +-24 deg",
+    "source": "calc from GRAVITY 2023 (i, Omega) with the visual-binary convention (validated on S2, see S-stars)",
+    "trust": "calc",
+    "note": "points AWAY from Earth (clockwise motion on the sky). The observer-side pole (-L) projects to PA 87.3. Use as the best-guess spin axis of Sgr A*; EHT Sgr A* Paper VII (2024) cites GRAVITY astrometry and Wielgus 2022 ALMA polarimetry as support for clockwise motion [src]."
+   },
+   "flare_angular_momentum_galactic": {
+    "value": [
+     0.90562,
+     -0.238677,
+     0.350552
+    ],
+    "unit": "unit vector (x: Sun->GC, y: l = 90 deg, z: NGP)",
+    "uncertainty": "Omega +-24 deg, i +-5 deg",
+    "source": "calc: sky_to_galactic_matrix applied to the vector above",
+    "trust": "calc",
+    "note": "Sgr A* best-guess spin axis in the galactocentric frame of milkyway_model.json: mostly along the Sun->GC line (pointing away from the Sun), tilted 21 deg towards the NGP"
+   },
+   "spin_magnitude": {
+    "value": "unknown; EHT favours a* ~ 0.5-0.94 prograde in GRMHD; no direct measurement",
+    "unit": "",
+    "uncertainty": "",
+    "source": "EHT Sgr A* Papers I, V",
+    "trust": "src",
+    "note": "For the renderer: Schwarzschild is adequate; Kerr a = 0.5-0.94 changes the shadow diameter by < 4 % at i = 30 (shadow width 9.6-10.4 M) [unverified]"
+   }
+  },
+  "EHT_2017_230GHz": {
+   "ring_diameter": {
+    "value": 51.8,
+    "unit": "uas",
+    "uncertainty": "+-2.3",
+    "source": "EHT Sgr A* Paper I (arXiv 2311.08680) Table 1",
+    "trust": "src",
+    "note": "= 10.11 M with theta_g = 5.126 uas"
+   },
+   "fractional_width": {
+    "value": [
+     0.3,
+     0.5
+    ],
+    "unit": "W/d",
+    "uncertainty": "range",
+    "source": "EHT Sgr A* Paper I Table 1",
+    "trust": "src"
+   },
+   "brightness_asymmetry_A": {
+    "value": [
+     0.04,
+     0.3
+    ],
+    "unit": "",
+    "uncertainty": "range",
+    "source": "EHT Sgr A* Paper I Table 1",
+    "trust": "src",
+    "note": "A as defined in EHT M87 Paper IV: I(theta) ~ 1 + 2A cos(theta - eta); bright/faint = (1+2A)/(1-2A) = 1.2-4"
+   },
+   "asymmetry_PA": {
+    "value": null,
+    "unit": "deg",
+    "uncertainty": "not constrained",
+    "source": "EHT Sgr A* Paper I Table 1 note a",
+    "trust": "src",
+    "note": "varies among image modes and methods; the published image has three bright knots"
+   },
+   "shadow_diameter": {
+    "value": 48.7,
+    "unit": "uas",
+    "uncertainty": "+-7.0",
+    "source": "EHT Sgr A* Paper I Table 1",
+    "trust": "src"
+   },
+   "total_flux_230GHz": {
+    "value": 2.4,
+    "unit": "Jy",
+    "uncertainty": "day-to-day ~9 % rms (4-13 % within a night)",
+    "source": "EHT Sgr A* Paper I sect. 4, 6 (benchmark 2.4 Jy); variability from Wielgus et al. 2022 as quoted in Paper I",
+    "trust": "src",
+    "note": "EHT imaging movie total flux 2.3 Jy (Paper III). Image structure changes on t_g = 21 s to minutes; EHT 12-h images are averages."
+   },
+   "bolometric_luminosity": {
+    "value": [
+     6.8e+35,
+     9.2e+35
+    ],
+    "unit": "erg/s",
+    "uncertainty": "range of best-bet models",
+    "source": "EHT Sgr A* Paper V (arXiv 2311.09478) abstract",
+    "trust": "src",
+    "note": "L_Edd = 5.2e44 erg/s (Paper V eq. 6): L/L_Edd ~ 1.5e-9"
+   }
+  },
+  "NIR": {
+   "K_median_dereddened": {
+    "value": 1.1,
+    "unit": "mJy at 2.2 um",
+    "uncertainty": "+-0.3",
+    "source": "GRAVITY Collab. 2020, A&A 638, A2 (arXiv 2004.07185) abstract",
+    "trust": "src",
+    "note": "A_Ks = 2.43 +-0.07 used for dereddening (same paper sect. 2). Percentiles 2018: 5 % 0.33, 50 % 1.1, 95 % 5.0 mJy; 2019 95 %: 11.8 mJy. Fluxes < 0.1 mJy hardly ever observed."
+   },
+   "K_flares": {
+    "value": {
+     "typical_bright": 10,
+     "record_Do2019": 70
+    },
+    "unit": "mJy dereddened",
+    "uncertainty": "factor 2",
+    "source": "GRAVITY 2020 (arXiv 2004.07185) sect. 1 item 5 (Do et al. 2019: 70 mJy flare)",
+    "trust": "src",
+    "note": "several flares per day; bright (>5 mJy) ~ few % of the time"
+   },
+   "spectral_index": {
+    "value": {
+     "flares": 0.5,
+     "quiescent": -2
+    },
+    "unit": "alpha as written in source (\"F ~ nu^alpha\" ambiguous: likely nuL_nu ~ nu^0.5 for flares, i.e. F_nu ~ nu^-0.5)",
+    "uncertainty": "quoted from Gillessen 2006",
+    "source": "GRAVITY 2020 sect. 5 item 4",
+    "trust": "src",
+    "note": "below we bracket F_nu ~ nu^alpha with alpha = -0.5 (flares) and -2 (faint state)"
+   },
+   "nuLnu_K_median": {
+    "value": 3.20823,
+    "unit": "Lsun",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "= 1.23e+34 erg/s"
+   }
+  },
+  "optical_extrapolation": {
+   "value": {
+    "quiescent_alpha-2": {
+     "F_V_mJy": 0.06875,
+     "V_unextincted_from_Earth": 19.31,
+     "M_V": 4.72,
+     "nuLnu_V_Lsun": 0.8021,
+     "V_observed_from_Earth_with_AV30": 49.31
+    },
+    "quiescent_alpha-3": {
+     "F_V_mJy": 0.01719,
+     "V_unextincted_from_Earth": 20.81,
+     "M_V": 6.225,
+     "nuLnu_V_Lsun": 0.2005,
+     "V_observed_from_Earth_with_AV30": 50.81
+    },
+    "median_alpha-0.5": {
+     "F_V_mJy": 0.55,
+     "V_unextincted_from_Earth": 17.05,
+     "M_V": 2.462,
+     "nuLnu_V_Lsun": 6.416,
+     "V_observed_from_Earth_with_AV30": 47.05
+    },
+    "flare10mJy_alpha-0.5": {
+     "F_V_mJy": 5.0,
+     "V_unextincted_from_Earth": 14.65,
+     "M_V": 0.06529,
+     "nuLnu_V_Lsun": 58.33,
+     "V_observed_from_Earth_with_AV30": 44.65
+    },
+    "flare70mJy_alpha-0.5": {
+     "F_V_mJy": 35.0,
+     "V_unextincted_from_Earth": 12.54,
+     "M_V": -2.047,
+     "nuLnu_V_Lsun": 408.3,
+     "V_observed_from_Earth_with_AV30": 42.54
+    }
+   },
+   "unit": "mJy, mag, Lsun",
+   "uncertainty": "factor ~3-10 (spectral slope unknown in the optical)",
+   "source": "calc: power-law extrapolation 2.2 um -> 0.55 um",
+   "trust": "calc",
+   "note": "Sgr A* has never been detected in the optical (A_V ~ 30 towards the GC [unverified]); the optical exists only as this extrapolation. Quiescent Sgr A* in V is about as luminous as the Sun (M_V ~ 5); bright flares reach M_V ~ -1 to -3."
+  },
+  "optical_glow_luminance": {
+   "value": {
+    "R5rg_quiescent_alpha-2": 1026000.0,
+    "R5rg_flare10mJy_alpha-0.5": 73330000.0,
+    "R10rg_quiescent_alpha-2": 256500.0,
+    "R10rg_flare10mJy_alpha-0.5": 18330000.0
+   },
+   "unit": "cd/m^2",
+   "uncertainty": "order of magnitude",
+   "source": "calc: L = 683 int I_lambda ybar dlambda, I = F / (pi (R_em theta_g)^2); surface brightness is conserved by lensing",
+   "trust": "calc",
+   "note": "The inner accretion flow, if its optical spectrum continues the NIR power law, is a 1e4-1e6 cd/m^2 glow (fluorescent tube to frosted lamp), i.e. 1e6-1e9 x brighter than the starlit sky around it. Seen from 30 r_g it is NOT invisible: it fills the view around the shadow. Colour: alpha = -2 -> near white; alpha = -0.5 -> blue-white."
+  },
+  "optical_glow_colour": {
+   "value": {
+    "alpha_-3": [
+     1.35833,
+     0.92294,
+     0.708848
+    ],
+    "alpha_-2": [
+     1.20028,
+     0.949798,
+     0.908155
+    ],
+    "alpha_-0.5": [
+     0.97911,
+     0.976857,
+     1.29134
+    ],
+    "alpha_0": [
+     0.910429,
+     0.981689,
+     1.44571
+    ]
+   },
+   "unit": "linear sRGB, Y = 1",
+   "uncertainty": "CMF fit < 1 %",
+   "source": "calc: F_nu ~ nu^alpha through CIE 1931 (Wyman 2013 fit)",
+   "trust": "calc"
+  },
+  "SED": {
+   "value": {
+    "peak": "submm bump, nu ~ 0.3-1 THz (wavelength ~0.3-1 mm)",
+    "L_bol_erg_s": [
+     6.8e+35,
+     9.2e+35
+    ]
+   },
+   "unit": "",
+   "uncertainty": "peak frequency approximate",
+   "source": "EHT Sgr A* Paper V abstract (L_bol); peak location [unverified, Bower et al. 2019 / Genzel 2010]",
+   "trust": "unverified",
+   "note": "nuLnu at 230 GHz = 12 Lsun; nuLnu at 2.2 um (median) = 3.2 Lsun; optical ~1-30 Lsun"
+  }
+ },
+ "s_stars": {
+  "_frame": "Sky-plane orbital elements, visual-binary convention: x = north (Dec offset), y = east (RA offset), z = along the line of sight AWAY from Earth. Omega = position angle of the ascending node measured east of north; ascending node = where the star recedes. i < 90 deg: counter-clockwise (PA increasing) on the sky; i > 90 deg: clockwise. Thiele-Innes: A = a(cos w cos W - sin w sin W cos i), B = a(cos w sin W + sin w cos W cos i), F = a(-sin w cos W - cos w sin W cos i), G = a(-sin w sin W + cos w cos W cos i), C = a sin w sin i, H = a cos w sin i; X = cos E - e, Y = sqrt(1-e^2) sin E; north = A X + F Y, east = B X + G Y, z_away = C X + H Y. Check: S2 Newtonian radial velocity on 2018-04-24 = +3811 km/s and on 2018-07-31 = -1687 km/s; observed (Do 2019 Fig. 1, includes ~+200 km/s relativistic redshift near pericentre) +3966 and -1626 km/s, so the convention and sign are right. Elements are osculating (Newtonian) at apocentre epochs (GRAVITY 2022 Table B.1 note); a relativistic integrator will precess S2 by 12 arcmin per orbit.",
+  "S2": {
+   "a": {
+    "value": 0.12495,
+    "unit": "arcsec",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 1033.96,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (R0 = 8275 pc)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.88441,
+    "unit": "",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "i": {
+    "value": 134.7,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 228.19,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 66.25,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2018.38,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "period": {
+    "value": 16.046,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 16.039 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 119.516,
+     "r_g": 2817.74,
+     "v_peri_km_s": 7752.79
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 1948.41,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 13.95,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "GRAVITY 2022 (arXiv 2112.07478) Table B.1; P and mK from GRAVITY 2022 Deep Images (arXiv 2112.07477) Table 5",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "B0-B3 V (Teff 28513 K, log g 4.1, 13.6 Msun; Habibi 2017)",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "src"
+   },
+   "M_K": {
+    "value": -3.06884,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": -3.97884,
+    "unit": "mag",
+    "uncertainty": "+-0.4",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = -0.91 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc",
+    "note": "S2 cross-check from Habibi log L = 4.35 and BC_V(28.5 kK) = -2.80 (Pecaut & Mamajek): M_V = -3.34; the K-band value above is -3.98: true M_V(S2) is -3.3 to -4.0 (use -3.6 +-0.4)"
+   },
+   "Teff": {
+    "value": 28513,
+    "unit": "K",
+    "uncertainty": "+-2400",
+    "source": "Habibi 2017 Table 3",
+    "trust": "src"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     0.72184,
+     0.985097,
+     1.96722
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 29537.3,
+     "at_apocentre_lux": 111.138,
+     "V_at_1000AU": -20.551
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "uncertainties: a 0.00004\", e 0.00006, i/Omega/omega 0.03 deg, tp 0.0001 yr; S2 shows Schwarzschild precession 12.1 arcmin/orbit"
+  },
+  "S29": {
+   "a": {
+    "value": 0.3975,
+    "unit": "arcsec",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 3289.31,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (R0 = 8275 pc)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.9693,
+    "unit": "",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "i": {
+    "value": 144.37,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 7.0,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 205.79,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2021.41,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "period": {
+    "value": 91.04,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 91.007 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 100.982,
+     "r_g": 2380.79,
+     "v_peri_km_s": 8622.17
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 6477.64,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 16.6,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "early-type (Gillessen 2017 Table 3); ~B5 V from M_K",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "unverified"
+   },
+   "M_K": {
+    "value": -0.41884,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": -0.79884,
+    "unit": "mag",
+    "uncertainty": "+-0.3",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = -0.38 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc"
+   },
+   "Teff": {
+    "value": 15700,
+    "unit": "K",
+    "uncertainty": "class guess +-30 %",
+    "source": "guess from type and M_K",
+    "trust": "unverified"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     0.780547,
+     0.991537,
+     1.73058
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 2211.73,
+     "at_apocentre_lux": 0.537509,
+     "V_at_1000AU": -17.371
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "pericentre 2021.41 at ~100 AU (the closest well-measured approach). Gillessen 2017 had a very different S29 orbit (a 0.428\", e 0.728, tp 2025.96)."
+  },
+  "S38": {
+   "a": {
+    "value": 0.14254,
+    "unit": "arcsec",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 1179.52,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (R0 = 8275 pc)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.8145,
+    "unit": "",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "i": {
+    "value": 166.65,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 109.45,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 27.17,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2022.7,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "period": {
+    "value": 19.55,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 19.542 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 218.801,
+     "r_g": 5158.52,
+     "v_peri_km_s": 5622.59
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 2140.24,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 17.0,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "late-type (CO band heads; Gillessen 2017 Table 3): K giant from M_K",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "unverified"
+   },
+   "M_K": {
+    "value": -0.01884,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": 2.48116,
+    "unit": "mag",
+    "uncertainty": "+-0.3",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = 2.50 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc"
+   },
+   "Teff": {
+    "value": 4600,
+    "unit": "K",
+    "uncertainty": "class guess +-30 %",
+    "source": "guess from type and M_K",
+    "trust": "unverified"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     1.27617,
+     0.950806,
+     0.674716
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 22.968,
+     "at_apocentre_lux": 0.240047,
+     "V_at_1000AU": -14.091
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "tp uncertainty 0.008 yr; previous pericentre 2003.15"
+  },
+  "S55": {
+   "a": {
+    "value": 0.1044,
+    "unit": "arcsec",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 863.91,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (R0 = 8275 pc)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.7267,
+    "unit": "",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "i": {
+    "value": 158.52,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 314.94,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 322.78,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2021.69,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "period": {
+    "value": 12.25,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 12.250 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 236.107,
+     "r_g": 5566.53,
+     "v_peri_km_s": 5280.03
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 1491.71,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 17.5,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "GRAVITY 2022 Table B.1; P, mK from 2112.07477 Table 5",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "unknown type (no spectrum; Gillessen 2017 type \"-\"); ~B8-B9 V if main sequence (from M_K)",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "unverified"
+   },
+   "M_K": {
+    "value": 0.48116,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": 0.29116,
+    "unit": "mag",
+    "uncertainty": "+-0.3",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = -0.19 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc"
+   },
+   "Teff": {
+    "value": 11500,
+    "unit": "K",
+    "uncertainty": "class guess +-30 %",
+    "source": "guess from type and M_K",
+    "trust": "unverified"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     0.837535,
+     0.994184,
+     1.53657
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 148.253,
+     "at_apocentre_lux": 3.71406,
+     "V_at_1000AU": -16.281
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "a.k.a. S0-102 (Keck); previous pericentre 2009.44"
+  },
+  "S62": {
+   "a": {
+    "value": 3.588,
+    "unit": "mpc",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 740.078,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (1 mpc = 206.26 AU)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.976,
+    "unit": "",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "i": {
+    "value": 72.76,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 42.62,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 122.61,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2003.33,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "period": {
+    "value": 9.9,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 9.713 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 17.7619,
+     "r_g": 418.76,
+     "v_peri_km_s": 20593.6
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 1462.39,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 16.1,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "Peissker et al. 2020, ApJ 899, 50 (arXiv 2008.04764) Table 1, 2 (a given in mpc)",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "unknown (photometric mass 6.1 Msun)",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "unverified"
+   },
+   "M_K": {
+    "value": -0.91884,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": -1.46884,
+    "unit": "mag",
+    "uncertainty": "+-0.3",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = -0.55 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc"
+   },
+   "Teff": {
+    "value": 18500,
+    "unit": "K",
+    "uncertainty": "class guess +-30 %",
+    "source": "guess from type and M_K",
+    "trust": "unverified"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     0.759351,
+     0.98969,
+     1.81128
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 132508.0,
+     "at_apocentre_lux": 19.5475,
+     "V_at_1000AU": -18.041
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "CONTESTED: GRAVITY 2022 Deep Images (arXiv 2112.07477) App. D.2-D.3 does not find S62_Peissker at its predicted positions; GRAVITY's own \"S62\" (mK 18.9) moves linearly. Do not treat as established."
+  },
+  "S4711": {
+   "a": {
+    "value": 3.002,
+    "unit": "mpc",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "a_AU": {
+    "value": 619.207,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc (1 mpc = 206.26 AU)",
+    "trust": "calc"
+   },
+   "e": {
+    "value": 0.768,
+    "unit": "",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "i": {
+    "value": 114.71,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "Omega": {
+    "value": 131.59,
+    "unit": "deg (PA of ascending node, east of north)",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "omega": {
+    "value": 20.1,
+    "unit": "deg",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "t_peri": {
+    "value": 2010.85,
+    "unit": "yr (decimal)",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "period": {
+    "value": 7.6,
+    "unit": "yr",
+    "uncertainty": "",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src",
+    "note": "Kepler with M = 4.297e6: 7.433 yr"
+   },
+   "pericentre": {
+    "value": {
+     "AU": 143.656,
+     "r_g": 3386.89,
+     "v_peri_km_s": 6849.54
+    },
+    "unit": "AU, r_g, km/s",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "apocentre_AU": {
+    "value": 1094.76,
+    "unit": "AU",
+    "uncertainty": "",
+    "source": "calc",
+    "trust": "calc"
+   },
+   "K_mag": {
+    "value": 18.4,
+    "unit": "mag (observed, Ks)",
+    "uncertainty": "+-0.1-0.2",
+    "source": "Peissker et al. 2020 (arXiv 2008.04764) Table 1, 2 (a in mpc; P assumes M = 4.1e6)",
+    "trust": "src"
+   },
+   "spectral_type": {
+    "value": "early-type (He I, Br-gamma absorption; Peissker 2020); photometric mass 2.2 Msun",
+    "unit": "",
+    "uncertainty": "",
+    "source": "Habibi et al. 2017 (arXiv 1708.06353) Table 3 for S2; Gillessen 2017 (arXiv 1611.09144) Table 3 types; rest as stated",
+    "trust": "unverified"
+   },
+   "M_K": {
+    "value": 1.38116,
+    "unit": "mag",
+    "uncertainty": "+-0.15 (A_K 2.43 +-0.07, R0)",
+    "source": "calc: mK - DM - A_K, A_K = 2.43 (Schoedel 2010 / Fritz 2011 via GRAVITY 2020)",
+    "trust": "calc"
+   },
+   "M_V": {
+    "value": 1.58116,
+    "unit": "mag",
+    "uncertainty": "+-0.3",
+    "source": "calc: M_K + (V-Ks)_0, (V-Ks)_0 = 0.20 (Pecaut & Mamajek 2013 dwarf table; S38 giant colour unverified)",
+    "trust": "calc"
+   },
+   "Teff": {
+    "value": 8600,
+    "unit": "K",
+    "uncertainty": "class guess +-30 %",
+    "source": "guess from type and M_K",
+    "trust": "unverified"
+   },
+   "colour_linear_srgb": {
+    "value": [
+     0.920394,
+     0.993157,
+     1.30277
+    ],
+    "unit": "linear sRGB, Y = 1",
+    "uncertainty": "",
+    "source": "calc: blackbody at Teff through CIE 1931 (Wyman 2013 fit)",
+    "trust": "calc"
+   },
+   "illuminance_at_SgrA": {
+    "value": {
+     "at_pericentre_lux": 122.06,
+     "at_apocentre_lux": 2.10176,
+     "V_at_1000AU": -14.991
+    },
+    "unit": "lux, mag",
+    "uncertainty": "+-30 %",
+    "source": "calc",
+    "trust": "calc",
+    "note": "a light-seconds-scale camera near the hole sees these stars as small suns (full Moon ~0.25 lux)"
+   },
+   "note": "single-group result from NACO; not confirmed by GRAVITY; mK +-0.22"
+  },
+  "S4716": {
+   "value": "Peissker et al. 2022 (arXiv 2207.02142): P ~ 4.0 yr, peri ~100 AU; not checked here",
+   "unit": "",
+   "uncertainty": "",
+   "source": "arXiv listing title only",
+   "trust": "summary"
+  }
+ },
+ "nuclear_star_cluster": {
+  "mass": {
+   "value": 25000000.0,
+   "unit": "Msun",
+   "uncertainty": "+-0.4e7",
+   "source": "Schoedel et al. 2014, A&A 566, A47 (arXiv 1403.6657) abstract",
+   "trust": "src",
+   "note": "Neumayer, Seth & Boeker 2020 review (arXiv 2001.03626) sect. 3: published range 2.1-4.2e7. milkyway_model.json carries 1.8e7 (via BHG16) - within the range."
+  },
+  "half_light_radius": {
+   "value": 4.2,
+   "unit": "pc",
+   "uncertainty": "+-0.4 (Spitzer 4.5 um); K band 7.2 +-2.0 (Fritz 2016)",
+   "source": "Neumayer 2020 sect. 3; Schoedel 2014",
+   "trust": "src",
+   "note": "axis ratio q = 0.71 +-0.02 (flattened along the Galactic plane)"
+  },
+  "luminosity": {
+   "value": {
+    "L_4.5um": 41000000.0,
+    "L_Ks": 52000000.0,
+    "M_Ks_within_reff": -16.0
+   },
+   "unit": "Lsun, mag",
+   "uncertainty": "L_4.5 +-0.4e7; L_Ks +-3.0e7; M_Ks +-0.5",
+   "source": "Schoedel 2014 abstract; Fritz 2016 via Neumayer 2020 sect. 3",
+   "trust": "src"
+  },
+  "L_V_intrinsic": {
+   "value": 12500000.0,
+   "unit": "Lsun,V",
+   "uncertainty": "factor 2 (0.6-2.5e7)",
+   "source": "calc: L_Ks = 5.2e7 with (V-Ks)_old,metal-rich ~ 3.1 and (V-Ks)_sun = 1.54 gives 1.2e7; adopted M/L_V = 2.0",
+   "trust": "calc",
+   "note": "M_V(total) ~ -12.9; seen from Earth without extinction V ~ 1.7 (spread over ~0.5 deg). Young O/WR stars in the central 0.5 pc add blue light not in this M/L."
+  },
+  "intrinsic_colour": {
+   "value": {
+    "population": "old (>5 Gyr, ~80 % of mass), K/M giants and red clump, Teff 3000-5000 K",
+    "adopted_Teff_equivalent": 4300,
+    "linear_srgb": [
+     1.33591,
+     0.94005,
+     0.605374
+    ]
+   },
+   "unit": "K, linear sRGB Y = 1",
+   "uncertainty": "B-V ~ 1.0-1.2 [unverified]",
+   "source": "Neumayer 2020 sect. 3 (population); colour from a 4300 K blackbody [unverified approximation]",
+   "trust": "unverified"
+  },
+  "density_profile": {
+   "value": {
+    "law": "Nuker 3D: rho(r) = rho(r_b) 2^((beta-gamma)/alpha) (r/r_b)^-gamma [1 + (r/r_b)^alpha]^((gamma-beta)/alpha)",
+    "r_b_pc": 3.1,
+    "gamma": 1.11,
+    "beta": 3.8,
+    "alpha": 10.0,
+    "rho_rb_Msun_pc3_for_M2.5e7": 32033.1,
+    "rho_0.01pc": 22489900.0,
+    "rho_0.1pc": 1745770.0,
+    "rho_1pc": 135514.0,
+    "M_lt_1pc": 899454.0,
+    "M_lt_0.01pc": 149.272
+   },
+   "unit": "pc, Msun/pc^3, Msun",
+   "uncertainty": "gamma +-0.03 model +-0.05 sys (abstract 1.13); r_b 3.1 +-0.1",
+   "source": "Schoedel et al. 2018, A&A 609, A27 (arXiv 1701.03817) eq. 2, Table 2 row 1a, Table 3",
+   "trust": "src",
+   "note": "normalisation and the rho/M values are [calc] here: Schoedel 2018 Table 3 row 1a gives rho(0.01, 0.1, 1 pc) = 2.7e7, 2.0e6, 1.5e5 and M(<1 pc) = 1.0e6; this integration (total mass 2.5e7, spherical) gives 10-17 % less."
+  },
+  "sky_seen_from_inside": {
+   "value": {
+    "r0.01pc_NSC_only": {
+     "mu_V_towards_hole": 10.13,
+     "mu_V_perpendicular": 11.98,
+     "mu_V_away": 12.14,
+     "mean_luminance_cd_m2": 1.852,
+     "luminance_towards_hole_cd_m2": 9.599,
+     "luminance_away_cd_m2": 1.505,
+     "scalar_illuminance_lux": 23.27
+    },
+    "r0.01pc_NSC+NSD": {
+     "mu_V_towards_hole": 10.12,
+     "mu_V_perpendicular": 11.97,
+     "mu_V_away": 12.11,
+     "mean_luminance_cd_m2": 1.874,
+     "luminance_towards_hole_cd_m2": 9.639,
+     "luminance_away_cd_m2": 1.544,
+     "scalar_illuminance_lux": 23.55
+    },
+    "r0.1pc_NSC_only": {
+     "mu_V_towards_hole": 9.945,
+     "mu_V_perpendicular": 12.59,
+     "mu_V_away": 12.81,
+     "mean_luminance_cd_m2": 1.083,
+     "luminance_towards_hole_cd_m2": 11.36,
+     "luminance_away_cd_m2": 0.8128,
+     "scalar_illuminance_lux": 13.6
+    },
+    "r0.1pc_NSC+NSD": {
+     "mu_V_towards_hole": 9.941,
+     "mu_V_perpendicular": 12.57,
+     "mu_V_away": 12.76,
+     "mean_luminance_cd_m2": 1.105,
+     "luminance_towards_hole_cd_m2": 11.4,
+     "luminance_away_cd_m2": 0.8527,
+     "scalar_illuminance_lux": 13.88
+    },
+    "r1.0pc_NSC_only": {
+     "mu_V_towards_hole": 10.69,
+     "mu_V_perpendicular": 13.55,
+     "mu_V_away": 13.98,
+     "mean_luminance_cd_m2": 0.4832,
+     "luminance_towards_hole_cd_m2": 5.708,
+     "luminance_away_cd_m2": 0.2759,
+     "scalar_illuminance_lux": 6.073
+    },
+    "r1.0pc_NSC+NSD": {
+     "mu_V_towards_hole": 10.68,
+     "mu_V_perpendicular": 13.49,
+     "mu_V_away": 13.84,
+     "mean_luminance_cd_m2": 0.5055,
+     "luminance_towards_hole_cd_m2": 5.748,
+     "luminance_away_cd_m2": 0.3152,
+     "scalar_illuminance_lux": 6.352
+    },
+    "r4.2pc_NSC_only": {
+     "mu_V_towards_hole": 11.04,
+     "mu_V_perpendicular": 15.58,
+     "mu_V_away": 16.48,
+     "mean_luminance_cd_m2": 0.1372,
+     "luminance_towards_hole_cd_m2": 4.154,
+     "luminance_away_cd_m2": 0.02753,
+     "scalar_illuminance_lux": 1.725
+    },
+    "r4.2pc_NSC+NSD": {
+     "mu_V_towards_hole": 11.03,
+     "mu_V_perpendicular": 15.25,
+     "mu_V_away": 15.55,
+     "mean_luminance_cd_m2": 0.1593,
+     "luminance_towards_hole_cd_m2": 4.196,
+     "luminance_away_cd_m2": 0.06524,
+     "scalar_illuminance_lux": 2.002
+    }
+   },
+   "unit": "V mag/arcsec^2, cd/m^2, lux",
+   "uncertainty": "factor ~2 (M/L_V, NSC mass); discrete bright stars not included",
+   "source": "calc: line-of-sight integral of j_V = rho/2.0 (Nuker above) plus the nuclear stellar disc of milkyway_model.json (75 pc x 45 pc exponential, 1.4e9 Msun, M/L_V 2.5); no extinction",
+   "trust": "calc",
+   "note": "mu_V = 4.81 + 21.572 - 2.5 log10(int j ds [Lsun/pc^2]). \"towards_hole\": looking at Sgr A*; directions are in the Galactic plane-perpendicular plane. For comparison: the darkest sky seen from Earth orbit ~23 mag/arcsec^2 (5e-5 cd/m^2), the Milky Way from Earth ~20-21. The NSC sky averages 0.3-2 cd/m^2 (mu_V 10-14), 1e4 x the darkest Earth-orbit sky - like a sky in civil twilight - and 5-10 cd/m^2 looking towards the centre. Much of this light is in resolved giants (thousands of stars brighter than Sirius-from-Earth); render the smooth part as diffuse light and the bright stars individually."
+  }
+ },
+ "m87_star": {
+  "distance": {
+   "value": 16.8,
+   "unit": "Mpc",
+   "uncertainty": "+-0.8",
+   "source": "EHT M87 Paper I (arXiv 1906.11238) sect. 2 (Blakeslee 2009 et al.)",
+   "trust": "src",
+   "note": "Liepold 2023/2026 use 16.8 +-0.7"
+  },
+  "mass_EHT_2019": {
+   "value": 6500000000.0,
+   "unit": "Msun",
+   "uncertainty": "+-0.2 stat +-0.7 sys e9",
+   "source": "EHT M87 Paper I abstract / sect. 7",
+   "trust": "src",
+   "note": "theta_g = 3.8 +-0.4 uas; alpha = d/theta_g = 10.7-11.5"
+  },
+  "mass_EHT_2025_multiepoch": {
+   "value": 6160000000.0,
+   "unit": "Msun",
+   "uncertainty": "+0.71 -0.57 e9",
+   "source": "EHT Collab. 2025 as quoted by Liepold et al. 2026 (arXiv 2611.05486) sect. 5",
+   "trust": "src",
+   "note": "theta_g = 3.62 +0.41 -0.34 uas; Chang et al. 2025 re-analysis: theta_g 95 % HPD (2.84, 3.75) uas (2017) and (2.93, 3.44) (2018)"
+  },
+  "mass_stellar_dynamics": {
+   "value": 5380000000.0,
+   "unit": "Msun",
+   "uncertainty": "+-0.13 stat +-0.22 sys(distance) e9",
+   "source": "Liepold, Ma, Al-Amri & Walsh 2026 (arXiv 2611.05486) abstract (JWST + Keck, triaxial)",
+   "trust": "src",
+   "note": "theta_g = 3.16 +-0.08 uas. Earlier: Liepold 2023 (arXiv 2302.07884) 5.37 +0.37 -0.25 +-0.22 e9; Gebhardt 2011 (arXiv 1101.1954) 6.6 +-0.4 e9 at 17.9 Mpc (6.2e9 at 16.8 Mpc)"
+  },
+  "mass_gas_dynamics": {
+   "value": 3500000000.0,
+   "unit": "Msun",
+   "uncertainty": "+0.9 -0.7 e9 at 17.9 Mpc (3.45 +0.85 -0.26 e9 at 16.8 Mpc per Liepold 2023)",
+   "source": "Walsh et al. 2013, ApJ 770, 86 (arXiv 1304.7273) abstract",
+   "trust": "src",
+   "note": "gas disc probably not purely Keplerian; generally regarded as biased low"
+  },
+  "theta_g": {
+   "value": {
+    "EHT_2019_6.5e9": 3.81911,
+    "EHT_2025_6.16e9": 3.61934,
+    "stellar_2026_5.38e9": 3.16105
+   },
+   "unit": "uas",
+   "uncertainty": "10 %",
+   "source": "calc: G M/(c^2 D), D = 16.8 Mpc",
+   "trust": "calc"
+  },
+  "r_g": {
+   "value": 9598350000000.0,
+   "unit": "m",
+   "uncertainty": "10 %",
+   "source": "calc (M = 6.5e9)",
+   "trust": "calc",
+   "note": "= 64 AU; GM/c^3 = 8.9 h"
+  },
+  "inclination": {
+   "value": 17.0,
+   "unit": "deg (approaching jet to line of sight)",
+   "uncertainty": "~ +-2 [unverified]",
+   "source": "EHT M87 Paper I sect. 6 (Walker et al. 2018)",
+   "trust": "src",
+   "note": "spin vector points AWAY from Earth: i_spin = 163 deg"
+  },
+  "jet_PA": {
+   "value": 288.0,
+   "unit": "deg east of north",
+   "uncertainty": "~ +-10, time-dependent near the core",
+   "source": "EHT M87 Paper VI (arXiv 1906.11243) sect. 9 (large-scale jet ~288 deg)",
+   "trust": "src"
+  },
+  "rotation_sense": {
+   "value": "clockwise on the sky; matter in the south (bottom) of the image approaches Earth",
+   "unit": "",
+   "uncertainty": "",
+   "source": "EHT M87 Paper I sect. 6",
+   "trust": "src"
+  },
+  "EHT_2017_230GHz": {
+   "ring_diameter": {
+    "value": 42.0,
+    "unit": "uas",
+    "uncertainty": "+-3",
+    "source": "EHT M87 Paper I abstract; Table 1",
+    "trust": "src",
+    "note": "= 11.00 M (theta_g 3.8). Crescent fits 43 +-0.9; image domain 38-44 (Paper IV Table 7)"
+   },
+   "ring_width": {
+    "value": "< 20",
+    "unit": "uas",
+    "uncertainty": "upper limit; image-domain FWHM 15.5-16.2 (RML) and 27.5-29 (CLEAN, 20 uas beam)",
+    "source": "EHT M87 Paper I Table 1; Paper IV (arXiv 1906.11241) Table 7",
+    "trust": "src"
+   },
+   "asymmetry_A": {
+    "value": [
+     0.2,
+     0.27
+    ],
+    "unit": "",
+    "uncertainty": "per day and method",
+    "source": "EHT M87 Paper IV Table 7",
+    "trust": "src",
+    "note": "I(theta) ~ 1 + 2A cos(theta - eta) (Paper IV sect. 9.1) -> bright/faint = (1+2A)/(1-2A) = 2.5-3.2"
+   },
+   "asymmetry_PA": {
+    "value": [
+     150,
+     200
+    ],
+    "unit": "deg east of north",
+    "uncertainty": "Paper IV Table 7: 148-176 per day",
+    "source": "EHT M87 Paper I Table 1; Paper IV Table 7",
+    "trust": "src",
+    "note": "brighter in the south; increases ~20 deg from April 5 to 11"
+   },
+   "central_contrast": {
+    "value": "> 10:1",
+    "unit": "",
+    "uncertainty": "",
+    "source": "EHT M87 Paper I abstract",
+    "trust": "src"
+   },
+   "total_compact_flux": {
+    "value": [
+     0.5,
+     0.6
+    ],
+    "unit": "Jy",
+    "uncertainty": "range adopted by imaging pipelines",
+    "source": "EHT M87 Paper IV sect. 6-7",
+    "trust": "src"
+   }
+  },
+  "EHT_2018_230GHz": {
+   "ring_diameter": {
+    "value": 43.3,
+    "unit": "uas",
+    "uncertainty": "+1.5 -3.1",
+    "source": "EHT Collab. 2024, A&A 681, A79 (\"persistent shadow\"), via search summary",
+    "trust": "summary"
+   },
+   "asymmetry_PA": {
+    "value": 209,
+    "unit": "deg east of north",
+    "uncertainty": "~ +-10",
+    "source": "same, via search summaries (\"shifted by ~30 deg\" from 2017; quoted 170 -> 208/209 deg)",
+    "trust": "summary",
+    "note": "brightest region moved counter-clockwise (south -> south-west) - turbulence in the flow, not a change of the hole"
+   }
+  },
+  "optical": {
+   "value": {
+    "nucleus_V": "~16.5-17.5 (variable; dominated by the jet base/core in HST images)",
+    "HST-1": "flared >100x in UV/optical 2000-2005 (peak brighter than the nucleus), since faded",
+    "knot_A": "brightest of the outer knots, V ~ 17-18",
+    "whole_jet": "V ~ 15-16 integrated [unverified]",
+    "galaxy": "V = 8.6 total (M87 galaxy) [unverified]"
+   },
+   "unit": "mag",
+   "uncertainty": "factor ~2",
+   "source": "Perlman et al. 2003 (astro-ph/0311161) for the HST-1 flare (factor > 100 per NTRS 2012 summary); magnitudes from memory",
+   "trust": "unverified",
+   "note": "At 16.8 Mpc the optical jet is 2 kpc long. Nothing near the horizon is optically resolved."
+  }
+ },
+ "eht_view_model": {
+  "model": {
+   "value": "Equatorial optically thin emission (Gralla, Lupsasca & Marrone 2020, PRD 102, 124004, arXiv 2008.03879, sect. IV A-B, App. B), Schwarzschild a = 0",
+   "unit": "",
+   "uncertainty": "",
+   "source": "GLM 2020 eq. 6, 7, 12, 13, B7, B9-B15",
+   "trust": "src",
+   "note": "I_obs(alpha, beta) = sum_m f_m g(r_m)^3 J(r_m), f_0 = 1, f_m>0 = f = 1.5; r_m = radius of the m-th equatorial crossing of the backward ray. GLM use g^4 (bolometric); g^3 is exact for a flat (alpha = 0) spectrum, appropriate near the 230 GHz peak. J(r) = exp(-0.5 [gamma + asinh((r - mu)/sigma)]^2) / sqrt((r-mu)^2 + sigma^2) with GLM profile 1 for a = 0: gamma = -1.5, mu = r_+ = 2 M, sigma = M/2."
+  },
+  "velocity_and_redshift": {
+   "value": "r >= 6M: g = sqrt(1 - 3/r) / (1 - lambda r^-3/2), lambda = -alpha sin(i) (photon L_z/E; alpha = screen coordinate, positive towards the receding side). 2M < r < 6M: plunge with E = sqrt(8/9), L = sqrt(12): u^t = E/(1-2/r), u^phi = L/r^2, u^r = -(1/3)(6/r - 1)^(3/2); g = 1 / (u^t - lambda u^phi - p_r u^r), p_r = s sqrt(1 - b^2 (1-2/r)/r^2) / (1 - 2/r), s = +1 if the photon moves outward at emission.",
+   "unit": "",
+   "uncertainty": "exact for the model",
+   "source": "GLM 2020 App. B (Cunningham 1975) specialised to a = 0 here",
+   "trust": "calc"
+  },
+  "invariant_transfer": {
+   "value": "I_nu / nu^3 is conserved along a ray: I_nu,obs = g^3 I_nu,em(nu_obs/g). Thin equatorial crossings add g^3 J; a thick model would integrate dI/ds = g^2 j_nu (and absorption, negligible at 230 GHz for M87 and marginal for Sgr A*).",
+   "unit": "",
+   "uncertainty": "",
+   "source": "standard (Lindquist 1966; Misner, Thorne & Wheeler)",
+   "trust": "unverified"
+  },
+  "parameters_M87": {
+   "value": {
+    "theta_g_uas": 3.8,
+    "inclination_deg": 17,
+    "rotation": "clockwise on sky",
+    "f": 1.5,
+    "profile": "GLM 1",
+    "flux_Jy": 0.55,
+    "Tb_peak_unblurred_K": 32554600000.0,
+    "Tb_peak_blurred_K": 4761080000.0,
+    "observer_side_pole_PA_deg": 288,
+    "predicted_bright_side_PA_deg": 198,
+    "how_to_orient": "model screen (CCW, bright at screen-left) -> mirror left-right (clockwise) -> rotate so screen-up points to PA 288; bright side then at PA 288 - 90 = 198 (EHT 2017: 150-200, 2018: ~209)"
+   },
+   "unit": "",
+   "uncertainty": "",
+   "source": "EHT M87 Papers I/IV/VI (inputs); calc (Tb)",
+   "trust": "calc"
+  },
+  "parameters_SgrA": {
+   "value": {
+    "theta_g_uas": 5.12572,
+    "inclination_deg": "30 (EHT-favoured) or 25 (= 180 - 155, GRAVITY flares)",
+    "rotation": "clockwise on sky (GRAVITY)",
+    "observer_side_pole_PA_deg": 87.3,
+    "predicted_bright_side_PA_deg": 357.3,
+    "f": 1.5,
+    "profile": "Johnson SU, gamma = -0.85 (fitted to d = 51.8 uas after 20 uas blur), mu = 2, sigma = 0.5",
+    "flux_Jy": 2.4,
+    "Tb_peak_unblurred_K": 207227000000.0,
+    "Tb_peak_blurred_K": 23416700000.0
+   },
+   "unit": "",
+   "uncertainty": "PA +-24 deg; EHT itself does not constrain the PA",
+   "source": "GRAVITY 2023 (orientation), EHT Sgr A* Paper I (flux); calc",
+   "trust": "calc"
+  },
+  "validation": {
+   "M87_i17": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 17.0,
+    "theta_g_uas": 3.8,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.57,
+     "d_uas": 40.15,
+     "w_M": 0.4553,
+     "A": 0.2641,
+     "bright_faint": 3.01,
+     "bright_dir_from_up_ccw": 90.04
+    },
+    "blurred_20uas": {
+     "d_M": 10.99,
+     "d_uas": 41.75,
+     "w_M": 7.716,
+     "w_uas": 29.32,
+     "A": 0.1961,
+     "bright_faint": 2.218,
+     "bright_dir_from_up_ccw": 94.28
+    },
+    "n1_photon_ring": {
+     "d_M": 10.62,
+     "w_M": 0.3282
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.8911,
+     "n1": 0.1053,
+     "n2": 0.003527
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.368,
+     3.254
+    ]
+   },
+   "SgrA_i30": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 30.0,
+    "theta_g_uas": 5.126,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.56,
+     "d_uas": 54.14,
+     "w_M": 0.4536,
+     "A": 0.4444,
+     "bright_faint": 6.752,
+     "bright_dir_from_up_ccw": 89.29
+    },
+    "blurred_20uas": {
+     "d_M": 10.99,
+     "d_uas": 56.31,
+     "w_M": 5.702,
+     "w_uas": 29.23,
+     "A": 0.3481,
+     "bright_faint": 4.39,
+     "bright_dir_from_up_ccw": 93.83
+    },
+    "n1_photon_ring": {
+     "d_M": 10.63,
+     "w_M": 0.3437
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.8746,
+     "n1": 0.1213,
+     "n2": 0.004112
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.003,
+     3.541
+    ]
+   },
+   "SgrA_i30_fit": {
+    "profile_gamma": -0.85,
+    "inclination_deg": 30.0,
+    "theta_g_uas": 5.126,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.48,
+     "d_uas": 53.71,
+     "w_M": 0.3458,
+     "A": 0.4646,
+     "bright_faint": 7.653,
+     "bright_dir_from_up_ccw": 87.36
+    },
+    "blurred_20uas": {
+     "d_M": 10.13,
+     "d_uas": 51.92,
+     "w_M": 5.224,
+     "w_uas": 26.78,
+     "A": 0.3575,
+     "bright_faint": 4.516,
+     "bright_dir_from_up_ccw": 91.18
+    },
+    "n1_photon_ring": {
+     "d_M": 10.53,
+     "w_M": 0.2888
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.8324,
+     "n1": 0.162,
+     "n2": 0.005697
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.003,
+     3.541
+    ]
+   },
+   "SgrA_i25": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 25.0,
+    "theta_g_uas": 5.126,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.57,
+     "d_uas": 54.15,
+     "w_M": 0.4543,
+     "A": 0.3781,
+     "bright_faint": 4.943,
+     "bright_dir_from_up_ccw": 89.64
+    },
+    "blurred_20uas": {
+     "d_M": 11.04,
+     "d_uas": 56.58,
+     "w_M": 5.726,
+     "w_uas": 29.35,
+     "A": 0.2966,
+     "bright_faint": 3.449,
+     "bright_dir_from_up_ccw": 94.55
+    },
+    "n1_photon_ring": {
+     "d_M": 10.62,
+     "w_M": 0.3365
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.8823,
+     "n1": 0.1139,
+     "n2": 0.003838
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.131,
+     3.433
+    ]
+   },
+   "M87_i17_g4": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 17.0,
+    "theta_g_uas": 3.8,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 4.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.66,
+     "d_uas": 40.51,
+     "w_M": 0.5002,
+     "A": 0.3253,
+     "bright_faint": 3.865,
+     "bright_dir_from_up_ccw": 92.14
+    },
+    "blurred_20uas": {
+     "d_M": 11.87,
+     "d_uas": 45.12,
+     "w_M": 7.876,
+     "w_uas": 29.93,
+     "A": 0.2529,
+     "bright_faint": 2.834,
+     "bright_dir_from_up_ccw": 93.5
+    },
+    "n1_photon_ring": {
+     "d_M": 10.69,
+     "w_M": 0.3468
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.9046,
+     "n1": 0.09235,
+     "n2": 0.003036
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.368,
+     3.254
+    ]
+   },
+   "M87_i17_f1": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 17.0,
+    "theta_g_uas": 3.8,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.0,
+    "unblurred": {
+     "d_M": 10.57,
+     "d_uas": 40.15,
+     "w_M": 0.5477,
+     "A": 0.2597,
+     "bright_faint": 2.942,
+     "bright_dir_from_up_ccw": 89.39
+    },
+    "blurred_20uas": {
+     "d_M": 11.11,
+     "d_uas": 42.21,
+     "w_M": 7.862,
+     "w_uas": 29.88,
+     "A": 0.1952,
+     "bright_faint": 2.208,
+     "bright_dir_from_up_ccw": 91.67
+    },
+    "n1_photon_ring": {
+     "d_M": 10.62,
+     "w_M": 0.3282
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.9247,
+     "n1": 0.07286,
+     "n2": 0.00244
+    },
+    "inner_shadow_edge_radius_range_M": [
+     2.368,
+     3.254
+    ]
+   },
+   "SgrA_i60": {
+    "profile_gamma": -1.5,
+    "inclination_deg": 60.0,
+    "theta_g_uas": 5.126,
+    "blur_FWHM_uas": 20.0,
+    "g_power": 3.0,
+    "f_geometric": 1.5,
+    "unblurred": {
+     "d_M": 10.51,
+     "d_uas": 53.89,
+     "w_M": 0.4656,
+     "A": 0.7321,
+     "bright_faint": 39.76,
+     "bright_dir_from_up_ccw": 88.2
+    },
+    "blurred_20uas": {
+     "d_M": 10.64,
+     "d_uas": 54.55,
+     "w_M": 5.941,
+     "w_uas": 30.45,
+     "A": 0.5925,
+     "bright_faint": 16.34,
+     "bright_dir_from_up_ccw": 88.19
+    },
+    "n1_photon_ring": {
+     "d_M": 10.68,
+     "w_M": 0.4404
+    },
+    "flux_fraction_by_order": {
+     "n0": 0.7739,
+     "n1": 0.2185,
+     "n2": 0.007675
+    },
+    "inner_shadow_edge_radius_range_M": [
+     1.027,
+     4.065
+    ]
+   }
+  },
+  "reference_curves": {
+   "value": {
+    "critical_curve_b_c_M": 5.19615,
+    "critical_curve_diameter_M": 10.3923,
+    "critical_curve_diameter_uas": {
+     "SgrA_5.125": 53.2681,
+     "M87_3.8": 39.4908
+    },
+    "note": "the shadow edge for an observer at infinity is the critical curve b = sqrt(27) M (Schwarzschild, any inclination); the n = 1, 2 rings converge on it from outside"
+   },
+   "unit": "M, uas",
+   "uncertainty": "exact",
+   "source": "calc",
+   "trust": "calc"
+  },
+  "comparison_with_EHT": {
+   "value": "see research note sect. C2",
+   "unit": "",
+   "uncertainty": "",
+   "source": "",
+   "trust": "calc"
+  },
+  "label": {
+   "value": "\"1.3 mm radio (230 GHz), as imaged by the EHT - false colour; invisible to the eye\"; for the blurred variant add \"blurred to the EHT resolution (20 uas)\".",
+   "unit": "",
+   "uncertainty": "",
+   "source": "recommendation",
+   "trust": "unverified"
+  }
+ },
+ "lensing_checks": {
+  "_doc": "Schwarzschild, M = 1. alpha(b) = total deflection for source and observer at infinity = 2 Phi(b) - pi, Phi(b) = int_0^u0 du / sqrt(1/b^2 - u^2 + 2u^3), u0 = 1/r_min, r_min = (2b/sqrt3) cos[(1/3) arccos(-3 sqrt3/b)]. For an observer at r_o: psi = angle between the ray and the direction to the hole, sin psi = (b/r_o) sqrt(1 - 2/r_o). dphi_in = azimuth swept (backward ray) from the observer to infinity when the ray first heads inward (psi < 90 deg) = 2 Phi(b) - int_0^{1/r_o}; dphi_out = the same when it heads outward (psi_out = 180 deg - psi) = int_0^{1/r_o}. Flat space would give dphi_in = pi - psi and dphi_out = psi. Escape direction: the backward ray leaves along azimuth dphi in its plane (measured from the observer position, towards the side it was launched). Two independent methods (Gauss-Legendre quadrature, RK4 on u'' = 3u^2 - u) agree to < 1e-7 deg.",
+  "table": [
+   {
+    "b_M": 5.3,
+    "r_min_M": 3.40332,
+    "alpha_deg": 203.855,
+    "alpha_rk4_deg": 203.855,
+    "alpha_weak_field_4_over_b_deg": 43.2421,
+    "alpha_2nd_order_deg": 83.6924,
+    "observer_r30": {
+     "psi_deg": 9.82714,
+     "dphi_in_deg": 373.682,
+     "dphi_in_rk4_deg": 373.682,
+     "extra_bend_in_deg": 203.509,
+     "dphi_out_deg": 10.1729,
+     "dphi_out_rk4_deg": 10.1729,
+     "extra_bend_out_deg": 0.34581
+    },
+    "observer_r1000": {
+     "psi_deg": 0.303365,
+     "dphi_in_deg": 383.551,
+     "dphi_in_rk4_deg": 383.551,
+     "extra_bend_in_deg": 203.855,
+     "dphi_out_deg": 0.303669,
+     "dphi_out_rk4_deg": 0.303669,
+     "extra_bend_out_deg": 0.000303822
+    }
+   },
+   {
+    "b_M": 6,
+    "r_min_M": 4.45336,
+    "alpha_deg": 98.5137,
+    "alpha_rk4_deg": 98.5137,
+    "alpha_weak_field_4_over_b_deg": 38.1972,
+    "alpha_2nd_order_deg": 68.2649,
+    "observer_r30": {
+     "psi_deg": 11.1407,
+     "dphi_in_deg": 266.981,
+     "dphi_in_rk4_deg": 266.981,
+     "extra_bend_in_deg": 98.1214,
+     "dphi_out_deg": 11.533,
+     "dphi_out_rk4_deg": 11.533,
+     "extra_bend_out_deg": 0.392322
+    },
+    "observer_r1000": {
+     "psi_deg": 0.343433,
+     "dphi_in_deg": 278.17,
+     "dphi_in_rk4_deg": 278.17,
+     "extra_bend_in_deg": 98.5133,
+     "dphi_out_deg": 0.343777,
+     "dphi_out_rk4_deg": 0.343777,
+     "extra_bend_out_deg": 0.00034395
+    }
+   },
+   {
+    "b_M": 8,
+    "r_min_M": 6.70052,
+    "alpha_deg": 49.2016,
+    "alpha_rk4_deg": 49.2016,
+    "alpha_weak_field_4_over_b_deg": 28.6479,
+    "alpha_2nd_order_deg": 43.9694,
+    "observer_r30": {
+     "psi_deg": 14.9292,
+     "dphi_in_deg": 213.745,
+     "dphi_in_rk4_deg": 213.745,
+     "extra_bend_in_deg": 48.6745,
+     "dphi_out_deg": 15.4563,
+     "dphi_out_rk4_deg": 15.4563,
+     "extra_bend_out_deg": 0.527134
+    },
+    "observer_r1000": {
+     "psi_deg": 0.457913,
+     "dphi_in_deg": 228.743,
+     "dphi_in_rk4_deg": 228.743,
+     "extra_bend_in_deg": 49.2011,
+     "dphi_out_deg": 0.458371,
+     "dphi_out_rk4_deg": 0.458371,
+     "extra_bend_out_deg": 0.000458603
+    }
+   },
+   {
+    "b_M": 10,
+    "r_min_M": 8.78885,
+    "alpha_deg": 33.8272,
+    "alpha_rk4_deg": 33.8272,
+    "alpha_weak_field_4_over_b_deg": 22.9183,
+    "alpha_2nd_order_deg": 32.1129,
+    "observer_r30": {
+     "psi_deg": 18.7858,
+     "dphi_in_deg": 194.376,
+     "dphi_in_rk4_deg": 194.376,
+     "extra_bend_in_deg": 33.1615,
+     "dphi_out_deg": 19.4514,
+     "dphi_out_rk4_deg": 19.4514,
+     "extra_bend_out_deg": 0.665643
+    },
+    "observer_r1000": {
+     "psi_deg": 0.572394,
+     "dphi_in_deg": 213.254,
+     "dphi_in_rk4_deg": 213.254,
+     "extra_bend_in_deg": 33.8266,
+     "dphi_out_deg": 0.572967,
+     "dphi_out_rk4_deg": 0.572967,
+     "extra_bend_out_deg": 0.000573259
+    }
+   },
+   {
+    "b_M": 20,
+    "r_min_M": 18.913,
+    "alpha_deg": 13.5296,
+    "alpha_rk4_deg": 13.5296,
+    "alpha_weak_field_4_over_b_deg": 11.4592,
+    "alpha_2nd_order_deg": 13.4522,
+    "observer_r30": {
+     "psi_deg": 40.0953,
+     "dphi_in_deg": 151.963,
+     "dphi_in_rk4_deg": 151.963,
+     "extra_bend_in_deg": 12.0585,
+     "dphi_out_deg": 41.5664,
+     "dphi_out_rk4_deg": 41.5664,
+     "extra_bend_out_deg": 1.47109
+    },
+    "observer_r1000": {
+     "psi_deg": 1.14485,
+     "dphi_in_deg": 192.384,
+     "dphi_in_rk4_deg": 192.384,
+     "extra_bend_in_deg": 13.5284,
+     "dphi_out_deg": 1.14599,
+     "dphi_out_rk4_deg": 1.14599,
+     "extra_bend_out_deg": 0.0011466
+    }
+   },
+   {
+    "b_M": 50,
+    "r_min_M": 48.9683,
+    "alpha_deg": 4.87492,
+    "alpha_rk4_deg": 4.87492,
+    "alpha_weak_field_4_over_b_deg": 4.58366,
+    "alpha_2nd_order_deg": 4.87322,
+    "observer_r30": {
+     "psi_deg": null,
+     "dphi_in_deg": null,
+     "why": "no inward branch: b > r_o / sqrt(1 - 2/r_o) (the ray never comes this close)"
+    },
+    "observer_r1000": {
+     "psi_deg": 2.86311,
+     "dphi_in_deg": 182.009,
+     "dphi_in_rk4_deg": 182.009,
+     "extra_bend_in_deg": 4.87205,
+     "dphi_out_deg": 2.86598,
+     "dphi_out_rk4_deg": 2.86598,
+     "extra_bend_out_deg": 0.00286801
+    }
+   },
+   {
+    "b_M": 100,
+    "r_min_M": 98.9846,
+    "alpha_deg": 2.36188,
+    "alpha_rk4_deg": 2.36188,
+    "alpha_weak_field_4_over_b_deg": 2.29183,
+    "alpha_2nd_order_deg": 2.36178,
+    "observer_r30": {
+     "psi_deg": null,
+     "dphi_in_deg": null,
+     "why": "no inward branch: b > r_o / sqrt(1 - 2/r_o) (the ray never comes this close)"
+    },
+    "observer_r1000": {
+     "psi_deg": 5.73341,
+     "dphi_in_deg": 176.623,
+     "dphi_in_rk4_deg": 176.623,
+     "extra_bend_in_deg": 2.35613,
+     "dphi_out_deg": 5.73916,
+     "dphi_out_rk4_deg": 5.73916,
+     "extra_bend_out_deg": 0.00574683
+    }
+   }
+  ],
+  "shadow_Synge": [
+   {
+    "r_o_M": 10.0,
+    "psi_shadow_deg": 27.6946,
+    "sin_psi": 0.464758,
+    "flat_estimate_deg_asin(sqrt27/r)": 31.3064
+   },
+   {
+    "r_o_M": 30.0,
+    "psi_shadow_deg": 9.63273,
+    "sin_psi": 0.167332,
+    "flat_estimate_deg_asin(sqrt27/r)": 9.97422
+   },
+   {
+    "r_o_M": 100.0,
+    "psi_shadow_deg": 2.94856,
+    "sin_psi": 0.0514393,
+    "flat_estimate_deg_asin(sqrt27/r)": 2.97852
+   },
+   {
+    "r_o_M": 1000.0,
+    "psi_shadow_deg": 0.297421,
+    "sin_psi": 0.00519095,
+    "flat_estimate_deg_asin(sqrt27/r)": 0.297719
+   }
+  ],
+  "trust": "calc"
+ },
+ "build": {
+  "script": "source/bh_dl/build_model.py",
+  "tracer": "source/bh_dl/bh_tracer.py",
+  "date": "2026-11-19",
+  "runtime_s": 435.9
+ }
+}

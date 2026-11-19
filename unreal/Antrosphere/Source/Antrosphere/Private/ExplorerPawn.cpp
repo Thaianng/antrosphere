@@ -122,6 +122,8 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Value(FCommandLine::Get(), TEXT("PitchOff="), V)) Pitch = TargetPitch = Pitch + V;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
+	FString Flow;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : 1;
 }
 
 void AExplorerPawn::TourTick(float DeltaSeconds)
@@ -276,7 +278,14 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 		// the Galaxy from outside: keyed so the inner disc (~21 mag/arcsec², 4e-4 cd/m²) sits in the mid-tones and the
 		// bulge (15.8 face-on) burns out a little, as in a galaxy photograph. 0.005 cd/m² is white.
 		// Inside the Galaxy (the centre's sky is ~350× the Sun's) key on the mean sky around the camera instead, white at 6× it.
-		const double Key = FMath::Max(FMath::Log2(0.005 / 1.2), FMath::Log2(6.0 * Universe->SkyMeanNits() / 1.2));
+		// Near Sgr A*: the nuclear cluster's light, and the flow by the share of the frame it covers (≈ π(10 M / r)²).
+		double White = 6.0 * (Universe->SkyMeanNits() + Universe->NscMeanNits());
+		const double Rm = (CamKm - Universe->GalacticCentreKm()).Size() / Universe->SgrARgKm();
+		const double FrameSr = 4.0 * HalfFov * HalfFov * 16.0 / 9.0;
+		if (Universe->FlowMode == 1)
+			White = FMath::Max(White, 4.0 * Universe->FlowTypicalNits() * FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(10.0 / Rm) / (0.25 * FrameSr)));
+		if (Universe->FlowMode == 2 && Rm < 1e4) White = 1.0;   // the false-colour ramp's white
+		const double Key = FMath::Max(FMath::Log2(0.005 / 1.2), FMath::Log2(White / 1.2));
 		Target = FMath::Lerp(Target, Key, Universe->GalaxyWeight());
 	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
@@ -315,8 +324,25 @@ void AExplorerPawn::ViewGalaxy()
 	FParse::Value(FCommandLine::Get(), TEXT("GalLon="), Lon);
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
+	FString Flow;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : 1;
 	const double A = Lat * Astro::Deg, O = Lon * Astro::Deg;
-	const FVector D = Universe->GalacticToEcliptic(FVector(FMath::Cos(A) * FMath::Cos(O), FMath::Cos(A) * FMath::Sin(O), FMath::Sin(A)));
+	FVector G(FMath::Cos(A) * FMath::Cos(O), FMath::Cos(A) * FMath::Sin(O), FMath::Sin(A));
+	// -Behind=S2[,deg]: the camera on the far side of the hole from an S-star, the star the given angle off the line
+	FString Behind;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Behind="), Behind, false))
+	{
+		FString Id = Behind, Off;
+		Behind.Split(TEXT(","), &Id, &Off);
+		const int32 S = Universe->SStarIndex(Id);
+		if (S != INDEX_NONE)
+		{
+			const FVector Star = Universe->SStarRg(S).GetSafeNormal();
+			const FVector Side = FVector::CrossProduct(Star, FVector::ZAxisVector).GetSafeNormal();
+			G = (-Star).RotateAngleAxis(Off.IsEmpty() ? 0.0 : FCString::Atod(*Off), Side);
+		}
+	}
+	const FVector D = Universe->GalacticToEcliptic(G);
 	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
 }
@@ -393,6 +419,9 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Galaxy(FInputChord(EKeys::H), IE_Pressed);
 	Galaxy.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy) FlyTo(Universe->Catalog().Find("sun")); else FlyToGalaxy(); });
 	Input->KeyBindings.Add(Galaxy);
+	FInputKeyBinding Flow(FInputChord(EKeys::B), IE_Pressed);
+	Flow.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->FlowMode = (Universe->FlowMode + 1) % 3; });
+	Input->KeyBindings.Add(Flow);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);

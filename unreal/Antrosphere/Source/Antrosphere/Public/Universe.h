@@ -108,6 +108,16 @@ public:
 	double GalaxyWeight() const { return GalaxyW; }
 	/** Mean sky luminance (cd/m², V, through the dust) the model gives around the camera, for the exposure meter; 0 if unknown. */
 	double SkyMeanNits() const;
+	/** Sgr A*'s accretion flow as drawn (key B): 0 hidden (the lensed background alone), 1 visible light extrapolated from the
+	 *  near-IR (default), 2 the 1.3 mm radio view like the EHT, false colour. */
+	int32 FlowMode = 1;
+	/** Median luminance of the flow's lit area in visible light, cd/m² (Data/blackhole.json). */
+	double FlowTypicalNits() const { return FlowTypical; }
+	/** Mean diffuse light of the nuclear star cluster around the camera, cd/m² (0 beyond 100 pc of the centre). */
+	double NscMeanNits() const;
+	/** An S-star's place on the current date, galactocentric axes, GM/c² from Sgr A*; INDEX_NONE if unknown. */
+	FVector SStarRg(int32 I) const;
+	int32 SStarIndex(const FString& Id) const;
 	static constexpr double KmPerKpc = 3.0856775814913673e16;
 
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
@@ -177,6 +187,12 @@ private:
 	double GalaxyW = 0, GalaxyWShown = -1;
 	double SgrARg = 4.297e6 * 1.476625;
 	TArray<double> SkyR, SkyZ, SkyMean;                            // Data/milkyway.json sky_mean: [R][|z|] cd/m²
+	struct FSStar { FString Id; double A, E, Inc, Node, Peri, Tp, P, Icd; FLinearColor Rgb; };
+	TArray<FSStar> SStars;                                         // Data/blackhole.json: S2, S29, S38, S55 (GRAVITY 2022)
+	FVector SkyToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
+	double BhR0Pc = 8275, FlowTypical = 1e5;
+	TArray<double> NscR, NscMean;                                  // NSC diffuse sky: mean over directions vs radius (pc)
+	void LoadBlackHole();
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CometMesh;      // one section per comet: coma, dust and ion tail blobs

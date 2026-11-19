@@ -487,6 +487,7 @@ void AUniverse::LoadGalaxy()
 	GalaxyShell->SetMaterial(0, GalaxyShade);
 	GalaxyShell->SetWorldScale3D(FVector(5.8e12 / MeshRadius));   // between the catalog stars (5e12) and the sky map (6e12)
 	bHasGalaxy = true;
+	LoadBlackHole();
 	UE_LOG(LogUniverse, Log, TEXT("Milky Way: Sun at %s kpc, centre %s km away"), *SunGalKpc.ToString(), *FString::Printf(TEXT("%.4g"), GalacticCentreKm().Size()));
 }
 
@@ -504,6 +505,78 @@ FVector AUniverse::GalacticCentreKm() const
 	const FVector Ecl = EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z;
 	const int32 Sun = Bodies.Find("sun");
 	return (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector) + Ecl * KmPerKpc;
+}
+
+void AUniverse::LoadBlackHole()
+{
+	// Data/blackhole.json (py/prep_blackhole.py): S-star orbits, the NSC sky table; the flow model is baked into M_Galaxy.
+	FString Text;
+	TSharedPtr<FJsonObject> R;
+	if (!FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/blackhole.json")))
+		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), R) || !R.IsValid())
+		return;
+	BhR0Pc = R->GetNumberField(TEXT("R0_pc"));
+	const TArray<TSharedPtr<FJsonValue>>& M = R->GetArrayField(TEXT("sky_to_galactic"));
+	for (int32 I = 0; I < 3; ++I)
+	{
+		const TArray<TSharedPtr<FJsonValue>>& Row = M[I]->AsArray();
+		SkyToGal[I] = FVector(Row[0]->AsNumber(), Row[1]->AsNumber(), Row[2]->AsNumber());
+	}
+	FlowTypical = R->GetObjectField(TEXT("flow"))->GetObjectField(TEXT("visible"))->GetNumberField(TEXT("typical"));
+	for (const TSharedPtr<FJsonValue>& V : R->GetArrayField(TEXT("stars")))
+	{
+		const TSharedPtr<FJsonObject>& O = V->AsObject();
+		const TArray<TSharedPtr<FJsonValue>>& C = O->GetArrayField(TEXT("rgb"));
+		SStars.Add({O->GetStringField(TEXT("id")), O->GetNumberField(TEXT("a_arcsec")), O->GetNumberField(TEXT("e")),
+			FMath::DegreesToRadians(O->GetNumberField(TEXT("i"))), FMath::DegreesToRadians(O->GetNumberField(TEXT("Omega"))),
+			FMath::DegreesToRadians(O->GetNumberField(TEXT("omega"))), O->GetNumberField(TEXT("t_peri")), O->GetNumberField(TEXT("period_yr")),
+			O->GetNumberField(TEXT("intensity_cd")), FLinearColor(C[0]->AsNumber(), C[1]->AsNumber(), C[2]->AsNumber())});
+	}
+	const TSharedPtr<FJsonObject> N = R->GetObjectField(TEXT("nsc"));
+	for (const TSharedPtr<FJsonValue>& V : N->GetArrayField(TEXT("r_pc"))) NscR.Add(V->AsNumber());
+	for (const TSharedPtr<FJsonValue>& Row : N->GetArrayField(TEXT("cd_m2")))
+	{
+		double Sum = 0;
+		const TArray<TSharedPtr<FJsonValue>>& A = Row->AsArray();
+		for (int32 I = 0; I < A.Num(); ++I) Sum += A[I]->AsNumber() * ((I == 0 || I == A.Num() - 1) ? 0.5 : 1.0);
+		NscMean.Add(Sum / (A.Num() - 1));   // uniform in cos: the mean over the sphere
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Sgr A*: %d S-stars, NSC sky %d radii"), SStars.Num(), NscR.Num());
+}
+
+FVector AUniverse::SStarRg(int32 I) const
+{
+	// Keplerian orbit (visual-binary convention, Thiele–Innes; research §A6) at the hole's distance R0 (1″ = R0 AU).
+	// Light-travel time to Earth is ignored: positions are those Earth sees on the date.
+	if (!SStars.IsValidIndex(I)) return FVector::ZeroVector;
+	const FSStar& S = SStars[I];
+	const double Year = 2000.0 + (JD - 2451545.0) / 365.25;
+	const double Mn = FMath::Fmod(2.0 * UE_DOUBLE_PI * (Year - S.Tp) / S.P, 2.0 * UE_DOUBLE_PI);
+	double Ea = S.E > 0.8 ? UE_DOUBLE_PI : Mn;
+	for (int32 K = 0; K < 50; ++K) Ea -= (Ea - S.E * FMath::Sin(Ea) - Mn) / (1.0 - S.E * FMath::Cos(Ea));
+	const double X = FMath::Cos(Ea) - S.E, Y = FMath::Sqrt(1.0 - S.E * S.E) * FMath::Sin(Ea);
+	const double cw = FMath::Cos(S.Peri), sw = FMath::Sin(S.Peri), cO = FMath::Cos(S.Node), sO = FMath::Sin(S.Node), ci = FMath::Cos(S.Inc), si = FMath::Sin(S.Inc);
+	const double North = S.A * ((cw * cO - sw * sO * ci) * X + (-sw * cO - cw * sO * ci) * Y);
+	const double East = S.A * ((cw * sO + sw * cO * ci) * X + (-sw * sO + cw * cO * ci) * Y);
+	const double Away = S.A * (sw * si * X + cw * si * Y);
+	const FVector OnSky = FVector(East, North, Away) * (BhR0Pc * 1.495978707e8) / SgrARg;
+	return FVector(FVector::DotProduct(SkyToGal[0], OnSky), FVector::DotProduct(SkyToGal[1], OnSky), FVector::DotProduct(SkyToGal[2], OnSky));
+}
+
+int32 AUniverse::SStarIndex(const FString& Id) const
+{
+	return SStars.IndexOfByPredicate([&](const FSStar& S) { return S.Id == Id; });
+}
+
+double AUniverse::NscMeanNits() const
+{
+	if (NscR.Num() < 2) return 0;
+	const double Pc = FMath::Max((CameraKm - GalacticCentreKm()).Size() / KmPerKpc * 1000.0, NscR[0]);
+	if (Pc >= 100.0) return 0;
+	int32 I = 0;
+	while (I < NscR.Num() - 2 && Pc > NscR[I + 1]) ++I;
+	const double F = FMath::Clamp(FMath::Loge(Pc / NscR[I]) / FMath::Loge(NscR[I + 1] / NscR[I]), 0.0, 1.0);
+	return FMath::Exp(FMath::Lerp(FMath::Loge(NscMean[I]), FMath::Loge(NscMean[I + 1]), F)) * FMath::SmoothStep(0.0, 1.0, (100.0 - Pc) / 50.0);
 }
 
 double AUniverse::SkyMeanNits() const
@@ -546,6 +619,15 @@ void AUniverse::UpdateGalaxy()
 		const FVector G(FVector::DotProduct(EclToGal[0], Rel), FVector::DotProduct(EclToGal[1], Rel), FVector::DotProduct(EclToGal[2], Rel));
 		GalaxyShade->SetVectorParameterValue("BH", FLinearColor(G.X, G.Y, G.Z, 0));
 		GalaxyShade->SetScalarParameterValue("BHOn", 1.f);
+		GalaxyShade->SetScalarParameterValue("FlowMode", float(FlowMode));
+		const double RgM = SgrARg * 1000.0;
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const FVector P = SStarRg(I);
+			const FLinearColor Col = SStars.IsValidIndex(I) ? SStars[I].Rgb * float(SStars[I].Icd / (RgM * RgM)) : FLinearColor::Black;
+			GalaxyShade->SetVectorParameterValue(*FString::Printf(TEXT("St%d"), I), FLinearColor(P.X, P.Y, P.Z, 0));
+			GalaxyShade->SetVectorParameterValue(*FString::Printf(TEXT("Sc%d"), I), Col);
+		}
 	}
 	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4) return;
 	GalaxyWShown = GalaxyW;

@@ -126,6 +126,14 @@ void AExplorerHUD::DrawHUD()
 		DrawText(FString::Printf(TEXT("cách tâm %s%s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
 			*Distance(Pawn->Altitude()), *Hole, *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
 			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+		if (bNearHole)
+		{
+			static const TCHAR* Modes[] = {
+				TEXT("B: dòng khí đang ẩn · chỉ thấy ánh sáng nền bị bẻ cong (sao S, cụm sao nhân, Ngân Hà)"),
+				TEXT("B: dòng khí nhìn bằng mắt · ngoại suy từ hồng ngoại gần, sai số ~×10 · sao S quỹ đạo GRAVITY 2022"),
+				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · chưa làm mờ về độ phân giải EHT")};
+			DrawText(Modes[FMath::Clamp(U->FlowMode, 0, 2)], FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
+		}
 	}
 	else if (L.IsValidIndex(Focus))
 	{
@@ -140,7 +148,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  B: hố đen  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

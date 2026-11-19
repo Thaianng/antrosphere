@@ -25,12 +25,13 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   exactly as main.ts), `Universe` (scene rebuilt around the camera each frame: true scale within 4 million km, farther
   bodies pulled in on a log scale with the same angular size), `ExplorerPawn` (orbit / zoom / fly-to, time controls),
   `ExplorerHUD` (Vietnamese labels, clock in Vietnam time).
-- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), Tab = next moon, `,` `.` = time
+- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), B = Sgr A*'s flow (visible / hidden / 1.3 mm like the EHT), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
   `-Over=16,106` (above a latitude, longitude; logs the Sun's elevation there), `-YawOff= -PitchOff=` (degrees added),
   `-Tour=milkyway -Dist=<kpc from the centre> -GalLat=<° above the plane> -GalLon=<°, 180 = the Sun's side>` for the Galaxy,
+  `-DistM=<GM/c²>` for Sgr A*, `-Flow=vis|off|eht`, `-Behind=S2[,deg]` (camera on the far side of the hole from an S-star),
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
   - Sunlight 128 000 lux at 1 AU, falling as 1/r² (Neptune: 0.11 %). Each body is shaded from its TRUE direction to the
@@ -179,6 +180,24 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     (map, catalog stars, deep-sky images) fades into the model between 30 pc and 1 kpc from the Sun. The exposure keys
     the inner disc (white 0.005 cd/m²). Limits: a smooth model (no clusters, HII knots or dust filaments; from inside it
     is a soft band), far-side arms are joins, not measurements; no stellar halo, no satellites (LMC/SMC) in 3D.
+    Inside the Galaxy the meter keys on the model's mean sky around the camera (Data/milkyway.json `sky_mean`, white 6× it).
+  - Sgr A* (`-Tour=milkyway -DistM=30`): M_Galaxy bends each camera ray as a Schwarzschild null geodesic (u'' = 3u² − u,
+    RK4 in the ray's plane; captured rays are black). Shadow radius = Synge to the pixel (9.63° at 30 M); an S-star
+    straight behind the hole makes an Einstein ring at 23.75° (integrator 23.71°). `python py/prep_blackhole.py` builds
+    Data/blackhole.json from the research agent's tests/blackhole_model.json (notes: tests/blackhole_research.md):
+    - accretion flow = the thin equatorial model of Gralla, Lupsasca & Marrone 2020 (Johnson-SU emissivity γ −0.85
+      fitted to the EHT's 51.8 µas, Keplerian outside the ISCO, Cunningham plunge inside), added at each disc crossing,
+      disc axis from the GRAVITY 2023 flares (clockwise on the sky). The script ports the shader's integrator to numpy and
+      checks it against the agent's tracer (identical ring, A, flux); the render matches the port's radial profile.
+      Visible (default): the near-IR power law (F_ν ∝ ν⁻²) extrapolated to V, I ∝ g⁵, normalised to M_V +4.7 seen from
+      Earth → ~1e5 cd/m² (peak 5e6): a white glow 1e5× the starlight, uncertain ×10, never seen (A_V ≈ 30).
+      `-Flow=eht`: g³, false colour (afmhot), labelled as invisible to the eye; not blurred to the EHT's 20 µas.
+      `-Flow=off`: the lensed background alone.
+    - the nuclear star cluster's diffuse light (Nuker law of Schödel 2018, 2.5e7 M☉, M/L_V 2): a table over radius ×
+      direction baked into the shader (mean 1.9 cd/m² at 0.01 pc, as the agent's integral); the cusp is softened at 1e-3 pc.
+    - S2, S29, S38, S55 on their GRAVITY 2022 orbits for the date, lensed spheres widened to a pixel (surface brightness
+      conserved, so magnification and total light stay right). S62/S4711 are contested and left out.
+    A static camera sees everything behind blueshifted by (1 − 2/r)^−½ (×g⁴ on the background, ×g⁵ on the flow).
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

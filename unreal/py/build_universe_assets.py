@@ -516,6 +516,16 @@ if MW_JSON.exists() and (SOURCE / "T_MilkyWay.png").exists():
     gvol.set_editor_property("texture", mw_tex)
     n_, nz_, tl_ = G_["n"], G_["nz"], G_["tiles"]
     kr = MW["dust_rgb_over_v"]
+    # Sgr A* (py/prep_blackhole.py): flow model constants, the NSC sky table, the disc axis
+    BHJ = json.loads((UNREAL_DIR / "Antrosphere/Data/blackhole.json").read_text(encoding="utf-8"))
+    bh_spin, FL_ = BHJ["spin_galactic"], BHJ["flow"]
+    bh_mu, bh_sig, bh_gam, bh_f = FL_["mu"], FL_["sigma"], FL_["gamma"], FL_["f_later"]
+    bh_amp, bh_col = f"{FL_['visible']['amp']:.6g}", FL_["visible"]["colour"]
+    bh_eht = f"{0.6 * FL_['eht']['peak']:.6g}"
+    NS_ = BHJ["nsc"]
+    bh_nr, bh_nc = len(NS_["r_pc"]), len(NS_["cos"])
+    bh_table = ", ".join(f"{v:.5g}" for row in NS_["cd_m2"] for v in row)
+    bh_ncol, bh_rgpc = NS_["colour"], f"{BHJ['rg_km'] / 3.0856775814913673e13:.6g}"
     GALAXY_PS = f"""if (W <= 0.0) return 0;
 float3 v = -normalize(V);
 float3 e = float3(v.x, -v.y, v.z);
@@ -525,18 +535,28 @@ float3 ro = Cam.xyz;
 // In the ray's plane u = M/r obeys u'' = 3u² − u (φ the azimuth from the camera); integrated with RK4 until the ray
 // escapes (u ≤ 0: its direction at infinity is the azimuth reached) or falls through the horizon (u ≥ 0.5: black).
 // b = r0 sin α / √(1 − 2/r0) for a static observer. Far rays (b > 3000 M) use the weak-field deflection 2(1 − cos α)/b.
+float3 Lflow = 0, Lstar = 0, Lnsc = 0;
+float bgOn = 1.0, gcam = 1.0;
+float pix = length(fwidth(rd));   // the pixel's angular size, for star images
 if (BHOn > 0.5)
 {{
     float3 o = BH.xyz;
     float r0 = length(o);
     float3 n = o / r0;
+    float3 rd0 = rd;
     float ca = dot(rd, n);
     float3 pe = rd - n * ca;
     float sa = length(pe);
+    gcam = rsqrt(max(1.0 - 2.0 / r0, 1e-3));   // a static camera sees light blueshifted by (1 − 2/r)^−½
+    int fm = (int)(FlowMode + 0.5);
+    if (fm == 2) bgOn = 0.0;                    // the radio view shows the flow alone
+    float3 D = rd, T = 0;
+    float b = 0;
+    bool lensed = false;
     if (r0 > 2.0 && sa > 1e-7)
     {{
         float3 e2 = pe / sa;
-        float b = r0 * sa / sqrt(max(1.0 - 2.0 / r0, 1e-6));
+        b = r0 * sa / sqrt(max(1.0 - 2.0 / r0, 1e-6));
         float phiEnd = atan2(sa, ca);
         if (b > 3000.0)
         {{
@@ -544,6 +564,13 @@ if (BHOn > 0.5)
         }}
         else
         {{
+            // accretion flow (Gralla, Lupsasca & Marrone 2020, a = 0): at each crossing of the disc plane add f·g^p·J(r),
+            // g = ν_obs/ν_em for Keplerian gas outside the ISCO and the Cunningham plunge inside; λ = photon L_z/E.
+            const float3 SPIN = float3({bh_spin[0]}, {bh_spin[1]}, {bh_spin[2]});
+            float lam = -b * dot(cross(n, e2), SPIN);
+            float zn = dot(n, SPIN), ze = dot(e2, SPIN);
+            float gp = fm == 2 ? 3.0 : 5.0;
+            float fsum = 0.0, nc = 0.0;
             float u = 1.0 / r0;
             float w = (ca >= 0.0 ? -1.0 : 1.0) * sqrt(max(1.0 / (b * b) - u * u * (1.0 - 2.0 * u), 0.0));
             float phi = 0.0;
@@ -560,7 +587,34 @@ if (BHOn > 0.5)
                 float k4u = w4, k4w = 3.0 * u4 * u4 - u4;
                 float un = u + h / 6.0 * (k1u + 2.0 * k2u + 2.0 * k3u + k4u);
                 float wn = w + h / 6.0 * (k1w + 2.0 * k2w + 2.0 * k3w + k4w);
-                if (un >= 0.5) return 0;
+                if (fm > 0)
+                {{
+                    float z0 = cos(phi) * zn + sin(phi) * ze, z1 = cos(phi + h) * zn + sin(phi + h) * ze;
+                    if (z0 * z1 <= 0.0 && z0 != z1)
+                    {{
+                        float s = z0 / (z0 - z1), s2 = s * s, s3 = s * s * s;
+                        float uc = (2.0 * s3 - 3.0 * s2 + 1.0) * u + (s3 - 2.0 * s2 + s) * h * w + (3.0 * s2 - 2.0 * s3) * un + (s3 - s2) * h * wn;
+                        if (uc > 1e-9 && uc < 0.5)
+                        {{
+                            float rc = 1.0 / uc, g;
+                            if (rc >= 6.0) g = sqrt(1.0 - 3.0 / rc) / (1.0 - lam * pow(rc, -1.5));
+                            else
+                            {{
+                                float ut = 0.94280904 / (1.0 - 2.0 / rc), uph = 3.46410162 / (rc * rc);
+                                float ur = -0.33333333 * pow(max(6.0 / rc - 1.0, 0.0), 1.5);
+                                float sg = (w + s * (wn - w)) > 0.0 ? 1.0 : -1.0;
+                                float pr = sg * sqrt(max(1.0 - b * b * (1.0 - 2.0 / rc) / (rc * rc), 0.0)) / (1.0 - 2.0 / rc);
+                                g = 1.0 / (ut - lam * uph - pr * ur);
+                            }}
+                            float xx = (rc - {bh_mu}) / {bh_sig};
+                            float aa = {bh_gam} + log(xx + sqrt(xx * xx + 1.0));
+                            float J = exp(-0.5 * aa * aa) / ({bh_sig} * sqrt(xx * xx + 1.0));
+                            if (g > 0.0) fsum += (nc > 0.0 ? {bh_f} : 1.0) * pow(g, gp) * J;
+                            nc += 1.0;
+                        }}
+                    }}
+                }}
+                if (un >= 0.5) {{ bgOn = 0.0; done = true; break; }}   // through the horizon: no background
                 if (un <= 0.0)
                 {{
                     phiEnd = phi + h * u / max(u - un, 1e-12);
@@ -569,9 +623,66 @@ if (BHOn > 0.5)
                 }}
                 u = un; w = wn; phi += h;
             }}
-            if (!done) return 0;   // still circling the photon sphere: a thin ring of rays, drawn black
+            if (!done) bgOn = 0.0;   // still circling the photon sphere
+            if (fm == 1) Lflow = {bh_amp} * fsum * pow(gcam, 5.0) * float3({bh_col[0]}, {bh_col[1]}, {bh_col[2]});
+            if (fm == 2)
+            {{
+                float x = saturate(fsum * gcam * gcam * gcam / {bh_eht});
+                Lflow = float3(saturate(2.0 * x), saturate(2.0 * x - 0.5), saturate(2.0 * x - 1.0));   // afmhot false colour, white = 1 cd/m²
+            }}
         }}
-        rd = normalize(cos(phiEnd) * n + sin(phiEnd) * e2);
+        D = normalize(cos(phiEnd) * n + sin(phiEnd) * e2);
+        T = sin(phiEnd) * n - cos(phiEnd) * e2;   // the escaping ray's asymptote is the line b·T + s·D
+        lensed = true;
+    }}
+    rd = D;
+    if (bgOn > 0.0)
+    {{
+        // S-stars as spheres of luminous intensity Sc (cd per M², position St in M from the hole): tested on the ray's two
+        // straight legs (camera → periapsis, periapsis → infinity), valid for stars far outside the bending region. The
+        // sphere is widened to ~a pixel (surface brightness conserved, so lensing magnification and total light stay right).
+        float3 SP[4] = {{St0, St1, St2, St3}};
+        float3 SC[4] = {{Sc0, Sc1, Sc2, Sc3}};
+        float sP = -dot(o, rd0);
+        for (int j = 0; j < 4; j++)
+        {{
+            if (SC[j].x + SC[j].y + SC[j].z <= 0.0) continue;
+            for (int leg = 0; leg < 2; leg++)
+            {{
+                float3 P0 = leg == 0 ? o : b * T;
+                float3 dir = leg == 0 ? rd0 : D;
+                float smin = 0.0, smax = 1e30, path0 = 0.0;
+                if (leg == 0)
+                {{
+                    if (lensed && ca >= 0.0) continue;
+                    if (lensed) smax = sP;
+                }}
+                else
+                {{
+                    if (!lensed) continue;
+                    if (ca >= 0.0) smin = dot(o - P0, dir); else path0 = sP;
+                }}
+                float s = dot(SP[j] - P0, dir);
+                if (s < smin || s > smax) continue;
+                float3 q = SP[j] - P0 - s * dir;
+                float dist = path0 + s - smin;
+                float R = max(0.7, 0.6 * pix * dist);
+                Lstar += SC[j] * exp(-dot(q, q) / (R * R)) / (3.14159265 * R * R);
+            }}
+        }}
+        // the nuclear star cluster's diffuse light (Nuker law, py/prep_blackhole.py): table over log radius × direction
+        float rp = max(r0 * {bh_rgpc}, 1e-3);
+        if (rp < 100.0)
+        {{
+            const float NT[{bh_nr} * {bh_nc}] = {{{bh_table}}};
+            float xr = clamp(log10(rp / 1e-3) / 5.0 * {bh_nr - 1}.0, 0.0, {bh_nr - 1}.0 - 1e-4);
+            float xc = clamp((dot(rd, n) + 1.0) * 0.5 * {bh_nc - 1}.0, 0.0, {bh_nc - 1}.0 - 1e-4);
+            int ir = (int)xr, ic = (int)xc;
+            float fr = xr - ir, fc = xc - ic;
+            float l00 = NT[ir * {bh_nc} + ic], l01 = NT[ir * {bh_nc} + ic + 1], l10 = NT[(ir + 1) * {bh_nc} + ic], l11 = NT[(ir + 1) * {bh_nc} + ic + 1];
+            float lt = exp(lerp(lerp(log(l00), log(l01), fc), lerp(log(l10), log(l11), fc), fr));
+            Lnsc = lt * float3({bh_ncol[0]}, {bh_ncol[1]}, {bh_ncol[2]}) * smoothstep(100.0, 50.0, rp);
+        }}
     }}
 }}
 const float B = {G_['half_kpc']}, ZM = {G_['zmax_kpc']}, Z0 = {G_['z0_kpc']}, N = {n_}.0, NZ = {nz_}.0, TL = {tl_}.0;
@@ -580,12 +691,11 @@ float3 rs = float3(abs(rd.x) > 1e-7 ? rd.x : 1e-7, abs(rd.y) > 1e-7 ? rd.y : 1e-
 float3 ta = (float3(-B, -B, -ZM) - ro) / rs, tb = (float3(B, B, ZM) - ro) / rs;
 float3 tn = min(ta, tb), tf = max(ta, tb);
 float t = max(max(tn.x, tn.y), max(tn.z, 0.0)), t1 = min(min(tf.x, tf.y), tf.z);
-if (t1 <= t) return 0;
 float2 jp = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8);
 float jit = frac(52.9829189 * frac(dot(jp, float2(0.06711056, 0.00583715))));
 const float3 KR = float3({kr[0]}, {kr[1]}, {kr[2]});
 float3 Lsum = 0, tau = 0;
-for (int i = 0; i < 900 && t < t1; i++)
+for (int i = 0; i < 900 && t < t1 && bgOn > 0.0; i++)
 {{
     float3 p = ro + rd * t;
     float ds = min(0.25 * (abs(p.z) + 0.06) / max(abs(rd.z), 1e-4), 0.12 * (1.0 + abs(p.z) / 0.4));
@@ -610,14 +720,17 @@ for (int i = 0; i < 900 && t < t1; i++)
     t += ds;
     if (max(T.x, max(T.y, T.z)) < 1e-4) break;
 }}
-return Lsum * W;"""
-    gem = custom(gx, GALAXY_PS, ["V", "Volume", "Cam", "R0", "R1", "R2", "W", "BH", "BHOn"], F3, -400, 0, "Milky Way volume, cd/m2")
+return ((Lsum + Lnsc + Lstar) * bgOn * gcam * gcam * gcam * gcam + Lflow) * W;"""
+    gem = custom(gx, GALAXY_PS, ["V", "Volume", "Cam", "R0", "R1", "R2", "W", "BH", "BHOn", "FlowMode",
+                                       "St0", "St1", "St2", "St3", "Sc0", "Sc1", "Sc2", "Sc3"], F3, -400, 0, "Milky Way volume, cd/m2")
     wire(gem, [(node(gx, VWS, -1000, -200), "", "V"), (gvol, "", "Volume"),
                (vec(gx, "CamKpc", (-8.275, 0, 0.02, 0), -1000, 200), "", "Cam"),
                (vec(gx, "Row0", (1, 0, 0, 0), -1000, 300), "", "R0"), (vec(gx, "Row1", (0, 1, 0, 0), -1000, 400), "", "R1"),
                (vec(gx, "Row2", (0, 0, 1, 0), -1000, 500), "", "R2"), (scalar(gx, "Weight", 0.0, -1000, 600), "", "W"),
                (vec(gx, "BH", (0, 0, 0, 0), -1000, 700), "", "BH"),
-               (scalar(gx, "BHOn", 0.0, -1000, 800), "", "BHOn")])
+               (scalar(gx, "BHOn", 0.0, -1000, 800), "", "BHOn"), (scalar(gx, "FlowMode", 1.0, -1000, 900), "", "FlowMode")]
+         + [(vec(gx, f"St{i}", (0, 0, 0, 0), -1300, 100 * i), "", f"St{i}") for i in range(4)]
+         + [(vec(gx, f"Sc{i}", (0, 0, 0, 0), -1300, 500 + 100 * i), "", f"Sc{i}") for i in range(4)])
     MEL.connect_material_property(gem, "", MP.MP_EMISSIVE_COLOR)
     MEL.recompile_material(gx); EAL.save_loaded_asset(gx)
     log("milky way volume", mw_tex.blueprint_get_size_x(), "x", mw_tex.blueprint_get_size_y())
