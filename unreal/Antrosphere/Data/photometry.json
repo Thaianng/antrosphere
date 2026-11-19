@@ -24,7 +24,7 @@
   "jupiter": {"p": 0.538, "model": "lambert"},
   "saturn": {"p": 0.499, "model": "lambert"},
   "uranus": {"p": 0.488, "model": "lambert"},
-  "neptune": {"p": 0.442, "model": "lambert", "saturation": 0.15, "_note": "map follows Voyager's enhanced blue, so its colour contrast is cut to 15%; the disc colour comes from Data/true_colors.json (Karkoschka 1994 full-disk spectrum: a pale greenish blue only slightly bluer than Uranus, as Irwin et al. 2024 found)"},
+  "neptune": {"p": 0.442, "model": "lambert", "_note": "map: Hubble OPAL 2026 (calibrated colour; the Voyager map was enhanced blue and showed the 1989 Great Dark Spot, long gone); disc colour from Data/true_colors.json"},
   "pluto": {"p": 0.52, "model": "ls"},
   "ceres": {"p": 0.090, "model": "ls"},
   "phobos": {"p": 0.071, "model": "ls"},

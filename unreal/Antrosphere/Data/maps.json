@@ -1,0 +1,354 @@
+{
+ "_doc": "Spacecraft maps that replace the atlas maps (py/prep_maps.py). Chosen 19/11/2026 from tests/maps_manifest.json (research: tests/maps_research.md). Kept from the atlas: saturn and uranus (the Hubble OPAL maps miss 19 % / 51 % of the planet), deimos (the larger Stooke map has an unclear licence and an unverified east-west sense), titan (from space in visible light Titan is the uniform orange haze the atlas map shows; the 938 nm surface map is for a future labelled surface view), earth, sun. Unimaged areas are a flat mean in these maps, never invented detail; coverage_real is the imaged fraction.",
+ "bodies": {
+  "phobos": {
+   "file": "maps_dl/phobos/T_phobos.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale, mixed illumination (shading baked)",
+   "coverage_real": 0.9997,
+   "source": "USGS Phobos Viking global mosaic 40 ppd, DLR control network",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL Viking Orbiter; DLR control; USGS Astrogeology"
+  },
+  "io": {
+   "file": "maps_dl/io/T_io.png",
+   "encoding": "linear",
+   "chroma": "maps_dl/io/atlas_T_io.png",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 1.0,
+   "source": "USGS Io Galileo SSI + Voyager global mosaic 1 km",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL/Galileo SSI, Voyager; USGS Astrogeology (Becker et al.)"
+  },
+  "europa": {
+   "file": "maps_dl/europa/T_europa.png",
+   "encoding": "linear",
+   "chroma": "maps_dl/europa/atlas_T_europa.png",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.9951,
+   "source": "USGS Europa Voyager + Galileo SSI global mosaic 500 m",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL/Galileo SSI, Voyager; USGS Astrogeology"
+  },
+  "ganymede": {
+   "file": "maps_dl/ganymede/T_ganymede.png",
+   "encoding": "linear",
+   "chroma": "maps_dl/ganymede/atlas_T_ganymede.png",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.996,
+   "source": "USGS Ganymede Voyager + Galileo SSI global mosaic 1 km",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL/Galileo SSI, Voyager; USGS Astrogeology"
+  },
+  "callisto": {
+   "file": "maps_dl/callisto/T_callisto.png",
+   "encoding": "linear",
+   "chroma": "maps_dl/callisto/atlas_T_callisto.png",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.9914,
+   "source": "USGS Callisto Voyager + Galileo SSI global mosaic 1 km",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL/Galileo SSI, Voyager; USGS Astrogeology"
+  },
+  "mimas": {
+   "file": "maps_dl/mimas/T_mimas.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18437 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "enceladus": {
+   "file": "maps_dl/enceladus/T_enceladus.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18435 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "tethys": {
+   "file": "maps_dl/tethys/T_tethys.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18439 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "dione": {
+   "file": "maps_dl/dione/T_dione.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18434 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "rhea": {
+   "file": "maps_dl/rhea/T_rhea.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18438 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "iapetus": {
+   "file": "maps_dl/iapetus/T_iapetus.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (568 nm), albedo preserved, shading partly baked",
+   "coverage_real": 1.0,
+   "source": "Schenk/LPI 2014 Cassini ISS global colour map PIA18436 (IR-G-UV, ~930/568/338 nm); G (568 nm) channel",
+   "licence": "NASA/JPL Photojournal image use policy: not copyrighted, credit requested [summary]",
+   "attribution": "NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute (Paul Schenk)"
+  },
+  "pluto": {
+   "file": "maps_dl/pluto/T_pluto.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (LORRI + MVIC)",
+   "coverage_real": 0.7686,
+   "source": "USGS Pluto New Horizons global mosaic 300 m (Jul 2017)",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JHUAPL/SwRI; mosaic USGS Astrogeology / LPI"
+  },
+  "charon": {
+   "file": "maps_dl/charon/T_charon.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.74,
+   "source": "USGS Charon New Horizons global mosaic 300 m (Jul 2017)",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JHUAPL/SwRI; USGS Astrogeology"
+  },
+  "triton": {
+   "file": "maps_dl/triton/T_triton.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (Rec.709 luma of the colour mosaic)",
+   "coverage_real": 0.6694,
+   "source": "USGS Triton Voyager 2 colour mosaic, global fill, 600 m",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL Voyager 2; USGS Astrogeology"
+  },
+  "ariel": {
+   "file": "maps_dl/ariel/T_ariel.png",
+   "encoding": "linear",
+   "size": [
+    2048,
+    1024
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.338,
+   "source": "JPL Solar System Simulator map ura1vuu2 (USGS Voyager 2 mosaic, T. Becker)",
+   "licence": "JPL image use policy (credit NASA/JPL-Caltech); underlying USGS Voyager mosaic is public domain [summary]",
+   "attribution": "NASA/JPL-Caltech; Voyager 2 mosaic USGS (Tammy Becker)"
+  },
+  "umbriel": {
+   "file": "maps_dl/umbriel/T_umbriel.png",
+   "encoding": "linear",
+   "size": [
+    2048,
+    1024
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.369,
+   "source": "JPL Solar System Simulator map ura2vuu2 (USGS Voyager 2 mosaic, T. Becker)",
+   "licence": "JPL image use policy (credit NASA/JPL-Caltech); underlying USGS Voyager mosaic is public domain [summary]",
+   "attribution": "NASA/JPL-Caltech; Voyager 2 mosaic USGS (Tammy Becker)"
+  },
+  "titania": {
+   "file": "maps_dl/titania/T_titania.png",
+   "encoding": "linear",
+   "size": [
+    2048,
+    1024
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.318,
+   "source": "JPL Solar System Simulator map ura3vuu2 (USGS Voyager 2 mosaic, T. Becker)",
+   "licence": "JPL image use policy (credit NASA/JPL-Caltech); underlying USGS Voyager mosaic is public domain [summary]",
+   "attribution": "NASA/JPL-Caltech; Voyager 2 mosaic USGS (Tammy Becker)"
+  },
+  "oberon": {
+   "file": "maps_dl/oberon/T_oberon.png",
+   "encoding": "linear",
+   "size": [
+    2048,
+    1024
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.341,
+   "source": "JPL Solar System Simulator map ura4vuu2 (USGS Voyager 2 mosaic, T. Becker)",
+   "licence": "JPL image use policy (credit NASA/JPL-Caltech); underlying USGS Voyager mosaic is public domain [summary]",
+   "attribution": "NASA/JPL-Caltech; Voyager 2 mosaic USGS (Tammy Becker)"
+  },
+  "miranda": {
+   "file": "maps_dl/miranda/T_miranda.png",
+   "encoding": "linear",
+   "size": [
+    2048,
+    1024
+   ],
+   "kind": "visible greyscale",
+   "coverage_real": 0.399,
+   "source": "JPL Solar System Simulator map ura5vuu2 (USGS Voyager 2 mosaic, T. Becker)",
+   "licence": "JPL image use policy (credit NASA/JPL-Caltech); underlying USGS Voyager mosaic is public domain [summary]",
+   "attribution": "NASA/JPL-Caltech; Voyager 2 mosaic USGS (Tammy Becker)"
+  },
+  "ceres": {
+   "file": "maps_dl/ceres/T_ceres.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (clear filter), shading strongly baked",
+   "coverage_real": 0.9599,
+   "source": "DLR/USGS Ceres Dawn FC global mosaic 59 ppd (Feb 2016, HAMO)",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic DLR (Roatsch et al.)"
+  },
+  "vesta": {
+   "file": "maps_dl/vesta/T_vesta.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible greyscale (clear filter), shading baked",
+   "coverage_real": 0.9886,
+   "source": "DLR/USGS Vesta Dawn FC global mosaic (IAU / Claudia Double-Prime coordinates)",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic DLR"
+  },
+  "mercury": {
+   "file": "maps_dl/mercury/T_mercury.png",
+   "encoding": "linear",
+   "size": [
+    8192,
+    4096
+   ],
+   "kind": "visible/near-IR greyscale albedo (749 nm), photometrically normalised",
+   "coverage_real": 0.9985,
+   "source": "USGS/ACT MESSENGER MDIS MD3 3-colour basemap 64 ppd (665 m); 749 nm band",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JHUAPL/Carnegie Institution of Washington; USGS Astrogeology"
+  },
+  "moon": {
+   "file": "maps_dl/moon/T_moon.png",
+   "encoding": "srgb",
+   "chroma": "maps_dl/moon/T_moon_color.png",
+   "size": [
+    16384,
+    8192
+   ],
+   "kind": "visible greyscale albedo (luminance in linear light), Hapke-normalised (no shading)",
+   "coverage_real": 1.0,
+   "source": "NASA SVS CGI Moon Kit (SVS 4720) lroc_color_16bit_srgb_16k.tif: LROC WAC Hapke-normalised 643/566/415 nm colour, poles LOLA",
+   "licence": "NASA SVS: public domain, credit requested [summary]",
+   "attribution": "NASA's Scientific Visualization Studio (Ernie Wright); LROC WAC NASA/GSFC/Arizona State University; LOLA"
+  },
+  "mars": {
+   "file": "maps_dl/mars/T_mars.png",
+   "encoding": "srgb",
+   "chroma": "maps_dl/mars/T_mars_color.png",
+   "size": [
+    16384,
+    8192
+   ],
+   "kind": "visible greyscale albedo (linear-light luminance of the colour map)",
+   "coverage_real": 1.0,
+   "source": "USGS Viking MDIM 2.1, NASA Ames recolour (MDIM21_AMES_recolor_dd360_jpeg_cog.tif), overview level 1 read by HTTP range",
+   "licence": "Public domain (USGS Astrogeology product of NASA mission data) [summary]",
+   "attribution": "NASA/JPL Viking; USGS Astrogeology MDIM 2.1; colour NASA Ames"
+  },
+  "jupiter": {
+   "file": "maps_dl/jupiter/T_jupiter.png",
+   "encoding": "srgb",
+   "size": [
+    4096,
+    2048
+   ],
+   "kind": "calibrated colour (I/F, Minnaert-corrected), approx. visible RGB",
+   "coverage_real": 0.9828,
+   "source": "Hubble OPAL 2025a (cycle 32, 2025-12-11) F631N/F502N/F467M global maps",
+   "licence": "CC BY 4.0 (OPAL HLSP, DOI 10.17909/T9G593) [summary]",
+   "attribution": "NASA, ESA, A.A. Simon (GSFC), M.H. Wong (UC Berkeley) and the OPAL team"
+  },
+  "neptune": {
+   "file": "maps_dl/neptune/T_neptune.png",
+   "encoding": "srgb",
+   "size": [
+    1024,
+    512
+   ],
+   "kind": "calibrated colour (I/F), approx. visible RGB",
+   "coverage_real": 0.8947,
+   "source": "Hubble OPAL 2026a (cycle 33, 2026-08-31) F657N/F547M/F467M global maps",
+   "licence": "CC BY 4.0 (OPAL HLSP, DOI 10.17909/T9G593) [summary]",
+   "attribution": "NASA, ESA, A.A. Simon, M.H. Wong and the OPAL team"
+  },
+  "venus": {
+   "encoding": "flat",
+   "kind": "uniform cloud deck",
+   "note": "visible-light contrast of Venus's clouds is a few per cent; the atlas map's markings are ultraviolet. The Magellan radar map (source/maps_dl/venus/T_venus_surface_radar.png) is kept for a future labelled surface view."
+  }
+ }
+}

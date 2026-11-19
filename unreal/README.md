@@ -130,6 +130,23 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     camera is cut to half its distance). Checked: NEOWISE 2020-07-15 (m ≈ 2, curved dust fan, straight ion tail),
     Hale–Bopp 1997-03-29 (its 1997 orbit, MPEC 2017-T14, now in bodies.json). Not drawn: sodium tails, striae,
     outbursts (12P), dust forward-scattering phase (m1 is as observed from Earth).
+  - True colour (Data/true_colors.json from `python py/prep_true_colors.py` ← tests/true_colors.json; method and
+    sources in tests/true_colors_research.md): each body's disc colour integrated from measured full-disk reflectance
+    spectra or colour indices × the ASTM solar spectrum through the CIE 1931 observer, linear sRGB. A per-channel gain
+    (photometry.py's mean_rgb of the map) puts it on the map, keeping the map's own colour variations and albedo.
+    Checked on renders (disc mean within the tonemapper's ~5 % saturation boost). Weakest: Venus (B−V 0.70–0.92 in
+    the literature), the Uranian moons (assumed neutral), Phobos/Deimos/Apophis (class-average spectra).
+  - Spacecraft maps (Data/maps.json, `python py/prep_maps.py` after prep_universe.py; candidates, licences, meridian
+    checks in tests/maps_manifest.json + tests/maps_research.md; fetch scripts in py/maps_fetch): USGS/DLR/Schenk
+    mosaics for Phobos, the Galilean and Saturnian moons, Pluto, Charon, Triton, the Uranian moons, Ceres, Vesta,
+    Mercury (MD3 749 nm albedo); NASA SVS LROC 16k for the Moon and Ames Viking 16k for Mars; Hubble OPAL for Jupiter
+    and Neptune. Greyscale mosaics are linear in reflectance (read as sRGB they would exaggerate Pluto's albedo range
+    40× instead of ~7×), so they are sRGB-encoded here; the Moon, Mars and Galilean maps take their colour variations
+    from colour maps. Unimaged areas are a flat mean, never invented (Uranian moons: ~35 % imaged). Venus is a uniform
+    cloud deck (its atlas markings were ultraviolet). Kept from the atlas: Saturn and Uranus (OPAL misses 19 %/51 %),
+    Deimos (licence unclear), Titan (visible haze; the 938 nm surface map awaits a labelled surface view).
+    Limits: Phobos, Ceres, Vesta, Deimos maps carry baked shading (doubled on the shape models); Mars has seasonal frost
+    in Hellas; Jupiter's map is one date (the Great Red Spot drifts ~1–2°/month).
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

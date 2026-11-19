@@ -30,7 +30,10 @@ def best(tex):
     return TEX / tex
 
 bodies = json.loads((ROOT / "unreal/Antrosphere/Data/bodies.json").read_text())["bodies"]
+SPACECRAFT = set(json.loads((ROOT / "unreal/Antrosphere/Data/maps.json").read_text(encoding="utf-8"))["bodies"])   # py/prep_maps.py
 for b in bodies:
+    if b["id"] in SPACECRAFT and (OUT / f"T_{b['id']}.png").exists():
+        continue
     if b["kind"] not in ("star", "planet", "dwarf", "moon") or not b.get("tex"):
         continue
     src = TEX / SPECIAL[b["id"]] if b["id"] in SPECIAL else best(b["tex"])
