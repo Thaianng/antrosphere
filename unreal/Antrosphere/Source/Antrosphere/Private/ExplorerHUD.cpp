@@ -118,10 +118,13 @@ void AExplorerHUD::DrawHUD()
 		FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
 	if (Pawn->InGalaxy())
 	{
-		DrawText(TEXT("Ngân Hà"), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		const double Rg = Pawn->Altitude() / U->SgrARgKm();
+		const bool bNearHole = Rg < 1e5;
+		DrawText(bNearHole ? TEXT("Sgr A* · hố đen tâm Ngân Hà (4,3 triệu lần Mặt Trời)") : TEXT("Ngân Hà"), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
 		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
-		DrawText(FString::Printf(TEXT("cách tâm %s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
-			*Distance(Pawn->Altitude()), *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
+		const FString Hole = bNearHole ? FString::Printf(TEXT(" = %.3g GM/c² (chân trời sự kiện ở 2, bóng đen ở 5,2)"), Rg) : FString();
+		DrawText(FString::Printf(TEXT("cách tâm %s%s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
+			*Distance(Pawn->Altitude()), *Hole, *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
 			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
 	}
 	else if (L.IsValidIndex(Focus))

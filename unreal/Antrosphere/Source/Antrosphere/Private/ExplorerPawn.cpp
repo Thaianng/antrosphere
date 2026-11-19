@@ -200,8 +200,8 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	const double K = 1.0 - FMath::Exp(-10.0 * DeltaSeconds);
 	Yaw += (TargetYaw - Yaw) * K;
 	Pitch += (TargetPitch - Pitch) * K;
-	// zoom in log space so it feels the same at 100 km and at 1 AU; around the Galaxy from 0.3 kpc to 3 Mpc
-	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 0.3 * AUniverse::KmPerKpc, 3000.0 * AUniverse::KmPerKpc)
+	// zoom in log space so it feels the same at 100 km and at 1 AU; around the Galaxy from 4 GM/c² of Sgr A* to 3 Mpc
+	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 4.0 * Universe->SgrARgKm(), 3000.0 * AUniverse::KmPerKpc)
 		: FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
 	Distance = FMath::Exp(FMath::Loge(Distance) + (FMath::Loge(TargetDistance) - FMath::Loge(Distance)) * K);
 
@@ -275,7 +275,9 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 	{
 		// the Galaxy from outside: keyed so the inner disc (~21 mag/arcsec², 4e-4 cd/m²) sits in the mid-tones and the
 		// bulge (15.8 face-on) burns out a little, as in a galaxy photograph. 0.005 cd/m² is white.
-		Target = FMath::Lerp(Target, FMath::Log2(0.005 / 1.2), Universe->GalaxyWeight());
+		// Inside the Galaxy (the centre's sky is ~350× the Sun's) key on the mean sky around the camera instead, white at 6× it.
+		const double Key = FMath::Max(FMath::Log2(0.005 / 1.2), FMath::Log2(6.0 * Universe->SkyMeanNits() / 1.2));
+		Target = FMath::Lerp(Target, Key, Universe->GalaxyWeight());
 	}
 	MeteredEV = MeteredEV > 1e8 ? Target : MeteredEV + (Target - MeteredEV) * (1.0 - FMath::Exp(-4.0 * DeltaSeconds));
 	CurrentEV100 = FixedEV100 < 1e300 ? FixedEV100 : MeteredEV - UserEV;
@@ -307,6 +309,7 @@ void AExplorerPawn::ViewGalaxy()
 	FlyT = 1.0;
 	double V, Lat = 40, Lon = 180;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * AUniverse::KmPerKpc;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DistM="), V)) Distance = TargetDistance = V * Universe->SgrARgKm();   // in GM/c² of Sgr A*
 	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
 	FParse::Value(FCommandLine::Get(), TEXT("GalLat="), Lat);
 	FParse::Value(FCommandLine::Get(), TEXT("GalLon="), Lon);

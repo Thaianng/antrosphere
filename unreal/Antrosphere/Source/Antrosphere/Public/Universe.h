@@ -103,7 +103,11 @@ public:
 	FVector GalacticCentreKm() const;
 	FVector GalacticToEcliptic(const FVector& G) const { return EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z; }
 	FVector SunGalacticKpc() const { return SunGalKpc; }
+	/** Sgr A*: GM/c² in km (the lens is drawn in M_Galaxy, at the galactocentric origin). */
+	double SgrARgKm() const { return SgrARg; }
 	double GalaxyWeight() const { return GalaxyW; }
+	/** Mean sky luminance (cd/m², V, through the dust) the model gives around the camera, for the exposure meter; 0 if unknown. */
+	double SkyMeanNits() const;
 	static constexpr double KmPerKpc = 3.0856775814913673e16;
 
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
@@ -171,6 +175,8 @@ private:
 	FVector EclToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
 	FVector SunGalKpc = FVector(-8.275, 0, 0.0208);
 	double GalaxyW = 0, GalaxyWShown = -1;
+	double SgrARg = 4.297e6 * 1.476625;
+	TArray<double> SkyR, SkyZ, SkyMean;                            // Data/milkyway.json sky_mean: [R][|z|] cd/m²
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CometMesh;      // one section per comet: coma, dust and ion tail blobs

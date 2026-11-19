@@ -464,6 +464,17 @@ void AUniverse::LoadGalaxy()
 		EclToGal[I] = FVector(Row[0]->AsNumber(), Row[1]->AsNumber(), Row[2]->AsNumber());
 	}
 	SunGalKpc = FVector((*Sun)[0]->AsNumber(), (*Sun)[1]->AsNumber(), (*Sun)[2]->AsNumber());
+	double Mass = 0;
+	if (R->TryGetNumberField(TEXT("sgra_mass_msun"), Mass) && Mass > 0) SgrARg = Mass * 1.476625;   // GM☉/c² = 1.476625 km
+	const TSharedPtr<FJsonObject>* SkyObj;
+	if (R->TryGetObjectField(TEXT("sky_mean"), SkyObj))
+	{
+		for (const TSharedPtr<FJsonValue>& V : (*SkyObj)->GetArrayField(TEXT("R_kpc"))) SkyR.Add(V->AsNumber());
+		for (const TSharedPtr<FJsonValue>& V : (*SkyObj)->GetArrayField(TEXT("z_kpc"))) SkyZ.Add(V->AsNumber());
+		for (const TSharedPtr<FJsonValue>& Row : (*SkyObj)->GetArrayField(TEXT("cd_m2")))
+			for (const TSharedPtr<FJsonValue>& V : Row->AsArray()) SkyMean.Add(V->AsNumber());
+		if (SkyMean.Num() != SkyR.Num() * SkyZ.Num()) SkyMean.Reset();
+	}
 	UMaterialInterface* Look = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Galaxy"));
 	UStaticMesh* Sphere = LoadAsset<UStaticMesh>(TEXT("/Game/Common/SM_Sphere_512"));
 	if (!Look || !Sphere) return;
@@ -495,6 +506,27 @@ FVector AUniverse::GalacticCentreKm() const
 	return (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector) + Ecl * KmPerKpc;
 }
 
+double AUniverse::SkyMeanNits() const
+{
+	if (SkyMean.Num() == 0) return 0;
+	const FVector G = GalacticKpc(CameraKm);
+	const double Rc = FVector2D(G.X, G.Y).Size(), Zc = FMath::Abs(G.Z);
+	if (Rc > SkyR.Last() || Zc > SkyZ.Last()) return 0;
+	auto Cell = [](const TArray<double>& A, double X, double& F)
+	{
+		int32 I = 0;
+		while (I < A.Num() - 2 && X > A[I + 1]) ++I;
+		F = FMath::Clamp((X - A[I]) / (A[I + 1] - A[I]), 0.0, 1.0);
+		return I;
+	};
+	double Fr, Fz;
+	const int32 I = Cell(SkyR, Rc, Fr), J = Cell(SkyZ, Zc, Fz);
+	const int32 N = SkyZ.Num();
+	// interpolate the log: the sky changes by decades over a few kpc
+	auto L = [&](int32 A, int32 B) { return FMath::Loge(FMath::Max(SkyMean[A * N + B], 1e-12)); };
+	return FMath::Exp(FMath::Lerp(FMath::Lerp(L(I, J), L(I + 1, J), Fr), FMath::Lerp(L(I, J + 1), L(I + 1, J + 1), Fr), Fz));
+}
+
 void AUniverse::UpdateGalaxy()
 {
 	if (!bHasGalaxy) return;
@@ -509,6 +541,11 @@ void AUniverse::UpdateGalaxy()
 		const FVector C = GalacticKpc(CameraKm);
 		GalaxyShade->SetVectorParameterValue("CamKpc", FLinearColor(C.X, C.Y, C.Z, 0));
 		GalaxyShade->SetScalarParameterValue("Weight", float(GalaxyW));
+		// the camera seen from Sgr A*, in GM/c², galactocentric axes (double here: the hole is 2.6e17 km from the Sun)
+		const FVector Rel = (CameraKm - GalacticCentreKm()) / SgrARg;
+		const FVector G(FVector::DotProduct(EclToGal[0], Rel), FVector::DotProduct(EclToGal[1], Rel), FVector::DotProduct(EclToGal[2], Rel));
+		GalaxyShade->SetVectorParameterValue("BH", FLinearColor(G.X, G.Y, G.Z, 0));
+		GalaxyShade->SetScalarParameterValue("BHOn", 1.f);
 	}
 	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4) return;
 	GalaxyWShown = GalaxyW;
