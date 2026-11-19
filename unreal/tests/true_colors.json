@@ -1,0 +1,818 @@
+{
+ "_doc": "TRUE disc-integrated colours as LINEAR sRGB (D65 primaries/white), normalised to luminance Y = 0.2126R + 0.7152G + 0.0722B = 1. 'abs' = reflectance x solar spectrum (a grey body has the Sun's own colour, here [1.0975, 0.9768, 0.9432]; a 5772 K blackbody gives [1.113, 0.975, 0.913] with this code). 'rel_sun' = reflectance alone, white-balanced so a grey body is [1,1,1] (equivalent to the renderer treating sunlight as white). CMF: CIE 1931 2-degree, 1 nm, 360-830 nm (cvrl.org ciexyz31_1.csv). Solar spectrum: ASTM G173-03 extraterrestrial (Gueymard 2004 composite, SMARTS 2.9.2; pvlib copy). XYZ->linear sRGB: IEC 61966-2-1 D65 matrix. Spectra are resampled at 1 nm by linear interpolation, held flat beyond their ends unless noted. Band data are turned into a smooth reflectance curve by least-squares fit of a regularised piecewise-linear curve to solar-weighted band averages (Bessell UBVRcIc and SDSS ugriz filter curves from the SVO filter service); colour-index data are first converted to band reflectance ratios with solar U-B 0.166, B-V 0.653, V-Rc 0.356. Tested on known spectra, the band-fit method reproduces the spectrum's colour within ~1-3% per channel with UBVRI and within ~10% with BVR only. Out-of-gamut colours would be desaturated toward white at constant Y (none needed). 'synthetic_B_minus_V' is from the curve and the solar B-V, for cross-checks; 'p_v_from_spectrum' is the solar-weighted V-band mean of an absolute albedo spectrum (cross-check only). Trust: src = numbers read in the source; calc = computed here from sourced data; summary = input numbers from a search summary; unverified = input from memory/assumption. Built by unreal/source/colors_dl/build_true_colors.py; details in tests/true_colors_research.md.",
+ "bodies": {
+  "mercury": {
+   "abs": [
+    1.1828,
+    0.9684,
+    0.7751
+   ],
+   "rel_sun": [
+    1.0784,
+    0.9949,
+    0.8201
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Izenberg et al. 2014 (Icarus 228, 364) MESSENGER MASCS global mean reflectance, as digitised by Mallama et al. 2017 and distributed in Madden & Kaltenegger 2018 (zenodo 3930987, Mercury_Mallama2017_Albedo.txt)"
+   ],
+   "note": "MASCS radiance factor at standard geometry (i=45, e=0, phase 45 deg), so it carries some phase reddening vs. opposition. Band-only fit of Mallama 2017 Table 7 gives rel_sun ~[1.08-1.14, 0.98-1.00, 0.70-0.78] (redder). Uncertainty ~ +-4% R, +-8% B.",
+   "synthetic_B_minus_V": 0.847
+  },
+  "venus": {
+   "abs": [
+    1.1581,
+    0.9606,
+    0.9245
+   ],
+   "rel_sun": [
+    1.0542,
+    0.9859,
+    0.9799
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Mallama, Krobusek & Pavlov 2017 (Icarus 282, 19; arXiv:1609.05048) Table 7 geometric albedos U,B,V,u',g',r',i'"
+   ],
+   "note": "Cloud tops at full phase. Smooth curve fitted through band albedos (U .348, B .658, V .689, g' .664, r' .712, i' .708). Venus is the least certain planet: Mallama's photometric B-V = 0.70, but older values (B-V ~0.82) and Payne et al. 2025's composite spectrum (B-V 0.92) are yellower. With B-V 0.82-0.92 rel_sun becomes ~[1.05-1.10, 0.99, 0.75-0.85]. Treat as 'white with a faint cream tint'.",
+   "synthetic_B_minus_V": 0.709,
+   "p_v_from_spectrum": 0.688
+  },
+  "earth": {
+   "abs": [
+    0.9231,
+    1.009,
+    1.1372
+   ],
+   "rel_sun": [
+    0.8447,
+    1.0259,
+    1.2009
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Mallama et al. 2017 Table 7 (Earth from EPOXI/Deep Impact whole-disk photometry, Livengood et al. 2011 Astrobiology 11, 907, normalised to phase 0 with Tinetti et al. 2006 'realistic clouds' phase curve)"
+   ],
+   "note": "Whole disk with clouds. EPOXI saw Earth at ~57-75 deg phase; colour normalised to phase 0 assuming a grey phase curve, so Rayleigh blue may be slightly overstated for full phase. JC-only and Sloan-only fits differ by ~5% in B. Cloud-free surface colour not derived (no disc-integrated cloud-free spectrum found).",
+   "synthetic_B_minus_V": 0.473,
+   "p_v_from_spectrum": 0.434
+  },
+  "mars": {
+   "abs": [
+    1.6645,
+    0.861,
+    0.4205
+   ],
+   "rel_sun": [
+    1.5274,
+    0.8991,
+    0.447
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "McCord & Westphal 1971 / McCord & Adams 1969 integral-disk geometric albedo 0.3-2.5 um (Madden & Kaltenegger 2018, Mars_McCord1971_Albedo.txt)",
+    "cross-check: Mallama 2017 Table 7 UBVRI+ugriz fit -> rel_sun [1.44-1.48, 0.91-0.93, 0.42-0.45]"
+   ],
+   "note": "Integral disk, mostly bright regions, averaged over seasons. Global dust storms brighten and redden it further. Spacecraft maps are usually over-saturated; this is the real disc average (butterscotch / salmon, not fire-engine red).",
+   "synthetic_B_minus_V": 1.347,
+   "p_v_from_spectrum": 0.153
+  },
+  "jupiter": {
+   "abs": [
+    1.1205,
+    0.9867,
+    0.7769
+   ],
+   "rel_sun": [
+    1.0186,
+    1.0127,
+    0.8198
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Karkoschka 1994, Icarus 111, 174 full-disk albedo 300-1000 nm (PDS Atmospheres node, atmos.nmsu.edu/planetary_datasets/infraredjupiter.txt)"
+   ],
+   "note": "Full disk at ~phase 6 deg, 1993 (Karkoschka 1994). Cross-check Mallama 2017 bands: rel_sun [1.02-1.03, 1.01, 0.81-0.84]. Belt/zone contrast and the GRS change year to year by a few %.",
+   "synthetic_B_minus_V": 0.861,
+   "p_v_from_spectrum": 0.5
+  },
+  "saturn": {
+   "abs": [
+    1.2407,
+    0.9659,
+    0.6294
+   ],
+   "rel_sun": [
+    1.1293,
+    0.9957,
+    0.6622
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Karkoschka 1994, Icarus 111, 174 full-disk albedo 300-1000 nm (PDS Atmospheres node, atmos.nmsu.edu/planetary_datasets/infraredsaturn.txt)"
+   ],
+   "note": "Globe only (Karkoschka gives the disk albedo, p(550)=0.478 vs Mallama globe p_V 0.499). Cross-check Mallama bands: rel_sun [1.15-1.32, 0.94-0.99, 0.64-0.70]. Hemispheric season changes it (north polar region bluer in 2008-2017).",
+   "synthetic_B_minus_V": 1.068,
+   "p_v_from_spectrum": 0.476
+  },
+  "uranus": {
+   "abs": [
+    0.7741,
+    1.0575,
+    1.0953
+   ],
+   "rel_sun": [
+    0.704,
+    1.073,
+    1.1488
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Karkoschka 1994, Icarus 111, 174 full-disk albedo 300-1000 nm (PDS Atmospheres node, atmos.nmsu.edu/planetary_datasets/infrareduranus.txt)"
+   ],
+   "note": "Observed 1993, eight years after southern solstice. Irwin et al. 2024 (MNRAS 527, 11521) [summary]: Uranus is less blue than Neptune because of thicker aerosol, the gap is largest at the solstices, and its disc colour/brightness cycles with season (polar methane depletion). Cross-check Mallama bands: rel_sun [0.62-0.69, 1.07-1.09, 1.21-1.25].",
+   "synthetic_B_minus_V": 0.551,
+   "p_v_from_spectrum": 0.522
+  },
+  "neptune": {
+   "abs": [
+    0.6726,
+    1.0682,
+    1.2881
+   ],
+   "rel_sun": [
+    0.6147,
+    1.0792,
+    1.3503
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Karkoschka 1994, Icarus 111, 174 full-disk albedo 300-1000 nm (PDS Atmospheres node, atmos.nmsu.edu/planetary_datasets/infraredneptune.txt)"
+   ],
+   "note": "Only somewhat bluer than Uranus (Irwin et al. 2024 [summary]): both are a similar pale greenish-blue, NOT the deep Voyager 'royal blue', which was contrast-enhanced. Cross-check Mallama bands: rel_sun [0.58-0.64, 1.07-1.09, 1.33-1.35].",
+   "synthetic_B_minus_V": 0.39,
+   "p_v_from_spectrum": 0.446
+  },
+  "titan": {
+   "abs": [
+    1.3714,
+    0.9397,
+    0.5034
+   ],
+   "rel_sun": [
+    1.2491,
+    0.9733,
+    0.531
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Karkoschka 1994, Icarus 111, 174 full-disk albedo 300-1000 nm (PDS Atmospheres node, atmos.nmsu.edu/planetary_datasets/infraredtitan.txt)"
+   ],
+   "note": "Haze as seen from space, near full phase. Orange-tan; uniform disc.",
+   "synthetic_B_minus_V": 1.229,
+   "p_v_from_spectrum": 0.219
+  },
+  "moon": {
+   "abs": [
+    1.2338,
+    0.9564,
+    0.7431
+   ],
+   "rel_sun": [
+    1.1248,
+    0.9844,
+    0.7873
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Kieffer & Stone 2005 (AJ 129, 2887) ROLO disk-reflectance model, 32 bands 350-2390 nm; coefficients from rimopy (github.com/goa-uva/rimopy, data/coefficients.csv)"
+   ],
+   "note": "ROLO disk reflectance at phase 7 deg, libration 0, smoothed with a cubic in ln(r) over the ROLO bands (bands at 764, 928-942 nm skipped). Phase reddening: synthetic B-V 0.87 at 2 deg, 0.88 at 7, 0.92 at 30, 0.96 at 90 deg (literature full-Moon B-V ~0.92). Uncertainty ~3% per channel (linear interpolation of raw ROLO bands gives R +3%).",
+   "synthetic_B_minus_V": 0.883
+  },
+  "ceres": {
+   "abs": [
+    1.0979,
+    0.9808,
+    0.9017
+   ],
+   "rel_sun": [
+    1.0003,
+    1.0045,
+    0.955
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Gaia DR3 sso_reflectance_spectrum (Gaia Collaboration, Galluccio et al. 2023, A&A 674, A35), 374-1034 nm, queried via gea.esac.esa.int TAP",
+    "blue-end correction factors 1.07/1.05/1.02/1.01 at 374/418/462/506 nm from Tinaut-Ruano et al. 2023 (A&A 669, L14; arXiv:2301.02157) Table 1"
+   ],
+   "note": "G/C-type, nearly neutral with a UV drop below ~450 nm. Flagged points and the 638 nm band dropped. Gaia spectra are low-resolution (16 bands); ~2-3% colour uncertainty.",
+   "synthetic_B_minus_V": 0.702
+  },
+  "vesta": {
+   "abs": [
+    1.1468,
+    0.9705,
+    0.8598
+   ],
+   "rel_sun": [
+    1.0451,
+    0.9956,
+    0.9111
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Gaia DR3 sso_reflectance_spectrum (Gaia Collaboration, Galluccio et al. 2023, A&A 674, A35), 374-1034 nm, queried via gea.esac.esa.int TAP",
+    "blue-end correction factors 1.07/1.05/1.02/1.01 at 374/418/462/506 nm from Tinaut-Ruano et al. 2023 (A&A 669, L14; arXiv:2301.02157) Table 1"
+   ],
+   "note": "V-type; 1-um pyroxene band is outside the eye's range; visible colour is a light brownish grey. Flagged points and the 638 nm band dropped. Gaia spectra are low-resolution (16 bands); ~2-3% colour uncertainty.",
+   "synthetic_B_minus_V": 0.748
+  },
+  "pallas": {
+   "abs": [
+    1.0952,
+    0.9777,
+    0.9403
+   ],
+   "rel_sun": [
+    0.9977,
+    1.001,
+    0.9968
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Gaia DR3 sso_reflectance_spectrum (Gaia Collaboration, Galluccio et al. 2023, A&A 674, A35), 374-1034 nm, queried via gea.esac.esa.int TAP",
+    "blue-end correction factors 1.07/1.05/1.02/1.01 at 374/418/462/506 nm from Tinaut-Ruano et al. 2023 (A&A 669, L14; arXiv:2301.02157) Table 1"
+   ],
+   "note": "B-type, neutral to very slightly blue in the red. Flagged points and the 638 nm band dropped. Gaia spectra are low-resolution (16 bands); ~2-3% colour uncertainty.",
+   "synthetic_B_minus_V": 0.659
+  },
+  "eros": {
+   "abs": [
+    1.2209,
+    0.9586,
+    0.7599
+   ],
+   "rel_sun": [
+    1.1124,
+    0.9862,
+    0.8058
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Gaia DR3 sso_reflectance_spectrum (Gaia Collaboration, Galluccio et al. 2023, A&A 674, A35), 374-1034 nm, queried via gea.esac.esa.int TAP",
+    "blue-end correction factors 1.07/1.05/1.02/1.01 at 374/418/462/506 nm from Tinaut-Ruano et al. 2023 (A&A 669, L14; arXiv:2301.02157) Table 1"
+   ],
+   "note": "S-type; disc-integrated ground view. NEAR showed regional brightness but little colour variation. Flagged points and the 638 nm band dropped. Gaia spectra are low-resolution (16 bands); ~2-3% colour uncertainty.",
+   "synthetic_B_minus_V": 0.855
+  },
+  "bennu": {
+   "abs": [
+    1.0887,
+    0.9782,
+    0.9544
+   ],
+   "rel_sun": [
+    0.992,
+    1.0012,
+    1.0118
+   ],
+   "method": "colour-index",
+   "trust": "summary",
+   "sources": [
+    "DellaGiustina et al. 2020 (Science 370, eabc3660) / EPSC2020-481: MapCam global average spectrum slope ~ -1%/100 nm over 0.44-0.89 um (search summary)"
+   ],
+   "note": "B-type: modelled as a straight line of -1%/100 nm normalised at 550 nm; essentially neutral dark grey (p_v ~0.044). UV drop ignored.",
+   "synthetic_B_minus_V": 0.642
+  },
+  "apophis": {
+   "abs": [
+    1.2024,
+    0.9609,
+    0.7918
+   ],
+   "rel_sun": [
+    1.0958,
+    0.9876,
+    0.8408
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "DeMeo et al. 2009 (Icarus 202, 160) Sq class mean spectrum (smass.mit.edu busdemeo-meanspectra.xlsx)",
+    "class assignment Sq: Binzel et al. 2009 (Icarus 200, 480) / Reddy et al. 2018 [unverified from memory]"
+   ],
+   "note": "Class-mean proxy, not Apophis' own spectrum. DeMeo means start at 450 nm; below that the 450-490 nm slope is extended linearly (S-types keep falling into the UV). Uncertainty ~5%.",
+   "synthetic_B_minus_V": 0.804
+  },
+  "deimos": {
+   "abs": [
+    1.1742,
+    0.9638,
+    0.8456
+   ],
+   "rel_sun": [
+    1.0703,
+    0.9894,
+    0.8978
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "DeMeo et al. 2009 D class mean (proxy). Deimos is D-type-like (e.g. Rivkin et al. 2002; Fraeman et al. 2014) [unverified from memory]"
+   ],
+   "note": "Class-mean proxy: very dark (p_v ~0.07, Wargnier et al. 2025) and red-sloped; UV extended linearly from 450-490 nm. Real Deimos is slightly brighter in blue/green than Phobos (Wargnier et al. 2025, A&A 703, A289 [src abstract]).",
+   "synthetic_B_minus_V": 0.747
+  },
+  "phobos": {
+   "abs": [
+    1.1677,
+    0.9651,
+    0.8514
+   ],
+   "rel_sun": [
+    1.0644,
+    0.9906,
+    0.9037
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "DeMeo et al. 2009 mean of D and T class means (proxy for Phobos' red+blue units) [proxy choice by me]"
+   ],
+   "note": "Class-mean proxy: dark (p_v ~0.071) brownish-grey, red-sloped. Phobos has a 'red unit' (D-like, most of the surface) and a 'blue unit' around Stickney (flatter). UV extended linearly. Low certainty (+-8%).",
+   "synthetic_B_minus_V": 0.742
+  },
+  "io": {
+   "abs": [
+    1.173,
+    0.9785,
+    0.7038
+   ],
+   "rel_sun": [
+    1.0693,
+    1.006,
+    0.7366
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Madden & Kaltenegger 2018 catalog file Io_Fanale1974_Albedo.txt (geometric albedo 0.3-4 um; originally Fanale et al. 1974 for Io, Spencer et al. 1995 for the others)",
+    "Mayorga et al. 2020 (AJ 160, 238; arXiv:2009.05467) Cassini ISS WAC whole-disc geometric albedos VIO 420 / GRN 568 / RED 647 nm (Table 5 polynomial constant terms): 0.341 / 0.621 / 0.670"
+   ],
+   "note": "Telescopic spectrum shape combined with equal weight with Cassini ISS colour ratios: the full tilt that makes the spectrum match Cassini's all-longitude VIO/GRN and RED/GRN at zero phase is x0.921 at 420 nm and x1.004 at 647 nm (relative to 568); half of it (in log) is applied. Spectrum alone: rel_sun [1.0582, 1.0071, 0.7579]; Cassini-matched: rel_sun [1.0804, 1.0048, 0.7158]; the truth is probably between (+-5% in B). Io's colour is strongly wavelength dependent: a steep sulphur absorption edge below ~500 nm makes it yellow-cream; violet/UV is very dark (p ~0.34 at 420 nm vs 0.62 at 568). Voyager/Galileo colour composites are strongly enhanced. Classic UBV (B-V ~1.17, U-B ~1.30 [unverified, from memory]) would give an even yellower rel_sun ~[1.13, 1.00, 0.59].",
+   "synthetic_B_minus_V": 1.012
+  },
+  "europa": {
+   "abs": [
+    1.1268,
+    0.9837,
+    0.7881
+   ],
+   "rel_sun": [
+    1.0265,
+    1.009,
+    0.8326
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Madden & Kaltenegger 2018 catalog file Europa_Spencer1999trailing_Albedo.txt (geometric albedo 0.3-4 um; originally Fanale et al. 1974 for Io, Spencer et al. 1995 for the others)",
+    "Mayorga et al. 2020 (AJ 160, 238; arXiv:2009.05467) Cassini ISS WAC whole-disc geometric albedos VIO 420 / GRN 568 / RED 647 nm (Table 5 polynomial constant terms): 0.554 / 0.661 / 0.671"
+   ],
+   "note": "Telescopic spectrum shape combined with equal weight with Cassini ISS colour ratios: the full tilt that makes the spectrum match Cassini's all-longitude VIO/GRN and RED/GRN at zero phase is x1.133 at 420 nm and x1.001 at 647 nm (relative to 568); half of it (in log) is applied. Spectrum alone: rel_sun [1.0422, 1.008, 0.7963]; Cassini-matched: rel_sun [1.0109, 1.0099, 0.8702]; the truth is probably between (+-5% in B). Shape from the trailing-hemisphere spectrum, tilted to the all-longitude Cassini ratios (whiter than trailing alone). Trailing side is darker/redder, leading side whiter.",
+   "synthetic_B_minus_V": 0.828
+  },
+  "ganymede": {
+   "abs": [
+    1.1369,
+    0.9761,
+    0.8337
+   ],
+   "rel_sun": [
+    1.0358,
+    1.0013,
+    0.8812
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Madden & Kaltenegger 2018 catalog file Ganymede_Spencer1999leading_Albedo.txt (geometric albedo 0.3-4 um; originally Fanale et al. 1974 for Io, Spencer et al. 1995 for the others)",
+    "Mayorga et al. 2020 (AJ 160, 238; arXiv:2009.05467) Cassini ISS WAC whole-disc geometric albedos VIO 420 / GRN 568 / RED 647 nm (Table 5 polynomial constant terms): 0.370 / 0.428 / 0.433"
+   ],
+   "note": "Telescopic spectrum shape combined with equal weight with Cassini ISS colour ratios: the full tilt that makes the spectrum match Cassini's all-longitude VIO/GRN and RED/GRN at zero phase is x1.084 at 420 nm and x0.958 at 647 nm (relative to 568); half of it (in log) is applied. Spectrum alone: rel_sun [1.0574, 0.9978, 0.853]; Cassini-matched: rel_sun [1.0144, 1.0048, 0.9101]; the truth is probably between (+-5% in B). Shape from the leading-hemisphere spectrum, tilted to all-longitude Cassini ratios.",
+   "synthetic_B_minus_V": 0.786
+  },
+  "callisto": {
+   "abs": [
+    1.1409,
+    0.9799,
+    0.7846
+   ],
+   "rel_sun": [
+    1.0388,
+    1.0057,
+    0.8291
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Madden & Kaltenegger 2018 catalog file Callisto_Spencer1999leading_Albedo.txt (geometric albedo 0.3-4 um; originally Fanale et al. 1974 for Io, Spencer et al. 1995 for the others)",
+    "Mayorga et al. 2020 (AJ 160, 238; arXiv:2009.05467) Cassini ISS WAC whole-disc geometric albedos VIO 420 / GRN 568 / RED 647 nm (Table 5 polynomial constant terms): 0.149 / 0.183 / 0.183"
+   ],
+   "note": "Telescopic spectrum shape combined with equal weight with Cassini ISS colour ratios: the full tilt that makes the spectrum match Cassini's all-longitude VIO/GRN and RED/GRN at zero phase is x1.079 at 420 nm and x0.903 at 647 nm (relative to 568); half of it (in log) is applied. Spectrum alone: rel_sun [1.076, 0.9977, 0.7992]; Cassini-matched: rel_sun [1.0023, 1.0135, 0.8596]; the truth is probably between (+-5% in B). Shape from the leading-hemisphere spectrum, tilted to all-longitude Cassini ratios; Cassini finds Callisto neutral between 568 and 647 nm.",
+   "synthetic_B_minus_V": 0.841
+  },
+  "enceladus": {
+   "abs": [
+    1.0651,
+    0.9874,
+    0.933
+   ],
+   "rel_sun": [
+    0.9708,
+    1.01,
+    0.9866
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Cassini VIMS disk-integrated spectrum 0.35-5.1 um, Madden & Kaltenegger 2018 (Enceladus_VIMS_Albedo.txt)"
+   ],
+   "note": "Bluest-white body in the Saturn system (fresh E-ring ice). Its S(0.35-0.55) ~0.14/um matches Filacchione et al. 2012 (0.13+).",
+   "synthetic_B_minus_V": 0.67,
+   "p_v_from_spectrum": 0.905
+  },
+  "mimas": {
+   "abs": [
+    1.1128,
+    0.9794,
+    0.8715
+   ],
+   "rel_sun": [
+    1.0132,
+    1.0039,
+    0.9229
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=0.8, S2=-0.05 /um. Range in paper: S1 0.35-1.4, S2 -0.25..0.1 /um; I took the middle. Near-white grey.",
+   "synthetic_B_minus_V": 0.733
+  },
+  "tethys": {
+   "abs": [
+    1.1207,
+    0.9791,
+    0.852
+   ],
+   "rel_sun": [
+    1.0203,
+    1.0038,
+    0.9021
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=1.0, S2=0.0 /um. Paper: cluster centre (S1,S2) = (1, 0) /um.",
+   "synthetic_B_minus_V": 0.755
+  },
+  "dione": {
+   "abs": [
+    1.1133,
+    0.9819,
+    0.8458
+   ],
+   "rel_sun": [
+    1.0134,
+    1.0066,
+    0.8951
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=1.1, S2=-0.15 /um. Paper: cluster centre (S1,S2) = (1.1, -0.15) /um.",
+   "synthetic_B_minus_V": 0.763
+  },
+  "rhea": {
+   "abs": [
+    1.1326,
+    0.9802,
+    0.8055
+   ],
+   "rel_sun": [
+    1.0307,
+    1.0058,
+    0.8521
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=1.5, S2=0.0 /um. Paper: S1 ~1.5 /um near zero phase (1.2-2.2 overall), S2 -0.2..0.25 -> 0.",
+   "synthetic_B_minus_V": 0.811
+  },
+  "iapetus_leading": {
+   "abs": [
+    1.144,
+    0.972,
+    0.8531
+   ],
+   "rel_sun": [
+    1.0421,
+    0.9972,
+    0.904
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=0.9, S2=0.4 /um. Dark leading hemisphere (p ~0.03-0.05). Paper: S1 0.1-0.9 (0.9 at low phase), S2 ~0.4 /um at 20-40 deg phase. Reddish-brown; the two-line model may under-state curvature.",
+   "synthetic_B_minus_V": 0.751
+  },
+  "iapetus_trailing": {
+   "abs": [
+    1.1172,
+    0.9787,
+    0.8658
+   ],
+   "rel_sun": [
+    1.0172,
+    1.0033,
+    0.9169
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=0.85, S2=0.0 /um. Bright trailing hemisphere: S1 ~0.85, S2 ~0.0 /um.",
+   "synthetic_B_minus_V": 0.739
+  },
+  "saturn_ring_a": {
+   "abs": [
+    1.1723,
+    0.9829,
+    0.6617
+   ],
+   "rel_sun": [
+    1.0658,
+    1.011,
+    0.6972
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=3.0, S2=0.05 /um. A ring: S1 in 2.8-3.8 cluster (A lower than B) at ~30 deg phase; S2 0.0-0.1. Steep blue/UV fall-off -> pale tan. Two-line model is crude below 450 nm (real spectra curve).",
+   "synthetic_B_minus_V": 1.004
+  },
+  "saturn_ring_b": {
+   "abs": [
+    1.1848,
+    0.9842,
+    0.6128
+   ],
+   "rel_sun": [
+    1.0767,
+    1.0131,
+    0.6444
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Two-segment linear reflectance from VIMS slopes S1=3.5, S2=0.05 /um. B ring: reddest material in the Saturn system (S1 up to ~3.8 /um at 30 deg phase). Pale salmon-tan. Ring colour reddens further with phase (S1 4.0 at 135 deg).",
+   "synthetic_B_minus_V": 1.079
+  },
+  "iapetus": {
+   "abs": [
+    1.1192,
+    0.9782,
+    0.8649
+   ],
+   "rel_sun": [
+    1.0191,
+    1.0028,
+    0.916
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Filacchione et al. 2012 (Icarus 220, 1064; arXiv:1203.6230) Cassini VIMS disk-integrated visible slopes S(0.35-0.55 um) and S(0.55-0.95 um), normalised at 0.55 um",
+    "Filacchione et al. 2013 (ApJ 766, 76; arXiv:1301.6611) slopes at 20-40 deg phase"
+   ],
+   "note": "Equal-area mix of the two hemispheres weighted by albedo (0.04 vs 0.5 [unverified]); the bright side dominates the disc colour. Use iapetus_leading / iapetus_trailing for a textured globe.",
+   "synthetic_B_minus_V": 0.74
+  },
+  "titania": {
+   "abs": [
+    1.0905,
+    0.9804,
+    0.9277
+   ],
+   "rel_sun": [
+    0.9937,
+    1.0037,
+    0.982
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Degewij et al. 1980 via Cruikshank 1982 (IAU Colloq. 'Satellites of Uranus', Table III); Harris 1961 gives 0.25/0.62",
+    "solar colours U-B 0.166, B-V 0.653, V-Rc 0.356 (Ramirez et al. 2012) [unverified]"
+   ],
+   "note": "U-B 0.28, B-V 0.68; V-R set to solar (neutral red, assumption). Near-neutral grey.",
+   "synthetic_B_minus_V": 0.68
+  },
+  "oberon": {
+   "abs": [
+    1.1043,
+    0.978,
+    0.9111
+   ],
+   "rel_sun": [
+    1.0059,
+    1.0017,
+    0.9652
+   ],
+   "method": "colour-index",
+   "trust": "calc",
+   "sources": [
+    "Degewij et al. 1980 via Cruikshank 1982 Table III; Harris 1961 gives 0.24/0.65",
+    "solar colours U-B 0.166, B-V 0.653, V-Rc 0.356 (Ramirez et al. 2012) [unverified]"
+   ],
+   "note": "U-B 0.22, B-V 0.69; V-R set to solar (neutral red, assumption). Near-neutral grey; outer satellites slightly redder (Buratti & Mosher 1991).",
+   "synthetic_B_minus_V": 0.69
+  },
+  "ariel": {
+   "abs": [
+    1.0864,
+    0.9798,
+    0.9454
+   ],
+   "rel_sun": [
+    0.9902,
+    1.0028,
+    1.0011
+   ],
+   "method": "colour-index",
+   "trust": "unverified",
+   "sources": [
+    "no UBV found; Cruikshank 1982 quotes Reitsema et al. 1978: Ariel & Oberon 'slightly less red' than Umbriel/Titania/Miranda; Buratti & Mosher 1991: redder with distance from Uranus",
+    "solar colours U-B 0.166, B-V 0.653, V-Rc 0.356 (Ramirez et al. 2012) [unverified]"
+   ],
+   "note": "U-B 0.25, B-V 0.66; V-R set to solar (neutral red, assumption). Assumed neutral grey (B-V 0.66 +- 0.03).",
+   "synthetic_B_minus_V": 0.66
+  },
+  "umbriel": {
+   "abs": [
+    1.0952,
+    0.9793,
+    0.9245
+   ],
+   "rel_sun": [
+    0.9979,
+    1.0027,
+    0.9791
+   ],
+   "method": "colour-index",
+   "trust": "unverified",
+   "sources": [
+    "no UBV found; Reitsema et al. 1978 (via Cruikshank 1982): Umbriel similar to Titania",
+    "solar colours U-B 0.166, B-V 0.653, V-Rc 0.356 (Ramirez et al. 2012) [unverified]"
+   ],
+   "note": "U-B 0.25, B-V 0.68; V-R set to solar (neutral red, assumption). Assumed neutral grey, as Titania (B-V 0.68 +- 0.03). Darkest of the five (p_v ~0.26).",
+   "synthetic_B_minus_V": 0.68
+  },
+  "miranda": {
+   "abs": [
+    1.0864,
+    0.9798,
+    0.9454
+   ],
+   "rel_sun": [
+    0.9902,
+    1.0028,
+    1.0011
+   ],
+   "method": "colour-index",
+   "trust": "unverified",
+   "sources": [
+    "no UBV found; Veverka et al. 1991: colour differences almost absent on Miranda",
+    "solar colours U-B 0.166, B-V 0.653, V-Rc 0.356 (Ramirez et al. 2012) [unverified]"
+   ],
+   "note": "U-B 0.25, B-V 0.66; V-R set to solar (neutral red, assumption). Assumed neutral grey (B-V 0.66 +- 0.03).",
+   "synthetic_B_minus_V": 0.66
+  },
+  "triton": {
+   "abs": [
+    1.1083,
+    0.9778,
+    0.9011
+   ],
+   "rel_sun": [
+    1.0094,
+    1.0018,
+    0.9546
+   ],
+   "method": "colour-index",
+   "trust": "summary",
+   "sources": [
+    "Pascu et al. (HST BVI photometry): B-V = 0.70 +- 0.01 (search summary); Buratti et al. 2011 (Icarus 212, 835) report secular blueing/reddening episodes"
+   ],
+   "note": "B-V only; red side assumed neutral. Very bright, faintly pink-cream. Triton's colour varies with season (Hicks & Buratti 2004 reddening episode).",
+   "synthetic_B_minus_V": 0.7
+  },
+  "pluto": {
+   "abs": [
+    1.2629,
+    0.9547,
+    0.6741
+   ],
+   "rel_sun": [
+    1.1512,
+    0.9841,
+    0.7123
+   ],
+   "method": "spectrum",
+   "trust": "calc",
+   "sources": [
+    "Lorenzi et al. 2016 (A&A 585, A131; arXiv:1509.00417) 0.40-0.93 um disk-integrated spectrum, joined with Protopapa NIR, as distributed by Madden & Kaltenegger 2018 (Pluto_LorenziProtopapa_Albedo.txt)"
+   ],
+   "note": "Spectrum starts at 410 nm; extended below with the 410-450 nm slope. Pluto's B-V reddened from ~0.87 (Buie et al. 1997) to ~0.95 (Buie et al. 2010 HST) [summary]. Disc-average is pale orange-tan; New Horizons enhanced-colour images exaggerate it.",
+   "synthetic_B_minus_V": 0.981,
+   "p_v_from_spectrum": 0.505
+  },
+  "charon": {
+   "abs": [
+    1.1128,
+    0.9782,
+    0.8837
+   ],
+   "rel_sun": [
+    1.0133,
+    1.0025,
+    0.9359
+   ],
+   "method": "colour-index",
+   "trust": "summary",
+   "sources": [
+    "Buie, Tholen & Wasserman 1997 (Icarus 125, 233): B-V = 0.710 +- 0.011; Buie et al. 2010 (HST): B-V = 0.7315 +- 0.0013 (search summary); used 0.72"
+   ],
+   "note": "Neutral grey (red side assumed solar). The reddish north pole (Mordor Macula) is not in the disc average.",
+   "synthetic_B_minus_V": 0.72
+  },
+  "comet_67p": {
+   "abs": [
+    1.191,
+    0.9611,
+    0.823
+   ],
+   "rel_sun": [
+    1.0858,
+    0.9873,
+    0.873
+   ],
+   "method": "colour-index",
+   "trust": "summary",
+   "sources": [
+    "Fornasier et al. 2015 (A&A 583, A30; arXiv:1505.06888) OSIRIS: disk-averaged slope 11 %/100 nm at 1.3 deg phase rising to 16 %/100 nm at 54 deg; p = 0.065 at 649 nm (search summary)"
+   ],
+   "note": "Straight line of 11%/100 nm normalised at 535 nm (low-phase value), extended over 360-900 nm. At 50 deg phase use 16%/100 nm (redder). Very dark, brownish-grey.",
+   "synthetic_B_minus_V": 0.782
+  }
+ }
+}

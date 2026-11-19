@@ -2,6 +2,8 @@
 → source/universe/photometry.json
 - mean[id]: area-weighted mean linear (sRGB-decoded) luminance of each body texture, so a material can rescale the
   map to the body's measured albedo while keeping its contrast and colour;
+- mean_rgb[id]: the same per channel, normalised to luminance 1 (the map's disc colour), so a measured true colour
+  can be put on the map by a per-channel gain (Data/true_colors.json);
 - sky_mean: the same for the Milky Way map (galactic equirectangular);
 - sun_rgb: colour of a 5772 K blackbody in linear sRGB, normalised to luminance 1 (CIE 1931 2° observer, Wyman-Sloan-
   Shirley 2013 analytic fit of the colour-matching functions)."""
@@ -27,6 +29,18 @@ def mean_luminance(path, max_w=1024):
     return float((y * w).sum() / (w.sum() * y.shape[1]))
 
 
+def mean_rgb(path, max_w=1024):
+    im = Image.open(path).convert("RGB")
+    if im.width > max_w:
+        im = im.resize((max_w, max_w // 2), Image.BOX)
+    a = np.asarray(im, dtype=np.float64) / 255.0
+    lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    h = lin.shape[0]
+    w = np.cos((np.arange(h) + 0.5) / h * math.pi - math.pi / 2)[:, None, None]
+    m = (lin * w).sum((0, 1)) / (w.sum() * lin.shape[1])
+    return [round(float(v), 5) for v in m / (m @ np.array([0.2126, 0.7152, 0.0722]))]
+
+
 def cmf(lam):
     g = lambda x, mu, s1, s2: math.exp(-0.5 * ((x - mu) / (s1 if x < mu else s2)) ** 2)
     x = 1.056 * g(lam, 599.8, 37.9, 31.0) + 0.362 * g(lam, 442.0, 16.0, 26.7) - 0.065 * g(lam, 501.1, 20.4, 26.2)
@@ -49,7 +63,7 @@ def blackbody_rgb(T):
     return [round(float(v), 4) for v in rgb / (rgb @ np.array([0.2126, 0.7152, 0.0722]))]
 
 
-out = {"mean": {}, "sky_mean": mean_luminance(SRC / "T_Sky_Stars.png", 4096), "sun_rgb": blackbody_rgb(5772)}
+out = {"mean": {}, "mean_rgb": {}, "sky_mean": mean_luminance(SRC / "T_Sky_Stars.png", 4096), "sun_rgb": blackbody_rgb(5772)}
 def ring_mean(path):
     a = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64) / 255.0
     rgb = np.where(a[..., :3] <= 0.04045, a[..., :3] / 12.92, ((a[..., :3] + 0.055) / 1.055) ** 2.4)
@@ -62,6 +76,7 @@ for p in sorted((SRC / "universe").glob("T_*.png")):
     if p.stem.endswith("_ring"):
         continue
     out["mean"][p.stem[2:]] = round(mean_luminance(p), 5)
+    out["mean_rgb"][p.stem[2:]] = mean_rgb(p)
 # ── Earth's clouds and lights (see Data/photometry.json "earth") ──
 DATA = ROOT / "Antrosphere" / "Data"
 E = json.loads((DATA / "photometry.json").read_text(encoding="utf-8"))["earth"]

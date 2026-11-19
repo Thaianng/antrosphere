@@ -455,6 +455,9 @@ for sid, srec in (json.loads(SHAPES_JSON.read_text(encoding="utf-8"))["bodies"].
     import_file(obj, f"{D}/Meshes", f"SM_Shape_{sid}")
     classic_mesh(mesh_path)
 
+TRUE_COLORS_JSON = UNREAL_DIR / "Antrosphere/Data/true_colors.json"
+TRUE_COLORS = ({k: v["rgb"] for k, v in json.loads(TRUE_COLORS_JSON.read_text(encoding="utf-8"))["bodies"].items()}
+               if TRUE_COLORS_JSON.exists() else {})
 made = []
 for b in bodies:
     if b["kind"] not in ("star", "planet", "dwarf", "moon", "asteroid", "comet"):
@@ -472,7 +475,14 @@ for b in bodies:
     vectors = [("Tint", (*tint[:3], 1))] if not own and isinstance(tint, list) and len(tint) >= 3 else []
     if not own and b["kind"] == "comet":
         vectors = [("Tint", (0.9, 0.85, 0.8, 1))]
-    if "true_srgb" in ph:
+    if b["id"] in TRUE_COLORS:
+        # measured disc colour (Data/true_colors.json, linear sRGB, luminance 1, sunlight included): a per-channel gain
+        # moves the map's own disc colour onto it, keeping the map's colour variations (bands, maria) and its luminance
+        sat = ph.get("saturation", 1.0)   # the material desaturates first: lerp(Y, C, Sat)
+        mc = [1 + sat * (c - 1) for c in MEAN["mean_rgb"][b["id"] if own else "moon"]]
+        tc = TRUE_COLORS[b["id"]]
+        vectors = [("Tint", (tc[0] / mc[0], tc[1] / mc[1], tc[2] / mc[2], 1))]
+    elif "true_srgb" in ph:
         # a measured disc colour replaces the map's hue: linear, normalised to luminance 1 so the albedo scale still holds
         lin = [(c / 255 / 12.92) if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in ph["true_srgb"]]
         y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
