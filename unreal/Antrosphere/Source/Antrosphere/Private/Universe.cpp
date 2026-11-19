@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Misc/FileHelper.h"
@@ -500,8 +501,13 @@ FVector AUniverse::GalacticKpc(const FVector& Km) const
 
 FVector AUniverse::GalacticCentreKm() const
 {
+	return GalacticToKm(FVector::ZeroVector);
+}
+
+FVector AUniverse::GalacticToKm(const FVector& GalKpc) const
+{
 	// the inverse rotation is the transpose
-	const FVector G = -SunGalKpc;
+	const FVector G = GalKpc - SunGalKpc;
 	const FVector Ecl = EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z;
 	const int32 Sun = Bodies.Find("sun");
 	return (PosKm.IsValidIndex(Sun) ? PosKm[Sun] : FVector::ZeroVector) + Ecl * KmPerKpc;
@@ -522,7 +528,51 @@ void AUniverse::LoadBlackHole()
 		const TArray<TSharedPtr<FJsonValue>>& Row = M[I]->AsArray();
 		SkyToGal[I] = FVector(Row[0]->AsNumber(), Row[1]->AsNumber(), Row[2]->AsNumber());
 	}
-	FlowTypical = R->GetObjectField(TEXT("flow"))->GetObjectField(TEXT("visible"))->GetNumberField(TEXT("typical"));
+	auto Vec = [](const TSharedPtr<FJsonObject>& O, const TCHAR* K)
+	{
+		const TArray<TSharedPtr<FJsonValue>>& A = O->GetArrayField(K);
+		return FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber());
+	};
+	// a hole's flow calibration (per spin) and host-light table; the rest is filled by the caller
+	auto ReadHole = [&](const TSharedPtr<FJsonObject>& Root, const TSharedPtr<FJsonObject>& Host, FHole& Ho)
+	{
+		const TSharedPtr<FJsonObject> F = Root->GetObjectField(TEXT("flow"));
+		for (const TSharedPtr<FJsonValue>& V : F->GetArrayField(TEXT("spins")))
+		{
+			const TSharedPtr<FJsonObject>& O = V->AsObject();
+			Ho.Spins.Add({O->GetNumberField(TEXT("spin")), O->GetNumberField(TEXT("gamma")), O->GetNumberField(TEXT("amp")),
+				O->GetNumberField(TEXT("typical")), O->GetNumberField(TEXT("eht_peak"))});
+		}
+		const FVector Fc = Vec(F, TEXT("colour_visible")), Hc = Vec(Host, TEXT("colour"));
+		Ho.FlowCol = FLinearColor(Fc.X, Fc.Y, Fc.Z);
+		Ho.HostCol = FLinearColor(Hc.X, Hc.Y, Hc.Z);
+		Ho.Axis = Vec(Root, TEXT("spin_galactic")).GetSafeNormal();
+		for (const TSharedPtr<FJsonValue>& V : Host->GetArrayField(TEXT("r_pc"))) Ho.HostR.Add(V->AsNumber());
+		Ho.HostDec = FMath::LogX(10.0, Ho.HostR.Last() / Ho.HostR[0]);
+		for (const TSharedPtr<FJsonValue>& Row : Host->GetArrayField(TEXT("cd_m2")))
+		{
+			double Sum = 0;
+			const TArray<TSharedPtr<FJsonValue>>& A = Row->AsArray();
+			for (int32 I = 0; I < A.Num(); ++I) Sum += A[I]->AsNumber() * ((I == 0 || I == A.Num() - 1) ? 0.5 : 1.0);
+			Ho.HostMean.Add(Sum / (A.Num() - 1));   // uniform in cos: the mean over the sphere
+		}
+	};
+	Holes.SetNum(1);
+	Holes[0].Name = TEXT("Sgr A*");
+	Holes[0].BlurM = 3.902;   // 20 µas / θ_g (5.126 µas)
+	ReadHole(R, R->GetObjectField(TEXT("nsc")), Holes[0]);
+	const TSharedPtr<FJsonObject>* M87;
+	if (R->TryGetObjectField(TEXT("m87"), M87))
+	{
+		FHole& Ho = Holes.AddDefaulted_GetRef();
+		Ho.Name = TEXT("M87*");
+		ReadHole(*M87, (*M87)->GetObjectField(TEXT("host")), Ho);
+		Ho.GalKpc = Vec(*M87, TEXT("centre_galactocentric_kpc"));
+		Ho.RgKm = (*M87)->GetNumberField(TEXT("rg_km"));
+		Ho.BlurM = (*M87)->GetNumberField(TEXT("blur_M"));
+		Ho.ExtentM = 20.0;
+		Ho.GPow = (*M87)->GetObjectField(TEXT("flow"))->GetNumberField(TEXT("g_power_visible"));
+	}
 	for (const TSharedPtr<FJsonValue>& V : R->GetArrayField(TEXT("stars")))
 	{
 		const TSharedPtr<FJsonObject>& O = V->AsObject();
@@ -532,16 +582,97 @@ void AUniverse::LoadBlackHole()
 			FMath::DegreesToRadians(O->GetNumberField(TEXT("omega"))), O->GetNumberField(TEXT("t_peri")), O->GetNumberField(TEXT("period_yr")),
 			O->GetNumberField(TEXT("intensity_cd")), FLinearColor(C[0]->AsNumber(), C[1]->AsNumber(), C[2]->AsNumber())});
 	}
-	const TSharedPtr<FJsonObject> N = R->GetObjectField(TEXT("nsc"));
-	for (const TSharedPtr<FJsonValue>& V : N->GetArrayField(TEXT("r_pc"))) NscR.Add(V->AsNumber());
-	for (const TSharedPtr<FJsonValue>& Row : N->GetArrayField(TEXT("cd_m2")))
+	const TSharedPtr<FJsonObject>* NS;
+	if (R->TryGetObjectField(TEXT("nsc_stars"), NS))
 	{
-		double Sum = 0;
-		const TArray<TSharedPtr<FJsonValue>>& A = Row->AsArray();
-		for (int32 I = 0; I < A.Num(); ++I) Sum += A[I]->AsNumber() * ((I == 0 || I == A.Num() - 1) ? 0.5 : 1.0);
-		NscMean.Add(Sum / (A.Num() - 1));   // uniform in cos: the mean over the sphere
+		NscEpoch = (*NS)->GetNumberField(TEXT("epoch"));
+		NscMu = (*NS)->GetNumberField(TEXT("mu_m3_yr2"));
+		const double RgM = SgrARg * 1000.0;
+		for (const TSharedPtr<FJsonValue>& V : (*NS)->GetArrayField(TEXT("stars")))
+		{
+			const TSharedPtr<FJsonObject>& O = V->AsObject();
+			const FVector Rgb = Vec(O, TEXT("rgb"));
+			const float Cd = float(O->GetNumberField(TEXT("intensity_cd")) / (RgM * RgM));   // cd per M²
+			NscStars.Add({O->GetStringField(TEXT("name")), Vec(O, TEXT("pos_m")), Vec(O, TEXT("vel_m_yr")), O->GetBoolField(TEXT("kepler")),
+				FLinearColor(Rgb.X * Cd, Rgb.Y * Cd, Rgb.Z * Cd), O->GetNumberField(TEXT("radius_m")),
+				O->GetStringField(TEXT("z")) == TEXT("statistical")});
+		}
 	}
-	UE_LOG(LogUniverse, Log, TEXT("Sgr A*: %d S-stars, NSC sky %d radii"), SStars.Num(), NscR.Num());
+	UE_LOG(LogUniverse, Log, TEXT("Sgr A*: %d S-stars, %d nuclear-cluster stars, NSC sky %d radii; %d holes"), SStars.Num(), NscStars.Num(),
+		Holes[0].HostR.Num(), Holes.Num());
+}
+
+namespace
+{
+	// Two-body propagation by universal variables (Curtis, Orbital Mechanics, Alg. 3.3–3.4): r, v at t → r at t + Dt.
+	double StumpffC(double Z) { return Z > 1e-8 ? (1 - FMath::Cos(FMath::Sqrt(Z))) / Z : Z < -1e-8 ? (FMath::Cosh(FMath::Sqrt(-Z)) - 1) / -Z : 0.5 - Z / 24; }
+	double StumpffS(double Z)
+	{
+		if (Z > 1e-8) { const double Q = FMath::Sqrt(Z); return (Q - FMath::Sin(Q)) / (Q * Q * Q); }
+		if (Z < -1e-8) { const double Q = FMath::Sqrt(-Z); return (FMath::Sinh(Q) - Q) / (Q * Q * Q); }
+		return 1.0 / 6 - Z / 120;
+	}
+	FVector KeplerAfter(const FVector& R0, const FVector& V0, double Mu, double Dt)
+	{
+		const double r0 = R0.Size(), Vr0 = FVector::DotProduct(R0, V0) / r0, Alpha = 2.0 / r0 - V0.SizeSquared() / Mu, Sm = FMath::Sqrt(Mu);
+		if (Alpha > 0) Dt = FMath::Fmod(Dt, 2 * UE_DOUBLE_PI / (Sm * Alpha * FMath::Sqrt(Alpha)));   // whole periods change nothing
+		double X = Sm * FMath::Abs(Alpha) * Dt;
+		for (int32 I = 0; I < 100; ++I)
+		{
+			const double Z = Alpha * X * X, Cz = StumpffC(Z), Sz = StumpffS(Z);
+			const double F = r0 * Vr0 / Sm * X * X * Cz + (1 - Alpha * r0) * X * X * X * Sz + r0 * X - Sm * Dt;
+			const double dF = r0 * Vr0 / Sm * X * (1 - Z * Sz) + (1 - Alpha * r0) * X * X * Cz + r0;
+			const double dX = F / dF;
+			X -= dX;
+			if (FMath::Abs(dX) < 1e-12 * FMath::Max(1.0, FMath::Abs(X))) break;
+		}
+		const double Z = Alpha * X * X;
+		return (1 - X * X / r0 * StumpffC(Z)) * R0 + (Dt - X * X * X / Sm * StumpffS(Z)) * V0;
+	}
+}
+
+FVector AUniverse::NscStarRg(int32 I) const
+{
+	if (!NscStars.IsValidIndex(I)) return FVector::ZeroVector;
+	const FNscStar& S = NscStars[I];
+	const double Dt = 2000.0 + (JD - 2451545.0) / 365.25 - NscEpoch;
+	return S.bKepler && NscMu > 0 ? KeplerAfter(S.P, S.V, NscMu, Dt) : S.P + S.V * Dt;
+}
+
+void AUniverse::UpdateNscStars()
+{
+	// positions on the current date into NscTex (row 0: position M + radius M, row 1: cd per M²), when the date moved:
+	// the S-stars (their GRAVITY orbits; radius 0.7 M ≈ S2's 6 R_sun) first, then the cluster's bright stars
+	const int32 NS = SStars.Num(), N = NS + NscStars.Num();
+	if (N == 0 || !GalaxyShade) return;
+	if (!NscTex)
+	{
+		NscTex = UTexture2D::CreateTransient(N, 2, PF_A32B32G32R32F);
+		NscTex->Filter = TF_Nearest;
+		NscTex->SRGB = false;
+		NscTex->NeverStream = true;
+		NscTex->UpdateResource();
+		GalaxyShade->SetTextureParameterValue("NscTex", NscTex);
+		GalaxyShade->SetScalarParameterValue("NscN", float(N));
+	}
+	const double Year = 2000.0 + (JD - 2451545.0) / 365.25;
+	if (FMath::Abs(Year - NscTexYear) < 1e-6) return;   // ~30 s: S2 moves < 0.04 M at periapsis
+	NscTexYear = Year;
+	float* Data = new float[N * 2 * 4];
+	const double RgM = SgrARg * 1000.0;
+	for (int32 I = 0; I < N; ++I)
+	{
+		const bool bS = I < NS;
+		const FVector P = bS ? SStarRg(I) : NscStarRg(I - NS);
+		const FLinearColor Col = bS ? SStars[I].Rgb * float(SStars[I].Icd / (RgM * RgM)) : NscStars[I - NS].Col;
+		float* A = Data + I * 4;
+		float* C = Data + (N + I) * 4;
+		A[0] = float(P.X); A[1] = float(P.Y); A[2] = float(P.Z); A[3] = bS ? 0.7f : float(NscStars[I - NS].Radius);
+		C[0] = Col.R; C[1] = Col.G; C[2] = Col.B; C[3] = 0.f;
+	}
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, N, 2);
+	NscTex->UpdateTextureRegions(0, 1, Region, N * 16, 16, reinterpret_cast<uint8*>(Data),
+		[](uint8* Src, const FUpdateTextureRegion2D* Rg) { delete[] reinterpret_cast<float*>(Src); delete Rg; });
 }
 
 FVector AUniverse::SStarRg(int32 I) const
@@ -570,13 +701,15 @@ int32 AUniverse::SStarIndex(const FString& Id) const
 
 double AUniverse::NscMeanNits() const
 {
-	if (NscR.Num() < 2) return 0;
-	const double Pc = FMath::Max((CameraKm - GalacticCentreKm()).Size() / KmPerKpc * 1000.0, NscR[0]);
-	if (Pc >= 100.0) return 0;
+	if (!Holes.IsValidIndex(ActiveHole) || Holes[ActiveHole].HostR.Num() < 2) return 0;
+	const TArray<double>& Rp = Holes[ActiveHole].HostR;
+	const TArray<double>& Mn = Holes[ActiveHole].HostMean;
+	const double Pc = FMath::Max((CameraKm - HoleCentreKm()).Size() / KmPerKpc * 1000.0, Rp[0]);
+	if (Pc >= Rp.Last()) return 0;
 	int32 I = 0;
-	while (I < NscR.Num() - 2 && Pc > NscR[I + 1]) ++I;
-	const double F = FMath::Clamp(FMath::Loge(Pc / NscR[I]) / FMath::Loge(NscR[I + 1] / NscR[I]), 0.0, 1.0);
-	return FMath::Exp(FMath::Lerp(FMath::Loge(NscMean[I]), FMath::Loge(NscMean[I + 1]), F)) * FMath::SmoothStep(0.0, 1.0, (100.0 - Pc) / 50.0);
+	while (I < Rp.Num() - 2 && Pc > Rp[I + 1]) ++I;
+	const double F = FMath::Clamp(FMath::Loge(Pc / Rp[I]) / FMath::Loge(Rp[I + 1] / Rp[I]), 0.0, 1.0);
+	return FMath::Exp(FMath::Lerp(FMath::Loge(Mn[I]), FMath::Loge(Mn[I + 1]), F)) * FMath::SmoothStep(0.0, 1.0, (Rp.Last() - Pc) / (0.5 * Rp.Last()));
 }
 
 double AUniverse::SkyMeanNits() const
@@ -614,20 +747,35 @@ void AUniverse::UpdateGalaxy()
 		const FVector C = GalacticKpc(CameraKm);
 		GalaxyShade->SetVectorParameterValue("CamKpc", FLinearColor(C.X, C.Y, C.Z, 0));
 		GalaxyShade->SetScalarParameterValue("Weight", float(GalaxyW));
-		// the camera seen from Sgr A*, in GM/c², galactocentric axes (double here: the hole is 2.6e17 km from the Sun)
-		const FVector Rel = (CameraKm - GalacticCentreKm()) / SgrARg;
+		// the camera seen from the active hole, in its GM/c², galactocentric axes (double here: Sgr A* is 2.6e17 km
+		// from the Sun, M87* 5.2e20 km)
+		const FVector Rel = (CameraKm - HoleCentreKm()) / HoleRgKm();
 		const FVector G(FVector::DotProduct(EclToGal[0], Rel), FVector::DotProduct(EclToGal[1], Rel), FVector::DotProduct(EclToGal[2], Rel));
 		GalaxyShade->SetVectorParameterValue("BH", FLinearColor(G.X, G.Y, G.Z, 0));
 		GalaxyShade->SetScalarParameterValue("BHOn", 1.f);
-		GalaxyShade->SetScalarParameterValue("FlowMode", float(FlowMode));
-		const double RgM = SgrARg * 1000.0;
-		for (int32 I = 0; I < 4; ++I)
+		GalaxyShade->SetScalarParameterValue("FlowMode", float(FMath::Min(FlowMode, 2)));
+		if (Holes.IsValidIndex(ActiveHole))
 		{
-			const FVector P = SStarRg(I);
-			const FLinearColor Col = SStars.IsValidIndex(I) ? SStars[I].Rgb * float(SStars[I].Icd / (RgM * RgM)) : FLinearColor::Black;
-			GalaxyShade->SetVectorParameterValue(*FString::Printf(TEXT("St%d"), I), FLinearColor(P.X, P.Y, P.Z, 0));
-			GalaxyShade->SetVectorParameterValue(*FString::Printf(TEXT("Sc%d"), I), Col);
+			const FHole& Ho = Holes[ActiveHole];
+			GalaxyShade->SetVectorParameterValue("HoleAxis", FLinearColor(Ho.Axis.X, Ho.Axis.Y, Ho.Axis.Z, 0));
+			GalaxyShade->SetVectorParameterValue("FlowCol", Ho.FlowCol);
+			GalaxyShade->SetVectorParameterValue("HostCol", Ho.HostCol);
+			GalaxyShade->SetScalarParameterValue("FlowGPow", float(Ho.GPow));
+			GalaxyShade->SetScalarParameterValue("HostDec", float(Ho.HostDec));
+			GalaxyShade->SetScalarParameterValue("HoleRgPc", float(HoleRgKm() / KmPerKpc * 1000.0));
+			GalaxyShade->SetScalarParameterValue("HostSel", float(ActiveHole));
 		}
+		if (HoleSpins().IsValidIndex(SpinIndex))
+		{
+			const FFlowSpin& F = HoleSpins()[SpinIndex];
+			GalaxyShade->SetScalarParameterValue("KerrA", float(F.A));
+			GalaxyShade->SetScalarParameterValue("FlowGamma", float(F.Gamma));
+			GalaxyShade->SetScalarParameterValue("FlowAmp", float(F.Amp));
+			GalaxyShade->SetScalarParameterValue("EhtRef", float(0.6 * F.EhtPeak));
+		}
+		UpdateNscStars();
+		// Sgr A*'s stars only around Sgr A*
+		if (NscTex) GalaxyShade->SetScalarParameterValue("NscN", ActiveHole == 0 ? float(SStars.Num() + NscStars.Num()) : 0.f);
 	}
 	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4) return;
 	GalaxyWShown = GalaxyW;

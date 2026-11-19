@@ -58,14 +58,38 @@ void AExplorerHUD::DrawHUD()
 	if (bOutside)
 	{
 		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
-		const TPair<FVector, FString> Marks[] = {{SunKm, TEXT("Mặt Trời (chúng ta ở đây)")}, {U->GalacticCentreKm(), TEXT("tâm Ngân Hà · Sgr A*")}};
+		const bool bM87 = U->ActiveHole == 1;
+		const TPair<FVector, FString> Marks[] = {{SunKm, TEXT("Mặt Trời (chúng ta ở đây)")}, {U->GalacticCentreKm(), TEXT("tâm Ngân Hà · Sgr A*")},
+			{U->HoleCentreKm(), bM87 ? TEXT("M87* · tâm thiên hà M87") : TEXT("")}};
 		for (const auto& M : Marks)
 		{
 			FVector2D S;
+			if (M.Value.IsEmpty()) continue;
 			if (!PC->ProjectWorldLocationToScreen(U->ToScene(M.Key), S)) continue;
 			const FLinearColor C(0.75f, 0.85f, 1.f, 0.85f);
 			DrawRect(C, S.X - 1.5f, S.Y - 1.5f, 3, 3);
 			DrawText(M.Value, C, S.X + 7, S.Y - 8, Small, 1.0f);
+		}
+		// the S-stars and the nuclear cluster's named (IRS) stars, from within ~2 pc and outside the hole's strong lensing
+		// (labels sit at the unlensed places); "độ sâu ước lượng": the distance along our line of sight is a statistical draw
+		const double Rg = (Pawn->CameraKm() - U->GalacticCentreKm()).Size() / U->SgrARgKm();
+		if (!bM87 && Rg > 3e4 && Rg < 1e7)
+		{
+			TArray<FVector2D> Taken;
+			auto Mark = [&](const FVector& PosRg, const FString& Text)
+			{
+				FVector2D S;
+				const FVector Km = U->GalacticCentreKm() + U->GalacticToEcliptic(PosRg) * U->SgrARgKm();
+				if (!PC->ProjectWorldLocationToScreen(U->ToScene(Km), S)) return;
+				for (const FVector2D& P : Taken) if (FVector2D::Distance(P, S) < 16) return;
+				Taken.Add(S);
+				const FLinearColor C(0.85f, 0.9f, 1.f, 0.7f);
+				DrawText(Text, C, S.X + 9, S.Y - 8, Small, 0.9f);
+			};
+			for (int32 I = 0; I < U->SStarCount(); ++I) Mark(U->SStarRg(I), U->SStarId(I));
+			for (int32 I = 0; I < U->NscStarCount(); ++I)
+				if (U->NscStarName(I).StartsWith(TEXT("IRS")))
+					Mark(U->NscStarRg(I), U->NscStarName(I) + (U->NscStarZIsStatistical(I) ? TEXT(" (độ sâu ước lượng)") : TEXT("")));
 		}
 	}
 
@@ -118,21 +142,36 @@ void AExplorerHUD::DrawHUD()
 		FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
 	if (Pawn->InGalaxy())
 	{
-		const double Rg = Pawn->Altitude() / U->SgrARgKm();
-		const bool bNearHole = Rg < 1e5;
-		DrawText(bNearHole ? TEXT("Sgr A* · hố đen tâm Ngân Hà (4,3 triệu lần Mặt Trời)") : TEXT("Ngân Hà"), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		const bool bM87 = U->ActiveHole == 1;
+		const double Rg = Pawn->Altitude() / U->HoleRgKm();
+		const bool bNearHole = Rg < 3e5;
+		DrawText(bM87 ? TEXT("M87* · hố đen tâm thiên hà M87 (5,4 tỷ lần Mặt Trời · ảnh EHT đầu tiên, 2019)")
+			: bNearHole ? TEXT("Sgr A* · hố đen tâm Ngân Hà (4,3 triệu lần Mặt Trời)") : TEXT("Ngân Hà"), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
 		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
 		const FString Hole = bNearHole ? FString::Printf(TEXT(" = %.3g GM/c² (chân trời sự kiện ở 2, bóng đen ở 5,2)"), Rg) : FString();
-		DrawText(FString::Printf(TEXT("cách tâm %s%s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
-			*Distance(Pawn->Altitude()), *Hole, *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
-			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+		if (bM87)
+			DrawText(FString::Printf(TEXT("cách M87* %s%s  ·  cách Mặt Trời %s (ánh sáng đi 55 triệu năm: ta thấy M87 của thời ấy)"),
+				*Distance(Pawn->Altitude()), *Hole, *Distance((Pawn->CameraKm() - SunKm).Size())),
+				FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+		else
+			DrawText(FString::Printf(TEXT("cách tâm %s%s  ·  cách Mặt Trời %s  ·  Mặt Trời cách tâm %s (mô hình, xem tests/milkyway_research.md)"),
+				*Distance(Pawn->Altitude()), *Hole, *Distance((Pawn->CameraKm() - SunKm).Size()), *Distance((U->GalacticCentreKm() - SunKm).Size())),
+				FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
 		if (bNearHole)
 		{
+			static const TCHAR* ModesM87[] = {
+				TEXT("B: dòng khí đang ẩn · chỉ thấy ánh sáng nền bị bẻ cong (sao của thiên hà M87, Ngân Hà ở xa)"),
+				TEXT("B: dòng khí nhìn bằng mắt · độ sáng là CẬN TRÊN (coi cả nhân M87, V = 17,4, là của dòng khí) · chưa vẽ tia phản lực"),
+				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · nét tuyệt đối (chưa làm mờ)"),
+				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) · màu giả · làm mờ về độ phân giải EHT (20 µas): vành 42 µas như ảnh 2019")};
 			static const TCHAR* Modes[] = {
 				TEXT("B: dòng khí đang ẩn · chỉ thấy ánh sáng nền bị bẻ cong (sao S, cụm sao nhân, Ngân Hà)"),
 				TEXT("B: dòng khí nhìn bằng mắt · ngoại suy từ hồng ngoại gần, sai số ~×10 · sao S quỹ đạo GRAVITY 2022"),
-				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · chưa làm mờ về độ phân giải EHT")};
-			DrawText(Modes[FMath::Clamp(U->FlowMode, 0, 2)], FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
+				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · nét tuyệt đối (chưa làm mờ)"),
+				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) · màu giả · mắt không thấy · làm mờ về độ phân giải EHT (20 µas)")};
+			DrawText((bM87 ? ModesM87 : Modes)[FMath::Clamp(U->FlowMode, 0, 3)]
+				+ FString::Printf(TEXT("   ·   K: độ quay a* = %.2g"), U->Spin()) + (bM87 ? TEXT(" (chưa đo chắc chắn)") : TEXT(" (chưa đo được; EHT ưa 0,5 hoặc 0,94)")),
+				FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
 		}
 	}
 	else if (L.IsValidIndex(Focus))
@@ -148,7 +187,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  B: hố đen  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  J: M87*  ·  B: hố đen  ·  K: độ quay  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

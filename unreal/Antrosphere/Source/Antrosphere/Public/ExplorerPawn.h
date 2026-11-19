@@ -32,6 +32,8 @@ public:
 
 	/** The Milky Way from outside (H): the orbit pivots on the Galactic centre, tens of kpc out. */
 	void FlyToGalaxy();
+	/** Fly to M87* (key J), 30 GM/c² from it on Earth's side. */
+	void FlyToM87();
 	bool InGalaxy() const { return bGalaxy; }
 	FVector CameraKm() const { return CamKm; }
 
@@ -55,6 +57,8 @@ private:
 	void Faster();
 	void Slower();
 	void UpdateExposure(float DeltaSeconds);
+	void UpdateEhtPass();
+	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> EhtPasses;
 
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<AUniverse> Universe;
@@ -88,5 +92,8 @@ private:
 	FString ShotDir;
 	int32 TourStep = -1;
 	double TourClock = 0;
+	// frames rendered on this tour step, and the GPU's time summed over them after the first 8 (the timing log)
+	int32 TourFrames = 0;
+	double TourGpuMs = 0, TourGpuMax = 0;
 	bool bShotRequested = false;
 };

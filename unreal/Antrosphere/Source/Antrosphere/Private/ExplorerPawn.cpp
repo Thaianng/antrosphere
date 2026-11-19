@@ -10,6 +10,8 @@
 #include "HighResScreenshot.h"
 #include "Misc/CommandLine.h"
 #include "UnrealClient.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "DynamicRHI.h"
 
 namespace
 {
@@ -38,6 +40,10 @@ AExplorerPawn::AExplorerPawn()
 	PP.bOverride_VignetteIntensity = true;   PP.VignetteIntensity = 0.2f;
 	PP.bOverride_MotionBlurAmount = true;    PP.MotionBlurAmount = 0.f;
 	PP.bOverride_LensFlareIntensity = true;  PP.LensFlareIntensity = 0.f;
+	// no local exposure (the template's 0.8 highlight compression): one global exposure, as a camera records it; its 64 px
+	// bilateral grid also printed blocks into smooth skies
+	PP.bOverride_LocalExposureHighlightContrastScale = true; PP.LocalExposureHighlightContrastScale = 1.f;
+	PP.bOverride_LocalExposureShadowContrastScale = true;    PP.LocalExposureShadowContrastScale = 1.f;
 }
 
 void AExplorerPawn::BeginPlay()
@@ -123,13 +129,26 @@ void AExplorerPawn::View(int32 Body)
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
 	FString Flow;
-	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : Flow == TEXT("ehtblur") ? 3 : 1;
+	double SpinArg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Spin="), SpinArg))
+		for (int32 I = 0; I < Universe->SpinCount(); ++I)
+		{
+			Universe->SpinIndex = I;
+			if (FMath::Abs(Universe->Spin() - SpinArg) < 0.05) break;
+		}
 }
 
 void AExplorerPawn::TourTick(float DeltaSeconds)
 {
 	if (Tour.Num() == 0) return;
 	TourClock += DeltaSeconds;
+	if (++TourFrames > 8)
+	{
+		const double Ms = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+		TourGpuMs += Ms;
+		TourGpuMax = FMath::Max(TourGpuMax, Ms);
+	}
 	if (TourStep < 0 || (bShotRequested && TourClock > 1.0))
 	{
 		if (++TourStep >= Tour.Num())
@@ -142,10 +161,15 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 		else View(Universe->Catalog().Find(FName(*Tour[TourStep])));
 		MeteredEV = 1e9;   // re-meter at once for the new subject
 		TourClock = 0;
+		TourFrames = 0;
+		TourGpuMs = TourGpuMax = 0;
 		bShotRequested = false;
 	}
-	else if (!bShotRequested && TourClock > 6.0)
+	// at least 48 frames, so the temporal upscaler has converged even when a frame takes long (the black hole)
+	else if (!bShotRequested && TourClock > 6.0 && TourFrames >= 48)
 	{
+		UE_LOG(LogTemp, Display, TEXT("TOUR TIMING %s: %d frames in %.1f s, GPU mean %.2f ms, max %.2f ms"), *Tour[TourStep], TourFrames,
+			TourClock, TourGpuMs / FMath::Max(TourFrames - 8, 1), TourGpuMax);
 		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep] + TEXT(".png")), false, false);
 		bShotRequested = true;
 		TourClock = 0;
@@ -174,7 +198,7 @@ double AExplorerPawn::FramingDistance(int32 Body) const
 
 double AExplorerPawn::Altitude() const
 {
-	if (bGalaxy && Universe) return (CamKm - Universe->GalacticCentreKm()).Size();
+	if (bGalaxy && Universe) return (CamKm - Universe->HoleCentreKm()).Size();
 	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Focus)) return 0;
 	return (CamKm - Universe->PositionsKm()[Focus]).Size() - Universe->Catalog().Bodies()[Focus].RadiusKm;
 }
@@ -203,11 +227,11 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	Yaw += (TargetYaw - Yaw) * K;
 	Pitch += (TargetPitch - Pitch) * K;
 	// zoom in log space so it feels the same at 100 km and at 1 AU; around the Galaxy from 4 GM/c² of Sgr A* to 3 Mpc
-	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 4.0 * Universe->SgrARgKm(), 3000.0 * AUniverse::KmPerKpc)
+	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 4.0 * Universe->HoleRgKm(), 3000.0 * AUniverse::KmPerKpc)
 		: FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
 	Distance = FMath::Exp(FMath::Loge(Distance) + (FMath::Loge(TargetDistance) - FMath::Loge(Distance)) * K);
 
-	const FVector FocusKm = bGalaxy ? Universe->GalacticCentreKm() : Universe->PositionsKm()[Focus];
+	const FVector FocusKm = bGalaxy ? Universe->HoleCentreKm() : Universe->PositionsKm()[Focus];
 	const FVector OrbitKm = FocusKm + OrbitOffsetKm();
 	const FVector OrbitLook = (FocusKm - OrbitKm).GetSafeNormal();
 	if (FlyT < 1.0)
@@ -278,13 +302,14 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 		// the Galaxy from outside: keyed so the inner disc (~21 mag/arcsec², 4e-4 cd/m²) sits in the mid-tones and the
 		// bulge (15.8 face-on) burns out a little, as in a galaxy photograph. 0.005 cd/m² is white.
 		// Inside the Galaxy (the centre's sky is ~350× the Sun's) key on the mean sky around the camera instead, white at 6× it.
-		// Near Sgr A*: the nuclear cluster's light, and the flow by the share of the frame it covers (≈ π(10 M / r)²).
+		// Near the hole: the host's starlight, and the flow by the share of the frame it covers (≈ π(R / r)², R = 10 M at
+		// Sgr A*, 20 M at M87*).
 		double White = 6.0 * (Universe->SkyMeanNits() + Universe->NscMeanNits());
-		const double Rm = (CamKm - Universe->GalacticCentreKm()).Size() / Universe->SgrARgKm();
+		const double Rm = (CamKm - Universe->HoleCentreKm()).Size() / Universe->HoleRgKm();
 		const double FrameSr = 4.0 * HalfFov * HalfFov * 16.0 / 9.0;
 		if (Universe->FlowMode == 1)
-			White = FMath::Max(White, 4.0 * Universe->FlowTypicalNits() * FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(10.0 / Rm) / (0.25 * FrameSr)));
-		if (Universe->FlowMode == 2 && Rm < 1e4) White = 1.0;   // the false-colour ramp's white
+			White = FMath::Max(White, 4.0 * Universe->FlowTypicalNits() * FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(Universe->HoleFlowExtentM() / Rm) / (0.25 * FrameSr)));
+		if (Universe->FlowMode >= 2 && Rm < 3e5) White = 1.0;   // the false-colour ramp's white
 		const double Key = FMath::Max(FMath::Log2(0.005 / 1.2), FMath::Log2(White / 1.2));
 		Target = FMath::Lerp(Target, Key, Universe->GalaxyWeight());
 	}
@@ -292,6 +317,41 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 	CurrentEV100 = FixedEV100 < 1e300 ? FixedEV100 : MeteredEV - UserEV;
 	if (Universe) Universe->WhiteNits = 1.2 * FMath::Pow(2.0, CurrentEV100);
 	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - CurrentEV100);
+	UpdateEhtPass();
+}
+
+void AExplorerPawn::UpdateEhtPass()
+{
+	// The 1.3 mm view: two post-process passes (PP_EHT_H, PP_EHT_V) blur and false-colour M_Galaxy's radio intensity.
+	// Blurred (FlowMode 3): the EHT's 20 µas FWHM is 20/θ_g GM/c² of impact parameter (3.90 at Sgr A*, 6.33 at M87*); a
+	// static camera at r sees it under sin ψ = b √(1 − 2/r) / r.
+	if (EhtPasses.Num() == 0)
+	{
+		for (const TCHAR* Name : {TEXT("PP_EHT_H"), TEXT("PP_EHT_V")})
+		{
+			UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Universe/Materials/%s.%s"), Name, Name));
+			if (!M) return;
+			UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(M, this);
+			EhtPasses.Add(D);
+			Camera->PostProcessSettings.WeightedBlendables.Array.Add(FWeightedBlendable(0.f, D));
+		}
+	}
+	const bool bOn = bGalaxy && Universe && Universe->FlowMode >= 2 && Universe->GalaxyWeight() > 0.5;
+	double SigmaW = 0;
+	if (bOn && Universe->FlowMode == 3)
+	{
+		const double R = FMath::Max((CamKm - Universe->HoleCentreKm()).Size() / Universe->HoleRgKm(), 3.0);
+		const double Psi = FMath::Asin(FMath::Min(1.0, Universe->HoleBlurM() * FMath::Sqrt(1.0 - 2.0 / R) / R));
+		FVector2D Size(1600, 900);
+		if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+		const double PixelAngle = 2.0 * FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView) / 2) / FMath::Max(Size.X, 1.0);
+		SigmaW = FMath::Tan(Psi) / PixelAngle / 2.3548 / FMath::Max(Size.X, 1.0);   // as a fraction of the view's width
+	}
+	for (int32 I = 0; I < EhtPasses.Num(); ++I)
+	{
+		Camera->PostProcessSettings.WeightedBlendables.Array[I].Weight = bOn ? 1.f : 0.f;
+		EhtPasses[I]->SetScalarParameterValue("Sigma", float(SigmaW));
+	}
 }
 
 void AExplorerPawn::FlyToGalaxy()
@@ -301,11 +361,28 @@ void AExplorerPawn::FlyToGalaxy()
 	FlyFromLook = LookDir;
 	Focus = Universe->Catalog().Find("sun");
 	bGalaxy = true;
+	Universe->ActiveHole = 0;
 	Distance = TargetDistance = 70.0 * AUniverse::KmPerKpc;
 	// from 40° above the plane, on the Sun's side of the centre, so the Sun's place is in view
 	const FVector D = Universe->GalacticToEcliptic(FVector(-FMath::Cos(40 * Astro::Deg), 0, FMath::Sin(40 * Astro::Deg)));
 	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(D.Z));
+	FlyT = 0;
+}
+
+void AExplorerPawn::FlyToM87()
+{
+	// M87* from Earth's side at 30 GM/c²: the ring the EHT imaged, close up
+	if (!Universe || !Universe->HasM87()) return;
+	FlyFromKm = CamKm;
+	FlyFromLook = LookDir;
+	Focus = Universe->Catalog().Find("sun");
+	bGalaxy = true;
+	Universe->ActiveHole = 1;
+	Distance = TargetDistance = 30.0 * Universe->HoleRgKm();
+	const FVector D = Universe->GalacticToEcliptic(Universe->HoleToSunGal());
+	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
 	FlyT = 0;
 }
 
@@ -318,16 +395,35 @@ void AExplorerPawn::ViewGalaxy()
 	FlyT = 1.0;
 	double V, Lat = 40, Lon = 180;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * AUniverse::KmPerKpc;
-	if (FParse::Value(FCommandLine::Get(), TEXT("DistM="), V)) Distance = TargetDistance = V * Universe->SgrARgKm();   // in GM/c² of Sgr A*
+	// -Hole=m87: M87* instead of Sgr A*; -GalLat/-GalLon then default to Earth's side of it
+	FString HoleArg;
+	const bool bM87 = FParse::Value(FCommandLine::Get(), TEXT("Hole="), HoleArg) && HoleArg == TEXT("m87") && Universe->HasM87();
+	if (bM87) Universe->ActiveHole = 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DistM="), V)) Distance = TargetDistance = V * Universe->HoleRgKm();   // in GM/c² of the hole
 	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
 	FParse::Value(FCommandLine::Get(), TEXT("GalLat="), Lat);
 	FParse::Value(FCommandLine::Get(), TEXT("GalLon="), Lon);
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
 	FString Flow;
-	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Flow="), Flow)) Universe->FlowMode = Flow == TEXT("off") ? 0 : Flow == TEXT("eht") ? 2 : Flow == TEXT("ehtblur") ? 3 : 1;
+	double SpinArg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Spin="), SpinArg))
+		for (int32 I = 0; I < Universe->SpinCount(); ++I)
+		{
+			Universe->SpinIndex = I;
+			if (FMath::Abs(Universe->Spin() - SpinArg) < 0.05) break;
+		}
 	const double A = Lat * Astro::Deg, O = Lon * Astro::Deg;
 	FVector G(FMath::Cos(A) * FMath::Cos(O), FMath::Cos(A) * FMath::Sin(O), FMath::Sin(A));
+	if (bM87 && !FParse::Value(FCommandLine::Get(), TEXT("GalLat="), V) && !FParse::Value(FCommandLine::Get(), TEXT("GalLon="), V))
+	{
+		G = Universe->HoleToSunGal();
+		// -Off=<deg>: swing the camera that far off Earth's line of sight (about the axis Earth's line × galactic north)
+		double Off;
+		if (FParse::Value(FCommandLine::Get(), TEXT("Off="), Off))
+			G = G.RotateAngleAxis(Off, FVector::CrossProduct(G, FVector::ZAxisVector).GetSafeNormal());
+	}
 	// -Behind=S2[,deg]: the camera on the far side of the hole from an S-star, the star the given angle off the line
 	FString Behind;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Behind="), Behind, false))
@@ -420,8 +516,14 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	Galaxy.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy) FlyTo(Universe->Catalog().Find("sun")); else FlyToGalaxy(); });
 	Input->KeyBindings.Add(Galaxy);
 	FInputKeyBinding Flow(FInputChord(EKeys::B), IE_Pressed);
-	Flow.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->FlowMode = (Universe->FlowMode + 1) % 3; });
+	Flow.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->FlowMode = (Universe->FlowMode + 1) % 4; });
 	Input->KeyBindings.Add(Flow);
+	FInputKeyBinding M87Key(FInputChord(EKeys::J), IE_Pressed);
+	M87Key.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy && Universe->ActiveHole == 1) FlyToGalaxy(); else FlyToM87(); });
+	Input->KeyBindings.Add(M87Key);
+	FInputKeyBinding SpinKey(FInputChord(EKeys::K), IE_Pressed);
+	SpinKey.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe && Universe->SpinCount() > 0) Universe->SpinIndex = (Universe->SpinIndex + 1) % Universe->SpinCount(); });
+	Input->KeyBindings.Add(SpinKey);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);

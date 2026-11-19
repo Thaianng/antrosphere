@@ -103,21 +103,48 @@ public:
 	FVector GalacticCentreKm() const;
 	FVector GalacticToEcliptic(const FVector& G) const { return EclToGal[0] * G.X + EclToGal[1] * G.Y + EclToGal[2] * G.Z; }
 	FVector SunGalacticKpc() const { return SunGalKpc; }
+	/** A galactocentric point (kpc) in heliocentric ecliptic km. */
+	FVector GalacticToKm(const FVector& GalKpc) const;
 	/** Sgr A*: GM/c² in km (the lens is drawn in M_Galaxy, at the galactocentric origin). */
 	double SgrARgKm() const { return SgrARg; }
+	/** The black hole M_Galaxy draws (key J): 0 Sgr A*, 1 M87* (Data/blackhole.json "m87"). */
+	int32 ActiveHole = 0;
+	int32 HoleCount() const { return Holes.Num(); }
+	bool HasM87() const { return Holes.Num() > 1; }
+	FVector HoleCentreKm() const { return ActiveHole == 0 || !Holes.IsValidIndex(ActiveHole) ? GalacticCentreKm() : GalacticToKm(Holes[ActiveHole].GalKpc); }
+	double HoleRgKm() const { return ActiveHole == 0 || !Holes.IsValidIndex(ActiveHole) ? SgrARg : Holes[ActiveHole].RgKm; }
+	/** The EHT's 20 µas FWHM in GM/c² of the active hole's impact parameter. */
+	/** Radius (GM/c²) the visible flow fills, for the meter: ~10 at Sgr A*; 20 at M87*, whose broad fitted disc fills the
+	 *  40 M field its median luminance was taken over. */
+	double HoleFlowExtentM() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].ExtentM : 10.0; }
+	double HoleBlurM() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].BlurM : 3.902; }
+	/** Unit vector from the active hole towards the Sun, galactocentric axes. */
+	FVector HoleToSunGal() const { return (SunGalKpc - (Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].GalKpc : FVector::ZeroVector)).GetSafeNormal(); }
 	double GalaxyWeight() const { return GalaxyW; }
 	/** Mean sky luminance (cd/m², V, through the dust) the model gives around the camera, for the exposure meter; 0 if unknown. */
 	double SkyMeanNits() const;
 	/** Sgr A*'s accretion flow as drawn (key B): 0 hidden (the lensed background alone), 1 visible light extrapolated from the
-	 *  near-IR (default), 2 the 1.3 mm radio view like the EHT, false colour. */
+	 *  near-IR (default), 2 the 1.3 mm radio view like the EHT, false colour, 3 the same blurred to the EHT's 20 µas. */
 	int32 FlowMode = 1;
+	/** Sgr A*'s spin a* (key K), one of Data/blackhole.json's calibrated values (0, 0.5, 0.94): it is unmeasured. */
+	int32 SpinIndex = 0;
+	double Spin() const { return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].A : 0.0; }
+	int32 SpinCount() const { return HoleSpins().Num(); }
 	/** Median luminance of the flow's lit area in visible light, cd/m² (Data/blackhole.json). */
-	double FlowTypicalNits() const { return FlowTypical; }
-	/** Mean diffuse light of the nuclear star cluster around the camera, cd/m² (0 beyond 100 pc of the centre). */
+	double FlowTypicalNits() const { return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].Typical : 1e5; }
+	/** Mean diffuse starlight around the active hole at the camera, cd/m²: Sgr A*'s nuclear cluster (0 beyond 100 pc) or
+	 *  M87's galaxy (0 beyond 10 kpc). */
 	double NscMeanNits() const;
 	/** An S-star's place on the current date, galactocentric axes, GM/c² from Sgr A*; INDEX_NONE if unknown. */
 	FVector SStarRg(int32 I) const;
+	/** A nuclear-cluster star's position (M from Sgr A*, galactocentric axes) on the current date. */
+	FVector NscStarRg(int32 I) const;
+	int32 NscStarCount() const { return NscStars.Num(); }
+	const FString& NscStarName(int32 I) const { return NscStars[I].Name; }
+	bool NscStarZIsStatistical(int32 I) const { return NscStars[I].bStatZ; }
 	int32 SStarIndex(const FString& Id) const;
+	int32 SStarCount() const { return SStars.Num(); }
+	const FString& SStarId(int32 I) const { return SStars[I].Id; }
 	static constexpr double KmPerKpc = 3.0856775814913673e16;
 
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
@@ -190,8 +217,29 @@ private:
 	struct FSStar { FString Id; double A, E, Inc, Node, Peri, Tp, P, Icd; FLinearColor Rgb; };
 	TArray<FSStar> SStars;                                         // Data/blackhole.json: S2, S29, S38, S55 (GRAVITY 2022)
 	FVector SkyToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
-	double BhR0Pc = 8275, FlowTypical = 1e5;
-	TArray<double> NscR, NscMean;                                  // NSC diffuse sky: mean over directions vs radius (pc)
+	double BhR0Pc = 8275;
+	struct FFlowSpin { double A, Gamma, Amp, Typical, EhtPeak; };
+	// per hole: centre (galactocentric kpc; Sgr A* at the origin), GM/c² (km; Sgr A*'s is SgrARg), the EHT blur in M, the
+	// disc axis, the visible flow's colour and g power, its calibration per spin, the host's starlight (colour, the table's
+	// span in decades from 1e-3 pc, its mean over directions vs radius in pc)
+	struct FHole
+	{
+		FString Name;
+		FVector GalKpc = FVector::ZeroVector, Axis = FVector::ZAxisVector;
+		double RgKm = 0, BlurM = 3.902, GPow = 5, HostDec = 5, ExtentM = 10;
+		FLinearColor FlowCol = FLinearColor::White, HostCol = FLinearColor::White;
+		TArray<FFlowSpin> Spins;
+		TArray<double> HostR, HostMean;
+	};
+	TArray<FHole> Holes;
+	const TArray<FFlowSpin>& HoleSpins() const { static const TArray<FFlowSpin> None; return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Spins : None; }
+	// the nuclear cluster's bright stars (Data/blackhole.json nsc_stars): state at NscEpoch in M and M/yr; Kepler orbits
+	// about Sgr A* for those with a measured orbit, straight lines for the rest; drawn by M_Galaxy from NscTex
+	struct FNscStar { FString Name; FVector P, V; bool bKepler; FLinearColor Col; double Radius; bool bStatZ; };
+	TArray<FNscStar> NscStars;
+	double NscEpoch = 2010.0, NscMu = 0, NscTexYear = -1e9;
+	UPROPERTY() TObjectPtr<class UTexture2D> NscTex;
+	void UpdateNscStars();
 	void LoadBlackHole();
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> BodyPoints;   // one glare quad per body (no core: the disc is drawn)
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyGlareShade;

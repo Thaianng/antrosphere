@@ -25,13 +25,16 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   exactly as main.ts), `Universe` (scene rebuilt around the camera each frame: true scale within 4 million km, farther
   bodies pulled in on a log scale with the same angular size), `ExplorerPawn` (orbit / zoom / fly-to, time controls),
   `ExplorerHUD` (Vietnamese labels, clock in Vietnam time).
-- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), B = Sgr A*'s flow (visible / hidden / 1.3 mm like the EHT), Tab = next moon, `,` `.` = time
+- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = M87* (again: back to the Milky Way), B = the hole's flow
+  (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas), K = spin a* (0, 0.5, 0.94), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
   `-Over=16,106` (above a latitude, longitude; logs the Sun's elevation there), `-YawOff= -PitchOff=` (degrees added),
   `-Tour=milkyway -Dist=<kpc from the centre> -GalLat=<° above the plane> -GalLon=<°, 180 = the Sun's side>` for the Galaxy,
-  `-DistM=<GM/c²>` for Sgr A*, `-Flow=vis|off|eht`, `-Behind=S2[,deg]` (camera on the far side of the hole from an S-star),
+  `-DistM=<GM/c²>` for Sgr A*, `-Flow=vis|off|eht|ehtblur`, `-Spin=0|0.5|0.94`, `-Behind=S2[,deg]` (camera on the far
+  side of the hole from an S-star), `-Hole=m87` (M87* instead; Earth's side unless -GalLat/-GalLon, `-Off=<deg>` swings off
+  that line), `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
   - Sunlight 128 000 lux at 1 AU, falling as 1/r² (Neptune: 0.11 %). Each body is shaded from its TRUE direction to the
@@ -191,13 +194,45 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
       checks it against the agent's tracer (identical ring, A, flux); the render matches the port's radial profile.
       Visible (default): the near-IR power law (F_ν ∝ ν⁻²) extrapolated to V, I ∝ g⁵, normalised to M_V +4.7 seen from
       Earth → ~1e5 cd/m² (peak 5e6): a white glow 1e5× the starlight, uncertain ×10, never seen (A_V ≈ 30).
-      `-Flow=eht`: g³, false colour (afmhot), labelled as invisible to the eye; not blurred to the EHT's 20 µas.
+      `-Flow=eht`: g³, false colour (afmhot), labelled as invisible to the eye. `-Flow=ehtblur`: the same through two
+      post-process passes (PP_EHT_H/V) blurring to the EHT's 20 µas FWHM (3.90 M at Sgr A*, scaled to the camera).
       `-Flow=off`: the lensed background alone.
+    - spin (K, `-Spin=`): a* = 0 uses the Schwarzschild integrator above; 0.5 and 0.94 trace Kerr geodesics (Boyer–Lindquist,
+      Carter-separated Hamiltonian, RK4 from a ZAMO camera, step ≤ 2 % of r, θ, φ, plus Δθ ≤ 3κ|sin θ| for rays skimming
+      the axis). py/blackhole/kerr.py is the numpy reference; `python py/blackhole/check_kerr.py` checks it against
+      independent values in tests/gc_stars_m87.json (Iyer & Hansen deflections to < 1e-4°, Bardeen's critical curve:
+      diameter 9.783 vs 9.784 M at a 0.94, i 17°, centroid shift 0.636 vs 0.637 M). The shader matches kerr.py to the pixel.
+      GPU acos/atan2 are good to ~1e-5 rad, which moved a far camera's image by ~1 M: the trace starts where the straight
+      ray reaches r_s = max(1000, 4b) (bend outside ≤ 5e-6 rad), g corrected for the ZAMO there. γ per spin is refitted to
+      51.8 µas (Data/blackhole.json flow.spins).
     - the nuclear star cluster's diffuse light (Nuker law of Schödel 2018, 2.5e7 M☉, M/L_V 2): a table over radius ×
       direction baked into the shader (mean 1.9 cd/m² at 0.01 pc, as the agent's integral); the cusp is softened at 1e-3 pc.
-    - S2, S29, S38, S55 on their GRAVITY 2022 orbits for the date, lensed spheres widened to a pixel (surface brightness
-      conserved, so magnification and total light stay right). S62/S4711 are contested and left out.
-    A static camera sees everything behind blueshifted by (1 − 2/r)^−½ (×g⁴ on the background, ×g⁵ on the flow).
+      The catalogued old stars' share (3–4 % by projected shell) is taken out, since they are drawn as stars. A captured
+      ray sees only the column between the camera and the hole (front_cd_m2).
+    - stars: S2, S29, S38, S55 on their GRAVITY 2022 orbits for the date, plus 299 bright cluster stars (O/WR, giants,
+      tests/gc_stars_m87.json from Paumard 2006, Yelda 2014, Do 2013, Feldmeier-Krause 2015, von Fellenberg 2022…): measured 3D orbits propagated as
+      Kepler orbits (universal variables), the rest moved on straight lines from 2010.0. 247 have no measured depth (z drawn
+      from the density profile, labelled "độ sâu ước lượng" in the HUD); ~75 % of the M_V are marked
+      unverified by the research. C++ writes them into one float texture (NscTex) each date change; the shader tests them on the ray's
+      two straight legs as lensed spheres widened to a pixel (surface brightness conserved). Within 2 pc the HUD names the
+      S-stars and IRS stars. S62/S4711 are contested and left out. Keep the star loop flat: a heavier loop pushed the
+      shader past a register/occupancy step (Kerr 10 → 36 ms).
+    A static camera sees everything behind blueshifted by (1 − 2/r)^−½ (×g⁴ on the background, ×g^(3−α) on the flow).
+    Local exposure is off in the pawn (its 64 px bilateral grid printed blocks into smooth skies).
+    GPU at 1600×900 (TOUR TIMING): Kerr 30 M with all stars 13 ms (a* = 0: 9 ms), 0.3 pc 8 ms, Kerr from 1e5 M (EHT
+    view) 31 ms, the Galaxy from outside 7 ms; M87* Kerr 30 M 31 ms (seen nearly pole-on, many rays skim the spin axis
+    and take the small θ steps), a* = 0 5 ms. The renders match numpy references (rank IoU of the top 15 % ≥ 0.94).
+  - M87* (J, `-Tour=milkyway -Hole=m87 -DistM=30`): the same lens and flow model at M87's centre, 16.8 Mpc away
+    (galactocentric position, sky axes, mass 5.38e9 M☉ of Liepold 2026, disc axis anti-parallel to the jet: research in
+    tests/gc_stars_m87_research.md). θ_g = 3.16 µas, so the EHT's 42 µas ring is 13.3 M: wider than the shadow (10.4 M),
+    γ per spin is fitted so the 20 µas-blurred ring from Earth is 42.0 µas (bright side PA ≈ 190°, EHT 150–200°). The
+    fitted ring is broad (blurred width 35–42 µas): one Johnson-SU parameter cannot also make it thin. Visible light:
+    I ∝ g^3.8 (the nucleus's optical slope α −0.80), colour of F_ν ∝ ν^−0.8, normalised so the flow alone gives the whole
+    quiescent core (V 17.40, dereddened 17.33): an UPPER bound, peak ~5–9e6 cd/m² (research bound 4e6–1.5e7). The jet is
+    not drawn. Around it: M87's starlight, a table like the cluster's from the research's j_V profile (KFCB 2009 +
+    Lauer 2007 core, 1e-3 – 1e4 pc, matches the research's own integral to 0.5 %; mean 0.07 cd/m² at 0.01 pc), colour
+    4400 K. The shader takes the hole's axis, flow colour/g-power, host table and r_g as parameters (HoleAxis, FlowCol, FlowGPow,
+    HostCol, HostDec, HostSel, HoleRgPc); C++ (`AUniverse::Holes`, ActiveHole) moves the camera, meter and HUD to the active hole.
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a
