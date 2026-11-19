@@ -419,3 +419,9 @@ Ba video tham chiếu đều dùng đề tài "thứ phá vỡ lý thuyết / c�
 - IDEA-307: **Biết Voyager sống lâu vậy, sao không gắn thêm pin hạt nhân?** (comment FB 18/11)
   - Trả lời: khối lượng phóng, nhiệm vụ gốc 5 năm, pin RTG tự suy giảm (Pu-238 bán rã 87,7 năm + cặp nhiệt điện xuống cấp). Lịch tắt dần các thiết bị.
   - Dạng: Reel hỏi đáp, hợp ghép với IDEA-306.
+- IDEA-308: **Máy phát 23 watt, cách 25,9 tỷ km: làm sao Trái Đất còn nghe được Voyager?** (hỏi nhiều nhất dưới các bài Voyager 18–19/11)
+  - Trả lời: chảo 3,7 m, ~23 W, tín hiệu tới nơi cực yếu; DSN chảo 70 m ở Goldstone, Madrid, Canberra; 160 bit/s; gửi lệnh ngược lại mất 1 ngày. Kết bằng trang DSN Now để người xem tự kiểm chứng (đáp luôn nhóm "trò lừa").
+  - Dạng: Reel hỏi đáp, series Hồ sơ tàu vũ trụ. Nguồn cần tìm: công suất tín hiệu nhận được (W) ở Trái Đất.
+- IDEA-309: **Voyager 1 vẫn chưa ra khỏi Hệ Mặt Trời** (comment FB 19/11 "1 ngày ánh sáng thì Hệ Mặt Trời nhỏ quá")
+  - Trả lời: đã qua nhật quyển nhưng còn ~300 năm mới tới đám mây Oort, ~30.000 năm để xuyên qua. Thang tỉ lệ từ Trái Đất → nhật quyển → Oort → sao gần nhất.
+  - Dạng: Reel thang tỉ lệ zoom-out.
