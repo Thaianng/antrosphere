@@ -1,11 +1,11 @@
 {
- "_doc": "Light model of the explorer. p = geometric albedo (V band). model: 'ls' = Lommel-Seeliger (airless regolith; disc brightness at zero phase = p), 'lambert' = Lambert (cloud decks and atmospheres; Lambert albedo = 1.5 p, capped at 1). Sources: NASA Planetary Fact Sheets (Williams), JPL SSD planetary satellite physical parameters; small bodies from JPL SBDB / mission results. Cross-check pending (JPL sat_phys_par no longer lists albedos); Earth's map is cloud-free surface reflectance, so it is not rescaled.",
+ "_doc": "Light model of the explorer. p = geometric albedo (V band). model: 'ls' = Lommel-Seeliger (airless regolith; normalised so the disc at zero phase has geometric albedo p; p is not the single-scattering albedo w, p = w/8 for isotropic scatterers), 'lambert' = Lambert (cloud decks and atmospheres; Lambert albedo = 1.5 p, capped at 1). Both laws are bent into each body's measured phase curve (Data/phase_curves.json, py/phase_lut.py), so the Bond albedo comes out right too. Sources: NASA Planetary Fact Sheets (Williams), mission results; cross-checked 19/11/2026 in tests/albedo_check.md (Earth 0.242 Robinson 2026 PSJ 7, 12; Pallas ~0.15 Marsset et al. 2020; Vesta 0.38 Dawn, Li et al. 2013; Charon 0.38; 67P 0.062 Rosetta). Earth's map is cloud-free surface reflectance, so it is not rescaled. solar_lux_1au: published values range 127.5-133.8 klx with the solar spectrum and V(lambda) used (Darula et al. 2005 give ~133 klx); 128 klx kept (0.05 EV). The Sun's disc-centre luminance is derived from it in code: E = L0 (1 - u/3) Omega.",
  "solar_lux_1au": 128000,
- "sun": {"radius_km": 695700, "teff_k": 5772, "center_luminance_cd_m2": 2.0e9, "limb_u": 0.6, "granulation": 0.06},
+ "sun": {"radius_km": 695700, "teff_k": 5772, "limb_u": 0.6, "granulation": 0.06},
  "sky_mean_cd_m2": 1.5e-4,
  "rings": {"saturn": {"mean_if": 0.4}},
  "earth": {
-  "_doc": "Clouds and city lights. The cloud map's value times k (photometry.py) is the cloud's reflectance; opacity = reflectance / thick_albedo (capped at 1), so a thick deck is a Lambert surface of albedo thick_albedo and thin cloud lets the ground show through. k is chosen so that the whole disc (ground under cloud, cloud, cloud shadows) has Earth's Bond albedo, about 0.30 (CERES, Stephens et al. 2015). The model is Lambertian: it gets the energy right but not Earth's backscatter at full phase (measured geometric albedo 0.434 vs 0.2 here). Cloud tops at 6 km (global mean of all clouds is about 3-6 km). City lights: the Black Marble map's sRGB value above a 0.03 floor, to the power 1.5, times night_cd_m2: map white = 0.3 cd/m2, the brightest urban cores (VIIRS DNB a few hundred nW/cm2/sr, and ISS night photographs exposed near EV100 -2 that bring cores to white); an order-of-magnitude calibration. Lights fade in between Sun 3 deg above and 9 deg below the horizon.",
+  "_doc": "Clouds and city lights. The cloud map's value times k (photometry.py) is the cloud's reflectance; opacity = reflectance / thick_albedo (capped at 1), so a thick deck is a Lambert surface of albedo thick_albedo and thin cloud lets the ground show through. k is chosen so that the whole disc (ground under cloud, cloud, cloud shadows) has Earth's Bond albedo, about 0.30 (CERES, Stephens et al. 2015). The model is Lambertian (geometric albedo 0.20); Earth's measured phase curve (Robinson 2026, geometric albedo 0.242) is applied on top as a phase factor, so full phase is 21 % brighter than Lambert. Cloud tops at 6 km (global mean of all clouds is about 3-6 km). City lights: the Black Marble map's sRGB value above a 0.03 floor, to the power 1.5, times night_cd_m2: map white = 0.3 cd/m2, the brightest urban cores (VIIRS DNB ~100 nW/cm2/sr, and ISS night photographs exposed near EV100 -2 that bring cores to white; the brightest VIIRS cores reach 100-300 nW, so 0.3 may be low by up to 2-3x); an order-of-magnitude calibration. Lights fade in between Sun 3 deg above and 9 deg below the horizon.",
   "bond_albedo": 0.30, "cloud_thick_albedo": 0.8, "cloud_top_km": 6.0,
   "night_cd_m2": 0.3, "night_floor": 0.03, "night_gamma": 1.5
  },
@@ -18,8 +18,8 @@
  "bodies": {
   "mercury": {"p": 0.142, "model": "ls"},
   "venus": {"p": 0.689, "model": "lambert"},
-  "earth": {"p": 0.434, "model": "lambert"},
-  "moon": {"p": 0.12, "model": "ls"},
+  "earth": {"p": 0.242, "model": "lambert"},
+  "moon": {"p": 0.15, "model": "ls"},
   "mars": {"p": 0.170, "model": "lambert"},
   "jupiter": {"p": 0.538, "model": "lambert"},
   "saturn": {"p": 0.499, "model": "lambert"},
@@ -46,9 +46,9 @@
   "titania": {"p": 0.35, "model": "ls"},
   "oberon": {"p": 0.31, "model": "ls"},
   "triton": {"p": 0.76, "model": "ls"},
-  "charon": {"p": 0.41, "model": "ls"},
-  "vesta": {"p": 0.423, "model": "ls"},
-  "pallas": {"p": 0.101, "model": "ls"},
+  "charon": {"p": 0.38, "model": "ls"},
+  "vesta": {"p": 0.38, "model": "ls"},
+  "pallas": {"p": 0.15, "model": "ls"},
   "eros": {"p": 0.25, "model": "ls"},
   "bennu": {"p": 0.044, "model": "ls"},
   "apophis": {"p": 0.35, "model": "ls"},
@@ -56,7 +56,7 @@
   "encke": {"p": 0.046, "model": "ls"},
   "halebopp": {"p": 0.04, "model": "ls"},
   "ponsbrooks": {"p": 0.04, "model": "ls"},
-  "67p": {"p": 0.059, "model": "ls"},
+  "67p": {"p": 0.062, "model": "ls"},
   "neowise": {"p": 0.04, "model": "ls"}
  }
 }

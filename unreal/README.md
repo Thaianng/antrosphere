@@ -12,6 +12,7 @@ python py/prep_universe.py             # body textures → source/universe/
 python py/make_ring.py                 # ring annulus OBJ per ringed body
 python py/photometry.py                # texture means, Sun colour, Earth cloud calibration → source/universe/photometry.json;
                                        # Earth's 2° meter grid → Antrosphere/Data/earth_grid.json (committed)
+python py/phase_lut.py                 # phase-curve correction per body → source/universe/T_PhaseLUT.png (+ phase_rows.json)
 Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject   # C++ module (VS 2022, MSVC 14.44)
 ./run_py.sh py/build_earth_orbit.py    # M_Earth, M_Stars, SM_Sphere_512 (shared)
 ./run_py.sh py/build_universe_assets.py
@@ -57,7 +58,8 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     not hidden by bodies (no glare from a Sun behind Earth). Its 10/θ³ part is broken into the ciliary corona's radial
     needles (lens fibres; a statistical pattern with mean factor 1, so the CIE total is kept). It is drawn on a 10 m
     sphere around the camera with depth test off, additive, in cd/m².
-  - Sun: 2.0e9 cd/m² at disc centre, Eddington limb darkening, 5772 K blackbody colour; map contrast reduced to 6 %.
+  - Sun: disc-centre luminance derived from the sunlight, E = L0·(1 − u/3)·Ω at 1 AU (≈ 2.4e9 cd/m², so the drawn disc
+    gives exactly the light the bodies receive), Eddington limb darkening u = 0.6, 5772 K blackbody colour; map contrast reduced to 6 %.
   - Sky: the Milky Way map (galactic equirectangular, as on the web) sampled by direction through
     Unreal → ecliptic → equatorial → galactic (checked: Sgr A*, NGP, Deneb, Betelgeuse to 0.01°), mean 1.5e-4 cd/m².
   - Exposure: a meter on the focused body, sunny 16 (ISO 100 · 1/250 · f/16) for a face-on sunlit disc at 1 AU. It reads
@@ -76,12 +78,23 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     2026-03-03 (greatest 11:35 UTC in the ephemeris vs 11:33 published; partial at 10:30/10:45, penumbral at 09:40),
     total solar eclipse 2027-08-02 (umbra over Egypt at 10:07 UTC), 2026-08-12 (γ ≈ 0.9: shadow near the limb).
     `node tests/eclipse_check.ts` prints the geometry. Views: `-Toward=moon` looks at a body from another's side.
-  - Approximations: no opposition surge or Hapke roughness; moons on circular orbits (as the web), so their shadow
-    transits are not timed exactly; Neptune's true colour from Irwin et al. 2024 read off a figure; albedo table pending
-    an independent cross-check; the Sun's disc is uniform in eclipse overlap (no limb darkening there); occluders are
+  - Phase curves: each surface law is normalised so the disc at zero phase has the body's geometric albedo p, then
+    multiplied per pixel by f(α) = p·Φ_obs(α) / (p_model·Φ_law(α)) at the local Sun–surface–camera angle
+    (py/phase_lut.py; Φ_law integrated numerically from the shader's own formulas, checked against the analytic LS and
+    Lambert curves). Φ_obs, the measured disc-integrated curve, is in Data/phase_curves.json (tests/phase_curves.md:
+    Mallama & Hilton 2018 for the planets, ROLO for the Moon, Robinson 2026 for Earth, Cassini for the Galileans,
+    Hapke fits for Pluto/Charon/Triton/Vesta/Eros/67P/Phobos/Enceladus/Rhea, H,G from JPL SBDB, class templates
+    elsewhere). Without it an LS Moon was 4× too bright at quarter and Enceladus reflected more than it received;
+    now V-band p·q matches the measured Bond albedos (the gas giants' Bond is bolometric, lower because of methane).
+    Far away it gives the true phase curve; close up the opposition surge around the antisolar point. The Moon's p is
+    0.15 with the surge (Allen's 0.12 is the linear-law intercept). Albedo table cross-checked: tests/albedo_check.md.
+  - Approximations: a phase curve is one shape per body (no per-terrain roughness; Iapetus's two faces share one);
+    Titan's and Venus's bright forward-scattering haze ring outside the disc is not drawn (f is clamped at 256);
+    Saturn's rings keep their own law; moons on circular orbits (as the web), so their shadow
+    transits are not timed exactly; Neptune's true colour from Irwin et al. 2024 read off a figure; the Sun's disc is uniform in eclipse overlap (no limb darkening there); occluders are
     spheres (Saturn's flattening ignored for its ring shadow); city-light brightness is calibrated to an order of
-    magnitude; Earth from afar has no Rayleigh haze (only under the SkyAtmosphere) and is Lambertian, so it is right in
-    total (Bond 0.30) but about 2× too dark at full phase (measured geometric albedo 0.434); clouds are a static map;
+    magnitude; Earth from afar has no Rayleigh haze (only under the SkyAtmosphere), its phase curve is applied on top of a
+    Lambert disc (geometric albedo 0.242, Robinson 2026); clouds are a static map;
     the glare is an eye's (a camera lens would scatter less and show different flare).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a
   viewer at the world origin with +Z up → sunset red); the SkyAtmosphere ground sphere must sit below the tessellated

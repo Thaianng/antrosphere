@@ -115,7 +115,16 @@ void AUniverse::LoadPhotometry()
 		Root_->TryGetNumberField(TEXT("solar_lux_1au"), SolarLux1AU);
 		Root_->TryGetNumberField(TEXT("sky_mean_cd_m2"), SkyLuminance);
 		const TSharedPtr<FJsonObject>* Sun;
-		if (Root_->TryGetObjectField(TEXT("sun"), Sun)) (*Sun)->TryGetNumberField(TEXT("center_luminance_cd_m2"), SunCenterLuminance);
+		if (Root_->TryGetObjectField(TEXT("sun"), Sun))
+		{
+			// disc-centre luminance from the illuminance: E = L0 (1 − u/3) Ω at 1 AU (linear limb darkening), so the drawn
+			// disc gives exactly the light that falls on the bodies
+			double U = 0.6, Rk = 695700;
+			(*Sun)->TryGetNumberField(TEXT("limb_u"), U);
+			(*Sun)->TryGetNumberField(TEXT("radius_km"), Rk);
+			const double S = Rk / Astro::AU;
+			SunCenterLuminance = SolarLux1AU / (2 * UE_DOUBLE_PI * (1 - FMath::Sqrt(1 - S * S)) * (1 - U / 3));
+		}
 		const TSharedPtr<FJsonObject>* GlareObj;
 		if (Root_->TryGetObjectField(TEXT("glare"), GlareObj))
 		{
@@ -360,6 +369,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		{
 			Dr.CloudShade->SetScalarParameterValue("Irradiance", Lux);
 			Dr.CloudShade->SetScalarParameterValue("FluxScale", Dr.Flux);
+			Dr.CloudShade->SetScalarParameterValue("PhaseOn", bLit ? 0.f : 1.f);
 			SetEclipses(Dr.CloudShade, I, SunDir, SunRadius);
 		}
 		if (Dr.RingShade)

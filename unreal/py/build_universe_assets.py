@@ -62,12 +62,46 @@ placeholder = tex("T_moon")
 classic_mesh("/Game/Common/SM_Sphere_512")
 NWS, VWS = unreal.MaterialExpressionVertexNormalWS, unreal.MaterialExpressionCameraVectorWS
 
+# ── phase LUT ── (py/phase_lut.py) one row per body: 16-bit grey = (log2 f + R) / 2R at α = 180°·u². Row −1 = no correction.
+PROWS = json.loads((SRC / "phase_rows.json").read_text())
+phase_lut = import_file(SRC / "T_PhaseLUT.png", f"{D}/Textures", "T_PhaseLUT")
+phase_lut.set_editor_property("srgb", False)
+phase_lut.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+phase_lut.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+phase_lut.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+phase_lut.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+phase_lut.set_editor_property("filter", unreal.TextureFilter.TF_BILINEAR)
+phase_lut.set_editor_property("never_stream", True)
+EAL.save_loaded_asset(phase_lut)
+
+
+def phase_node(mat, x, y):
+    """f(α) at this pixel's phase angle (Sun–surface–camera) for the body in row PhaseRow (sampled in HLSL: a plain
+    texture-sample node ignored its UV input here)."""
+    t = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x, y + 400)
+    t.set_editor_property("parameter_name", "PhaseLUT")
+    t.set_editor_property("texture", phase_lut)
+    t.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    f = custom(mat, "if (Row < 0) return 1.0;\n"
+                    "float a = acos(clamp(dot(normalize(L), normalize(V)), -1.0, 1.0)) / 3.14159265;\n"
+                    "float s = Lut.SampleLevel(LutSampler, float2(sqrt(a), (Row + 0.5) / Rows), 0).r;\n"
+                    "return exp2((s * 2.0 - 1.0) * R);", ["L", "V", "Row", "Rows", "Lut", "R"], F1, x + 400, y, "phase factor f")
+    wire(f, [(vec(mat, "SunDir", (1, 0, 0, 0), x, y), "", "L"), (node(mat, VWS, x, y + 100), "", "V"),
+             (scalar(mat, "PhaseRow", -1.0, x, y + 200), "", "Row"),
+             (scalar(mat, "PhaseRows", float(PROWS["height"]), x, y + 300), "", "Rows"), (t, "", "Lut"),
+             (scalar(mat, "PhaseLogRange", float(PROWS["log_range"]), x, y + 500), "", "R")])
+    return f
+
+
 # ── bodies ──
 # Every body is shaded from its TRUE direction to the Sun and its true sunlight (lux, 1/r²), not from the scene's one
 # directional light: in the log-compressed scene, directions between far bodies are not real. Radiance in cd/m²:
-#   Lommel–Seeliger (regolith):  L = w·E/π · 2μ0/(μ0+μ)    (disc at zero phase = w·E/π, so geometric albedo p = w)
-#   Lambert (clouds, air):       L = A·E/π · μ0            (geometric albedo p = 2A/3)
-# The map is rescaled so its area-weighted mean equals w or A, keeping its contrast and colours.
+#   Lommel–Seeliger (regolith):  L = p·E/π · 2μ0/(μ0+μ) · f(α)   (disc at zero phase = p·E/π: geometric albedo p. p is
+#                                not the single-scattering albedo w: for isotropic scatterers p = w/8)
+#   Lambert (clouds, air):       L = A·E/π · μ0 · f(α)            (geometric albedo p = 2A/3)
+# The map is rescaled so its area-weighted mean equals p or A, keeping its contrast and colours.
+# f(α) (py/phase_lut.py, one LUT row per body) bends each law's phase curve into the body's measured one at the local
+# phase angle α, so quarter phases and the Bond albedo are right (an LS Moon alone would be 4× too bright at quarter).
 # Lit = 1 hands shading to the engine's sun light instead (the body under the SkyAtmosphere; Lambert there too).
 m = fresh_material("M_Planet", f"{D}/Materials")
 t_alb = tex_param(m, "Albedo", placeholder, -1000, 0)
@@ -89,6 +123,7 @@ wire(sp, [(lit, "", "Lit"), (ecl, "", "Vis")])
 # A body smaller than a pixel is drawn a little larger and dimmer by the same factor (FluxScale = (true/drawn)²), so
 # it keeps its true total brightness instead of flickering out between pixels.
 flux = scalar(m, "FluxScale", 1.0, -1000, 1100)
+phase = phase_node(m, -1000, 3000)
 # City lights (Earth): night map in cd/m² (Data/photometry.json "earth"), on from 3° of Sun elevation down to −9°.
 night = custom(m,
     "float d = dot(normalize(N), normalize(L)); float k = saturate((0.05 - d) / 0.2);\n"
@@ -102,21 +137,24 @@ phot = custom(m,
     "float mu0 = saturate(dot(n, normalize(L)));\n"
     "float mu = saturate(dot(n, normalize(V)));\n"
     "float f = Model > 0.5 ? 2.0 * mu0 / max(mu0 + mu, 1e-4) : mu0;\n"
-    "return (1.0 - Lit) * B * E * (f / 3.14159265) * Vis * Flux + Night;",
-    ["B", "N", "V", "L", "E", "Model", "Lit", "Vis", "Flux", "Night"], F3, -300, 100, "photometric radiance + city lights, cd/m2")
+    "return (1.0 - Lit) * B * E * (f / 3.14159265) * Ph * Vis * Flux + Night;",
+    ["B", "N", "V", "L", "E", "Model", "Lit", "Vis", "Flux", "Night", "Ph"], F3, -300, 100, "photometric radiance + city lights, cd/m2")
 wire(phot, [(base, "", "B"), (node(m, NWS, -1000, 550), "", "N"), (node(m, VWS, -1000, 650), "", "V"),
             (vec(m, "SunDir", (1, 0, 0, 0), -1000, 750), "", "L"), (scalar(m, "Irradiance", 128000.0, -1000, 900), "", "E"),
             (scalar(m, "Model", 1.0, -1000, 1000), "", "Model"), (lit, "", "Lit"), (ecl, "", "Vis"), (flux, "", "Flux"),
-            (night, "", "Night")])
+            (night, "", "Night"), (phase, "", "Ph")])
 MEL.connect_material_property(bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(sp, "", MP.MP_SPECULAR)
 MEL.connect_material_property(scalar(m, "Roughness", 0.9, -300, 0), "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(phot, "", MP.MP_EMISSIVE_COLOR)
 MEL.recompile_material(m); EAL.save_loaded_asset(m)
 
-# ── the Sun ── photosphere 2.0e9 cd/m² at disc centre, Eddington limb darkening, colour of a 5772 K blackbody.
+# ── the Sun ── Eddington limb darkening, colour of a 5772 K blackbody. Disc-centre luminance derived so the drawn disc
+# gives exactly the sunlight that lights the bodies: E = L0 (1 − u/3) Ω at 1 AU (≈ 2.4e9 cd/m², the mean being 1.9e9).
 # The map only supplies granulation (its luminance relative to its mean); its orange tint is an artist's choice, dropped.
 SUN = PHOT["sun"]
+_s = SUN["radius_km"] / 149597870.7
+SUN_L0 = PHOT["solar_lux_1au"] / (2 * math.pi * (1 - math.sqrt(1 - _s * _s)) * (1 - SUN["limb_u"] / 3))
 s = fresh_material("M_Sun", f"{D}/Materials")
 s.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
 sun = custom(s,
@@ -126,7 +164,7 @@ sun = custom(s,
     ["C", "Mean", "Rgb", "I", "U", "N", "V", "Gran"], F3, -400, 0, "photosphere, cd/m2")
 wire(sun, [(tex_param(s, "Surface", placeholder, -900, 0), "RGB", "C"), (scalar(s, "Mean", MEAN["mean"]["sun"], -900, 250), "", "Mean"),
            (vec(s, "BlackbodyRgb", (*MEAN["sun_rgb"], 1), -900, 350), "", "Rgb"),
-           (scalar(s, "Intensity", SUN["center_luminance_cd_m2"], -900, 500), "", "I"), (scalar(s, "LimbU", SUN["limb_u"], -900, 600), "", "U"),
+           (scalar(s, "Intensity", SUN_L0, -900, 500), "", "I"), (scalar(s, "LimbU", SUN["limb_u"], -900, 600), "", "U"),
            (node(s, NWS, -900, 700), "", "N"), (node(s, VWS, -900, 800), "", "V"),
            # white-light granulation is ~10–15 % rms on 1000 km cells, invisible on the full disc; the map's blotches are art
            (scalar(s, "Granulation", SUN.get("granulation", 0.06), -900, 900), "", "Gran")])
@@ -223,8 +261,8 @@ if (mu <= -sqrt(max(0.0, 1 - (Rp / r) * (Rp / r)))) return 0;
 float3 tau = BR * HR * A.Ch(Rp / HR, Hc / HR, mu) + BM * HM * A.Ch(Rp / HM, Hc / HM, mu);
 float s = r / (Rp + 25.0);
 tau += O3 / sqrt(max(1e-4, 1 - s * s * (1 - mu * mu)));
-return At * E * saturate(mu) / 3.14159265 * exp(-tau) * Vis * Flux;""",
-    ["At", "E", "N", "L", "Vis", "Flux", "Rp", "Hc", "BR", "HR", "BM", "HM", "O3"], F3, -400, 0,
+return At * E * saturate(mu) / 3.14159265 * exp(-tau) * Vis * Flux * lerp(1.0, Ph, PhaseOn);""",
+    ["At", "E", "N", "L", "Vis", "Flux", "Rp", "Hc", "BR", "HR", "BM", "HM", "O3", "Ph", "PhaseOn"], F3, -400, 0,
     "cloud-top radiance, cd/m2 (sunlight through the air above)")
 wire(cl_em, [(cl_at, "", "At"), (scalar(cl, "Irradiance", 128000.0, -1000, 600), "", "E"), (node(cl, NWS, -1000, 700), "", "N"),
              (vec(cl, "SunDir", (1, 0, 0, 0), -1000, 800), "", "L"), (cl_ecl, "", "Vis"),
@@ -234,7 +272,9 @@ wire(cl_em, [(cl_at, "", "At"), (scalar(cl, "Irradiance", 128000.0, -1000, 600),
              (scalar(cl, "RayleighHeightKm", ATMO["hR"] / 1000, -1000, 1150), "", "HR"),
              (scalar(cl, "MieExtinctionPerKm", ATMO["mie"] * 1000 * 1.11, -1000, 1200), "", "BM"),
              (scalar(cl, "MieHeightKm", ATMO["hM"] / 1000, -1000, 1250), "", "HM"),
-             (vec(cl, "OzoneTau", (0.00065 * 15, 0.001881 * 15, 0.000085 * 15, 0), -1000, 1300), "", "O3")])
+             (vec(cl, "OzoneTau", (0.00065 * 15, 0.001881 * 15, 0.000085 * 15, 0), -1000, 1300), "", "O3"),
+             # Earth's measured phase curve, off while the engine lights the ground (under the SkyAtmosphere)
+             (phase_node(cl, -1000, 1700), "", "Ph"), (scalar(cl, "PhaseOn", 1.0, -1000, 1400), "", "PhaseOn")])
 MEL.connect_material_property(cl_em, "", MP.MP_EMISSIVE_COLOR)
 MEL.connect_material_property(op, "", MP.MP_OPACITY)
 MEL.recompile_material(cl); EAL.save_loaded_asset(cl)
@@ -314,9 +354,10 @@ for b in bodies:
         extra_s = [("CloudK", MEAN["earth"]["cloud_k"]), ("CloudThick", EARTH["cloud_thick_albedo"]),
                    ("CloudHeightRatio", EARTH["cloud_top_km"] / b["radius"]),
                    ("NightNits", EARTH["night_cd_m2"]), ("NightFloor", EARTH["night_floor"]), ("NightGamma", EARTH["night_gamma"])]
-        instance("MI_earth_clouds", cl)
+        instance("MI_earth_clouds", cl, (), [("PhaseRow", PROWS["rows"]["earth"])])
     instance(f"MI_{b['id']}", m, [("Albedo", t)] + extra_t, [("AlbedoScale", scale), ("Model", 1.0 if ph["model"] == "ls" else 0.0),
-                                                    ("Saturation", ph.get("saturation", 1.0))] + extra_s, vectors)
+                                                    ("Saturation", ph.get("saturation", 1.0)),
+                                                    ("PhaseRow", PROWS["rows"].get(b["id"], -1))] + extra_s, vectors)
     if b.get("rings") and (SRC / f"T_{b['id']}_ring.png").exists():
         mesh_path = f"{D}/Meshes/SM_Ring_{b['id']}"
         if EAL.does_asset_exist(mesh_path):

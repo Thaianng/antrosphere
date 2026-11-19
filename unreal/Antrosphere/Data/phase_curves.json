@@ -1,0 +1,384 @@
+{
+ "_doc": "Observed disk-integrated V-band (or nearest band) phase curves for the Antrosphere bodies. dmag[i] = m(alpha_deg[i]) - m(0) in magnitudes; Phi_obs(alpha) = 10^(-0.4*dmag), so Phi_obs(0) = 1 and p stays the zero-phase geometric albedo. Interpolate in dmag (not in Phi). 30 at 180 deg means dark. Negative dmag is real where it occurs (Venus glory near 1-3 deg, Titan forward-scattering haze above ~170 deg). measured_max_deg = largest phase angle covered by real data behind the curve (null = class default or range not verified); beyond it the curve is extrapolated as described in notes ('Lambert-power continuation' = Phi(am)*(Phi_Lambert(alpha)/Phi_Lambert(am))^k with k matching the measured slope at am). q = 2*integral Phi sin(alpha) dalpha computed from the fine-sampled curve. bond_albedo is the literature value (often bolometric, so not directly comparable with V-band p*q). One curve needs a different p from photometry.json to be self-consistent: moon p = 0.15 (ROLO zero-phase value including the opposition surge; the table's 0.12 is a surge-free intercept). Earth (0.242), Vesta (0.38), Pallas (0.15), Charon (0.38) and 67P (0.062) assume the corrected table values now in photometry.json. Built 2026-11-19; method, formulas and code in tests/phase_curves.md. Renderer note: f = Phi_obs/Phi_law diverges where the law's lit area vanishes (alpha -> 180); clamp it.",
+ "alpha_deg": [0, 0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180],
+ "bodies": {
+  "mercury": {
+   "dmag": [0.0, 0.016, 0.031, 0.062, 0.091, 0.12, 0.176, 0.229, 0.28, 0.328, 0.418, 0.5, 0.576, 0.679, 0.832, 0.969, 1.098, 1.225, 1.354, 1.487, 1.624, 1.914, 2.22, 2.538, 2.871, 3.231, 3.64, 4.132, 4.751, 5.542, 6.547, 7.795, 9.292, 30.0],
+   "measured_max_deg": 170,
+   "source": "Mallama & Hilton 2018, Astron. Comput. 25, 10 (arXiv 1808.01973) Eq. 2: 6th-order polynomial fit to SOHO + ground V photometry (Mallama et al. 2002), data 2-170 deg",
+   "bond_albedo": 0.088,
+   "bond_source": "NSSDC Mercury fact sheet, from Mallama et al. 2002 (recalled, not re-verified; the NSSDC planetary comparison table lists 0.068)",
+   "q": 0.48,
+   "notes": "0-2 deg: polynomial extrapolated (it includes the coherent-backscatter surge). >170 deg: Lambert-power continuation, k = 0.51."
+  },
+  "venus": {
+   "dmag": [0.0, 0.0, 0.0, -0.001, -0.001, -0.001, 0.0, 0.002, 0.004, 0.006, 0.014, 0.024, 0.036, 0.058, 0.106, 0.164, 0.232, 0.308, 0.391, 0.48, 0.574, 0.773, 0.983, 1.201, 1.428, 1.662, 1.91, 2.175, 2.466, 2.792, 3.167, 3.603, 3.669, 4.844],
+   "measured_max_deg": 179,
+   "source": "Mallama & Hilton 2018 Eqs. 3-4 (from Mallama et al. 2006): quartic for 0-163.7 deg, quadratic for 163.7-179 deg (forward scattering by H2SO4 haze); data 2-179 deg",
+   "bond_albedo": 0.76,
+   "bond_source": "Haus et al. 2016, Icarus 272, 178 (recalled; NSSDC lists 0.77)",
+   "q": 1.349,
+   "notes": "Glory: dmag slightly negative near 1-3 deg (real, Munoz et al. 2014). 179-180 deg: Eq. 4 continued, which keeps the forward-scattering brightening. dmag(180) stays ~4.8 mag because Venus near inferior conjunction is a lit haze ring; a per-pixel surface factor cannot make that ring (f -> infinity where the Lambert disc has no lit area), so clamp f in the renderer."
+  },
+  "earth": {
+   "dmag": [0.0, 0.0, 0.0, 0.0, 0.001, 0.001, 0.003, 0.006, 0.009, 0.013, 0.023, 0.036, 0.052, 0.08, 0.138, 0.21, 0.293, 0.384, 0.481, 0.583, 0.687, 0.897, 1.102, 1.295, 1.473, 1.633, 1.775, 1.897, 2.0, 2.085, 2.218, 2.479, 2.928, 30.0],
+   "measured_max_deg": 145,
+   "source": "Robinson 2026, PSJ 7, 12 (arXiv 2507.22258) Eq. 14 \"happy accident\" fit: Phi = P_HG(180-alpha; g = -0.33) / P_HG(180; g), f = 0.23; data DSCOVR 6-12 deg, EPOXI 58-77 deg, Galileo, LCROSS and Earthshine 28-145 deg (Robinson Fig. 1)",
+   "bond_albedo": 0.294,
+   "bond_source": "Robinson 2026: visual spherical albedo 0.294 +- 0.002 and phase integral 1.22 (physical-statistical model); bolometric 0.29 (Stephens et al. 2015)",
+   "q": 1.341,
+   "notes": "0-6 deg: HG is flat, no surge (Robinson notes the physical model rises slightly to full phase: p 0.242 vs f 0.23). >145 deg: Lambert-power continuation, k = 0.20; the HG alone would leave Phi(180) = 0.13. Pair with p = 0.242 (Robinson; now the photometry.json value)."
+  },
+  "moon": {
+   "dmag": [0.0, 0.03, 0.058, 0.111, 0.159, 0.203, 0.281, 0.347, 0.404, 0.454, 0.539, 0.611, 0.676, 0.763, 0.9, 1.031, 1.162, 1.293, 1.424, 1.557, 1.692, 1.972, 2.271, 2.597, 2.955, 3.353, 3.798, 4.302, 4.875, 5.529, 6.278, 7.134, 8.113, 30.0],
+   "measured_max_deg": 90,
+   "source": "ROLO lunar disk-reflectance model, Kieffer & Stone 2005, AJ 129, 2887: 553.8-nm coefficients a0-a3, d1-d3 and constants p1-p4 as distributed in GOA-UVa rimopy (data/coefficients.csv, coefficients.py), libration terms set to zero; >90 deg: increments of Allen's Astrophysical Quantities law V(1,a) = 0.21 + 0.026 a + 4e-9 a^4",
+   "bond_albedo": 0.11,
+   "bond_source": "NASA Moon fact sheet / Allen's Astrophysical Quantities (as cited in albedo_check.md); bolometric",
+   "q": 0.448,
+   "notes": "ROLO data cover 1.5-90 deg, waxing and waning averaged (odd selenographic terms zeroed); 0-1.5 deg from ROLO's exponential terms (the coherent-backscatter spike inside ~1 deg adds a few %: <= ~8% per Velikodsky et al. 2016). >90 deg: Allen's law increments (Rougier-era data; their range was not re-verified). IMPORTANT: this curve includes the opposition surge (0.45 mag between 0 and 6 deg) while the table p = 0.12 comes from Allen's V(1,0) = 0.21, a linear intercept without the surge. ROLO's own zero-phase disk-equivalent reflectance (= p) is 0.155 (A(7 deg) = 0.098). Use p = 0.15 with this curve; with p = 0.12 the Moon would be ~25% too dark at every phase above ~6 deg."
+  },
+  "mars": {
+   "dmag": [0.0, 0.006, 0.011, 0.023, 0.034, 0.045, 0.067, 0.089, 0.11, 0.131, 0.173, 0.214, 0.253, 0.311, 0.401, 0.485, 0.563, 0.634, 0.698, 0.756, 0.808, 0.93, 1.121, 1.38, 1.709, 2.106, 2.572, 3.107, 3.74, 4.532, 5.57, 7.053, 9.608, 30.0],
+   "measured_max_deg": 50,
+   "source": "Mallama & Hilton 2018 Eq. 6 (0-50 deg, ground-based, Mallama 2007) and Eq. 7 (50-120 deg: mean of the Mercury and Earth curves, an approximation, not data)",
+   "bond_albedo": 0.25,
+   "bond_source": "NSSDC Mars fact sheet (recalled, not re-verified)",
+   "q": 1.011,
+   "notes": "Measured only to 50 deg; 50-120 deg is the Mercury/Earth average of M&H; >120 deg Lambert-power continuation, k = 1.14. The polynomial has no sub-degree surge. Longitude and season terms L(e), L(Ls) (up to +-0.06 mag) omitted."
+  },
+  "jupiter": {
+   "dmag": [0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.004, 0.008, 0.014, 0.02, 0.036, 0.058, 0.084, 0.116, 0.171, 0.231, 0.293, 0.36, 0.431, 0.506, 0.586, 0.759, 0.954, 1.17, 1.409, 1.67, 1.948, 2.238, 2.528, 2.852, 3.278, 3.885, 4.931, 30.0],
+   "measured_max_deg": 130,
+   "source": "Mallama & Hilton 2018 Eq. 8 (0-12 deg, Mallama & Schmude 2012) + Eq. 9 (12-130 deg: Cassini ISS green-filter albedo polynomial of Mayorga et al. 2016, AJ 152, 209, offset -9.428 to join at 12 deg)",
+   "bond_albedo": 0.503,
+   "bond_source": "Li et al. 2018, Nat. Commun. 9, 3709 (bolometric, 0.503 +- 0.012)",
+   "q": 1.325,
+   "notes": ">130 deg: Lambert-power continuation, k = 0.47 (Mayorga et al. call their fit untrustworthy beyond ~130 deg). The Bond albedo is bolometric; the V-band spherical albedo is higher because Jupiter absorbs in the red and near-IR methane bands."
+  },
+  "saturn": {
+   "dmag": [0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.004, 0.008, 0.014, 0.02, 0.028, 0.038, 0.049, 0.069, 0.11, 0.161, 0.221, 0.289, 0.363, 0.444, 0.532, 0.723, 0.935, 1.164, 1.412, 1.678, 1.965, 2.275, 2.612, 2.983, 3.393, 3.924, 4.84, 30.0],
+   "measured_max_deg": 6.5,
+   "source": "Mallama & Hilton 2018 Eq. 11 (globe only, 0-6 deg: Jupiter shape with the synthetic V1(0) = -8.95 from Karkoschka 1998 ring-plane-crossing spectra) and Eq. 12 (6-150 deg: digitised Pioneer-based model of Dyudina et al. 2005, red light)",
+   "bond_albedo": 0.342,
+   "bond_source": "Hanel et al. 1983 (Voyager IRIS), 0.342 +- 0.030 (as quoted in albedo_check.md)",
+   "q": 1.359,
+   "notes": "Globe only, no rings. Earth-based data reach 6.5 deg; 6-150 deg is a model fit (red, not V). >150 deg Lambert-power continuation, k = 0.41. Eqs. 11 and 12 join within 0.001 mag at 6 deg."
+  },
+  "uranus": {
+   "dmag": [0.0, 0.002, 0.003, 0.007, 0.01, 0.014, 0.021, 0.028, 0.036, 0.043, 0.059, 0.076, 0.094, 0.122, 0.174, 0.23, 0.292, 0.359, 0.431, 0.508, 0.591, 0.771, 0.973, 1.196, 1.439, 1.704, 1.989, 2.295, 2.622, 2.97, 3.339, 3.76, 4.472, 30.0],
+   "measured_max_deg": 154,
+   "source": "Mallama & Hilton 2018 Eq. 15: quadratic fitted to the Voyager 2 radiometer phase curve of Pearl et al. 1990 (data 15.8-154 deg)",
+   "bond_albedo": 0.3,
+   "bond_source": "Pearl et al. 1990, Icarus 84, 12 (0.300 +- 0.049)",
+   "q": 1.304,
+   "notes": "No data below 15.8 deg (the quadratic gives 0.02 mag at 3 deg, more than the 0.003 mag Lockwood measured). >154 deg Lambert-power continuation, k = 0.32. Latitude term omitted."
+  },
+  "neptune": {
+   "dmag": [0.0, 0.002, 0.004, 0.008, 0.012, 0.016, 0.025, 0.033, 0.042, 0.051, 0.07, 0.089, 0.109, 0.141, 0.197, 0.259, 0.325, 0.396, 0.472, 0.552, 0.638, 0.823, 1.027, 1.251, 1.494, 1.756, 2.037, 2.338, 2.658, 3.015, 3.48, 4.144, 5.288, 30.0],
+   "measured_max_deg": 133,
+   "source": "Mallama & Hilton 2018 Eq. 17: quadratic fitted to the Voyager 2 radiometer phase curve of Pearl & Conrath 1991 (data 13.9-133.1 deg)",
+   "bond_albedo": 0.29,
+   "bond_source": "Pearl & Conrath 1991, JGR 96, 18921 (0.290 +- 0.067)",
+   "q": 1.25,
+   "notes": "No data below 13.9 deg. >133 deg Lambert-power continuation, k = 0.51. The secular brightening (Eq. 16) is not a phase effect."
+  },
+  "pluto": {
+   "dmag": [0.0, 0.191, 0.198, 0.211, 0.222, 0.232, 0.25, 0.267, 0.284, 0.301, 0.337, 0.375, 0.416, 0.479, 0.588, 0.696, 0.799, 0.897, 0.993, 1.088, 1.183, 1.382, 1.598, 1.836, 2.098, 2.387, 2.698, 3.029, 3.374, 3.745, 4.209, 5.014, 7.111, 30.0],
+   "measured_max_deg": 115,
+   "source": "Hapke fit (SHOE + CBOE + roughness; porosity K from h_S after Helfenstein & Shepard 2011, applied here as an overall factor) of Verbiscer et al. 2022, PSJ 3, 95, Table 14: w 0.917, theta 28, b 0.60, c -0.77, hS 0.035, BS0 0.21, hC 0.00014, BC0 0.18 (HST 0.005-1.74 deg + New Horizons LORRI/MVIC, alpha > 115 deg excluded)",
+   "bond_albedo": 0.41,
+   "bond_source": "Verbiscer et al. 2022 Table 18: q_V 0.80 +- 0.10, A_B 0.41 +- 0.06 (Buratti et al. 2017 preliminary 0.72 +- 0.07 assumed Triton's q)",
+   "q": 0.762,
+   "notes": "New Horizons data above 115 deg were excluded by the authors (haze). >115 deg is Hapke extrapolation without the haze; real Pluto shows a bright haze ring at high phase. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.688 instead, i.e. darker above ~90 deg."
+  },
+  "ceres": {
+   "dmag": [0.0, 0.067, 0.103, 0.16, 0.206, 0.246, 0.317, 0.38, 0.436, 0.489, 0.574, 0.646, 0.718, 0.826, 1.006, 1.186, 1.366, 1.546, 1.726, 1.906, 2.086, 2.446, 2.806, 3.166, 3.526, 3.886, 4.246, 4.606, 4.966, 5.358, 5.87, 6.6, 7.86, 30.0],
+   "measured_max_deg": 132,
+   "source": "IAU H,G with G = 0.12 (JPL SBDB) below 7 deg; Dawn VIR linear slope beta = 0.036 +- 0.002 mag/deg over 7-132 deg (Ciarniello et al. 2017, A&A 598, A130)",
+   "bond_albedo": null,
+   "bond_source": "not retrieved (Li et al. 2006 give one; not re-read)",
+   "q": 0.334,
+   "notes": "Joined at 7 deg. Check: Ciarniello V(1,1,0) = 3.48 (linear intercept) vs H = 3.34 implies a 0.14 mag surge; H,G(0.12) gives 0.29 mag. >132 deg Lambert-power continuation, k = 0.56."
+  },
+  "vesta": {
+   "dmag": [0.0, 0.022, 0.042, 0.079, 0.114, 0.146, 0.204, 0.256, 0.303, 0.346, 0.423, 0.492, 0.554, 0.641, 0.774, 0.902, 1.029, 1.158, 1.291, 1.426, 1.566, 1.856, 2.161, 2.482, 2.823, 3.19, 3.59, 4.037, 4.55, 5.164, 5.943, 7.043, 9.018, 30.0],
+   "measured_max_deg": null,
+   "source": "Hapke fit of Li et al. 2013, Icarus 226, 1252 (Dawn FC), as tabulated in Li et al. 2015, Asteroids IV (arXiv 1502.06302) Table 6: w 0.51, h 0.07, B0 1.7, g -0.24, theta 18",
+   "bond_albedo": 0.2,
+   "bond_source": "Li et al. 2013 (Dawn), 0.20 +- 0.02 (recalled via albedo_check.md, not re-read)",
+   "q": 0.506,
+   "notes": "Phase range of the fitted data not re-verified (Dawn approach/orbit plus ground data near opposition). JPL SBDB H,G gives G = 0.32. Pair with p = 0.38 (Dawn; now the photometry.json value). Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.498 instead, i.e. darker above ~90 deg."
+  },
+  "pallas": {
+   "dmag": [0.0, 0.068, 0.105, 0.162, 0.208, 0.249, 0.321, 0.384, 0.442, 0.495, 0.592, 0.681, 0.763, 0.877, 1.052, 1.214, 1.367, 1.515, 1.661, 1.805, 1.949, 2.244, 2.556, 2.896, 3.279, 3.722, 4.253, 4.908, 5.744, 6.848, 8.391, 10.915, 16.904, 30.0],
+   "measured_max_deg": 28,
+   "source": "IAU H,G (Bowell et al. 1989) with G = 0.11 (JPL SBDB, PDS3/MPC 17257); ground-based data",
+   "bond_albedo": null,
+   "bond_source": "not found",
+   "q": 0.358,
+   "notes": "Earth-based phase angles reach only ~25-28 deg; beyond that the H,G basis functions are the extrapolation (they were built on asteroid data to ~120 deg). Pair with p ~0.15 (Marsset et al. 2020; now the photometry.json value)."
+  },
+  "eros": {
+   "dmag": [0.0, 0.053, 0.096, 0.168, 0.226, 0.273, 0.347, 0.404, 0.45, 0.489, 0.553, 0.608, 0.657, 0.726, 0.839, 0.958, 1.083, 1.216, 1.355, 1.501, 1.653, 1.97, 2.304, 2.655, 3.024, 3.42, 3.852, 4.335, 4.894, 5.57, 6.449, 7.74, 10.28, 30.0],
+   "measured_max_deg": null,
+   "source": "Hapke fit of Li et al. 2004 (NEAR MSI), via Li et al. 2015 Table 6: w 0.43, h 0.022, B0 1.0, g -0.29, theta 28",
+   "bond_albedo": null,
+   "bond_source": "not retrieved",
+   "q": 0.455,
+   "notes": "Phase range of the NEAR fit not re-verified. JPL SBDB H,G gives G = 0.46. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.437 instead, i.e. darker above ~90 deg."
+  },
+  "bennu": {
+   "dmag": [0.0, 0.079, 0.122, 0.188, 0.243, 0.292, 0.377, 0.452, 0.521, 0.584, 0.702, 0.809, 0.908, 1.048, 1.261, 1.458, 1.644, 1.823, 1.996, 2.165, 2.333, 2.666, 3.004, 3.357, 3.733, 4.146, 4.617, 5.175, 5.877, 6.83, 8.262, 10.756, 16.745, 30.0],
+   "measured_max_deg": 100,
+   "source": "IAU H,G with G = -0.031 (Hergenrother et al. 2019, Nat. Commun. 10, 1291, via JPL SBDB); ground-based linear slope 0.040 mag/deg over 15-100 deg (Hergenrother et al. 2013)",
+   "bond_albedo": 0.016,
+   "bond_source": "Takir et al. 2015 / Emery et al. 2014 as quoted in search results (~0.015-0.017 +- 0.005; not re-read)",
+   "q": 0.266,
+   "notes": ""
+  },
+  "apophis": {
+   "dmag": [0.0, 0.058, 0.089, 0.137, 0.177, 0.212, 0.272, 0.326, 0.374, 0.419, 0.5, 0.575, 0.644, 0.741, 0.89, 1.029, 1.162, 1.293, 1.423, 1.553, 1.685, 1.961, 2.261, 2.596, 2.981, 3.439, 4.0, 4.709, 5.634, 6.865, 8.525, 11.086, 17.076, 30.0],
+   "measured_max_deg": null,
+   "source": "IAU H,G with G = 0.24 (Pravec et al. 2014, Icarus 233, 48, via JPL SBDB)",
+   "bond_albedo": null,
+   "bond_source": "not found",
+   "q": 0.443,
+   "notes": "Phase range of the Pravec fit not re-verified."
+  },
+  "halley": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT for comet nuclei: the 67P curve (Fornasier et al. 2015 Hapke, 535 nm)",
+   "bond_albedo": null,
+   "bond_source": "none",
+   "q": 0.222,
+   "notes": "Halley nucleus was never observed over a phase range; template only."
+  },
+  "encke": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT for comet nuclei: the 67P curve (Fornasier et al. 2015 Hapke, 535 nm)",
+   "bond_albedo": null,
+   "bond_source": "none",
+   "q": 0.222,
+   "notes": "Encke nucleus is measured steeper (linear coefficient ~0.06 mag/deg, Fernandez et al. 2000, recalled) than 67P (0.047); the JFC mean is 0.053 +- 0.016 mag/deg (Snodgrass et al. 2011, quoted by Fornasier et al. 2015)."
+  },
+  "halebopp": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT for comet nuclei: the 67P curve (Fornasier et al. 2015 Hapke, 535 nm)",
+   "bond_albedo": null,
+   "bond_source": "none",
+   "q": 0.222,
+   "notes": "Nucleus phase curve not measured; template only. In practice the coma dominates the brightness."
+  },
+  "ponsbrooks": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT for comet nuclei: the 67P curve (Fornasier et al. 2015 Hapke, 535 nm)",
+   "bond_albedo": null,
+   "bond_source": "none",
+   "q": 0.222,
+   "notes": "Nucleus phase curve not measured; template only. In practice the coma dominates the brightness."
+  },
+  "67p": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": 54,
+   "source": "Hapke fit to Rosetta OSIRIS disk-averaged photometry, Fornasier et al. 2015, A&A 583, A30 (arXiv 1505.06888) Table 3, 535 nm: w 0.037, g -0.42, B0 1.95, h 0.023, theta 15 (fixed); data 1.3-54 deg; H,G G = -0.13; linear slope 0.047 mag/deg (>7 deg)",
+   "bond_albedo": 0.0123,
+   "bond_source": "Fornasier et al. 2015 Table 3 (Hapke-derived, 535 nm)",
+   "q": 0.222,
+   "notes": ">54 deg: Hapke extrapolation; roughness was fixed, so the large-phase fall-off is uncertain. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.221 instead, i.e. darker above ~90 deg."
+  },
+  "neowise": {
+   "dmag": [0.0, 0.066, 0.124, 0.223, 0.305, 0.375, 0.487, 0.576, 0.649, 0.712, 0.817, 0.907, 0.988, 1.102, 1.29, 1.482, 1.683, 1.89, 2.104, 2.32, 2.539, 2.978, 3.415, 3.849, 4.283, 4.723, 5.177, 5.658, 6.186, 6.793, 7.54, 8.572, 10.388, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT for comet nuclei: the 67P curve (Fornasier et al. 2015 Hapke, 535 nm)",
+   "bond_albedo": null,
+   "bond_source": "none",
+   "q": 0.222,
+   "notes": "Nucleus phase curve not measured; template only. In practice the coma dominates the brightness."
+  },
+  "phobos": {
+   "dmag": [0.0, 0.033, 0.062, 0.115, 0.164, 0.209, 0.29, 0.362, 0.426, 0.485, 0.59, 0.682, 0.766, 0.882, 1.061, 1.233, 1.404, 1.578, 1.756, 1.936, 2.121, 2.498, 2.885, 3.282, 3.691, 4.117, 4.568, 5.058, 5.608, 6.258, 7.081, 8.264, 10.513, 30.0],
+   "measured_max_deg": 100,
+   "source": "Hapke fit to Mars Express HRSC/SRC disk-integrated photometry, Fornasier et al. 2024, A&A 686, A203 (arXiv 2403.12156) Table 1, green: w 0.074, g -0.301, B0 2.283, h 0.05728, theta 24; SRC 0.1-17 deg, HRSC mostly 10-100 deg; linear slope 0.0307 mag/deg",
+   "bond_albedo": 0.0157,
+   "bond_source": "Fornasier et al. 2024 Table 3 (green, disk-resolved Hapke); their Table 2 q ~0.31",
+   "q": 0.312,
+   "notes": "Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.304 instead, i.e. darker above ~90 deg."
+  },
+  "deimos": {
+   "dmag": [0.0, 0.029, 0.055, 0.103, 0.147, 0.187, 0.26, 0.324, 0.382, 0.434, 0.528, 0.61, 0.686, 0.789, 0.949, 1.104, 1.257, 1.413, 1.572, 1.734, 1.898, 2.236, 2.583, 2.938, 3.304, 3.685, 4.089, 4.528, 5.021, 5.602, 6.339, 7.398, 9.412, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: Phobos curve (Fornasier et al. 2024) with dmag scaled by 0.90 so that q = 0.38 (Thomas et al. 1996, quoted by Fornasier et al. 2024)",
+   "bond_albedo": 0.0258,
+   "bond_source": "q = 0.38 (Thomas et al. 1996, as quoted by Fornasier et al. 2024) times p 0.068 (a visual spherical albedo, not bolometric)",
+   "q": 0.38,
+   "notes": "Deimos is smoother (regolith-filled) than Phobos and less steep; only q was matched, the shape is that of Phobos."
+  },
+  "io": {
+   "dmag": [0.0, 0.004, 0.009, 0.017, 0.026, 0.035, 0.052, 0.07, 0.088, 0.106, 0.142, 0.179, 0.217, 0.274, 0.373, 0.475, 0.582, 0.693, 0.809, 0.93, 1.056, 1.328, 1.627, 1.959, 2.331, 2.751, 3.227, 3.767, 4.38, 5.14, 6.137, 7.559, 10.011, 30.0],
+   "measured_max_deg": 125,
+   "source": "Cassini ISS CL1-GRN disk-integrated polynomial, Mayorga, Charbonneau & Thorngren 2020 (arXiv 2009.05467) Table 5: f(a) = 6.214520e-01 a^0 + -9.898741e-03 a^1 + 4.331736e-05 a^2 + 1.745495e-08 a^3 + -3.288270e-10 a^4 (a in deg); data mostly 0-25 deg, constraints at 60-140 deg",
+   "bond_albedo": null,
+   "bond_source": "Rathbun et al. 2004 (not retrieved)",
+   "q": 0.772,
+   "notes": "Normalised to f(0) = 0.621 (~ table p). Used to 125 deg (the polynomial flattens or turns negative near 140); beyond, Lambert-power continuation, k = 1.09. No resolved sub-degree surge (Europa's is very narrow: Hapke h = 0.0016, Domingue et al. 1997)."
+  },
+  "europa": {
+   "dmag": [0.0, 0.002, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.051, 0.062, 0.084, 0.108, 0.132, 0.17, 0.238, 0.311, 0.391, 0.477, 0.569, 0.668, 0.774, 1.01, 1.281, 1.593, 1.957, 2.386, 2.899, 3.529, 4.306, 5.279, 6.555, 8.376, 11.515, 30.0],
+   "measured_max_deg": 120,
+   "source": "Cassini ISS CL1-GRN disk-integrated polynomial, Mayorga, Charbonneau & Thorngren 2020 (arXiv 2009.05467) Table 5: f(a) = 6.607930e-01 a^0 + -5.872271e-03 a^1 + -4.206296e-05 a^2 + 5.690905e-07 a^3 + -1.486222e-09 a^4 (a in deg); data mostly 0-25 deg, constraints at 60-140 deg",
+   "bond_albedo": 0.68,
+   "bond_source": "Grundy et al. 2007 as compiled in arXiv 2205.12805 (0.68); a Galileo PPR re-analysis gives 0.64 +- 0.06",
+   "q": 0.978,
+   "notes": "Normalised to f(0) = 0.661 (~ table p). Used to 120 deg (the polynomial flattens or turns negative near 140); beyond, Lambert-power continuation, k = 1.40. No resolved sub-degree surge (Europa's is very narrow: Hapke h = 0.0016, Domingue et al. 1997)."
+  },
+  "ganymede": {
+   "dmag": [0.0, 0.004, 0.008, 0.016, 0.024, 0.032, 0.048, 0.064, 0.081, 0.097, 0.13, 0.163, 0.197, 0.249, 0.337, 0.427, 0.521, 0.618, 0.719, 0.824, 0.934, 1.168, 1.427, 1.719, 2.054, 2.451, 2.943, 3.61, 4.499, 5.613, 7.074, 9.159, 12.752, 30.0],
+   "measured_max_deg": 120,
+   "source": "Cassini ISS CL1-GRN disk-integrated polynomial, Mayorga, Charbonneau & Thorngren 2020 (arXiv 2009.05467) Table 5: f(a) = 4.283280e-01 a^0 + -6.268761e-03 a^1 + 2.914738e-05 a^2 + -5.598929e-08 a^3 + 7.891153e-11 a^4 (a in deg); data mostly 0-25 deg, constraints at 60-140 deg",
+   "bond_albedo": 0.35,
+   "bond_source": "compilation in arXiv 2205.12805: 0.32-0.39",
+   "q": 0.87,
+   "notes": "Normalised to f(0) = 0.428 (~ table p). Used to 120 deg (the polynomial flattens or turns negative near 140); beyond, Lambert-power continuation, k = 1.60. No resolved sub-degree surge (Europa's is very narrow: Hapke h = 0.0016, Domingue et al. 1997)."
+  },
+  "callisto": {
+   "dmag": [0.0, 0.006, 0.012, 0.025, 0.038, 0.05, 0.075, 0.1, 0.126, 0.151, 0.202, 0.253, 0.304, 0.382, 0.512, 0.643, 0.776, 0.91, 1.044, 1.18, 1.316, 1.592, 1.874, 2.168, 2.483, 2.84, 3.275, 3.872, 4.681, 5.694, 7.024, 8.921, 12.191, 30.0],
+   "measured_max_deg": 120,
+   "source": "Cassini ISS CL1-GRN disk-integrated polynomial, Mayorga, Charbonneau & Thorngren 2020 (arXiv 2009.05467) Table 5: f(a) = 1.825350e-01 a^0 + -4.198701e-03 a^1 + 4.260496e-05 a^2 + -2.216542e-07 a^3 + 4.628491e-10 a^4 (a in deg); data mostly 0-25 deg, constraints at 60-140 deg",
+   "bond_albedo": 0.13,
+   "bond_source": "compilation in arXiv 2205.12805: 0.13 (global)",
+   "q": 0.643,
+   "notes": "Normalised to f(0) = 0.183 (~ table p). Used to 120 deg (the polynomial flattens or turns negative near 140); beyond, Lambert-power continuation, k = 1.45. No resolved sub-degree surge (Europa's is very narrow: Hapke h = 0.0016, Domingue et al. 1997)."
+  },
+  "mimas": {
+   "dmag": [0.0, 0.161, 0.221, 0.276, 0.305, 0.324, 0.351, 0.371, 0.388, 0.406, 0.441, 0.479, 0.52, 0.587, 0.706, 0.829, 0.948, 1.063, 1.173, 1.28, 1.385, 1.598, 1.823, 2.068, 2.341, 2.644, 2.98, 3.346, 3.737, 4.152, 4.625, 5.319, 6.845, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: Rhea Hapke template (see rhea) with its narrow CBOE re-solved so p = 0.962 (Verbiscer et al. 2007)",
+   "bond_albedo": null,
+   "bond_source": "Howett et al. 2010 (value not retrieved)",
+   "q": 0.633,
+   "notes": "No body-specific phase function retrieved (Buratti & Veverka 1984 measured Voyager phase coefficients 2-68 deg for Mimas, Tethys and Dione; not retrieved). Added B_C0 = 0.16."
+  },
+  "enceladus": {
+   "dmag": [0.0, 0.212, 0.274, 0.318, 0.337, 0.35, 0.367, 0.38, 0.391, 0.401, 0.421, 0.443, 0.466, 0.505, 0.581, 0.667, 0.761, 0.863, 0.969, 1.079, 1.194, 1.434, 1.694, 1.981, 2.303, 2.671, 3.099, 3.606, 4.225, 5.008, 6.063, 7.66, 11.188, 30.0],
+   "measured_max_deg": 43,
+   "source": "Hapke fit of Verbiscer & Veverka 1994, Icarus 110, 155: w 0.998, HG g -0.399, B0 0.21, h 0.014, roughness 14 deg (whole-disk value; 6 deg disk-resolved); Voyager 13-43 deg + ground CCD; plus a narrow coherent-backscatter term (hC 0.003, assumed) whose amplitude is solved so p = 1.375 (Verbiscer et al. 2007, Science 315, 815)",
+   "bond_albedo": 0.81,
+   "bond_source": "Howett et al. 2010, Icarus 206, 573 (Cassini CIRS, bolometric, 0.81 +- 0.04)",
+   "q": 0.696,
+   "notes": "Base Hapke p = 1.056 (VV1994 quote p 0.99, q 0.92 for their older p). Added CBOE B_C0 = 0.30 reproduces the amplitude of the HST near-zero surge; its width is assumed. >43 deg: Hapke extrapolation; Cassini large-phase data not used. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.890 instead, i.e. darker above ~90 deg."
+  },
+  "tethys": {
+   "dmag": [0.0, 0.131, 0.17, 0.202, 0.219, 0.23, 0.246, 0.258, 0.269, 0.279, 0.299, 0.321, 0.344, 0.383, 0.459, 0.545, 0.64, 0.741, 0.847, 0.958, 1.072, 1.312, 1.573, 1.859, 2.181, 2.549, 2.977, 3.485, 4.103, 4.886, 5.941, 7.538, 11.066, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: Enceladus Hapke template (see enceladus) with its narrow CBOE re-solved so p = 1.229 (Verbiscer et al. 2007)",
+   "bond_albedo": null,
+   "bond_source": "Howett et al. 2010 (value not retrieved)",
+   "q": 0.779,
+   "notes": "No body-specific phase function retrieved (Buratti & Veverka 1984 measured Voyager phase coefficients 2-68 deg for Mimas, Tethys and Dione; not retrieved). Added B_C0 = 0.16."
+  },
+  "dione": {
+   "dmag": [0.0, 0.188, 0.255, 0.313, 0.343, 0.363, 0.39, 0.41, 0.428, 0.445, 0.481, 0.519, 0.56, 0.626, 0.746, 0.869, 0.988, 1.103, 1.213, 1.32, 1.425, 1.638, 1.862, 2.108, 2.381, 2.684, 3.02, 3.386, 3.777, 4.192, 4.665, 5.359, 6.885, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: Rhea Hapke template (see rhea) with its narrow CBOE re-solved so p = 0.998 (Verbiscer et al. 2007)",
+   "bond_albedo": 0.63,
+   "bond_source": "Howett et al. 2010 as quoted by later work: 0.63 +- 0.15 (Howett et al. 2014 revise to 0.44 +- 0.13)",
+   "q": 0.61,
+   "notes": "No body-specific phase function retrieved (Buratti & Veverka 1984 measured Voyager phase coefficients 2-68 deg for Mimas, Tethys and Dione; not retrieved). Added B_C0 = 0.20."
+  },
+  "rhea": {
+   "dmag": [0.0, 0.151, 0.208, 0.262, 0.29, 0.309, 0.336, 0.356, 0.374, 0.391, 0.426, 0.464, 0.505, 0.572, 0.691, 0.814, 0.934, 1.048, 1.159, 1.265, 1.37, 1.583, 1.808, 2.054, 2.326, 2.629, 2.965, 3.331, 3.723, 4.138, 4.61, 5.304, 6.831, 30.0],
+   "measured_max_deg": 68,
+   "source": "Hapke 2P-HG fits of Domingue, Hartman & Verbiscer 1997, Icarus 128, 28, Table IV, 0.55 um, leading (w 0.986, B0 0.46, h 0.0071, b 0.575, c2 0.331, theta 15) and trailing (0.951, 0.44, 0.0074, 0.567, 0.323, 16) hemispheres averaged in flux; plus narrow CBOE (hC 0.003, assumed) solved so p = 0.949 (Verbiscer et al. 2007)",
+   "bond_albedo": 0.57,
+   "bond_source": "Howett et al. 2014 as quoted (0.59 +- 0.11 leading, 0.56 +- 0.13 trailing); the Howett et al. 2010 value was not retrieved",
+   "q": 0.642,
+   "notes": "Base Hapke p (mean of L/T) = 0.832 (Domingue et al. 1995 quote Ap 0.88 L / 0.73 T); added B_C0 = 0.14. Voyager clear-filter coverage 2-68 deg (Buratti & Veverka 1984); the largest phase in the Domingue data set was not verified. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.732 (leading hemisphere) instead, i.e. darker above ~90 deg."
+  },
+  "titan": {
+   "dmag": [0.0, 0.001, 0.001, 0.002, 0.004, 0.005, 0.007, 0.01, 0.012, 0.015, 0.019, 0.024, 0.032, 0.044, 0.064, 0.103, 0.143, 0.194, 0.246, 0.296, 0.346, 0.472, 0.597, 0.729, 0.879, 1.041, 1.188, 1.325, 1.375, 1.309, 1.188, 0.796, 0.085, -2.942],
+   "measured_max_deg": 166,
+   "source": "Cassini ISS CL1_GRN (569 nm) whole-disk phase curve and its Monte Carlo RT model, Garcia Munoz, Lavvas & West 2017, Nat. Astron. 1, 0114 (arXiv 1704.07460) Fig. 1; model curve digitised by eye (about +-0.005 in Ag*Phi), normalised to Ag*Phi(0) = 0.227; model limit Ag*Phi(180) -> 3.41 (their figure); 176-178 deg values interpolated (log) by me",
+   "bond_albedo": 0.265,
+   "bond_source": "Li et al. 2011 (bolometric, 0.265 +- 0.03, as cited in albedo_check.md); Garcia Munoz et al. 2017 give q = 1.97 at 569 nm",
+   "q": 2.097,
+   "notes": "Data 0-166 deg; above that the authors' model. Twilight is brighter than full phase (forward-scattering haze): dmag < 0 above ~170 deg. A per-pixel surface factor cannot make the limb ring, so clamp f and draw the haze ring separately. The Bond albedo is bolometric (CH4 bands absorb in the near-IR), so p*q at 569 nm is far above it."
+  },
+  "iapetus": {
+   "dmag": [0.0, 0.145, 0.2, 0.255, 0.286, 0.307, 0.337, 0.359, 0.379, 0.398, 0.436, 0.476, 0.518, 0.587, 0.71, 0.837, 0.96, 1.079, 1.193, 1.304, 1.412, 1.63, 1.859, 2.108, 2.382, 2.687, 3.024, 3.391, 3.783, 4.2, 4.674, 5.368, 6.896, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: flux mixture of a dark C-type Hapke curve (Helfenstein & Veverka 1989 average C, via Li et al. 2015 Table 6; p ~0.03 over half the disc) and the Rhea curve (p ~0.47 over the other half)",
+   "bond_albedo": null,
+   "bond_source": "Howett et al. 2010 / Blackburn et al. 2011 (values not retrieved)",
+   "q": 0.618,
+   "notes": "The real curve depends on which hemisphere faces the observer (Cassini Regio vs trailing side). The bright half dominates the flux, so the mixture is close to the Rhea shape."
+  },
+  "miranda": {
+   "dmag": [0.0, 0.024, 0.047, 0.09, 0.128, 0.164, 0.226, 0.28, 0.326, 0.366, 0.435, 0.493, 0.545, 0.616, 0.725, 0.832, 0.937, 1.043, 1.149, 1.256, 1.365, 1.591, 1.832, 2.094, 2.383, 2.704, 3.063, 3.469, 3.931, 4.459, 5.062, 5.753, 6.543, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: this file's lunar curve with dmag scaled by 0.81 so that p*q equals the Voyager Bond albedo estimate of Veverka et al. 1987, JGR 92, 14895 (~0.2; ~0.1 for Umbriel)",
+   "bond_albedo": 0.2,
+   "bond_source": "Veverka et al. 1987 (abstract: q 0.5-0.65, Bond ~0.1 Umbriel, ~0.2 the others; relative to Voyager-era p)",
+   "q": 0.625,
+   "notes": "Veverka et al. found lunar-like roughness for Titania, Umbriel and Oberon (Ariel rougher). The table p (Karkoschka 2001) is ~30% above Voyager p because it includes the near-zero surge, so q relative to the table p is below Veverka's 0.5-0.65; target q = 0.62. Near-opposition shape (Karkoschka 2001, HST) not retrieved."
+  },
+  "ariel": {
+   "dmag": [0.0, 0.033, 0.064, 0.123, 0.176, 0.225, 0.311, 0.384, 0.447, 0.503, 0.597, 0.677, 0.748, 0.845, 0.996, 1.142, 1.287, 1.431, 1.577, 1.724, 1.874, 2.184, 2.515, 2.875, 3.271, 3.712, 4.205, 4.763, 5.397, 6.121, 6.95, 7.898, 8.982, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: this file's lunar curve with dmag scaled by 1.11 so that p*q equals the Voyager Bond albedo estimate of Veverka et al. 1987, JGR 92, 14895 (~0.2; ~0.1 for Umbriel)",
+   "bond_albedo": 0.2,
+   "bond_source": "Veverka et al. 1987 (abstract: q 0.5-0.65, Bond ~0.1 Umbriel, ~0.2 the others; relative to Voyager-era p)",
+   "q": 0.377,
+   "notes": "Veverka et al. found lunar-like roughness for Titania, Umbriel and Oberon (Ariel rougher). The table p (Karkoschka 2001) is ~30% above Voyager p because it includes the near-zero surge, so q relative to the table p is below Veverka's 0.5-0.65; target q = 0.38. Near-opposition shape (Karkoschka 2001, HST) not retrieved."
+  },
+  "umbriel": {
+   "dmag": [0.0, 0.033, 0.064, 0.122, 0.174, 0.222, 0.307, 0.38, 0.442, 0.497, 0.591, 0.67, 0.74, 0.836, 0.985, 1.129, 1.273, 1.416, 1.56, 1.705, 1.853, 2.16, 2.487, 2.843, 3.236, 3.671, 4.159, 4.711, 5.338, 6.055, 6.874, 7.812, 8.884, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: this file's lunar curve with dmag scaled by 1.10 so that p*q equals the Voyager Bond albedo estimate of Veverka et al. 1987, JGR 92, 14895 (~0.2; ~0.1 for Umbriel)",
+   "bond_albedo": 0.1,
+   "bond_source": "Veverka et al. 1987 (abstract: q 0.5-0.65, Bond ~0.1 Umbriel, ~0.2 the others; relative to Voyager-era p)",
+   "q": 0.385,
+   "notes": "Veverka et al. found lunar-like roughness for Titania, Umbriel and Oberon (Ariel rougher). The table p (Karkoschka 2001) is ~30% above Voyager p because it includes the near-zero surge, so q relative to the table p is below Veverka's 0.5-0.65; target q = 0.38. Near-opposition shape (Karkoschka 2001, HST) not retrieved."
+  },
+  "titania": {
+   "dmag": [0.0, 0.026, 0.05, 0.095, 0.136, 0.174, 0.24, 0.297, 0.346, 0.389, 0.462, 0.524, 0.579, 0.654, 0.771, 0.884, 0.996, 1.108, 1.221, 1.335, 1.45, 1.69, 1.946, 2.225, 2.532, 2.873, 3.255, 3.686, 4.178, 4.738, 5.379, 6.113, 6.953, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: this file's lunar curve with dmag scaled by 0.86 so that p*q equals the Voyager Bond albedo estimate of Veverka et al. 1987, JGR 92, 14895 (~0.2; ~0.1 for Umbriel)",
+   "bond_albedo": 0.2,
+   "bond_source": "Veverka et al. 1987 (abstract: q 0.5-0.65, Bond ~0.1 Umbriel, ~0.2 the others; relative to Voyager-era p)",
+   "q": 0.571,
+   "notes": "Veverka et al. found lunar-like roughness for Titania, Umbriel and Oberon (Ariel rougher). The table p (Karkoschka 2001) is ~30% above Voyager p because it includes the near-zero surge, so q relative to the table p is below Veverka's 0.5-0.65; target q = 0.57. Near-opposition shape (Karkoschka 2001, HST) not retrieved."
+  },
+  "oberon": {
+   "dmag": [0.0, 0.023, 0.046, 0.088, 0.126, 0.16, 0.221, 0.273, 0.319, 0.358, 0.425, 0.482, 0.533, 0.602, 0.71, 0.814, 0.917, 1.02, 1.124, 1.228, 1.335, 1.556, 1.792, 2.048, 2.331, 2.645, 2.996, 3.394, 3.846, 4.362, 4.952, 5.628, 6.4, 30.0],
+   "measured_max_deg": null,
+   "source": "CLASS DEFAULT: this file's lunar curve with dmag scaled by 0.79 so that p*q equals the Voyager Bond albedo estimate of Veverka et al. 1987, JGR 92, 14895 (~0.2; ~0.1 for Umbriel)",
+   "bond_albedo": 0.2,
+   "bond_source": "Veverka et al. 1987 (abstract: q 0.5-0.65, Bond ~0.1 Umbriel, ~0.2 the others; relative to Voyager-era p)",
+   "q": 0.645,
+   "notes": "Veverka et al. found lunar-like roughness for Titania, Umbriel and Oberon (Ariel rougher). The table p (Karkoschka 2001) is ~30% above Voyager p because it includes the near-zero surge, so q relative to the table p is below Veverka's 0.5-0.65; target q = 0.65. Near-opposition shape (Karkoschka 2001, HST) not retrieved."
+  },
+  "triton": {
+   "dmag": [0.0, 0.172, 0.178, 0.183, 0.188, 0.191, 0.199, 0.207, 0.214, 0.223, 0.24, 0.259, 0.28, 0.312, 0.368, 0.428, 0.491, 0.558, 0.63, 0.708, 0.792, 0.981, 1.203, 1.46, 1.756, 2.095, 2.479, 2.907, 3.368, 3.852, 4.382, 5.17, 7.159, 30.0],
+   "measured_max_deg": null,
+   "source": "Hapke fit of Verbiscer et al. 2022 Table 14 (w 0.9999, theta 27, b 0.63, c -0.94, hS 0.495, BS0 0.47, hC 0.00055, BC0 0.17; ground/HST near opposition + Voyager 2 disk-integrated data)",
+   "bond_albedo": 0.81,
+   "bond_source": "Verbiscer et al. 2022 Table 18: q_V 0.94 +- 0.04, A_B 0.81 +- 0.04",
+   "q": 1.019,
+   "notes": "Largest Voyager phase angle in the fitted data not verified. Forward-scattering surface (c < 0), so the curve is shallow. Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.836 instead, i.e. darker above ~90 deg."
+  },
+  "charon": {
+   "dmag": [0.0, 0.233, 0.328, 0.404, 0.438, 0.459, 0.49, 0.516, 0.539, 0.561, 0.602, 0.641, 0.679, 0.734, 0.824, 0.914, 1.005, 1.098, 1.194, 1.295, 1.4, 1.624, 1.872, 2.146, 2.45, 2.791, 3.177, 3.62, 4.14, 4.772, 5.59, 6.769, 8.987, 30.0],
+   "measured_max_deg": 170,
+   "source": "Hapke fit of Verbiscer et al. 2022 Table 14 (w 0.485, theta 23, b 0.059, c 1.95, hS 0.19, BS0 1.00, hC 0.0047, BC0 0.47; refit of Howett et al. 2021 New Horizons data); New Horizons coverage to 170 deg per Buratti et al. 2019, ApJL 874, L3",
+   "bond_albedo": 0.25,
+   "bond_source": "Verbiscer et al. 2022 Table 18: q_V 0.60 +- 0.06, A_B 0.25 +- 0.04 (Buratti et al. 2019: q 0.70 +- 0.04, A_B 0.29 +- 0.05)",
+   "q": 0.585,
+   "notes": "Evaluated with the analytic disk-integrated Hapke 1981/1984 formula (roughness factor K(theta,alpha) = exp(-0.32 t sqrt(tan t tan(a/2)) - 0.52 t tan t tan(a/2))), the form used by the original fits; direct numerical disc integration of the same parameters with the facet-level Hapke 1984 shadowing gives q = 0.554 instead, i.e. darker above ~90 deg."
+  }
+ }
+}
