@@ -59,6 +59,10 @@ void AUniverse::LoadCrafts()
 			const TArray<TSharedPtr<FJsonValue>>* Up;
 			if ((*P)->TryGetArrayField(TEXT("model_up"), Up) && Up->Num() == 3)
 				C.ModelUp = FVector((*Up)[0]->AsNumber(), (*Up)[1]->AsNumber(), (*Up)[2]->AsNumber()).GetSafeNormal(UE_SMALL_NUMBER, FVector::ZAxisVector);
+			(*P)->TryGetNumberField(TEXT("radius_km"), C.SurfaceRadiusKm);
+			const TArray<TSharedPtr<FJsonValue>>* Nrm;
+			if ((*P)->TryGetArrayField(TEXT("normal"), Nrm) && Nrm->Num() == 3)
+				C.SurfaceNormal = FVector((*Nrm)[0]->AsNumber(), (*Nrm)[1]->AsNumber(), (*Nrm)[2]->AsNumber()).GetSafeNormal();
 			C.Place = Mode == TEXT("surface") ? ECraftPlace::Surface : Mode == TEXT("L1") ? ECraftPlace::L1 : Mode == TEXT("L2") ? ECraftPlace::L2
 				: Mode == TEXT("trailing") ? ECraftPlace::Trailing : Mode == TEXT("helio") ? ECraftPlace::Helio : ECraftPlace::Orbit;
 			C.BodyId = FName(*BodyId);
@@ -317,7 +321,8 @@ FVector AUniverse::CraftKmOf(int32 I) const
 	{
 		const double La = C.LatDeg * Astro::Deg, Lo = C.LonDeg * Astro::Deg;
 		const FVector G(FMath::Cos(La) * FMath::Cos(Lo), FMath::Cos(La) * FMath::Sin(Lo), FMath::Sin(La));
-		return P + Bodies.Orientation(C.Body, JD, PosKm).TransformVector(G).GetSafeNormal() * R;
+		// on a real shape (67P), where the ray towards the site leaves the surface; else on the sphere
+		return P + Bodies.Orientation(C.Body, JD, PosKm).TransformVector(G).GetSafeNormal() * (C.SurfaceRadiusKm > 0 ? C.SurfaceRadiusKm : R);
 	}
 	// Sun–Earth L1 / L2, 1.5 million km sunward / anti-sunward, on a halo orbit a few 10⁵ km off the line
 	case ECraftPlace::L1: return PosKm[Earth] + (PosKm[Sun] - PosKm[Earth]).GetSafeNormal() * 1.5e6 + Side * 2.0e5;
@@ -384,7 +389,9 @@ FQuat AUniverse::CraftRotationOf(int32 I) const
 		return FQuat(FMatrix(W[0], W[1], W[2], FVector::ZeroVector)).GetNormalized();
 	}
 	const FMatrix M = Bodies.Orientation(C.Body, JD, PosKm);
-	const FVector Up = (CraftKmOf(I) - PosKm[C.Body]).GetSafeNormal();
+	// upright on the local vertical; on a real shape, square to the facet it stands on (Philae on Abydos's slope)
+	const FVector Up = C.SurfaceNormal.IsNearlyZero() ? (CraftKmOf(I) - PosKm[C.Body]).GetSafeNormal()
+		: FVector(M.TransformVector(C.SurfaceNormal)).GetSafeNormal();
 	FVector North = M.TransformVector(FVector::ZAxisVector);
 	North = (North - FVector::DotProduct(North, Up) * Up).GetSafeNormal(UE_SMALL_NUMBER, FVector::XAxisVector);
 	// the model's own up axis (Z, unless the catalog says otherwise: Huygens's model lies on its side) to the local vertical
@@ -480,8 +487,10 @@ double AUniverse::CraftGroundLux(int32 I) const
 	const FVector Km = CraftKmOf(I);
 	const FVector FromSun = Km - PosKm[Sun];
 	const double R = FMath::Max(FromSun.Size(), L[Sun].RadiusKm) / Astro::AU;
-	// its own world hides the Sun below the horizon (the planet casts no shadow map), the disc setting over its diameter
-	const FVector Up = (Km - PosKm[C.Body]).GetSafeNormal();
+	// its own world hides the Sun below the horizon (the planet casts no shadow map), the disc setting over its diameter;
+	// on a real shape the horizon is the facet's (its cliffs cast no shadow either)
+	const FVector Up = C.SurfaceNormal.IsNearlyZero() ? (Km - PosKm[C.Body]).GetSafeNormal()
+		: FVector(Bodies.Orientation(C.Body, JD, PosKm).TransformVector(C.SurfaceNormal)).GetSafeNormal();
 	const double Elev = FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, -FromSun.GetSafeNormal()), -1.0, 1.0));
 	const double SunR = FMath::Atan(L[Sun].RadiusKm / FromSun.Size());
 	double Transmit = 1.0;

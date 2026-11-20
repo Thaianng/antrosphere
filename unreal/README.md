@@ -322,6 +322,11 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   `ground_albedo`, floored at the darkest real grounds) and the Sun's height floored at cos 53° (low Sun: keyed on the
   slopes facing it). At night the sites are dark (the HUD says so; scrub time with , .). The HUD labels the scanned
   detail as illustrative.
+- On a body drawn with its real shape (Philae on 67P): prep_spacecraft.py `shape_surface` casts the ray from the centre
+  towards the site through the shape model (the outermost crossing: the neck folds back) and stores the distance and the
+  facet's normal; the lander stands there, square to the facet, and its horizon (night, sunrise) is the facet's. The
+  shape casts no shadows on it (cliffs), and the HUD says it stands on the real shape. Site names are in Vietnamese
+  (`SITE_VI`).
 
 ## Filming: camera paths → Movie Render Queue
 

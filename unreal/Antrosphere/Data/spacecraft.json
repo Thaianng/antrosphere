@@ -1032,7 +1032,7 @@
     "body": "moon",
     "lat": 0.67408,
     "lon": 23.47297,
-    "note_vi": "nơi đáp thật: Tranquility Base (Apollo 11), Mặt Trăng (0,67°, 23,47°Đ)",
+    "note_vi": "nơi đáp thật: Căn cứ Tĩnh Lặng (Apollo 11), Mặt Trăng (0,67°, 23,47°Đ)",
     "ground_albedo": 0.063
    }
   },
@@ -1128,7 +1128,7 @@
     "body": "titan",
     "lat": -10.573,
     "lon": 167.665,
-    "note_vi": "nơi đáp thật: descent from ~111 km on stabiliser chute, 2005-01-14, Titan (-10,57°, 167,66°Đ)"
+    "note_vi": "vị trí thật: đang hạ xuống từ ~111 km bằng dù ổn định, 14/01/2005, Titan (-10,57°, 167,66°Đ)"
    }
   },
   {
@@ -1154,7 +1154,7 @@
     "body": "titan",
     "lat": 7.0,
     "lon": 161.0,
-    "note_vi": "nơi đáp thật: planned Shangri-La dunes near Selk crater, Titan (7,00°, 161,00°Đ)"
+    "note_vi": "nơi đáp dự kiến: các đụn cát Shangri-La gần hố Selk, Titan (7,00°, 161,00°Đ)"
    }
   },
   {
@@ -1356,7 +1356,7 @@
     "body": "mars",
     "lat": 18.4447,
     "lon": 77.4508,
-    "note_vi": "nơi đáp thật: Jezero crater, Octavia E, Butler landing, Sao Hỏa (18,44°, 77,45°Đ)",
+    "note_vi": "nơi đáp thật: hố Jezero, điểm đáp Octavia E. Butler, Sao Hỏa (18,44°, 77,45°Đ)",
     "ground_albedo": 0.09
    }
   },
@@ -1380,7 +1380,7 @@
     "body": "mars",
     "lat": -4.5895,
     "lon": 137.4417,
-    "note_vi": "nơi đáp thật: Gale crater, Bradbury Landing, Sao Hỏa (-4,59°, 137,44°Đ)",
+    "note_vi": "nơi đáp thật: hố Gale, điểm đáp Bradbury, Sao Hỏa (-4,59°, 137,44°Đ)",
     "ground_albedo": 0.1404
    }
   },
@@ -1404,7 +1404,7 @@
     "body": "mars",
     "lat": -1.9462,
     "lon": 354.4734,
-    "note_vi": "nơi đáp thật: Meridiani Planum, Eagle crater, Sao Hỏa (-1,95°, 354,47°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Meridiani, hố Eagle, Sao Hỏa (-1,95°, 354,47°Đ)",
     "ground_albedo": 0.1546
    }
   },
@@ -1428,7 +1428,7 @@
     "body": "mars",
     "lat": -14.5684,
     "lon": 175.4726,
-    "note_vi": "nơi đáp thật: Gusev crater, Columbia Memorial Station, Sao Hỏa (-14,57°, 175,47°Đ)",
+    "note_vi": "nơi đáp thật: hố Gusev, Trạm tưởng niệm Columbia, Sao Hỏa (-14,57°, 175,47°Đ)",
     "ground_albedo": 0.2455
    }
   },
@@ -1452,7 +1452,7 @@
     "body": "mars",
     "lat": 18.4447,
     "lon": 77.4508,
-    "note_vi": "nơi đáp thật: Jezero crater, Wright Brothers Field, Sao Hỏa (18,44°, 77,45°Đ)",
+    "note_vi": "nơi đáp thật: hố Jezero, bãi bay Anh em nhà Wright, Sao Hỏa (18,44°, 77,45°Đ)",
     "ground_albedo": 0.09
    }
   },
@@ -1476,7 +1476,7 @@
     "body": "mars",
     "lat": 4.5024,
     "lon": 135.6234,
-    "note_vi": "nơi đáp thật: Elysium Planitia, Sao Hỏa (4,50°, 135,62°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Elysium, Sao Hỏa (4,50°, 135,62°Đ)",
     "ground_albedo": 0.2057
    }
   },
@@ -1500,7 +1500,7 @@
     "body": "mars",
     "lat": 22.697,
     "lon": 311.778,
-    "note_vi": "nơi đáp thật: Chryse Planitia, Sao Hỏa (22,70°, 311,78°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Chryse, Sao Hỏa (22,70°, 311,78°Đ)",
     "ground_albedo": 0.2074
    }
   },
@@ -1524,7 +1524,7 @@
     "body": "mars",
     "lat": 48.269,
     "lon": 134.01,
-    "note_vi": "nơi đáp thật: Utopia Planitia, Sao Hỏa (48,27°, 134,01°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Utopia, Sao Hỏa (48,27°, 134,01°Đ)",
     "ground_albedo": 0.2704
    }
   },
@@ -1570,7 +1570,7 @@
     "body": "mars",
     "lat": 68.22,
     "lon": 234.25,
-    "note_vi": "nơi đáp thật: Vastitas Borealis, Sao Hỏa (68,22°, 234,25°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Vastitas Borealis, Sao Hỏa (68,22°, 234,25°Đ)",
     "ground_albedo": 0.2675
    }
   },
@@ -1616,7 +1616,7 @@
     "body": "mars",
     "lat": 25.066,
     "lon": 109.925,
-    "note_vi": "nơi đáp thật: Utopia Planitia, Sao Hỏa (25,07°, 109,92°Đ)",
+    "note_vi": "nơi đáp thật: đồng bằng Utopia, Sao Hỏa (25,07°, 109,92°Đ)",
     "ground_albedo": 0.2174
    }
   },
@@ -1686,7 +1686,7 @@
     "body": "titan",
     "lat": -10.573,
     "lon": 167.665,
-    "note_vi": "nơi đáp thật: Adiri region landing site, Titan (-10,57°, 167,66°Đ)",
+    "note_vi": "nơi đáp thật: vùng Adiri, Titan (-10,57°, 167,66°Đ)",
     "model_up": [
      1,
      0,
@@ -1714,7 +1714,7 @@
     "body": "jupiter",
     "lat": 6.5,
     "lon": 355.6,
-    "note_vi": "nơi đáp thật: atmospheric entry 1995-12-07 (no solid surface), Sao Mộc (6,50°, 355,60°Đ)"
+    "note_vi": "vị trí thật: lao vào khí quyển 07/12/1995 (không có mặt đất rắn), Sao Mộc (6,50°, 355,60°Đ)"
    }
   },
   {
@@ -1737,7 +1737,7 @@
     "body": "jupiter",
     "lat": 6.5,
     "lon": 355.6,
-    "note_vi": "nơi đáp thật: descent to ~22 bar, 1995-12-07, Sao Mộc (6,50°, 355,60°Đ)"
+    "note_vi": "vị trí thật: hạ xuống tới áp suất ~22 bar, 07/12/1995, Sao Mộc (6,50°, 355,60°Đ)"
    }
   },
   {
@@ -1824,7 +1824,13 @@
     "body": "67p",
     "lat": -8.0,
     "lon": 121.3,
-    "note_vi": "nơi đáp thật: Abydos (final rest); coordinates approximate, sao chổi 67P (-8,00°, 121,30°Đ)"
+    "note_vi": "nơi đáp thật: Abydos (nơi dừng cuối cùng, tọa độ gần đúng), sao chổi 67P (-8,00°, 121,30°Đ)",
+    "radius_km": 1.38381,
+    "normal": [
+     -0.53565,
+     0.78538,
+     -0.31025
+    ]
    }
   },
   {
@@ -1890,7 +1896,7 @@
     "body": "moon",
     "lat": -3.016,
     "lon": 336.5818,
-    "note_vi": "nơi đáp thật: Oceanus Procellarum, Mặt Trăng (-3,02°, 336,58°Đ)",
+    "note_vi": "nơi đáp thật: Đại dương Bão Tố, Mặt Trăng (-3,02°, 336,58°Đ)",
     "ground_albedo": 0.0769
    }
   },
@@ -1914,7 +1920,7 @@
     "body": "moon",
     "lat": -69.373,
     "lon": 32.319,
-    "note_vi": "nơi đáp thật: Shiv Shakti point, Mặt Trăng (-69,37°, 32,32°Đ)",
+    "note_vi": "nơi đáp thật: điểm Shiv Shakti, Mặt Trăng (-69,37°, 32,32°Đ)",
     "ground_albedo": 0.1779
    }
   },
@@ -1938,7 +1944,7 @@
     "body": "moon",
     "lat": -69.373,
     "lon": 32.319,
-    "note_vi": "nơi đáp thật: Shiv Shakti point, Mặt Trăng (-69,37°, 32,32°Đ)",
+    "note_vi": "nơi đáp thật: điểm Shiv Shakti, Mặt Trăng (-69,37°, 32,32°Đ)",
     "ground_albedo": 0.1779
    }
   },
@@ -1962,7 +1968,7 @@
     "body": "moon",
     "lat": -45.4446,
     "lon": 177.5991,
-    "note_vi": "nơi đáp thật: Von Karman crater, Statio Tianhe, Mặt Trăng (-45,44°, 177,60°Đ)",
+    "note_vi": "nơi đáp thật: hố Von Kármán, trạm Thiên Hà, Mặt Trăng (-45,44°, 177,60°Đ)",
     "ground_albedo": 0.1069
    }
   },
@@ -1986,7 +1992,7 @@
     "body": "moon",
     "lat": -45.4446,
     "lon": 177.5991,
-    "note_vi": "nơi đáp thật: Von Karman crater, Mặt Trăng (-45,44°, 177,60°Đ)",
+    "note_vi": "nơi đáp thật: hố Von Kármán, Mặt Trăng (-45,44°, 177,60°Đ)",
     "ground_albedo": 0.1069
    }
   },
@@ -2010,7 +2016,7 @@
     "body": "moon",
     "lat": 7.08,
     "lon": 295.63,
-    "note_vi": "nơi đáp thật: Oceanus Procellarum, Mặt Trăng (7,08°, 295,63°Đ)",
+    "note_vi": "nơi đáp thật: Đại dương Bão Tố, Mặt Trăng (7,08°, 295,63°Đ)",
     "ground_albedo": 0.0864
    }
   },
@@ -2034,7 +2040,7 @@
     "body": "venus",
     "lat": -7.55,
     "lon": 303.69,
-    "note_vi": "nơi đáp thật: east of Phoebe Regio, Sao Kim (-7,55°, 303,69°Đ)"
+    "note_vi": "nơi đáp thật: phía đông vùng Phoebe Regio, Sao Kim (-7,55°, 303,69°Đ)"
    }
   },
   {
@@ -2178,7 +2184,7 @@
     "body": "mars",
     "lat": 19.13,
     "lon": 326.78,
-    "note_vi": "nơi đáp thật: Ares Vallis, Carl Sagan Memorial Station, Sao Hỏa (19,13°, 326,78°Đ)",
+    "note_vi": "nơi đáp thật: thung lũng Ares Vallis, Trạm tưởng niệm Carl Sagan, Sao Hỏa (19,13°, 326,78°Đ)",
     "ground_albedo": 0.1816
    }
   },
@@ -2268,7 +2274,7 @@
     "body": "moon",
     "lat": 29.1,
     "lon": 0.0,
-    "note_vi": "nơi đáp thật: impact near Archimedes, Palus Putredinis (1959-09-14), Mặt Trăng (29,10°, 0,00°Đ)",
+    "note_vi": "nơi đáp thật: đâm xuống gần hố Archimedes, Palus Putredinis (14/09/1959), Mặt Trăng (29,10°, 0,00°Đ)",
     "ground_albedo": 0.1104
    }
   },
@@ -2314,7 +2320,7 @@
     "body": "moon",
     "lat": 38.2378,
     "lon": 324.9983,
-    "note_vi": "nơi đáp thật: Mare Imbrium, Mặt Trăng (38,24°, 325,00°Đ)",
+    "note_vi": "nơi đáp thật: biển Mưa (Mare Imbrium), Mặt Trăng (38,24°, 325,00°Đ)",
     "ground_albedo": 0.0684
    }
   },
@@ -2428,7 +2434,7 @@
     "body": "moon",
     "lat": 43.06,
     "lon": 308.08,
-    "note_vi": "nơi đáp thật: Mons Rumker, Oceanus Procellarum, Mặt Trăng (43,06°, 308,08°Đ)",
+    "note_vi": "nơi đáp thật: núi Rümker, Đại dương Bão Tố, Mặt Trăng (43,06°, 308,08°Đ)",
     "ground_albedo": 0.0719
    }
   },
@@ -2452,7 +2458,7 @@
     "body": "moon",
     "lat": -41.638,
     "lon": 206.014,
-    "note_vi": "nơi đáp thật: Apollo basin, South Pole-Aitken, Mặt Trăng (-41,64°, 206,01°Đ)",
+    "note_vi": "nơi đáp thật: bồn trũng Apollo, lòng chảo cực Nam–Aitken, Mặt Trăng (-41,64°, 206,01°Đ)",
     "ground_albedo": 0.0645
    }
   },
@@ -2476,7 +2482,7 @@
     "body": "moon",
     "lat": -13.316,
     "lon": 25.251,
-    "note_vi": "nơi đáp thật: near Shioli crater, Mặt Trăng (-13,32°, 25,25°Đ)",
+    "note_vi": "nơi đáp thật: gần hố Shioli, Mặt Trăng (-13,32°, 25,25°Đ)",
     "ground_albedo": 0.1739
    }
   },
@@ -2526,7 +2532,7 @@
     "body": "earth",
     "lat": 28.6084,
     "lon": 279.3957,
-    "note_vi": "nơi đáp thật: Launch Complex 39A, Kennedy Space Center, Trái Đất (28,61°, 279,40°Đ)"
+    "note_vi": "nơi đáp thật: bệ phóng 39A, Trung tâm Vũ trụ Kennedy, Trái Đất (28,61°, 279,40°Đ)"
    }
   },
   {

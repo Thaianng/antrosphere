@@ -201,13 +201,14 @@ void AExplorerHUD::DrawHUD()
 		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s  ·  %s"), *U->CraftPlaceText(U->ActiveCraft), *Distance(Pawn->Altitude()), *C.SpanNote),
 			FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
 		DrawText(C.Credit, FLinearColor(0.7f, 0.75f, 0.85f, 0.8f), 24, Canvas->ClipY - 160, Small, 1.0f);
-		if (C.Place == ECraftPlace::Surface && U->CraftGround(U->ActiveCraft))
+		if (C.Place == ECraftPlace::Surface)
 		{
 			// the ground: what is real in it (colour, albedo, light) and what is illustrative (the scanned detail); night
 			const bool bNight = U->CraftGroundLux(U->ActiveCraft) <= 0.0;
 			FString G = bNight ? TEXT("đang là ban đêm ở đây (Mặt Trời dưới chân trời): tua thời gian bằng , . để thấy ban ngày  ·  ") : TEXT("");
-			G += U->GroundShown() ? TEXT("mặt đất cận cảnh: chi tiết là vật liệu quét minh họa (Poly Haven CC0), màu và độ phản xạ theo bản đồ thật")
-				: TEXT("");
+			G += U->CraftGround(U->ActiveCraft) && U->GroundShown()
+				? TEXT("mặt đất cận cảnh: chi tiết là vật liệu quét minh họa (Poly Haven CC0), màu và độ phản xạ theo bản đồ thật")
+				: C.SurfaceRadiusKm > 0 ? TEXT("đứng trên hình dạng thật của thiên thể (mô hình từ ảnh của tàu mẹ)") : TEXT("");
 			if (!G.IsEmpty()) DrawText(G, FLinearColor(0.75f, 0.8f, 0.9f, 0.8f), 24, Canvas->ClipY - 180, Small, 1.0f);
 		}
 		else if (C.Place != ECraftPlace::Surface && U->SunVisibleFrom(U->CraftKmOf(U->ActiveCraft), INDEX_NONE) < 0.01)

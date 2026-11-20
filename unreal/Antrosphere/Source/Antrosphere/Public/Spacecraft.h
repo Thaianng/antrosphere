@@ -21,6 +21,8 @@ struct FCraft
 	double DistAu = 0, RaDeg = 0, DecDeg = 0;   // heliocentric: distance and J2000 direction from the Sun
 	double GroundAlbedo = 0;   // the ground's albedo at a landing site, from the drawn map (0: unknown)
 	FVector ModelUp = FVector::ZAxisVector;   // the model axis that is up when it stands on the ground
+	double SurfaceRadiusKm = 0;       // on a body with a real shape: the site's distance from the centre (0: the sphere)
+	FVector SurfaceNormal = FVector::ZeroVector;   // and the facet's outward normal there, body-fixed geographic axes
 	double SpanM = 5;                 // true largest dimension, metres
 	int32 Track = INDEX_NONE;         // its real positions over time (FCraftTrack), if any
 };

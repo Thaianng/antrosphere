@@ -5,6 +5,7 @@ years, agencies, Vietnamese summaries and credits, the GLB each uses) and the re
     python py/prep_spacecraft.py      (then ./run_py.sh py/build_spacecraft.py for the meshes)"""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +20,30 @@ VI = {"sun": "Mặt Trời", "mercury": "Sao Thủy", "venus": "Sao Kim", "earth
 
 # wire-dominated spans the models do not draw: the craft's own size (research notes); Voyager's 13 m boom is drawn
 BODY_SPAN = {"kaguya": 8.0}
+# landing sites in Vietnamese (the research notes them in English)
+SITE_VI = {
+    "Tranquility Base (Apollo 11)": "Căn cứ Tĩnh Lặng (Apollo 11)",
+    "descent from ~111 km on stabiliser chute, 2005-01-14": "đang hạ xuống từ ~111 km bằng dù ổn định, 14/01/2005",
+    "planned Shangri-La dunes near Selk crater": "các đụn cát Shangri-La gần hố Selk",
+    "Jezero crater, Octavia E. Butler landing": "hố Jezero, điểm đáp Octavia E. Butler",
+    "Gale crater, Bradbury Landing": "hố Gale, điểm đáp Bradbury",
+    "Meridiani Planum, Eagle crater": "đồng bằng Meridiani, hố Eagle",
+    "Gusev crater, Columbia Memorial Station": "hố Gusev, Trạm tưởng niệm Columbia",
+    "Jezero crater, Wright Brothers Field": "hố Jezero, bãi bay Anh em nhà Wright",
+    "Elysium Planitia": "đồng bằng Elysium", "Chryse Planitia": "đồng bằng Chryse", "Utopia Planitia": "đồng bằng Utopia",
+    "Vastitas Borealis": "đồng bằng Vastitas Borealis", "Adiri region landing site": "vùng Adiri",
+    "atmospheric entry 1995-12-07 (no solid surface)": "lao vào khí quyển 07/12/1995 (không có mặt đất rắn)",
+    "descent to ~22 bar, 1995-12-07": "hạ xuống tới áp suất ~22 bar, 07/12/1995",
+    "Abydos (final rest); coordinates approximate": "Abydos (nơi dừng cuối cùng, tọa độ gần đúng)",
+    "Oceanus Procellarum": "Đại dương Bão Tố", "Shiv Shakti point": "điểm Shiv Shakti",
+    "Von Karman crater, Statio Tianhe": "hố Von Kármán, trạm Thiên Hà", "Von Karman crater": "hố Von Kármán",
+    "east of Phoebe Regio": "phía đông vùng Phoebe Regio",
+    "Ares Vallis, Carl Sagan Memorial Station": "thung lũng Ares Vallis, Trạm tưởng niệm Carl Sagan",
+    "impact near Archimedes, Palus Putredinis (1959-09-14)": "đâm xuống gần hố Archimedes, Palus Putredinis (14/09/1959)",
+    "Mare Imbrium": "biển Mưa (Mare Imbrium)", "Mons Rumker, Oceanus Procellarum": "núi Rümker, Đại dương Bão Tố",
+    "Apollo basin, South Pole-Aitken": "bồn trũng Apollo, lòng chảo cực Nam–Aitken", "near Shioli crater": "gần hố Shioli",
+    "Launch Complex 39A, Kennedy Space Center": "bệ phóng 39A, Trung tâm Vũ trụ Kennedy",
+}
 # models whose up (on the ground) is not their Z: Huygens is modelled on its side (symmetry axis X)
 MODEL_UP = {"huygens": [1, 0, 0]}
 FULL_SPAN = {"voyager1", "voyager2"}
@@ -48,10 +73,14 @@ def place_of(c, res, bodies):
     bvi = VI.get(body, body.capitalize())
     if mode == "surface" and body in bodies and p.get("lat_deg") is not None:
         site, lon = p.get("site") or "", p.get("lon_deg_east")
+        head = ("nơi đáp dự kiến" if site.startswith("planned") else "vị trí thật"
+                if any(w in site for w in ("descent", "entry")) else "nơi đáp thật")
+        site = SITE_VI.get(site, site)
         planned = lon is None
+        dec = lambda x, d: f"{x:.{d}f}".replace(".", ",")
         return {"mode": "surface", "body": body, "lat": p["lat_deg"], "lon": lon or 0.0,
-                "note_vi": (f"khu vực dự kiến (chưa chọn điểm đáp): {bvi}, vĩ độ {p['lat_deg']:.1f}°" if planned else
-                            f"nơi đáp thật: {site + ', ' if site else ''}{bvi} ({p['lat_deg']:.2f}°, {lon:.2f}°Đ)").replace(".", ",")}
+                "note_vi": (f"khu vực dự kiến (chưa chọn điểm đáp): {bvi}, vĩ độ {dec(p['lat_deg'], 1)}°" if planned else
+                            f"{head}: {site + ', ' if site else ''}{bvi} ({dec(p['lat_deg'], 2)}°, {dec(lon, 2)}°Đ)")}
     if mode in ("heliocentric", "helio") and p.get("perihelion_au") and not p.get("ra_deg"):
         au = p["perihelion_au"]
         return {"mode": "orbit", "body": "sun", "alt_km": au * 149597870.7 - 695700,
@@ -112,6 +141,45 @@ def site_albedo(body, lat, lon, cache={}):
     return round(max(float(y[max(v - r, 0):v + r + 1, max(u - r, 0):u + r + 1].mean() * k), floor), 4)
 
 
+def shape_surface(body, lat, lon, cache={}):
+    """On a body drawn with its real shape (Data/shapes.json; km, body-fixed, the frame its rotation model turns): where
+    the ray from the centre towards (lat, lon) leaves the surface (the outermost crossing: 67P's neck folds back) and
+    the facet's outward normal there, so a lander stands on the true ground, upright on its slope."""
+    import numpy as np
+    shapes = json.loads((ROOT / "Antrosphere/Data/shapes.json").read_text(encoding="utf-8"))["bodies"]
+    rec = shapes.get(body)
+    if not rec or not (ROOT / rec["obj"]).exists():
+        return None
+    if body not in cache:
+        sys.path.insert(0, str(ROOT / "py"))
+        from prep_shapes import load_obj
+        v, f = load_obj(ROOT / rec["obj"])
+        cache[body] = (v[f[:, 0]], v[f[:, 1]], v[f[:, 2]])
+    a, b, c = cache[body]
+    la, lo = np.radians(lat), np.radians(lon)
+    d = np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+    # Möller–Trumbore from the origin, all facets at once
+    e1, e2 = b - a, c - a
+    h = np.cross(d, e2)
+    det = (e1 * h).sum(1)
+    ok = np.abs(det) > 1e-15
+    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+    s0 = -a
+    u = (s0 * h).sum(1) * inv
+    q = np.cross(s0, e1)
+    w = (q @ d) * inv
+    t = (e2 * q).sum(1) * inv
+    hit = ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (t > 0)
+    if not hit.any():
+        return None
+    k = np.flatnonzero(hit)[np.argmax(t[hit])]
+    n = np.cross(e1[k], e2[k])
+    n = n / np.linalg.norm(n)
+    if n @ d < 0:
+        n = -n
+    return round(float(t[k]), 5), [round(float(x), 5) for x in n]
+
+
 def main():
     cat = catalog()
     kinds = {k["id"]: k["name"][1] for k in cat["kinds"]}
@@ -151,6 +219,9 @@ def main():
             pl["model_up"] = MODEL_UP[c["id"]]
         if pl["mode"] == "surface" and (alb := site_albedo(pl["body"], pl["lat"], pl["lon"])) is not None:
             pl["ground_albedo"] = alb
+        if pl["mode"] == "surface" and (sh := shape_surface(pl["body"], pl["lat"], pl["lon"])) is not None:
+            pl["radius_km"], pl["normal"] = sh
+            print(f"  {c['id']}: on the real shape of {pl['body']}, {sh[0]} km from the centre, normal {sh[1]}")
     (ROOT / "Antrosphere/Data/spacecraft.json").write_text(json.dumps({"crafts": out}, ensure_ascii=False, indent=1), encoding="utf-8")
     from collections import Counter
     print(f"{len(out)} crafts ({len(sizes)} researched), places {dict(Counter(o['place']['mode'] for o in out))}, missing models {missing}")
