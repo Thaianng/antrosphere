@@ -169,6 +169,9 @@ void AExplorerHUD::DrawHUD()
 				TEXT("B: dòng khí nhìn bằng mắt · ngoại suy từ hồng ngoại gần, sai số ~×10 · sao S quỹ đạo GRAVITY 2022"),
 				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · nét tuyệt đối (chưa làm mờ)"),
 				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) · màu giả · mắt không thấy · làm mờ về độ phân giải EHT (20 µas)")};
+			if (U->CineOn())
+				DrawText(TEXT("V: ĐIỆN ẢNH · giả định hố đen đang ăn mạnh: đĩa mỏng Novikov–Thorne, 10% Eddington, mép ngoài 36 M · vật lý đúng nhưng KHÔNG phải trạng thái hiện nay (bấm V để về)"),
+					FLinearColor(0.6f, 0.85f, 1.f), 24, Canvas->ClipY - 140, Small, 1.0f);
 			DrawText((bM87 ? ModesM87 : Modes)[FMath::Clamp(U->FlowMode, 0, 3)]
 				+ FString::Printf(TEXT("   ·   K: độ quay a* = %.2g"), U->Spin()) + (bM87 ? TEXT(" (chưa đo chắc chắn)") : TEXT(" (chưa đo được; EHT ưa 0,5 hoặc 0,94)")),
 				FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
@@ -187,7 +190,7 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  J: M87*  ·  B: hố đen  ·  K: độ quay  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
+		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  J: M87*  ·  B: hố đen  ·  V: đĩa điện ảnh  ·  K: độ quay  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
 		float W, H;
 		GetTextSize(Help, W, H, Small, 1.0f);
 		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);

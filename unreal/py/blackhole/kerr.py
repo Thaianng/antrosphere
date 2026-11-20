@@ -91,9 +91,29 @@ def init(cam, rd, a, dtype=np.float64):
     return c(np.full(N, r)), c(pr), c(np.full(N, th)), c(pt), c(np.full(N, ph)), c(E), c(L), c(K)
 
 
-def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=np.float64):
+def disc_light(rc, ptc, g, a, disc):
+    """The cinematic thin disc (py/blackhole/thin_disc.py) where a ray crosses the equator: opacity α (taper at the outer
+    edge) and the light it sends to the camera, linear-sRGB cd/m² — a blackbody at g·T_eff(r) with Chandrasekhar limb
+    darkening, μ = |p_θ̂|/E_fluid = |p_θ|·g/r."""
+    ri, rmax, Fq, Tstar, rout, taper, lt0, lt1, logL, rgb = (disc[k] for k in ("r_isco", "r_max", "F_quarter", "T_star", "r_out",
+                                                                               "taper", "logT0", "logT1", "logL", "rgb"))
+    x = np.log(np.maximum(rc, ri) / ri) / np.log(rmax / ri) * (len(Fq) - 1)
+    T = Tstar * np.interp(x, np.arange(len(Fq)), Fq)
+    lt = np.log10(np.maximum(g * T, 1.0))
+    xt = (lt - lt0) / (lt1 - lt0) * (len(logL) - 1)
+    L = 10 ** np.interp(xt, np.arange(len(logL)), logL) * np.where(lt < lt0, 0.0, 1.0)
+    col = np.stack([np.interp(xt, np.arange(len(logL)), np.array(rgb)[:, k]) for k in range(3)], -1)
+    mu = np.clip(np.abs(ptc) * g / rc, 0, 1)
+    t = np.clip((rout - rc) / (taper * rout), 0, 1)
+    alpha = np.where((rc >= ri) & (g > 0), t * t * (3 - 2 * t), 0.0)
+    return alpha, (L * (1 + 2.06 * mu) / 2.373)[:, None] * col
+
+
+def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=np.float64, disc=None):
     """Returns escape direction (N,3), captured mask, flow sum (if flow = (gamma, mu, sigma, f_later, gpow)).
-    dtype=np.float32 emulates the shader's precision."""
+    dtype=np.float32 emulates the shader's precision. With disc (a dict, see disc_light) the flow sum is instead the
+    (N,3) light of the opaque thin disc, and the captured mask also marks rays the disc blocks (transmission < 1e-3);
+    trace.last_trans holds each ray's remaining transmission."""
     r, pr, th, pt, ph, E, L, K = init(cam, rd, a, dtype)
     a = dtype(a)
     rp = dtype(horizon(a))
@@ -106,7 +126,11 @@ def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=n
     nc = np.zeros(N)
     if flow:
         gam, mu, sig, fl, gp = flow
+    if flow or disc:
         EI, LI, RI = isco_EL(float(a))
+    if disc:
+        fs = np.zeros((N, 3))
+        trans = np.ones(N)
 
     def f(r, th, pr, pt):
         return deriv(r, th, pr, pt, E, L, K, a)
@@ -127,6 +151,19 @@ def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=n
         k4 = f(r + h * k3[0], th + h * k3[1], pr + h * k3[3], pt + h * k3[4])
         st = [r, th, ph, pr, pt]
         nw = [v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i, v in enumerate(st)]
+        if disc:
+            c0, c1 = np.cos(th), np.cos(nw[1])
+            x = alive & (c0 * c1 <= 0) & (c0 != c1)
+            if x.any():
+                s = c0[x] / (c0[x] - c1[x])
+                rc = (r[x] + s * (nw[0][x] - r[x])).astype(float)
+                prc = (pr[x] + s * (nw[3][x] - pr[x])).astype(float)
+                ptc = (pt[x] + s * (nw[4][x] - pt[x])).astype(float)
+                g = redshift(rc, prc, E[x].astype(float), L[x].astype(float), float(a), EI, LI, RI)
+                al, Ld = disc_light(rc, ptc, g, float(a), disc)
+                al = np.where(rc > rp, al, 0.0)
+                fs[x] += (trans[x] * al)[:, None] * Ld
+                trans[x] *= 1 - al
         if flow:
             c0, c1 = np.cos(th), np.cos(nw[1])
             x = alive & (c0 * c1 <= 0) & (c0 != c1)
@@ -140,7 +177,7 @@ def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=n
                 fs[x] += np.where(ok, np.where(nc[x] > 0, fl, 1.0) * np.abs(g) ** gp * J, 0)
                 nc[x] += 1
         r, th, ph, pr, pt = (np.where(alive, v, w) for v, w in zip(nw, st))
-        c = alive & (r < rp + 0.01)
+        c = alive & ((r < rp + 0.01) | ((trans < 1e-3) if disc else False))
         cap |= c
         alive &= ~c
         e = alive & (r > r_esc)
@@ -148,6 +185,8 @@ def trace(cam, rd, a, kappa=0.02, r_esc=None, flow=None, max_steps=4000, dtype=n
             out[e] = escape_dir(*(np.asarray(v[e], float) for v in (r, th, ph, pr, pt, E, L, K)), float(a))
             alive &= ~e
     cap |= alive
+    if disc:
+        trace.last_trans = trans
     return out, cap, fs
 
 

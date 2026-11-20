@@ -116,8 +116,10 @@ public:
 	/** The EHT's 20 µas FWHM in GM/c² of the active hole's impact parameter. */
 	/** Radius (GM/c²) the visible flow fills, for the meter: ~10 at Sgr A*; 20 at M87*, whose broad fitted disc fills the
 	 *  40 M field its median luminance was taken over. */
-	double HoleFlowExtentM() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].ExtentM : 10.0; }
+	double HoleFlowExtentM() const { return CineOn() ? DiscRoutM : Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].ExtentM : 10.0; }
 	double HoleBlurM() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].BlurM : 3.902; }
+	/** The active hole's disc axis (its spin), galactocentric axes. */
+	FVector HoleAxisGal() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Axis : FVector::ZAxisVector; }
 	/** Unit vector from the active hole towards the Sun, galactocentric axes. */
 	FVector HoleToSunGal() const { return (SunGalKpc - (Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].GalKpc : FVector::ZeroVector)).GetSafeNormal(); }
 	double GalaxyWeight() const { return GalaxyW; }
@@ -126,12 +128,23 @@ public:
 	/** Sgr A*'s accretion flow as drawn (key B): 0 hidden (the lensed background alone), 1 visible light extrapolated from the
 	 *  near-IR (default), 2 the 1.3 mm radio view like the EHT, false colour, 3 the same blurred to the EHT's 20 µas. */
 	int32 FlowMode = 1;
+	/** Cinematic disc (key V, visible-light mode only): the hole as if FEEDING hard, an opaque Novikov–Thorne thin disc at
+	 *  10 % Eddington out to DiscRoutM (Data/thindisc.json, py/blackhole/thin_disc.py), not today's faint flow. */
+	bool bCine = false;
+	double DiscRoutM = 36.0;
+	bool CineOn() const { return bCine && FlowMode == 1 && Holes.IsValidIndex(ActiveHole) && Holes[ActiveHole].Disc.Num() > 0; }
 	/** Sgr A*'s spin a* (key K), one of Data/blackhole.json's calibrated values (0, 0.5, 0.94): it is unmeasured. */
 	int32 SpinIndex = 0;
 	double Spin() const { return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].A : 0.0; }
 	int32 SpinCount() const { return HoleSpins().Num(); }
 	/** Median luminance of the flow's lit area in visible light, cd/m² (Data/blackhole.json). */
-	double FlowTypicalNits() const { return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].Typical : 1e5; }
+	double FlowTypicalNits() const
+	{
+		// cinematic disc: keyed 2 EV under its face-on median (×4), which keeps the hot inner disc and the Doppler-bright side
+		// out of the tonemapper's shoulder (at the median the whole disc reads as a flat pastel plate)
+		if (CineOn() && Holes[ActiveHole].Disc.IsValidIndex(SpinIndex)) return 4.0 * Holes[ActiveHole].Disc[SpinIndex].Typical;
+		return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].Typical : 1e5;
+	}
 	/** Mean diffuse starlight around the active hole at the camera, cd/m²: Sgr A*'s nuclear cluster (0 beyond 100 pc) or
 	 *  M87's galaxy (0 beyond 10 kpc). */
 	double NscMeanNits() const;
@@ -230,6 +243,8 @@ private:
 		FLinearColor FlowCol = FLinearColor::White, HostCol = FLinearColor::White;
 		TArray<FFlowSpin> Spins;
 		TArray<double> HostR, HostMean;
+		struct FDisc { double TStar, Typical; };
+		TArray<FDisc> Disc;   // the cinematic thin disc per spin (same order as Spins)
 	};
 	TArray<FHole> Holes;
 	const TArray<FFlowSpin>& HoleSpins() const { static const TArray<FFlowSpin> None; return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Spins : None; }

@@ -58,7 +58,8 @@ void AExplorerPawn::BeginPlay()
 	MaxFpsIdle = MaxFpsActive == 0.f ? 0.f : FMath::Min(MaxFpsIdle, MaxFpsActive);
 	FParse::Value(FCommandLine::Get(), TEXT("IdleFPS="), MaxFpsIdle);
 	if (IConsoleVariable* Bg = IConsoleManager::Get().FindConsoleVariable(TEXT("t.IdleWhenNotForeground")))
-		Bg->Set(FParse::Param(FCommandLine::Get(), TEXT("RenderInBackground")) ? 0 : 1, ECVF_SetByCode);   // e.g. for power tests
+		Bg->Set(FParse::Param(FCommandLine::Get(), TEXT("RenderInBackground"))
+			|| FCString::Strifind(FCommandLine::Get(), TEXT("-Tour=")) ? 0 : 1, ECVF_SetByCode);   // tours (stills) and power tests render behind other windows
 	UpdateFrameCap(true);
 	for (TActorIterator<AUniverse> It(GetWorld()); It; ++It) { Universe = *It; break; }
 	if (!Universe) Universe = GetWorld()->SpawnActor<AUniverse>();
@@ -273,7 +274,28 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	Universe->Place(CamKm, Focus);
 	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
-	SetActorRotation(Astro::ToUnreal(LookDir).Rotation());
+	FRotator Rot = Astro::ToUnreal(LookDir).Rotation();
+	if (bGalaxy && Universe->CineOn())
+	{
+		// cinematic: roll the camera so the disc lies level (its axis projects to screen-up), like a film's framing;
+		// kept while the axis is near the view direction (pole-on, no "level")
+		const FVector Ax = Astro::ToUnreal(Universe->GalacticToEcliptic(Universe->HoleAxisGal())).GetSafeNormal();
+		const FVector Fwd = Rot.Vector();
+		FVector Want = Ax - FVector::DotProduct(Ax, Fwd) * Fwd;
+		if (Want.Size() > 0.15)
+		{
+			Want.Normalize();
+			const FRotationMatrix M0(Rot);
+			const double A = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(Want, M0.GetUnitAxis(EAxis::Y)),
+				FVector::DotProduct(Want, M0.GetUnitAxis(EAxis::Z))));
+			// the sign of FRotator's roll: take whichever brings screen-up onto the axis
+			FRotator Ra = Rot, Rb = Rot;
+			Ra.Roll = A; Rb.Roll = -A;
+			CineRoll = FVector::DotProduct(FRotationMatrix(Ra).GetUnitAxis(EAxis::Z), Want) >= FVector::DotProduct(FRotationMatrix(Rb).GetUnitAxis(EAxis::Z), Want) ? A : -A;
+		}
+		Rot.Roll = CineRoll;
+	}
+	SetActorRotation(Rot);
 	UpdateFrameCap(FlyT < 1.0 || FMath::Abs(TargetYaw - Yaw) > 0.01 || FMath::Abs(TargetPitch - Pitch) > 0.01
 		|| FMath::Abs(FMath::Loge(TargetDistance / FMath::Max(Distance, 1e-30))) > 1e-3
 		|| (!Universe->bPaused && FMath::Abs(Universe->TimeScale) > 600.0));   // faster than 10 min/s the sky visibly moves
@@ -468,6 +490,20 @@ void AExplorerPawn::ViewGalaxy()
 			G = (-Star).RotateAngleAxis(Off.IsEmpty() ? 0.0 : FCString::Atod(*Off), Side);
 		}
 	}
+	// -Incl=<deg>: the camera that far from the hole's disc axis (0 = pole-on, 90 = in the disc plane), on Earth's side
+	// of the axis; -Az=<deg> turns it around the axis from there
+	double Incl;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Incl="), Incl))
+	{
+		const FVector Ax = Universe->HoleAxisGal();
+		FVector Side = Universe->HoleToSunGal() - FVector::DotProduct(Universe->HoleToSunGal(), Ax) * Ax;
+		Side = Side.GetSafeNormal();
+		double Az = 0;
+		FParse::Value(FCommandLine::Get(), TEXT("Az="), Az);
+		Side = Side.RotateAngleAxis(Az, Ax);
+		G = Ax * FMath::Cos(Incl * Astro::Deg) + Side * FMath::Sin(Incl * Astro::Deg);
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Cine"))) Universe->bCine = true;
 	const FVector D = Universe->GalacticToEcliptic(G);
 	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
@@ -548,6 +584,9 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Flow(FInputChord(EKeys::B), IE_Pressed);
 	Flow.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->FlowMode = (Universe->FlowMode + 1) % 4; });
 	Input->KeyBindings.Add(Flow);
+	FInputKeyBinding CineKey(FInputChord(EKeys::V), IE_Pressed);
+	CineKey.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) { Universe->bCine = !Universe->bCine; if (Universe->bCine) Universe->FlowMode = 1; } });
+	Input->KeyBindings.Add(CineKey);
 	FInputKeyBinding M87Key(FInputChord(EKeys::J), IE_Pressed);
 	M87Key.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy && Universe->ActiveHole == 1) FlyToGalaxy(); else FlyToM87(); });
 	Input->KeyBindings.Add(M87Key);

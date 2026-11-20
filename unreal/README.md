@@ -25,7 +25,7 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   exactly as main.ts), `Universe` (scene rebuilt around the camera each frame: true scale within 4 million km, farther
   bodies pulled in on a log scale with the same angular size), `ExplorerPawn` (orbit / zoom / fly-to, time controls),
   `ExplorerHUD` (Vietnamese labels, clock in Vietnam time).
-- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = M87* (again: back to the Milky Way), B = the hole's flow
+- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = M87* (again: back to the Milky Way), V = cinematic disc, B = the hole's flow
   (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas), K = spin a* (0, 0.5, 0.94), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
@@ -34,12 +34,13 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   `-Tour=milkyway -Dist=<kpc from the centre> -GalLat=<° above the plane> -GalLon=<°, 180 = the Sun's side>` for the Galaxy,
   `-DistM=<GM/c²>` for Sgr A*, `-Flow=vis|off|eht|ehtblur`, `-Spin=0|0.5|0.94`, `-Behind=S2[,deg]` (camera on the far
   side of the hole from an S-star), `-Hole=m87` (M87* instead; Earth's side unless -GalLat/-GalLon, `-Off=<deg>` swings off
-  that line), `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
+  that line), `-Incl=<°> [-Az=<°>]` (camera that far from the hole's spin axis, e.g. 84 = nearly edge-on), `-Cine`
+  (cinematic disc), `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Power (RTX 3060 Ti, Earth view, measured with nvidia-smi): uncapped the engine redraws as fast as it can (176 W, GPU 94 %).
   The pawn caps 60 fps while the view moves (107 W) and 15 fps when it is still (18 W; the desktop alone is 11 W), and
   draws nothing while the window is in the background (t.IdleWhenNotForeground). `-MaxFPS=<n>` `-IdleFPS=<n>` (0 =
-  uncapped), `-RenderInBackground` for tests. Tours keep the full rate. GameUserSettings' FrameRateLimit = 0 overrides
+  uncapped), `-RenderInBackground` for tests. Tours keep the full rate and render in the background. GameUserSettings' FrameRateLimit = 0 overrides
   an ini t.MaxFPS, so the cap is set from code. Benchmark with `-MaxFPS=0`: a capped GPU downclocks and frame times
   stretch. `-ProfileGPU` logs the engine's per-pass GPU breakdown of the tour's settled frame.
 - Light (physical, see `Data/photometry.json` and `py/photometry.py`):
@@ -239,6 +240,15 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     Lauer 2007 core, 1e-3 – 1e4 pc, matches the research's own integral to 0.5 %; mean 0.07 cd/m² at 0.01 pc), colour
     4400 K. The shader takes the hole's axis, flow colour/g-power, host table and r_g as parameters (HoleAxis, FlowCol, FlowGPow,
     HostCol, HostDec, HostSel, HoleRgPc); C++ (`AUniverse::Holes`, ActiveHole) moves the camera, meter and HUD to the active hole.
+  - Cinematic disc (V, `-Cine`, visible-light mode only; labelled on screen as NOT today's state): either hole as if
+    feeding hard, an opaque Novikov–Thorne thin disc instead of the faint hot flow (py/blackhole/thin_disc.py →
+    Data/thindisc.json). Page–Thorne flux (quadrature = closed form to 4e-6), 10 % Eddington, η = 1 − E_isco, ISCO to
+    36 M (a Sun-like star's TDE disc at Sgr A*) tapered over the last 15 %; each crossing is a blackbody at g·T_eff with
+    Chandrasekhar limb darkening, and the background is dimmed by the disc's transmission. T_max 1.5–2.9e5 K at Sgr A*
+    (blue-white), 2.6–4.9e4 K at M87* (whiter). a* = 0 runs the Kerr branch at 0.001. The camera rolls so the disc
+    lies level; the meter keys 2 EV under the face-on median (at the median the disc reads as a flat pastel plate).
+    `-Tour=milkyway -Cine -Spin=0.94 -DistM=90 -Incl=84 -Fov=40`: 16 ms (M87* 13). Engine vs kerr.py `trace(disc=…)` at
+    200 M, i = 80°: rank IoU 0.96–0.98, the approaching (bright) side on the same side.
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

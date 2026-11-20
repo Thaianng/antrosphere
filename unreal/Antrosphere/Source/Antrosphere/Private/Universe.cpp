@@ -598,8 +598,24 @@ void AUniverse::LoadBlackHole()
 				O->GetStringField(TEXT("z")) == TEXT("statistical")});
 		}
 	}
-	UE_LOG(LogUniverse, Log, TEXT("Sgr A*: %d S-stars, %d nuclear-cluster stars, NSC sky %d radii; %d holes"), SStars.Num(), NscStars.Num(),
-		Holes[0].HostR.Num(), Holes.Num());
+	// the cinematic thin disc's temperature scale and meter key per hole and spin (py/blackhole/thin_disc.py)
+	TSharedPtr<FJsonObject> TD;
+	if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/thindisc.json")))
+		&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), TD) && TD.IsValid())
+	{
+		DiscRoutM = TD->GetNumberField(TEXT("r_out_M"));
+		const TSharedPtr<FJsonObject> Hs = TD->GetObjectField(TEXT("holes"));
+		const TCHAR* Keys[] = {TEXT("sgra"), TEXT("m87")};
+		for (int32 I = 0; I < Holes.Num() && I < 2; ++I)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* A;
+			if (Hs->TryGetArrayField(Keys[I], A))
+				for (const TSharedPtr<FJsonValue>& V : *A)
+					Holes[I].Disc.Add({V->AsObject()->GetNumberField(TEXT("T_star_K")), V->AsObject()->GetNumberField(TEXT("typical_cd_m2"))});
+		}
+	}
+	UE_LOG(LogUniverse, Log, TEXT("Sgr A*: %d S-stars, %d nuclear-cluster stars, NSC sky %d radii; %d holes, cinematic disc %d spins"), SStars.Num(),
+		NscStars.Num(), Holes[0].HostR.Num(), Holes.Num(), Holes[0].Disc.Num());
 }
 
 namespace
@@ -768,7 +784,16 @@ void AUniverse::UpdateGalaxy()
 		if (HoleSpins().IsValidIndex(SpinIndex))
 		{
 			const FFlowSpin& F = HoleSpins()[SpinIndex];
-			GalaxyShade->SetScalarParameterValue("KerrA", float(F.A));
+			// the thin disc is traced by the Kerr branch only (μ and the disc's g); a* = 0 runs there at a* = 0.001
+			const bool bDisc = CineOn();
+			GalaxyShade->SetScalarParameterValue("KerrA", float(bDisc ? FMath::Max(F.A, 0.001) : F.A));
+			GalaxyShade->SetScalarParameterValue("DiscOn", bDisc ? 1.f : 0.f);
+			if (bDisc && Holes[ActiveHole].Disc.IsValidIndex(SpinIndex))
+			{
+				GalaxyShade->SetScalarParameterValue("DiscT", float(Holes[ActiveHole].Disc[SpinIndex].TStar));
+				GalaxyShade->SetScalarParameterValue("DiscSel", float(SpinIndex));
+				GalaxyShade->SetScalarParameterValue("DiscRout", float(DiscRoutM));
+			}
 			GalaxyShade->SetScalarParameterValue("FlowGamma", float(F.Gamma));
 			GalaxyShade->SetScalarParameterValue("FlowAmp", float(F.Amp));
 			GalaxyShade->SetScalarParameterValue("EhtRef", float(0.6 * F.EhtPeak));

@@ -527,6 +527,13 @@ if MW_JSON.exists() and (SOURCE / "T_MilkyWay.png").exists():
     bh_table = ", ".join(f"{v:.5g}" for T_ in (NS_, HS_) for row in T_["cd_m2"] for v in row)
     bh_front = ", ".join(f"{v:.5g}" for T_ in (NS_, HS_) for v in T_["front_cd_m2"])
     bh_ncol, bh_rgpc = NS_["colour"], BHJ["rg_km"] / 3.0856775814913673e13
+    TD_ = json.loads((UNREAL_DIR / "Antrosphere/Data/thindisc.json").read_text(encoding="utf-8"))
+    td_n = len(next(iter(TD_["spins"].values()))["F_quarter"])
+    td_fq = ", ".join(f"{v:.5g}" for k in ("0.001", "0.5", "0.94") for v in TD_["spins"][k]["F_quarter"])
+    td_bb = TD_["blackbody"]
+    td_nt = len(td_bb["log10_cd_m2"])
+    td_ll = ", ".join(f"{v:.5g}" for v in td_bb["log10_cd_m2"])
+    td_rgb = ", ".join(f"float3({c[0]:.5g}, {c[1]:.5g}, {c[2]:.5g})" for c in td_bb["rgb"])
     GALAXY_PS = f"""if (W <= 0.0) return 0;
 float3 v = -normalize(V);
 float3 e = float3(v.x, -v.y, v.z);
@@ -629,6 +636,15 @@ if (BHOn > 0.5)
         float gp = fm == 2 ? 3.0 : FlowGPow;   // I_nu ∝ g^(3 − α)
         float fsum = 0.0, nc = 0.0;
         bool esc = false;
+        // the cinematic thin disc (key V, py/blackhole/thin_disc.py; kerr.py disc_light is the reference): an opaque
+        // Novikov–Thorne disc at 10 % Eddington from the ISCO to DiscRout (tapered over the last 15 %); each crossing shows a
+        // blackbody at g·T_eff(r) with Chandrasekhar limb darkening, μ = |p_θ|·g/r
+        bool dOn = DiscOn > 0.5 && fm == 1;
+        float3 Ldisc = 0;
+        float trans = 1.0;
+        const float DFQ[3 * {td_n}] = {{{td_fq}}};
+        const float DLL[{td_nt}] = {{{td_ll}}};
+        const float3 DRGB[{td_nt}] = {{{td_rgb}}};
         for (int k = 0; k < 3000; k++)
         {{
             float a1, b1, c1, d1, e1, a2, b2, c2, d2, e2_, a3, b3, c3, d3, e3, a4, b4, c4, d4, e4;
@@ -667,22 +683,51 @@ if (BHOn > 0.5)
                             float uph = (ka / Dc * Pm - (ka * EI - LI)) / (rc * rc);
                             g = 1.0 / (KF.E * ut - prc * ur - KF.L * uph);
                         }}
-                        float xx = (rc - rp) / {bh_sig};
-                        float aa = FlowGamma + log(xx + sqrt(xx * xx + 1.0));
-                        float J = exp(-0.5 * aa * aa) / ({bh_sig} * sqrt(xx * xx + 1.0));
-                        if (g > 0.0) fsum += (nc > 0.0 ? {bh_f} : 1.0) * pow(g, gp) * J;
+                        if (dOn)
+                        {{
+                            if (rc >= RI && g > 0.0)
+                            {{
+                                float xd = clamp(log(rc / RI) / log({TD_['r_max_M']} / RI) * {td_n - 1}.0, 0.0, {td_n - 1}.0 - 1e-4);
+                                int id = (int)xd;
+                                int ib = (int)(DiscSel + 0.5) * {td_n} + id;
+                                float Teff = DiscT * lerp(DFQ[ib], DFQ[ib + 1], xd - id);
+                                float lt = log10(max(g * kgf * Teff, 1.0));
+                                float xt = (lt - {td_bb['logT0']}) / ({td_bb['logT1'] - td_bb['logT0']}) * {td_nt - 1}.0;
+                                if (xt > 0.0)
+                                {{
+                                    xt = min(xt, {td_nt - 1}.0 - 1e-4);
+                                    int it = (int)xt;
+                                    float ft = xt - it;
+                                    float ptc = pt + s * (ptn - pt);
+                                    float mu = saturate(abs(ptc) * g / rc);
+                                    float tp = saturate((DiscRout - rc) / ({TD_['taper']} * DiscRout));
+                                    float al = tp * tp * (3.0 - 2.0 * tp);
+                                    Ldisc += trans * al * pow(10.0, lerp(DLL[it], DLL[it + 1], ft)) * (1.0 + 2.06 * mu) / 2.373
+                                             * lerp(DRGB[it], DRGB[it + 1], ft);
+                                    trans *= 1.0 - al;
+                                }}
+                            }}
+                        }}
+                        else
+                        {{
+                            float xx = (rc - rp) / {bh_sig};
+                            float aa = FlowGamma + log(xx + sqrt(xx * xx + 1.0));
+                            float J = exp(-0.5 * aa * aa) / ({bh_sig} * sqrt(xx * xx + 1.0));
+                            if (g > 0.0) fsum += (nc > 0.0 ? {bh_f} : 1.0) * pow(g, gp) * J;
+                        }}
                     }}
                     nc += 1.0;
                 }}
             }}
             r = rn; th = thn; ph = phn; pr = prn; pt = ptn;
-            if (r < rp + 0.01) {{ bgOn = 0.0; break; }}
+            if (r < rp + 0.01 || trans < 1e-3) {{ bgOn = 0.0; break; }}   // the horizon, or the opaque disc
             if (r > resc) {{ esc = true; break; }}
         }}
         if (!esc) bgOn = 0.0;
+        else bgOn *= trans;
         // the Kerr g already includes the camera's own blueshift
         fsum *= pow(kgf, gp);
-        if (fm == 1) Lflow = FlowAmp * fsum * FlowCol.rgb;
+        if (fm == 1) Lflow = dOn ? Ldisc : FlowAmp * fsum * FlowCol.rgb;
         if (fm == 2) Lflow = fsum / EhtRef;
         if (esc)
         {{
@@ -886,7 +931,8 @@ if (BHOn > 0.5 && FlowMode > 1.5) return float3(Lflow.x, 1.0, 0.0) * W;   // 1.3
 return ((Lsum * bgOn + Lnsc + Lstar) * gbg * gbg * gbg * gbg + Lflow) * W;"""
     gem = custom(gx, GALAXY_PS, ["V", "Volume", "Cam", "R0", "R1", "R2", "W", "BH", "BHOn", "FlowMode",
                                        "KerrA", "FlowGamma", "FlowAmp", "EhtRef", "NscTex", "NscN",
-                                       "HoleAxis", "FlowCol", "HostCol", "HoleRgPc", "HostSel", "FlowGPow", "HostDec"], F3, -400, 0, "Milky Way volume, cd/m2")
+                                       "HoleAxis", "FlowCol", "HostCol", "HoleRgPc", "HostSel", "FlowGPow", "HostDec",
+                                       "DiscOn", "DiscT", "DiscSel", "DiscRout"], F3, -400, 0, "Milky Way volume, cd/m2")
     wire(gem, [(node(gx, VWS, -1000, -200), "", "V"), (gvol, "", "Volume"),
                (vec(gx, "CamKpc", (-8.275, 0, 0.02, 0), -1000, 200), "", "Cam"),
                (vec(gx, "Row0", (1, 0, 0, 0), -1000, 300), "", "R0"), (vec(gx, "Row1", (0, 1, 0, 0), -1000, 400), "", "R1"),
@@ -895,7 +941,8 @@ return ((Lsum * bgOn + Lnsc + Lstar) * gbg * gbg * gbg * gbg + Lflow) * W;"""
                (scalar(gx, "BHOn", 0.0, -1000, 800), "", "BHOn"), (scalar(gx, "FlowMode", 1.0, -1000, 900), "", "FlowMode")]
          + [(scalar(gx, nm, dv, -1600, 100 * i), "", nm) for i, (nm, dv) in
             enumerate((("KerrA", 0.0), ("FlowGamma", -0.8), ("FlowAmp", 1.0), ("EhtRef", 1.0), ("NscN", 0.0),
-                       ("HoleRgPc", bh_rgpc), ("HostSel", 0.0), ("FlowGPow", 5.0), ("HostDec", 5.0)))]
+                       ("HoleRgPc", bh_rgpc), ("HostSel", 0.0), ("FlowGPow", 5.0), ("HostDec", 5.0),
+                       ("DiscOn", 0.0), ("DiscT", 1e5), ("DiscSel", 0.0), ("DiscRout", 36.0)))]
          # per hole (C++ sets them; defaults are Sgr A*'s): disc axis, flow colour, host colour
          + [(vec(gx, "HoleAxis", (*bh_spin, 0), -1600, 800), "", "HoleAxis"),
             (vec(gx, "FlowCol", (*bh_col, 0), -1600, 900), "", "FlowCol"),

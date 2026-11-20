@@ -81,6 +81,7 @@ private:
 	// frame-rate cap for power (see BeginPlay)
 	float MaxFpsActive = 60.f, MaxFpsIdle = 15.f, AppliedFps = -1.f;
 	double ActiveUntil = 0;
+	double CineRoll = 0;   // camera roll that levels the cinematic disc
 	void UpdateFrameCap(bool bMoving);
 	FVector FlyFromKm = FVector::ZeroVector;
 	FVector FlyFromLook = FVector::XAxisVector;
