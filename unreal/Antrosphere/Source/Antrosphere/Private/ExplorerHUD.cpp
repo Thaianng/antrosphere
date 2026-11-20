@@ -140,6 +140,9 @@ void AExplorerHUD::DrawHUD()
 	const FString Meter = Pawn->ExposureOffsetEV() != 0 ? FString::Printf(TEXT(" (lệch %+.0f EV so với đo sáng)"), Pawn->ExposureOffsetEV()) : FString(TEXT(" (đo sáng tự động)"));
 	DrawText(FString::Printf(TEXT("phơi sáng EV100 %.1f"), Pawn->ExposureEV100()) + Meter + (U->bGlare ? TEXT("  ·  lóa: như mắt người") : TEXT("  ·  lóa: tắt")),
 		FLinearColor(0.7f, 0.8f, 1.f), 24, 66, Small, 1.0f);
+	const FString PathLine = Pawn->PathStatus();
+	if (!PathLine.IsEmpty())
+		DrawText(PathLine, PathLine.StartsWith(TEXT("[")) ? FLinearColor(1.f, 0.35f, 0.3f) : FLinearColor(0.6f, 1.f, 0.7f), 24, 90, Small, 1.0f);
 	if (Pawn->InGalaxy())
 	{
 		const bool bM87 = U->ActiveHole == 1, bOther = U->ActiveHole >= 2;
@@ -199,9 +202,14 @@ void AExplorerHUD::DrawHUD()
 	}
 	if (bShowHelp)
 	{
-		const TCHAR* Help = TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  H: Ngân Hà  ·  J: hố đen tiếp theo  ·  B: hố đen  ·  V: cho hố đen ăn (1/10/30% Eddington)  ·  X: vân đĩa  ·  K: độ quay  ·  Tab: vệ tinh  ·  , . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động");
-		float W, H;
-		GetTextSize(Help, W, H, Small, 1.0f);
-		DrawText(Help, FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - 30, Small, 1.0f);
+		const TCHAR* Help[2] = {
+			TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  H: Ngân Hà  ·  J: hố đen tiếp theo  ·  B: hố đen  ·  V: cho hố đen ăn  ·  X: vân đĩa  ·  K: độ quay"),
+			TEXT(", . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động  ·  P: thêm khung quay  ·  Delete: xóa khung  ·  R: ghi đường bay  ·  L: phát lại  ·  F1: ẩn chữ")};
+		for (int32 I = 0; I < 2; ++I)
+		{
+			float W, H;
+			GetTextSize(Help[I], W, H, Small, 1.0f);
+			DrawText(Help[I], FLinearColor(1, 1, 1, 0.55f), Canvas->ClipX - W - 24, Canvas->ClipY - (I == 0 ? 36 : 18), Small, 1.0f);
+		}
 	}
 }

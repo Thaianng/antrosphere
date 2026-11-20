@@ -29,6 +29,7 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   (real state / thin disc at 1 % / 10 % / 30 % Eddington), X = disc streaks, B = the hole's flow
   (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas; Sgr A* and M87* only), K = spin a* (0, 0.5, 0.94; holes.json's list elsewhere), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
+- Filming keys: P (add key), Delete, R (record), L (play), F1 (hide text): see Filming below.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
   `-Over=16,106` (above a latitude, longitude; logs the Sun's elevation there), `-YawOff= -PitchOff=` (degrees added),
@@ -272,6 +273,29 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   mesh (facets dip ~0.1 km inside) or the surface counts as underground (black); flattened gas giants get no
   SkyAtmosphere. Planet-sized shadow casters break shadow maps: bodies cast no shadows (eclipses/ring shadows to do in
   materials). Shared meshes are non-Nanite (Nanite facets the limb at planetary scale).
+
+## Filming: camera paths → Movie Render Queue
+
+Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no
+HUD). A path is a JSON file in `unreal/paths/` (gitignored: film material), one key per line (CameraPath.h).
+
+- In the explorer: **P** adds the current view as a key (4 s after the previous one; a new `khung_<time>.json` after a
+  recording), **Delete** drops the last key, **R** starts / stops a live recording (`ghi_<time>.json`, 30 keys/s),
+  **L** plays the path back (again: stop; afterwards you orbit from where it stopped), **F1** hides all text.
+  `./explore.sh -Path=<name> -PlayPath` opens and plays one. Tours write paths too: `-Tour=earth,moon,milkyway
+  -TourPath=<name> [-TourPathGap=<s>]` adds a key at each stop with the exposure the meter settled on.
+- A key holds the time (JD), the focus (body id or `hole:<id>`), the camera's km offset from it, its forward/up axes,
+  FOV, EV100 and the look toggles. Edit `"t"` to retime. Time runs linearly between keys (pause with Space while
+  placing keys, or let it run). Around one focus the offset moves as log-distance + direction (Hermite, Catmull-Rom
+  tangents, at rest at the ends and at focus changes); between foci the camera flies the straight line, leaving and
+  arriving exponentially (each half computed from its own end, so km stay exact at a stellar hole), turning towards
+  the new focus over the first half. Far from both ends (30× to 10⁴× the end distances) the exposure goes over to
+  the night-sky key, 1.5 EV under the meter's grey card, so a Solar System → Galaxy flight shows the stars, not black.
+- Render: `./path_render.sh <name> [width=1920] [height=1080] [temporal=8] [fps=30] [ev=0]` → frames in
+  `renders/Path_<name>/`, `renders/Path_<name>.mp4`. py/make_path_render.py makes `/Game/Shots/Path_<name>` (an empty
+  level with one AShotCamera, ShotCam, plus SEQ/MRQ via make_render.make) and keys the camera's `PathSeconds` linearly;
+  AShotCamera spawns the Universe (MRQ's game mode has no pawn) and sets it from the path for every sample.
+  `-ShotPath=<file>` on render.sh's command line swaps the path. 13 s at 960×540, 4 samples: 15 s of rendering.
 
 ## Rebuild a shot from scratch
 

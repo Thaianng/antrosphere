@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "CameraPath.h"
 #include "ExplorerPawn.generated.h"
 
 class UCameraComponent;
@@ -15,6 +16,12 @@ class ANTROSPHERE_API AExplorerPawn : public APawn
 	GENERATED_BODY()
 public:
 	AExplorerPawn();
+
+	/** The camera's fixed physical exposure (ISO 100, 1/250 s, f/16): EV100 15.966; the meter's choice goes in as a bias. */
+	static constexpr double BaseEV = 15.966;
+	static void SetupCamera(UCameraComponent* C);
+	/** Camera path state for the HUD (recording, playing, last message); empty when idle. */
+	FString PathStatus() const;
 
 	AUniverse* GetUniverse() const { return Universe; }
 	int32 FocusBody() const { return Focus; }
@@ -90,6 +97,24 @@ private:
 	/** Direction from the active hole to the camera, galactocentric: Earth's side, or Incl° from the disc axis (Az° round it). */
 	FVector HoleViewDir(double Incl, double Az) const;
 	FVector LookDir = FVector::XAxisVector;   // ecliptic
+
+	// Camera paths (P key, R live recording, L play, Delete; -Path=<file> [-PlayPath]): unreal/paths/*.json
+	FCameraPath Path;
+	FString PathFile;
+	bool bRecording = false, bPlaying = false, bPlayAtStart = false, bPrePlayPaused = false;
+	double RecordClock = 0, PathClock = 0, PrePlayScale = 1, PathMsgUntil = 0;
+	FVector PlayedRelKm = FVector::ZeroVector;
+	FString PathMsg;
+	FPathKey CaptureKey(double T) const;
+	FString NewPathFile(const TCHAR* Kind) const;
+	void Notify(const FString& Msg);
+	void AddKey();
+	void DropKey();
+	void ToggleRecord();
+	void RecordTick(float DeltaSeconds);
+	void TogglePlay();
+	void StopPlay();
+	bool PathTick(float DeltaSeconds);
 
 	// Self-test / stills from the command line: -Tour=earth,moon,saturn -ShotDir=C:/x [-Date=2026-11-18T01:30:00 -Yaw=.. -Pitch=.. -Dist=<radii>]
 	// Each stop is framed at once (no flight), held a few seconds for textures to stream, saved as <ShotDir>/<id>.png; then the app quits.

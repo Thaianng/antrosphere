@@ -91,6 +91,8 @@ public:
 	const FBodyCatalog& Catalog() const { return Bodies; }
 	double JulianDate() const { return JD; }
 	const TArray<FVector>& PositionsKm() const { return PosKm; }
+	/** Jump the clock (camera paths) and recompute the bodies' places at once. */
+	void SetTime(const FDateTime& T) { SimUtc = T; Advance(0); }
 
 	/** Rebuild the scene for a camera at CamKm (heliocentric ecliptic km); Light is the body whose sunlight we see. */
 	void Place(const FVector& CamKm, int32 LitBody);
@@ -122,7 +124,9 @@ public:
 	FString HoleNote() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Note : FString(); }
 	FString HoleSpinNote() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].SpinNote : FString(); }
 	double HoleRealRate() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].RealRate : 0.0; }
-	FVector HoleCentreKm() const { return ActiveHole == 0 || !Holes.IsValidIndex(ActiveHole) ? GalacticCentreKm() : GalacticToKm(Holes[ActiveHole].GalKpc); }
+	FVector HoleCentreKm() const { return HoleCentreKmOf(ActiveHole); }
+	FVector HoleCentreKmOf(int32 I) const { return I == 0 || !Holes.IsValidIndex(I) ? GalacticCentreKm() : GalacticToKm(Holes[I].GalKpc); }
+	FString HoleIdOf(int32 I) const { return Holes.IsValidIndex(I) ? Holes[I].Id : FString(); }
 	/** The camera relative to the active hole, km, set by the pawn from its orbit (CameraKm − HoleCentreKm loses the
 	 *  last digits 2 kpc from the Sun, where a stellar hole's GM/c² is ~30 km). */
 	FVector CamRelHoleKm = FVector::ZeroVector;

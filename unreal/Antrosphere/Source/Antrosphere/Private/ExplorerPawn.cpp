@@ -1,4 +1,5 @@
 #include "ExplorerPawn.h"
+#include "GameFramework/HUD.h"
 #include "HAL/IConsoleManager.h"
 #include "AstroMath.h"
 #include "Universe.h"
@@ -30,9 +31,14 @@ AExplorerPawn::AExplorerPawn()
 	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	RootComponent = Camera;
-	Camera->SetFieldOfView(50.f);
+	SetupCamera(Camera);
+}
+
+void AExplorerPawn::SetupCamera(UCameraComponent* C)
+{
+	C->SetFieldOfView(50.f);
 	// Physical exposure fixed at a sunlit scene (ISO 100, 1/250 s, f/16 ≈ EV 16): night sides stay dark, as in space.
-	FPostProcessSettings& PP = Camera->PostProcessSettings;
+	FPostProcessSettings& PP = C->PostProcessSettings;
 	PP.bOverride_AutoExposureMethod = true;  PP.AutoExposureMethod = AEM_Manual;
 	PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true; PP.AutoExposureApplyPhysicalCameraExposure = true;
 	PP.bOverride_CameraISO = true;           PP.CameraISO = 100;
@@ -72,6 +78,13 @@ void AExplorerPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("EV100="), FixedEV100);
 	float Fov;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Fov="), Fov)) Camera->SetFieldOfView(Fov);   // horizontal, degrees
+	// -Path=<file> loads a camera path (unreal/paths), -PlayPath plays it at once
+	FString PathArg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Path="), PathArg) && Path.Load(FCameraPath::Resolve(PathArg)))
+	{
+		PathFile = FCameraPath::Resolve(PathArg);
+		bPlayAtStart = FParse::Param(FCommandLine::Get(), TEXT("PlayPath"));
+	}
 	FString Date;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Date="), Date))
 	{
@@ -186,6 +199,16 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 			TourClock, TourGpuMs / FMath::Max(TourFrames - 8, 1), TourGpuMax);
 		// -ProfileGPU: the engine's per-pass GPU breakdown of a settled frame, into the log
 		if (FParse::Param(FCommandLine::Get(), TEXT("ProfileGPU")) && GEngine) GEngine->Exec(GetWorld(), TEXT("ProfileGPU"));
+		// -TourPath=<name>: each stop also becomes a key of a camera path (unreal/paths/<name>.json), -TourPathGap=<s> apart
+		FString TourPath;
+		if (FParse::Value(FCommandLine::Get(), TEXT("TourPath="), TourPath))
+		{
+			double Gap = FlySeconds;
+			FParse::Value(FCommandLine::Get(), TEXT("TourPathGap="), Gap);
+			if (TourStep == 0) { Path = FCameraPath(); PathFile = FCameraPath::Resolve(TourPath); }
+			Path.Keys.Add(CaptureKey(TourStep * Gap));
+			Path.Save(PathFile);
+		}
 		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep] + TEXT(".png")), false, false);
 		bShotRequested = true;
 		TourClock = 0;
@@ -237,6 +260,7 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 		Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(ToSun.Y, ToSun.X)) - 35;
 	}
 	TourTick(DeltaSeconds);
+	if (PathTick(DeltaSeconds)) return;
 	if (!Universe->PositionsKm().IsValidIndex(Focus)) return;
 	const FBody& B = Universe->Catalog().Bodies()[Focus];
 	const double K = 1.0 - FMath::Exp(-10.0 * DeltaSeconds);
@@ -302,6 +326,7 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 		Rot.Roll = CineRoll;
 	}
 	SetActorRotation(Rot);
+	if (bRecording) RecordTick(DeltaSeconds);
 	UpdateFrameCap(FlyT < 1.0 || FMath::Abs(TargetYaw - Yaw) > 0.01 || FMath::Abs(TargetPitch - Pitch) > 0.01
 		|| FMath::Abs(FMath::Loge(TargetDistance / FMath::Max(Distance, 1e-30))) > 1e-3
 		|| (!Universe->bPaused && FMath::Abs(Universe->TimeScale) > 600.0));   // faster than 10 min/s the sky visibly moves
@@ -330,7 +355,6 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 	// opens down to the night sky. For the Sun itself it stops down to the photosphere, like a solar filter.
 	// Everything else in frame keeps its true brightness relative to the subject, so faint stars stay invisible beside a
 	// sunlit planet, as in real photographs, unless the user opens up with ].
-	constexpr double BaseEV = 15.966;
 	const TArray<FBody>& L = Universe->Catalog().Bodies();
 	double Target = BaseEV;
 	const double HalfFov = FMath::DegreesToRadians(Camera->FieldOfView) / 2;
@@ -623,6 +647,24 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding SpinKey(FInputChord(EKeys::K), IE_Pressed);
 	SpinKey.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe && Universe->SpinCount() > 0) Universe->SpinIndex = (Universe->SpinIndex + 1) % Universe->SpinCount(); });
 	Input->KeyBindings.Add(SpinKey);
+	// camera paths for films (CameraPath.h): P adds the view as a key, Delete drops the last, R records live, L plays
+	FInputKeyBinding KeyP(FInputChord(EKeys::P), IE_Pressed);
+	KeyP.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::AddKey);
+	Input->KeyBindings.Add(KeyP);
+	FInputKeyBinding KeyDel(FInputChord(EKeys::Delete), IE_Pressed);
+	KeyDel.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::DropKey);
+	Input->KeyBindings.Add(KeyDel);
+	FInputKeyBinding KeyR(FInputChord(EKeys::R), IE_Pressed);
+	KeyR.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::ToggleRecord);
+	Input->KeyBindings.Add(KeyR);
+	FInputKeyBinding KeyL(FInputChord(EKeys::L), IE_Pressed);
+	KeyL.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::TogglePlay);
+	Input->KeyBindings.Add(KeyL);
+	// F1: hide every label (a clean frame for screen capture)
+	FInputKeyBinding KeyF1(FInputChord(EKeys::F1), IE_Pressed);
+	KeyF1.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] {
+		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (AHUD* Hud = PC->GetHUD()) Hud->ShowHUD(); });
+	Input->KeyBindings.Add(KeyF1);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);
@@ -705,4 +747,152 @@ void AExplorerPawn::Pick()
 		}
 	}
 	if (Best != INDEX_NONE) FlyTo(Best);
+}
+
+// ── camera paths ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+FPathKey AExplorerPawn::CaptureKey(double T) const
+{
+	FPathKey K;
+	K.T = T;
+	K.JD = Universe->JulianDate();
+	K.Focus = bGalaxy ? TEXT("hole:") + Universe->HoleIdOf(Universe->ActiveHole) : Universe->Catalog().Bodies()[Focus].Id.ToString();
+	K.RelKm = CamRelKm;
+	const FRotationMatrix M(GetActorRotation());
+	K.Fwd = M.GetUnitAxis(EAxis::X);
+	K.Up = M.GetUnitAxis(EAxis::Z);
+	K.Fov = Camera->FieldOfView;
+	K.EV100 = CurrentEV100;
+	K.Flow = Universe->FlowMode;
+	K.Feed = Universe->FeedIndex;
+	K.Spin = Universe->SpinIndex;
+	K.bStreaks = Universe->bDiscStreaks;
+	K.bGlare = Universe->bGlare;
+	K.bOrbits = Universe->bShowOrbits;
+	return K;
+}
+
+void AExplorerPawn::Notify(const FString& Msg)
+{
+	PathMsg = Msg;
+	PathMsgUntil = FPlatformTime::Seconds() + 4.0;
+	UE_LOG(LogTemp, Display, TEXT("Path: %s"), *Msg);
+}
+
+FString AExplorerPawn::NewPathFile(const TCHAR* Kind) const
+{
+	return FPaths::Combine(FCameraPath::Dir(), FString::Printf(TEXT("%s_%s.json"), Kind, *FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S"))));
+}
+
+void AExplorerPawn::AddKey()
+{
+	// a bookmark: the view as it is now, 4 s after the previous key (a fly-to's length; edit "t" in the file to retime)
+	if (!Universe || bRecording || bPlaying || Universe->PositionsKm().Num() == 0) return;
+	if (PathFile.IsEmpty() || Path.bLive)
+	{
+		Path = FCameraPath();
+		PathFile = NewPathFile(TEXT("khung"));
+	}
+	Path.Keys.Add(CaptureKey(Path.Keys.Num() ? Path.Keys.Last().T + FlySeconds : 0.0));
+	Path.Save(PathFile);
+	Notify(FString::Printf(TEXT("thêm khung %d (giây %.0f) · %s"), Path.Keys.Num(), Path.Keys.Last().T, *FPaths::GetCleanFilename(PathFile)));
+}
+
+void AExplorerPawn::DropKey()
+{
+	if (bRecording || bPlaying || Path.bLive || Path.Keys.Num() == 0) return;
+	Path.Keys.Pop();
+	Path.Save(PathFile);
+	Notify(FString::Printf(TEXT("xóa khung cuối · còn %d khung"), Path.Keys.Num()));
+}
+
+void AExplorerPawn::ToggleRecord()
+{
+	if (!Universe || bPlaying || Universe->PositionsKm().Num() == 0) return;
+	if (!bRecording)
+	{
+		Path = FCameraPath();
+		Path.bLive = true;
+		PathFile = NewPathFile(TEXT("ghi"));
+		RecordClock = 0;
+		Path.Keys.Add(CaptureKey(0));
+		bRecording = true;
+		Notify(TEXT("bắt đầu ghi đường bay (R để dừng)"));
+		return;
+	}
+	bRecording = false;
+	Path.Keys.Add(CaptureKey(RecordClock));
+	Path.Save(PathFile);
+	Notify(FString::Printf(TEXT("đã ghi %.1f giây · %s"), RecordClock, *FPaths::GetCleanFilename(PathFile)));
+}
+
+void AExplorerPawn::RecordTick(float DeltaSeconds)
+{
+	// 30 samples per second of real time (the pawn's own smoothing keeps the motion continuous between them)
+	RecordClock += DeltaSeconds;
+	if (RecordClock - Path.Keys.Last().T >= 1.0 / 30.0 - 1e-6) Path.Keys.Add(CaptureKey(RecordClock));
+}
+
+void AExplorerPawn::TogglePlay()
+{
+	if (!Universe || bRecording) return;
+	if (bPlaying) { StopPlay(); return; }
+	if (Path.Keys.Num() < 2) { Notify(TEXT("cần ít nhất 2 khung (P) hoặc một lần ghi (R)")); return; }
+	bPlaying = true;
+	PathClock = 0;
+	PlayedRelKm = FVector::ZeroVector;
+	bPrePlayPaused = Universe->bPaused;
+	PrePlayScale = Universe->TimeScale;
+	Notify(FString::Printf(TEXT("phát %s (%.1f giây)"), *FPaths::GetCleanFilename(PathFile), Path.Duration()));
+}
+
+void AExplorerPawn::StopPlay()
+{
+	// carry on from where the path stopped: orbit its focus from the camera's place there
+	bPlaying = false;
+	const FPathKey& K = Path.Keys.Last();
+	const FVector Rel = PlayedRelKm.IsNearlyZero() ? K.RelKm : PlayedRelKm;
+	if (PlayedRelKm.IsNearlyZero())
+	{
+		bGalaxy = K.IsHole();
+		Focus = bGalaxy ? Universe->Catalog().Find("sun") : FMath::Max(Universe->Catalog().Find(FName(*K.Focus)), 0);
+	}
+	Distance = TargetDistance = Rel.Size();
+	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Rel.Y, Rel.X));
+	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Rel.Z / FMath::Max(Rel.Size(), 1e-30), -1.0, 1.0)));
+	FlyT = 1.0;
+	MeteredEV = 1e9;
+	Camera->SetFieldOfView(float(K.Fov));
+	Universe->bPaused = bPrePlayPaused;
+	Universe->TimeScale = PrePlayScale;
+}
+
+bool AExplorerPawn::PathTick(float DeltaSeconds)
+{
+	if (bPlayAtStart && Universe->PositionsKm().Num() > 0) { bPlayAtStart = false; TogglePlay(); }
+	if (!bPlaying) return false;
+	PathClock += DeltaSeconds;
+	if (PathClock > Path.Duration()) { StopPlay(); return false; }
+	FVector2D Size(1600, 900);
+	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+	const FPathView V = Path.Apply(Universe, PathClock, Size.X, DeltaSeconds);
+	CamKm = V.CamKm;
+	CamRelKm = PlayedRelKm = V.RelKm;
+	LookDir = Astro::ToUnreal(V.Rot.GetForwardVector());   // the flip is its own inverse
+	Focus = V.Focus;
+	bGalaxy = V.bGalaxy;
+	CurrentEV100 = V.EV100;
+	Camera->SetFieldOfView(float(V.Fov));
+	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - V.EV100);
+	SetActorLocation(FVector::ZeroVector);
+	SetActorRotation(V.Rot);
+	UpdateFrameCap(true);
+	return true;
+}
+
+FString AExplorerPawn::PathStatus() const
+{
+	if (bRecording) return FString::Printf(TEXT("[ĐANG GHI] %.1f giây · R: dừng"), RecordClock);
+	if (bPlaying) return FString::Printf(TEXT("[PHÁT] %.1f / %.1f giây · L: dừng"), PathClock, Path.Duration());
+	return FPlatformTime::Seconds() < PathMsgUntil ? PathMsg : FString();
 }
