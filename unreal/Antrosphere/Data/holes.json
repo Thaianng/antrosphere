@@ -1,0 +1,444 @@
+{
+ "_doc": "The explorer's other black holes (key J after Sgr A* and M87*) → Antrosphere/Data/holes.json. See py/blackhole/holes.py.",
+ "galactocentric_to_galactic": [
+  [
+   0.999998068,
+   0.000973545,
+   -0.001707778
+  ],
+  [
+   -0.000973543,
+   0.999999526,
+   1.663e-06
+  ],
+  [
+   0.001707778,
+   0.0,
+   0.999998542
+  ]
+ ],
+ "holes": [
+  {
+   "id": "cygx1",
+   "name": "Cygnus X-1",
+   "title_vi": "Cygnus X-1 · hố đen sao trong hệ đôi (21 lần Mặt Trời · cách 7.240 năm ánh sáng · hố đen đầu tiên được công nhận)",
+   "note_vi": "đĩa thật (trạng thái mềm, ~2,4% Eddington), ăn gió của sao siêu khổng lồ xanh HDE 226868 cách 0,24 AU · ngôi sao sáng hơn đĩa ~2.000 lần · chưa vẽ tia phản lực, gió sao · nền: trời nhìn từ Trái Đất",
+   "spin_note_vi": "còn tranh cãi: 0,87–0,90 (phổ liên tục + phản xạ 2024), > 0,998 (phổ liên tục 2021), ~0–0,1 (XRISM 2026)",
+   "kind": "xrb",
+   "mass_msun": 21.2,
+   "rg_km": 31.30445,
+   "distance_pc": 2220.0,
+   "ra_deg": 299.590316,
+   "dec_deg": 35.201607,
+   "galactocentric_kpc": [
+    -7.567358149,
+    2.100918568,
+    0.138363501
+   ],
+   "axis_galactic": [
+    0.524523,
+    0.779675,
+    -0.342027
+   ],
+   "sky_to_galactic": [
+    [
+     -0.480676474,
+     0.20954584,
+     -0.851493199
+    ],
+    [
+     -0.816915682,
+     0.245954935,
+     0.521684711
+    ],
+    [
+     0.318745815,
+     0.946359715,
+     0.052956532
+    ]
+   ],
+   "spins": [
+    0.94,
+    0.998,
+    0.001
+   ],
+   "local_sky": true,
+   "disc": {
+    "real_rate": 0.024,
+    "real_r_out_M": 31944.34,
+    "cine_r_out_M": 31944.34
+   },
+   "view": {
+    "dist_M": 150.0,
+    "incl_deg": 75.0
+   },
+   "stars": [
+    {
+     "name": "HDE 226868",
+     "a_M": 1166028.4863909122,
+     "e": 0.0189,
+     "i_deg": 152.49,
+     "node_deg": 64.0,
+     "peri_deg": 306.6,
+     "t_peri_yr": 2026.879293634497,
+     "period_yr": 0.015331496235455168,
+     "radius_M": 495588.007455809,
+     "rgb": [
+      0.71666,
+      0.98422,
+      1.99063
+     ],
+     "cd_per_M2": 9.88982e+22,
+     "teff_K": 31100,
+     "surface_cd_m2": 128200000000.0
+    }
+   ],
+   "sources": ""
+  },
+  {
+   "id": "gaiabh1",
+   "name": "Gaia BH1",
+   "title_vi": "Gaia BH1 · hố đen gần Trái Đất nhất đã biết (9,6 lần Mặt Trời · cách 1.560 năm ánh sáng)",
+   "note_vi": "đang ngủ: không có đĩa (tia X < 3e30 erg/s) · chỉ thấy ánh sáng nền bị bẻ cong và một sao giống Mặt Trời quay quanh mỗi 186 ngày (1,4 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
+   "spin_note_vi": "chưa đo được",
+   "kind": "dormant",
+   "mass_msun": 9.62,
+   "rg_km": 14.2051325,
+   "distance_pc": 477.0,
+   "ra_deg": 262.17120816,
+   "dec_deg": -0.58109202,
+   "galactocentric_kpc": [
+    -7.856261198,
+    0.174886596,
+    0.167848925
+   ],
+   "axis_galactic": [
+    0.894277,
+    -0.438099,
+    -0.091317
+   ],
+   "sky_to_galactic": [
+    [
+     0.062652198,
+     0.550158493,
+     -0.832706632
+    ],
+    [
+     -0.474904493,
+     0.750267815,
+     0.45996079
+    ],
+    [
+     0.87780432,
+     0.366638567,
+     0.308278668
+    ]
+   ],
+   "spins": [
+    0.001,
+    0.5,
+    0.94
+   ],
+   "local_sky": true,
+   "disc": {
+    "real_rate": 0.0,
+    "real_r_out_M": 36.0,
+    "cine_r_out_M": 900000.0
+   },
+   "view": {
+    "dist_M": 60.0,
+    "incl_deg": -1
+   },
+   "stars": [
+    {
+     "name": "sao Gaia BH1",
+     "a_M": 14743756.80621071,
+     "e": 0.451,
+     "i_deg": 126.6,
+     "node_deg": 97.8,
+     "peri_deg": 12.8,
+     "t_peri_yr": 2015.9969883641338,
+     "period_yr": 0.5081177275838467,
+     "radius_M": 48485.50339111585,
+     "rgb": [
+      1.10316,
+      0.97681,
+      0.926
+     ],
+     "cd_per_M2": 1.43857e+19,
+     "teff_K": 5850,
+     "surface_cd_m2": 1948000000.0
+    }
+   ],
+   "sources": ""
+  },
+  {
+   "id": "gaiabh2",
+   "name": "Gaia BH2",
+   "title_vi": "Gaia BH2 · hố đen ngủ cùng một sao khổng lồ đỏ (8,9 lần Mặt Trời · cách 3.780 năm ánh sáng)",
+   "note_vi": "đang ngủ: không có đĩa · sao khổng lồ đỏ (7,8 lần bán kính Mặt Trời) quay quanh mỗi 3,5 năm (5 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
+   "spin_note_vi": "chưa đo được",
+   "kind": "dormant",
+   "mass_msun": 8.94,
+   "rg_km": 13.2010275,
+   "distance_pc": 1160.0,
+   "ra_deg": 207.56971624,
+   "dec_deg": -59.239005,
+   "galactocentric_kpc": [
+    -7.523036082,
+    -0.881575164,
+    0.07570727
+   ],
+   "axis_galactic": [
+    -0.473208,
+    0.708554,
+    0.523475
+   ],
+   "sky_to_galactic": [
+    [
+     0.747865009,
+     0.623734699,
+     -0.227272861
+    ],
+    [
+     0.143198741,
+     0.182722652,
+     0.972680088
+    ],
+    [
+     0.648222222,
+     -0.75997859,
+     0.047333854
+    ]
+   ],
+   "spins": [
+    0.001,
+    0.5,
+    0.94
+   ],
+   "local_sky": true,
+   "disc": {
+    "real_rate": 0.0,
+    "real_r_out_M": 36.0,
+    "cine_r_out_M": 900000.0
+   },
+   "view": {
+    "dist_M": 60.0,
+    "incl_deg": -1
+   },
+   "stars": [
+    {
+     "name": "sao Gaia BH2",
+     "a_M": 56208157.938615,
+     "e": 0.5176,
+     "i_deg": 34.87,
+     "node_deg": 266.9,
+     "peri_deg": 130.9,
+     "t_peri_yr": 2016.1349760438052,
+     "period_yr": 3.495414099931554,
+     "radius_M": 409482.4436961441,
+     "rgb": [
+      1.27685,
+      0.95042,
+      0.67596
+     ],
+     "cd_per_M2": 3.07995e+20,
+     "teff_K": 4604,
+     "surface_cd_m2": 584700000.0
+    }
+   ],
+   "sources": ""
+  },
+  {
+   "id": "gaiabh3",
+   "name": "Gaia BH3",
+   "title_vi": "Gaia BH3 · hố đen sao nặng nhất Ngân Hà đã biết (32,7 lần Mặt Trời · cách 1.930 năm ánh sáng)",
+   "note_vi": "đang ngủ: không có đĩa · một sao khổng lồ già, rất nghèo kim loại, quay quanh mỗi 11,6 năm trên quỹ đạo rất dẹt (4,5–28,6 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
+   "spin_note_vi": "chưa đo được",
+   "kind": "dormant",
+   "mass_msun": 32.7,
+   "rg_km": 48.28563750000001,
+   "distance_pc": 590.6,
+   "ra_deg": 294.8278625,
+   "dec_deg": 14.9309796,
+   "galactocentric_kpc": [
+    -7.909894459,
+    0.46280563,
+    -0.015755999
+   ],
+   "axis_galactic": [
+    0.931058,
+    -0.266163,
+    0.249576
+   ],
+   "sky_to_galactic": [
+    [
+     -0.418294931,
+     0.261253852,
+     -0.869928603
+    ],
+    [
+     -0.665522281,
+     0.56363732,
+     0.489278105
+    ],
+    [
+     0.618150017,
+     0.78361942,
+     -0.061896374
+    ]
+   ],
+   "spins": [
+    0.001,
+    0.5,
+    0.94
+   ],
+   "local_sky": true,
+   "disc": {
+    "real_rate": 0.0,
+    "real_r_out_M": 36.0,
+    "cine_r_out_M": 900000.0
+   },
+   "view": {
+    "dist_M": 60.0,
+    "incl_deg": -1
+   },
+   "stars": [
+    {
+     "name": "sao Gaia BH3",
+     "a_M": 51120063.73634394,
+     "e": 0.7291,
+     "i_deg": 110.58,
+     "node_deg": 136.236,
+     "peri_deg": 77.34,
+     "t_peri_yr": 2018.1584941820674,
+     "period_yr": 11.64435318275154,
+     "radius_M": 71117.94268016033,
+     "rgb": [
+      1.17999,
+      0.96614,
+      0.80537
+     ],
+     "cd_per_M2": 1.79088e+19,
+     "teff_K": 5212,
+     "surface_cd_m2": 1127000000.0
+    }
+   ],
+   "sources": ""
+  },
+  {
+   "id": "ogle0462",
+   "name": "OGLE-2011-BLG-0462",
+   "title_vi": "OGLE-2011-BLG-0462 · hố đen lang thang một mình (7,1 lần Mặt Trời · cách 4.960 năm ánh sáng · lộ ra nhờ thấu kính hấp dẫn)",
+   "note_vi": "không bạn đồng hành, không đĩa (tia X < 3e29 erg/s): chỉ thấy nhờ nó bẻ cong ánh sáng sao phía sau, vùng lõi Ngân Hà · bay 51 km/s · hố đen đơn độc duy nhất đã xác nhận · nền: bầu trời nhìn từ Trái Đất (gần đúng) · trục quay chưa biết",
+   "spin_note_vi": "chưa đo được",
+   "kind": "isolated",
+   "mass_msun": 7.15,
+   "rg_km": 10.55786875,
+   "distance_pc": 1520.0,
+   "ra_deg": 267.917533,
+   "dec_deg": -29.890694,
+   "galactocentric_kpc": [
+    -6.755659409,
+    -0.002199422,
+    -0.024793461
+   ],
+   "axis_galactic": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "sky_to_galactic": [
+    [
+     -0.025065367,
+     0.509924544,
+     -0.859853875
+    ],
+    [
+     0.016539741,
+     0.860217918,
+     0.509658289
+    ],
+    [
+     0.99954898,
+     -0.001446988,
+     -0.029995698
+    ]
+   ],
+   "spins": [
+    0.001,
+    0.5,
+    0.94
+   ],
+   "local_sky": true,
+   "disc": {
+    "real_rate": 0.0,
+    "real_r_out_M": 36.0,
+    "cine_r_out_M": 253889.313
+   },
+   "view": {
+    "dist_M": 60.0,
+    "incl_deg": -1
+   },
+   "stars": [],
+   "sources": ""
+  },
+  {
+   "id": "ton618",
+   "name": "TON 618",
+   "title_vi": "TON 618 · một trong những hố đen lớn nhất từng đo (~66 tỷ lần Mặt Trời · chuẩn tinh, ánh sáng đã đi 10,8 tỷ năm)",
+   "note_vi": "đĩa thật của chuẩn tinh: ~20% Eddington (14–29%), sáng gấp 400 nghìn tỷ lần Mặt Trời · đĩa vẽ tới 1.000 M (giả định: xa hơn đĩa tự hấp dẫn vỡ ra) · hướng đĩa giả định · khối lượng sai số ~×3 · chưa vẽ thiên hà chủ, mây khí, tia phản lực",
+   "spin_note_vi": "chưa đo được",
+   "kind": "quasar",
+   "mass_msun": 66000000000.0,
+   "rg_km": 97457250000.0,
+   "distance_pc": 5614000000.0,
+   "ra_deg": 187.10375,
+   "dec_deg": 31.477222,
+   "galactocentric_kpc": [
+    -631018.229609756,
+    104886.417319614,
+    5577438.615407614
+   ],
+   "axis_galactic": [
+    -0.151879,
+    0.415758,
+    -0.896704
+   ],
+   "sky_to_galactic": [
+    [
+     0.859607729,
+     0.503356753,
+     0.087786847
+    ],
+    [
+     -0.498438499,
+     0.863876683,
+     -0.072637032
+    ],
+    [
+     -0.112399351,
+     0.01868301,
+     0.993487459
+    ]
+   ],
+   "spins": [
+    0.94,
+    0.5,
+    0.001
+   ],
+   "local_sky": false,
+   "disc": {
+    "real_rate": 0.2,
+    "real_r_out_M": 1000.0,
+    "cine_r_out_M": 1000.0
+   },
+   "view": {
+    "dist_M": 90.0,
+    "incl_deg": 75.0
+   },
+   "stars": [],
+   "sources": ""
+  }
+ ]
+}

@@ -25,8 +25,9 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   exactly as main.ts), `Universe` (scene rebuilt around the camera each frame: true scale within 4 million km, farther
   bodies pulled in on a log scale with the same angular size), `ExplorerPawn` (orbit / zoom / fly-to, time controls),
   `ExplorerHUD` (Vietnamese labels, clock in Vietnam time).
-- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = M87* (again: back to the Milky Way), V = cinematic disc, B = the hole's flow
-  (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas), K = spin a* (0, 0.5, 0.94), Tab = next moon, `,` `.` = time
+- Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = next black hole (Sgr A* → M87* → Cygnus X-1 → Gaia BH1/BH2/BH3 → OGLE-2011-BLG-0462 → TON 618 → Sgr A*), V = feed the hole
+  (real state / thin disc at 1 % / 10 % / 30 % Eddington), X = disc streaks, B = the hole's flow
+  (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas; Sgr A* and M87* only), K = spin a* (0, 0.5, 0.94; holes.json's list elsewhere), Tab = next moon, `,` `.` = time
   speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
@@ -34,8 +35,8 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   `-Tour=milkyway -Dist=<kpc from the centre> -GalLat=<° above the plane> -GalLon=<°, 180 = the Sun's side>` for the Galaxy,
   `-DistM=<GM/c²>` for Sgr A*, `-Flow=vis|off|eht|ehtblur`, `-Spin=0|0.5|0.94`, `-Behind=S2[,deg]` (camera on the far
   side of the hole from an S-star), `-Hole=m87` (M87* instead; Earth's side unless -GalLat/-GalLon, `-Off=<deg>` swings off
-  that line), `-Incl=<°> [-Az=<°>]` (camera that far from the hole's spin axis, e.g. 84 = nearly edge-on), `-Cine`
-  (cinematic disc), `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
+  that line), `-Incl=<°> [-Az=<°>]` (camera that far from the hole's spin axis, e.g. 84 = nearly edge-on), `-Hole=<id>` (any id in Data/holes.json),
+  `-Cine` / `-Feed=1|10|30` (thin disc at that % Eddington), `-NoStreaks`, `-Fov=` `-EV100=` (fixed exposure). Tour stills log `TOUR TIMING … GPU mean X ms` (from frame 8, ≥ 48 frames),
   `-Sky=RA,Dec` (look past the body towards a J2000 sky direction, degrees), `-EV=` (offset), `-NoOrbits`, `-NoGlare`.
 - Power (RTX 3060 Ti, Earth view, measured with nvidia-smi): uncapped the engine redraws as fast as it can (176 W, GPU 94 %).
   The pawn caps 60 fps while the view moves (107 W) and 15 fps when it is still (18 W; the desktop alone is 11 W), and
@@ -249,6 +250,21 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     lies level; the meter keys 2 EV under the face-on median (at the median the disc reads as a flat pastel plate).
     `-Tour=milkyway -Cine -Spin=0.94 -DistM=90 -Incl=84 -Fov=40`: 16 ms (M87* 13). Engine vs kerr.py `trace(disc=…)` at
     200 M, i = 80°: rank IoU 0.96–0.98, the approaching (bright) side on the same side.
+  - Disc streaks (X, on by default; labelled on screen as an ILLUSTRATION of MRI turbulence): the Novikov–Thorne disc is
+    smooth by construction and read as a blurred plate, so fbm value noise over (7 ln r, φ − Ω(r)·age) shears with the
+    Keplerian rotation; two generations τ = 600 GM/c³ apart cross-fade (sin²) so the spiral never winds up; light ×
+    exp(1.6 n), outer edge × (1 + 0.06 n). The streak contrast fades with how far the inner disc turns per frame (a
+    stellar hole's ISCO turns ~1000×/s: slow motion `,` down to ±0.001× brings it back).
+  - Other holes (py/blackhole/holes.py → Data/holes.json, values and sources in tests/black_holes_research.md): Cygnus X-1
+    (real soft-state disc 2.4 % Eddington + the O supergiant on its 5.6-day orbit), Gaia BH1/BH2/BH3 (dormant, companions
+    on Gaia orbits), OGLE-2011-BLG-0462 (the lone wandering hole; V gives a TDE-sized disc), TON 618 (6.6e10 M☉ quasar
+    disc, 20 % Eddington to 1000 M, tilt assumed). Companions: Thiele–Innes orbits (Gaia's Ω, ω, i > 90° = clockwise)
+    in the sky's east/north/away frame → galactocentric; a star wider than 3 px is a solid limb-darkened sphere dimmed
+    behind the disc. Within 5 kpc of the Sun the background is Earth's sky lensed (py/prep_lens_sky.py: HYG stars →
+    source/T_LensStars.exr, half-float, plus T_Sky_Diffuse), faded in from 1 to 0.01 pc. The camera is kept relative to
+    the hole (CamRelHoleKm: a double's ulp at 2 kpc is ~8 km, a stellar hole's horizon 30–100 km). Order:
+    `python py/prep_lens_sky.py` (once) → `python py/blackhole/holes.py` → `python py/blackhole/thin_disc.py` →
+    `./run_py.sh py/build_universe_assets.py`. Cyg X-1 from 0.4 AU: the supergiant fills the frame (white), correctly.
 - Texture gotchas: build_universe_assets.py re-imports a map when its PNG is newer than the asset; prep_universe.py
   heals atlas maps whose first/last column is a stitching border (Deimos, Phobos, Umbriel drew a meridian line).
 - Atmosphere gotchas: the sun light needs `bPerPixelAtmosphereTransmittance` (otherwise its colour is evaluated for a

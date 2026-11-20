@@ -36,7 +36,7 @@ SPINS = (0.001, 0.5, 0.94, 0.998)   # a = 0 runs through the Kerr branch at a = 
 EDD_RATIO = 0.1
 R_OUT, TAPER, R_MAX, NR = 36.0, 0.15, 1e6, 200
 RATES = [round(10 ** x, 6) for x in np.arange(-4.0, 0.01, 0.5)]   # ṁ grid for the meter key, 1e-4 … 1
-LOGT0, LOGT1, NT = 3.0, 6.6, 73
+LOGT0, LOGT1, NT = 3.0, 7.5, 91        # to 3e7 K: an X-ray binary's inner disc, Doppler-boosted
 G, C, MSUN, SIGMA = 6.674e-11, 2.99792458e8, 1.98847e30, 5.670374e-8
 L_EDD_SUN = 1.2572e31            # W per solar mass (electron scattering, X = 0.7: 4πGMm_p c/σ_T × 1/(1+X)… ≈ 1.26e31)
 

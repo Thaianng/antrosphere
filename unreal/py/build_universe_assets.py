@@ -983,8 +983,17 @@ if (BHOn > 0.5)
                 float sb = dot(pr.xyz - PA, D);
                 float3 qb = pr.xyz - PA - sb * D;
                 float Rb = max(pr.w, pk * (pathB + sb - sminB));
-                float w = (sa >= 0.0 && sa <= smaxA ? exp(-dot(qa, qa) / (Ra * Ra)) / (Ra * Ra) : 0.0)
-                        + (sb >= sminB ? exp(-dot(qb, qb) / (Rb * Rb)) / (Rb * Rb) : 0.0);
+                // a star wider than ~3 pixels (a companion seen up close: Cygnus X-1's supergiant spans tens of degrees)
+                // is a solid sphere with linear limb darkening (u = 0.6, mean 1 over the disc), its edge antialiased;
+                // behind the thin disc it is dimmed by the disc's transmission
+                float qa2 = dot(qa, qa), qb2 = dot(qb, qb);
+                float wa = Ra * Ra > 9.0 * pk * pk * sa * sa
+                         ? saturate((pr.w - sqrt(qa2)) / (pk * sa) + 0.5) * (1.0 - 0.6 * (1.0 - sqrt(saturate(1.0 - qa2 / (Ra * Ra))))) / 0.8 / (Ra * Ra)
+                         : exp(-qa2 / (Ra * Ra)) / (Ra * Ra);
+                float wb = Rb * Rb > 9.0 * pk * pk * (pathB + sb - sminB) * (pathB + sb - sminB)
+                         ? saturate((pr.w - sqrt(qb2)) / (pk * (pathB + sb - sminB)) + 0.5) * (1.0 - 0.6 * (1.0 - sqrt(saturate(1.0 - qb2 / (Rb * Rb))))) / 0.8 / (Rb * Rb)
+                         : exp(-qb2 / (Rb * Rb)) / (Rb * Rb);
+                float w = (sa >= 0.0 && sa <= smaxA ? wa : 0.0) + (sb >= sminB ? wb * trans : 0.0);
                 if (w > 0.0) acc += NscTex.Load(int3(j, 1, 0)).rgb * w;
             }}
             Lstar = acc * (fade / 3.14159265);

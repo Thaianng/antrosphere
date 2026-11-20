@@ -283,3 +283,77 @@ Thin disc? Yes, reasonably: λ ≈ 0.1–0.3 sits in the radiatively efficient, 
 ```
 
 Notes on the JSON: `ra_deg`/`dec_deg` for Cyg X-1, OGLE, M31* and TON 618 are converted from the sexagesimal values above [calc]; V magnitudes marked `_est` are estimates from G, T_eff and reddening (Riello et al. 2021 G−V relation), not measurements.
+
+---
+
+## Orbital elements for placement
+
+Added 2026-11-20 (follow-up). Dates: J2016.0 = JD 2457389.0 (Gaia, TCB; TCB−TT ≈ 20 s, negligible). Decimal years are Julian years, 2000.0 + (JD − 2451545.0)/365.25. "Today" means JD 2461364.5 (2026-11-20 0h UT).
+
+### Conventions (read in the papers)
+
+* **Gaia DR3 NSS (Halbwachs et al. 2023, A&A 674, A9, arXiv:2206.05726, App. A–B)** [src]: Thiele–Innes elements are A = a(cos ω cos Ω − sin ω sin Ω cos i), B = a(cos ω sin Ω + sin ω cos Ω cos i), F = −a(sin ω cos Ω + cos ω sin Ω cos i), G = −a(sin ω sin Ω − cos ω cos Ω cos i). The offsets are Δα\* = B X + G Y and Δδ = A X + F Y, with X = cos E − e and Y = √(1−e²) sin E [standard form; the Δα\*/Δδ mapping is unverified in the text]. Ω is the position angle of the node, measured from north toward east (the ascending node is defined as "where RA is increasing"). In astrometry-only solutions Ω ∈ [0°, 180°) because astrometry cannot tell Ω from Ω + 180° (paired with ω + 180°). ω is the periastron argument **of the photocentre orbit**, measured from that node in the direction of motion. i < 90° means direct (counter-clockwise on the sky, N → E); i > 90° means clockwise. For the spectroscopic component, ω₁ is measured "from the node where this component moves away from the Sun".
+* **With a dark companion the photocentre is the star**, so ω = ω_star. In combined astrometry + RV fits (BH1 and BH2 by El-Badry, the BH3 combined solution) the RVs break the 180° ambiguity. The node is then the one where the **star recedes** (RV = γ + K[cos(ω+ν) + e cos ω]). El-Badry's RV-only ω agrees with the joint ω (BH1: 13.9 vs 12.8°), and BH2's Ω = 266.9° lies outside [0°, 180°), which shows the full range is used. For Gaia BH3 (Ω = 136.2°), the paper does not say explicitly that the RVs resolved the ambiguity [unverified].
+* **Formulas in (east, north, away-from-Earth) axes**, consistent with the above. Let r = a(1 − e cos E) and u = ω + ν:
+  north = r[cos Ω cos u − sin Ω sin u cos i]; east = r[sin Ω cos u + cos Ω sin u cos i]; away = r sin u sin i (positive = receding).
+  Apply these to the star with a = a_star. The BH sits at −(M_star/M_BH) times the star's vector, or equivalently on the same formulas with ω + 180°.
+
+### Gaia BH1 (El-Badry et al. 2023a, Table 1, joint Gaia + RV fit) [src]
+
+P = 185.59 ± 0.05 d, e = 0.451 ± 0.005, i = 126.6 ± 0.4°, Ω = 97.8 ± 1.0°, ω = 12.8 ± 1.1° (star), a = 1.40 ± 0.01 AU (relative orbit), a₀ = 2.67 ± 0.02 mas (star about the barycentre, = 1.27 AU at 477 pc), γ = 46.6 ± 0.6 km/s, K ≈ 66.7 km/s.
+T_p = JD 2457389.0 − 1.1 ± 0.7 = **JD 2457387.9** (2015.997). The RV-only fit puts the periastron 13 cycles later at T_p = JD 2457389 + 2411.8 = JD 2459800.8 (2022 Aug) [src]. (Astrometry-only values for comparison: Ω = 89.6, ω = −10.3, T_p = −12.0.)
+Today: phase 0.427. Last periastron JD 2461285.3 (2026.668); next JD 2461470.9 (2027.176) ± 1.3 d [calc].
+
+### Gaia BH2 (El-Badry et al. 2023b, Table 2, joint fit) [src]
+
+P = 1276.7 ± 0.6 d, e = 0.5176 ± 0.0009, i = 34.87 ± 0.34°, Ω = 266.9 ± 0.5°, ω = 130.9 ± 0.4° (star), a = 4.96 ± 0.08 AU, a₀ = 3.719 ± 0.014 mas, γ = −4.22 km/s, K = 25.23 km/s.
+T_p = JD 2457389 + 49.3 ± 1.4 = **JD 2457438.3** (2016.135).
+Today: phase 0.075. Last periastron JD 2461268.4 (2026.621); next JD 2462545.1 (2030.117) ± 2.8 d [calc].
+
+### Gaia BH3 (Gaia Collaboration, Panuzzo et al. 2024, Table 2, combined astrometric + RV solution) [src]
+
+P = 4253.1 ± 98.5 d, e = 0.7291 ± 0.0048, i = 110.580 ± 0.095°, Ω = 136.236 ± 0.128°, ω = 77.34 ± 0.76° (photocentre = star), a₀ = 27.39 ± 0.49 mas, a₁ = 16.17 ± 0.27 AU (star), relative a ≈ 16.5 AU [calc], γ = −357.31 km/s.
+T_p = **JD 2458177.39 ± 0.88 (TCB)**, given in the table as a full JD (not as days from 2016.0). That is JD 2457389.0 + 788.39 d, decimal year **2018.158** (2018 Feb 27.9 UT).
+(Astrometry-only solution: T_p = JD 2458177.28, Ω = 136.200, ω = 77.77, i = 110.659, e = 0.7262, P = 4194.7 d.)
+Today: phase 0.749. Next periastron JD 2462430.5 (2029.80). The ±98.5 d uncertainty is dominated by P [calc].
+
+### Cygnus X-1
+
+* **Ephemeris** (Brocksopp et al. 1999a, as adopted by Orosz et al. 2011, ApJ 742, 84, arXiv:1106.3689, Eq. 1) [src]: Min I = JD 2441163.529(±0.009) + 5.599829(±0.000016) E. "Min I is the time of the inferior conjunction of the O-star", i.e. the O star is nearest us and the BH is at **superior conjunction** (behind the star, phase 0 of the X-ray dips). The paper writes "JD", not HJD.
+  Propagated: cycle 3607 gives a conjunction at JD 2461362.112 (2026-11-17.6). The accumulated period error is ±0.058 d [calc].
+* **e and ω**: Orosz 2011 (Table 2) fits e = 0.018 ± 0.003 and ω = 307.6 ± 5.3° in the light-curve plus RV fit (ELC code). Miller-Jones 2021 refits e = 0.0189 (0.0163–0.0217) and ω = 306.6° (300.3–313.1), using the prior ω_BH = 127.6 ± 5.3° (= 307.6 − 180) [src]. So **ω = 306.6° is the O star's orbit** (the BH's is ω + 180°). Neither paper gives a periastron time.
+* **Derived periastron time** [calc]: at the star's inferior conjunction the star is nearest us, so u = 270° and ν = −36.6°. That gives M = −35.32° and t_conj − T_p = −0.550 d.
+  So T_p = Min I + 0.550 d, e.g. **T_p = JD 2441164.079** at the same epoch, or **JD 2461362.662** in the current cycle. Uncertainty: ±0.08 d from ω, ±0.06 d from P; e is tiny, so a circular orbit is fine for display.
+* **Sky orientation (Miller-Jones 2021)** [src]: i = 27.51° (+0.77/−0.57). The motion on the sky is clockwise, so i = 153.0 ± 0.8° in the astrometric convention. Ω uses a Gaussian prior of 64 ± 1°, i.e. it assumes the jet (PA −26°) is perpendicular to the orbit. With a uniform prior the data give Ω = 95 ± 18°. a_star = 0.0838 AU and a_BH = 0.160 AU. The reference epoch of the astrometric fit is MJD 56198.0. I did not verify whether MJ21's Ω follows the "star recedes" node convention [unverified]. Use (i = 153°, Ω = 64°, ω_star = 306.6°) with the formulas above, and flag the node choice.
+
+```json
+{
+  "orbital_elements_for_placement": {
+    "conventions": {
+      "Omega": "PA of ascending node, from north through east; ascending = node where the STAR recedes (RV>0) for RV-resolved fits",
+      "omega": "argument of periastron of the luminous star (= photocentre for a dark companion)",
+      "incl": "i>90 deg = clockwise on sky",
+      "axes_formula": "north=r(cosO cos u - sinO sin u cos i); east=r(sinO cos u + cosO sin u cos i); away=r sin u sin i; u=omega+nu",
+      "J2016_jd": 2457389.0
+    },
+    "gaia_bh1": {"P_d": 185.59, "e": 0.451, "i_deg": 126.6, "Omega_deg": 97.8, "omega_star_deg": 12.8,
+                 "a_rel_au": 1.40, "a0_mas": 2.67, "Tp_jd": 2457387.9, "Tp_jd_err": 0.7, "Tp_rv_only_jd": 2459800.8,
+                 "source": "El-Badry+2023a Table 1 joint fit; Tp quoted as JD-2457389 = -1.1"},
+    "gaia_bh2": {"P_d": 1276.7, "e": 0.5176, "i_deg": 34.87, "Omega_deg": 266.9, "omega_star_deg": 130.9,
+                 "a_rel_au": 4.96, "a0_mas": 3.719, "Tp_jd": 2457438.3, "Tp_jd_err": 1.4,
+                 "source": "El-Badry+2023b Table 2 joint fit; Tp quoted as JD-2457389 = 49.3"},
+    "gaia_bh3": {"P_d": 4253.1, "P_err_d": 98.5, "e": 0.7291, "i_deg": 110.580, "Omega_deg": 136.236, "omega_star_deg": 77.34,
+                 "a_star_au": 16.17, "a_rel_au": 16.5, "a0_mas": 27.39, "Tp_jd_tcb": 2458177.39, "Tp_jd_err": 0.88,
+                 "Tp_year": 2018.158, "Tp_minus_J2016_d": 788.39,
+                 "source": "Gaia Collab. Panuzzo+2024 Table 2 combined astrometric+RV solution"},
+    "cyg_x1": {"P_d": 5.599829, "P_err_d": 0.000016, "T_inf_conj_star_jd": 2441163.529, "T_inf_conj_star_err_d": 0.009,
+               "T0_meaning": "inferior conjunction of the O star = superior conjunction of the BH",
+               "e": 0.0189, "omega_star_deg": 306.6, "omega_bh_deg": 126.6,
+               "Tp_jd_derived": 2441164.079, "Tp_jd_recent": 2461362.662, "conj_jd_recent": 2461362.112,
+               "i_deg_astrometric": 153.0, "i_deg": 27.51, "Omega_deg": 64,
+               "Omega_note": "prior assuming jet PA -26 deg is perpendicular; uniform prior gives 95+-18",
+               "a_star_au": 0.0838, "a_bh_au": 0.160, "a_rel_au": 0.244,
+               "source": "Brocksopp+1999 ephemeris via Orosz+2011 Eq.1; e, omega, i, Omega from Miller-Jones+2021; Tp derived here"}
+  }
+}
+```
