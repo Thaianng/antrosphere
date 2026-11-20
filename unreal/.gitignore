@@ -10,3 +10,4 @@ __pycache__/
 Antrosphere/cesium-request-cache.sqlite*
 Antrosphere/Data/stars.bin
 paths/
+Antrosphere/Data/craft_tracks.bin

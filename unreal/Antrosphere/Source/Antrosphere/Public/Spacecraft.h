@@ -22,4 +22,27 @@ struct FCraft
 	double GroundAlbedo = 0;   // the ground's albedo at a landing site, from the drawn map (0: unknown)
 	FVector ModelUp = FVector::ZAxisVector;   // the model axis that is up when it stands on the ground
 	double SpanM = 5;                 // true largest dimension, metres
+	int32 Track = INDEX_NONE;         // its real positions over time (FCraftTrack), if any
+};
+
+/** One table of a craft's real positions (Data/craft_tracks.bin, py/prep_craft_tracks.py): rows every Step ms from T0
+ *  (the last may fall at Last instead) relative to the body Centre, J2000 ecliptic. Six columns (km, km/s): read with
+ *  two-body orbits forward and back from the rows either side, blended (the web atlas's tableAt). Three (km): linear. */
+struct FTrackSeg
+{
+	FName Centre;
+	int32 Body = INDEX_NONE;
+	double T0 = 0, Step = 1, Last = 0;
+	int32 Cols = 6, N = 0;
+	TArray<double> Rows;
+	double End() const { return Last > 0 ? Last : T0 + (N - 1) * Step; }
+};
+
+/** Kind 0: a deep-space probe (JPL Horizons; heliocentric segments plus finer planet-centred ones near flybys and in
+ *  orbit). 1: a telescope at Sun–Earth L2 (Horizons, daily). 2: an Earth satellite (SGP4 from the TLE of epoch Epoch). */
+struct FCraftTrack
+{
+	uint8 Kind = 0;
+	double Epoch = 0;   // Unix ms
+	TArray<FTrackSeg> Segs;
 };

@@ -228,6 +228,11 @@ public:
 	FLinearColor CraftLightTint(int32 I) const;
 	/** Is the close-up ground patch drawn now. */
 	bool GroundShown() const;
+	/** The craft's real position at the current time, if its track covers it (heliocentric ecliptic km).
+	 *  OutExtrapolated: a satellite read past its TLE table (two-body from the nearest row). */
+	bool CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated = nullptr) const;
+	/** Where the craft is shown, in Vietnamese: real (and from what) or representative, and its height or distance. */
+	FString CraftPlaceText(int32 I) const;
 
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
 	bool Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const;
@@ -266,6 +271,8 @@ private:
 	void LoadPhaseCurves();
 	void LoadComets();
 	void LoadCrafts();
+	void LoadCraftTracks();
+	TArray<FCraftTrack> CraftTracks;
 	void PlaceCraft();
 	TArray<FCraft> Crafts;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> CraftMesh;

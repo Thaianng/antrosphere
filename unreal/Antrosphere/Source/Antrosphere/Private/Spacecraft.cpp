@@ -68,11 +68,218 @@ void AUniverse::LoadCrafts()
 		Crafts.Add(MoveTemp(C));
 	}
 	UE_LOG(LogTemp, Display, TEXT("Spacecraft: %d"), Crafts.Num());
+	LoadCraftTracks();
+}
+
+void AUniverse::LoadCraftTracks()
+{
+	// "CTRK", count; per track: id (u8 length + bytes), kind u8, epoch f64, segments u32; per segment: centre (u8 + bytes),
+	// t0, step, last f64, rows u32, columns u8, rows × columns f64
+	TArray<uint8> B;
+	if (!FFileHelper::LoadFileToArray(B, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/craft_tracks.bin"))) || B.Num() < 8
+		|| FMemory::Memcmp(B.GetData(), "CTRK", 4) != 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No Data/craft_tracks.bin: run python py/prep_craft_tracks.py (craft shown at representative places)"));
+		return;
+	}
+	int64 At = 4;
+	auto Read = [&](void* Dst, int64 Bytes) { if (At + Bytes > B.Num()) return false; FMemory::Memcpy(Dst, B.GetData() + At, Bytes); At += Bytes; return true; };
+	auto ReadStr = [&](FString& Out)
+	{
+		uint8 L = 0;
+		if (!Read(&L, 1) || At + L > B.Num()) return false;
+		Out = FString::ConstructFromPtrSize(reinterpret_cast<const ANSICHAR*>(B.GetData() + At), L);
+		At += L;
+		return true;
+	};
+	uint32 Count = 0;
+	Read(&Count, 4);
+	int32 Matched = 0;
+	for (uint32 K = 0; K < Count; ++K)
+	{
+		FString Id;
+		FCraftTrack T;
+		uint32 NSeg = 0;
+		if (!ReadStr(Id) || !Read(&T.Kind, 1) || !Read(&T.Epoch, 8) || !Read(&NSeg, 4)) break;
+		bool bOk = true;
+		for (uint32 S = 0; S < NSeg && bOk; ++S)
+		{
+			FTrackSeg G;
+			FString C;
+			uint32 N = 0;
+			uint8 Cols = 0;
+			bOk = ReadStr(C) && Read(&G.T0, 8) && Read(&G.Step, 8) && Read(&G.Last, 8) && Read(&N, 4) && Read(&Cols, 1);
+			if (!bOk) break;
+			G.Centre = FName(*C);
+			G.Body = Bodies.Find(G.Centre);
+			G.N = int32(N);
+			G.Cols = Cols;
+			G.Rows.SetNumUninitialized(int64(N) * Cols);
+			bOk = Read(G.Rows.GetData(), int64(N) * Cols * 8);
+			if (bOk && G.Body != INDEX_NONE && G.N >= 2) T.Segs.Add(MoveTemp(G));
+		}
+		if (!bOk) break;
+		const int32 I = CraftIndex(Id);
+		if (I == INDEX_NONE || T.Segs.IsEmpty()) continue;
+		Crafts[I].Track = CraftTracks.Add(MoveTemp(T));
+		++Matched;
+	}
+	UE_LOG(LogTemp, Display, TEXT("Spacecraft tracks: %d of %u matched"), Matched, Count);
+}
+
+namespace
+{
+	/** Two-body propagation by universal variables (the web's flyby.ts kepler): km, km/s, s. */
+	FVector Kepler(const FVector& R0, const FVector& V0, double Dt, double Mu)
+	{
+		const double R = R0.Size(), Vr = FVector::DotProduct(R0, V0) / R;
+		const double Alpha = 2.0 / R - V0.SizeSquared() / Mu, Sq = FMath::Sqrt(Mu);
+		auto Cf = [](double Z) { return Z > 1e-6 ? (1 - FMath::Cos(FMath::Sqrt(Z))) / Z : Z < -1e-6 ? (FMath::Cosh(FMath::Sqrt(-Z)) - 1) / -Z : 0.5 - Z / 24; };
+		auto Sf = [](double Z)
+		{
+			return Z > 1e-6 ? (FMath::Sqrt(Z) - FMath::Sin(FMath::Sqrt(Z))) / FMath::Pow(Z, 1.5)
+				: Z < -1e-6 ? (FMath::Sinh(FMath::Sqrt(-Z)) - FMath::Sqrt(-Z)) / FMath::Pow(-Z, 1.5) : 1.0 / 6 - Z / 120;
+		};
+		double X = Alpha > 0 ? Sq * Alpha * Dt : Sq * Dt / R;
+		for (int32 K = 0; K < 60; ++K)
+		{
+			const double Z = Alpha * X * X, C = Cf(Z), S = Sf(Z);
+			const double F = (R * Vr / Sq) * X * X * C + (1 - Alpha * R) * X * X * X * S + R * X - Sq * Dt;
+			const double DF = (R * Vr / Sq) * X * (1 - Z * S) + (1 - Alpha * R) * X * X * C + R;
+			const double D = F / DF;
+			X -= D;
+			if (FMath::Abs(D) < 1e-9 * (FMath::Abs(X) + 1)) break;
+		}
+		const double Z = Alpha * X * X;
+		const double F = 1 - X * X / R * Cf(Z), G = Dt - X * X * X / Sq * Sf(Z);
+		return R0 * F + V0 * G;
+	}
+
+	/** GM (km³/s²) of the bodies the tables are centred on (the web's flyby.ts). */
+	double GmOf(FName C)
+	{
+		static const TMap<FName, double> Gm = {
+			{"sun", 1.32712440018e11}, {"mercury", 22031.8}, {"venus", 324859.0}, {"earth", 398600.4}, {"moon", 4902.8},
+			{"mars", 42828.37}, {"jupiter", 1.26686534e8}, {"saturn", 3.7931187e7}, {"uranus", 5.793939e6}, {"neptune", 6.836529e6},
+			{"pluto", 869.6}, {"67p", 6.66e-7}, {"vesta", 17.29}, {"ceres", 62.63}, {"bennu", 4.89e-9}, {"eros", 4.46e-4}};
+		const double* G = Gm.Find(C);
+		return G ? *G : 1.0;
+	}
+
+	FVector RowPos(const FTrackSeg& S, int32 I) { const double* R = &S.Rows[int64(I) * S.Cols]; return FVector(R[0], R[1], R[2]); }
+	FVector RowVel(const FTrackSeg& S, int32 I) { const double* R = &S.Rows[int64(I) * S.Cols]; return S.Cols >= 6 ? FVector(R[3], R[4], R[5]) : FVector::ZeroVector; }
+
+	/** Position relative to the segment's centre at Unix ms Ms, if the segment covers it. */
+	bool TableAt(const FTrackSeg& S, double Ms, FVector& Out)
+	{
+		const double End = S.End();
+		if (Ms < S.T0 || Ms > End || S.N < 2) return false;
+		const int32 I = FMath::Min(int32((Ms - S.T0) / S.Step), S.N - 2);
+		const double Ta = S.T0 + I * S.Step, Tb = I == S.N - 2 ? End : Ta + S.Step;
+		const double U = (Ms - Ta) / FMath::Max(Tb - Ta, 1.0);
+		if (S.Cols < 6) { Out = FMath::Lerp(RowPos(S, I), RowPos(S, I + 1), U); return true; }
+		const double Mu = GmOf(S.Centre);
+		const FVector P = Kepler(RowPos(S, I), RowVel(S, I), (Ms - Ta) / 1000, Mu);
+		const FVector Q = Kepler(RowPos(S, I + 1), RowVel(S, I + 1), (Ms - Tb) / 1000, Mu);
+		Out = FMath::Lerp(P, Q, U * U * (3 - 2 * U));
+		return true;
+	}
+
+	double UnixMs(double JD) { return (JD - 2440587.5) * 86400000.0; }
+}
+
+bool AUniverse::CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated) const
+{
+	if (OutExtrapolated) *OutExtrapolated = false;
+	if (!Crafts.IsValidIndex(I) || !CraftTracks.IsValidIndex(Crafts[I].Track)) return false;
+	const FCraftTrack& T = CraftTracks[Crafts[I].Track];
+	const double Ms = UnixMs(JD);
+	FVector Rel;
+	if (T.Kind != 0)
+	{
+		// one table round Earth: a satellite past it runs on as a two-body orbit from its nearest row (labelled)
+		const FTrackSeg& S = T.Segs[0];
+		if (!PosKm.IsValidIndex(S.Body)) return false;
+		if (TableAt(S, Ms, Rel)) { OutKm = PosKm[S.Body] + Rel; return true; }
+		if (T.Kind != 2) return false;
+		const int32 Row = Ms < S.T0 ? 0 : S.N - 1;
+		const double Tr = Row == 0 ? S.T0 : S.End();
+		OutKm = PosKm[S.Body] + Kepler(RowPos(S, Row), RowVel(S, Row), (Ms - Tr) / 1000, GmOf(S.Centre));
+		if (OutExtrapolated) *OutExtrapolated = true;
+		return true;
+	}
+	// a probe (the web's probeHelio + probeFly): the finest Sun-centred segment covering the time, eased into a
+	// planet-centred one near a flyby or in orbit (over two days at most, faster for short windows)
+	const int32 Sun = Bodies.Find("sun");
+	bool bHelio = false;
+	FVector Helio;
+	for (const FTrackSeg& S : T.Segs)
+		if (S.Body == Sun && TableAt(S, Ms, Rel)) { Helio = PosKm[Sun] + Rel; bHelio = true; break; }
+	const double FlightEnd = T.Segs.Last().End();
+	const double LastStep = T.Segs.Last().Step;
+	int32 Centre = INDEX_NONE;
+	FVector Near;
+	double W = 0;
+	for (const FTrackSeg& S : T.Segs)
+	{
+		if (S.Body == Sun || (Centre != INDEX_NONE && S.Body != Centre) || !PosKm.IsValidIndex(S.Body)) continue;
+		if (!TableAt(S, Ms, Rel)) continue;
+		const double Bl = FMath::Min(2.0 * 86400000.0, (S.End() - S.T0) / 4);
+		const double Wi = FMath::Min3(1.0, (Ms - S.T0) / Bl, S.End() >= FlightEnd - LastStep ? 1.0 : (S.End() - Ms) / Bl);
+		if (Centre == INDEX_NONE) { Centre = S.Body; Near = PosKm[S.Body] + Rel; W = Wi; }
+		else W = FMath::Max(W, Wi);
+	}
+	if (Centre != INDEX_NONE) { OutKm = bHelio ? FMath::Lerp(Helio, Near, FMath::Clamp(W, 0.0, 1.0)) : Near; return true; }
+	if (bHelio) { OutKm = Helio; return true; }
+	return false;
+}
+
+FString AUniverse::CraftPlaceText(int32 I) const
+{
+	if (!Crafts.IsValidIndex(I)) return FString();
+	const FCraft& C = Crafts[I];
+	FVector Km;
+	bool bExtra = false;
+	if (!CraftTrackKm(I, Km, &bExtra))
+		return CraftTracks.IsValidIndex(C.Track) ? C.PlaceNote + TEXT(" · ngoài thời gian có dữ liệu quỹ đạo thật") : C.PlaceNote;
+	const FCraftTrack& T = CraftTracks[C.Track];
+	FString Src;
+	if (T.Kind == 2)
+	{
+		const FDateTime E = FDateTime::FromUnixTimestamp(int64(T.Epoch / 1000));
+		const double Days = FMath::Abs(UnixMs(JD) - T.Epoch) / 86400000.0;
+		Src = FString::Printf(TEXT("vị trí thật theo TLE ngày %02d/%02d/%d"), E.GetDay(), E.GetMonth(), E.GetYear());
+		if (bExtra || Days > 14) Src += TEXT(" (đã xa ngày đo: lệch dọc quỹ đạo có thể hàng nghìn km)");
+	}
+	else Src = T.Kind == 1 ? TEXT("vị trí thật quanh L2 (JPL Horizons)") : TEXT("vị trí thật (JPL Horizons)");
+	// how far up, from the world it is closest to in its own radii (within 1000 radii: Juno from Jupiter, JWST from
+	// Earth); else from the Sun
+	const TArray<FBody>& L = Bodies.Bodies();
+	int32 Best = INDEX_NONE;
+	double BestRatio = 1000.0;
+	for (int32 K = 0; K < L.Num() && K < PosKm.Num(); ++K)
+	{
+		if (L[K].Kind == EBodyKind::Star || L[K].RadiusKm <= 0) continue;
+		const double Ratio = ((Km - PosKm[K]).Size() - L[K].RadiusKm) / L[K].RadiusKm;
+		if (Ratio < BestRatio) { BestRatio = Ratio; Best = K; }
+	}
+	auto Num = [](double X) { return FText::AsNumber(FMath::RoundToInt64(X)).ToString().Replace(TEXT(","), TEXT(".")); };
+	if (Best != INDEX_NONE)
+	{
+		const double H = (Km - PosKm[Best]).Size() - L[Best].RadiusKm;
+		return BestRatio < 20.0 ? FString::Printf(TEXT("%s: cao %s km trên %s"), *Src, *Num(H), *L[Best].NameVi)
+			: FString::Printf(TEXT("%s: cách %s %s km"), *Src, *L[Best].NameVi, *Num(H + L[Best].RadiusKm));
+	}
+	const double Au = (Km - PosKm[Bodies.Find("sun")]).Size() / Astro::AU;
+	return FString::Printf(TEXT("%s: cách Mặt Trời %s AU"), *Src, *FString::Printf(TEXT("%.2f"), Au).Replace(TEXT("."), TEXT(",")));
 }
 
 FVector AUniverse::CraftKmOf(int32 I) const
 {
 	if (!Crafts.IsValidIndex(I) || !PosKm.IsValidIndex(Crafts[I].Body)) return FVector::ZeroVector;
+	// the real position where its track covers the time; else the representative place below
+	FVector Tracked;
+	if (CraftTrackKm(I, Tracked)) return Tracked;
 	const FCraft& C = Crafts[I];
 	const TArray<FBody>& L = Bodies.Bodies();
 	const int32 Sun = Bodies.Find("sun"), Earth = Bodies.Find("earth");

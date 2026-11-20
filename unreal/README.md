@@ -290,7 +290,16 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   scaled so its largest box side is the true span; lit by sunlight where the craft is (1/r², eclipses; on the ground
   the Sun's height), self-shadowed (planets cast no shadows); metered as a sunlit subject. Places are representative
   (orbit height on the day side, landing site on the ground, L1/L2 with a halo offset, 15° behind Earth, or the sky
-  position and distance for the craft beyond the planets) and the HUD says so: not today's position.
+  position and distance for the craft beyond the planets) and the HUD says so: not today's position, except:
+- Real positions for 49 craft: `python py/prep_craft_tracks.py [--offline]` → `Antrosphere/Data/craft_tracks.bin`
+  (gitignored, ~16 MB). Deep-space probes from the web's JPL Horizons tables (`public/data/probes/*.bin`: heliocentric
+  segments plus planet-centred ones near flybys and in orbit), JWST / Euclid / … from `public/data/l2.bin`, Earth
+  satellites from today's CelesTrak TLE (SGP4 every 10 min, 1 h for high orbits, epoch −30 d … +90 d; TEME → J2000 →
+  ecliptic; the web's bundled snapshot if offline). Read between rows like the web's `tableAt` (two-body orbits from
+  the rows either side, smoothstep-blended; probe → planet segment blended over ≤ 2 days). The HUD names the source and
+  date, height above the world it is within 20 radii of, distance from the one within 1000 radii, else from the Sun;
+  it warns when a TLE is > 14 days from the date shown. Outside a craft's data window it falls back to its
+  representative place, labelled. Rerun before filming satellites (TLEs age by a km or more a day).
 - The ground under landers and rovers (Moon, Mars; Venus, Titan as measured means): within 30 km of the site a
   100 km disc of the true sphere (ProceduralMesh, `Spacecraft.cpp` BuildGround) is drawn over the globe, engine-lit, so
   it takes the craft's shadow. `./run_py.sh py/build_ground.py` makes `M_Ground` + `MI_Ground_{Moon,Sand}` from the
