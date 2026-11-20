@@ -7,7 +7,7 @@ Antrosphere/Data/craft_tracks.bin (gitignored, rebuilt from the web's data). Thr
   - Earth satellites (NORAD TLE): fresh elements from CelesTrak (falls back to the web's bundled snapshot), propagated
     with SGP4 every 10 min (1 h above 225-min periods) from 30 days before the element epoch to 90 days after, TEME →
     J2000 (IAU 1976 precession; nutation, < 10", ignored) → ecliptic. Read like the probe tables.
-Matched to Data/spacecraft.json by id.
+Matched to Data/spacecraft.json by id. Each track also carries the web's attitude rule (below) and model turn.
     python py/prep_craft_tracks.py [--offline]"""
 import gzip
 import json
@@ -26,6 +26,16 @@ WEB = ROOT.parent
 OUT = ROOT / "Antrosphere/Data/craft_tracks.bin"
 OBL = math.radians(23.4392911)
 MS_DAY = 86400000.0
+# The web's attitudes (src/main.ts): Earth satellites fly LVLH (1: model +Y along the velocity, +Z to nadir); telescopes
+# at L2 and the Sun-watchers face the Sun with +Z (2: JWST's sunshield always does); other probes point +Z, their dish, at
+# Earth (3). The model's +Y stays toward ecliptic north (three.js lookAt).
+SUNWARD = {"parker", "solarorbiter"}
+# Models whose sunward side is not the web's +Z, measured from the imported meshes (the largest flat area is the shield;
+# the craft's body sits on its cold side): JWST's sunshield faces glTF −Y (the mirror's boresight, +Z, then lies 90°
+# from the Sun, inside its 85–135° field of regard); Euclid's sunshield −Z; Gaia's shield disc −Y, its spin axis held
+# 45° from the Sun as it scanned. Three.js XYZ Euler, radians, bringing that side onto +Z. (Solar Orbiter's +Z is right:
+# its heat shield is SolarBlack, dark seen from the Sun.)
+MODEL_ROT = {"jwst": [-math.pi / 2, 0, 0], "euclid": [0, math.pi, 0], "gaia": [-math.pi / 4, 0, 0]}
 
 
 def unpack(path):
@@ -56,14 +66,16 @@ def unpack(path):
 
 
 def web_sources():
-    """id → ('probe', file) / ('eph', key) / ('tle', norad) from the web's BODIES (src/bodies.ts, bundled with rolldown)."""
+    """id → ('probe', file) / ('eph', key) / ('tle', norad), and the model's turn (the web's PROBE_ROT: three.js XYZ Euler,
+    radians, that brings the dish or heat shield onto the model's +Z), from the web's BODIES (src/bodies.ts, rolldown)."""
     mjs = ROOT / "source" / "bodies_catalog.mjs"
     subprocess.run(f'"{WEB / "node_modules/.bin/rolldown"}" src/bodies.ts --format esm --platform node -o "{mjs}"',
                    cwd=WEB, shell=True, check=True, capture_output=True)
     js = ("import('" + mjs.as_uri() + "').then(m => process.stdout.write(JSON.stringify(m.BODIES.filter(b => b.probe || b.eph"
-          " || b.norad).map(b => [b.id, b.probe ? 'probe' : b.eph ? 'eph' : 'tle', b.probe || b.eph || b.norad]))))")
+          " || b.norad).map(b => [b.id, b.probe ? 'probe' : b.eph ? 'eph' : 'tle', b.probe || b.eph || b.norad,"
+          " (b.model && b.model.rot) || [0, 0, 0]]))))")
     out = subprocess.run(["node", "-e", js], cwd=WEB, check=True, capture_output=True, text=True).stdout
-    return {i: (k, v) for i, k, v in json.loads(out)}
+    return {i: (k, v, r) for i, k, v, r in json.loads(out)}
 
 
 def tle_lines(norad, offline):
@@ -132,14 +144,15 @@ def main():
     l2 = unpack(WEB / "public/data/l2.bin")
     tracks = []
     for cid in sorted(crafts & set(src)):
-        kind, key = src[cid]
+        kind, key, rot = src[cid]
+        rot = MODEL_ROT.get(cid, rot)
         if kind == "probe":
             segs = [(s["c"], float(s["t0"]), float(s["step"]), float(s.get("last") or 0), np.array(s["rows"], float))
                     for s in unpack(WEB / f"public/data/probes/{key}.bin")]
-            tracks.append((cid, 0, 0.0, segs))
+            tracks.append((cid, 0, 0.0, segs, 2 if cid in SUNWARD else 3, rot))
         elif kind == "eph":
             e = l2[key]
-            tracks.append((cid, 1, 0.0, [("earth", float(e["t0"]), float(e["step"]), 0.0, np.array(e["rows"], float))]))
+            tracks.append((cid, 1, 0.0, [("earth", float(e["t0"]), float(e["step"]), 0.0, np.array(e["rows"], float))], 2, rot))
         else:
             tl = tle_lines(int(key), offline)
             if not tl:
@@ -147,11 +160,11 @@ def main():
                 continue
             t0, step, rows, epoch = tle_track(tl[0], tl[1])
             print(f"  {cid}: TLE {tl[2]}, epoch {datetime.fromtimestamp(epoch / 1000, timezone.utc):%Y-%m-%d}, {len(rows)} rows")
-            tracks.append((cid, 2, epoch, [("earth", t0, step, 0.0, np.array(rows, float))]))
-    b = bytearray(b"CTRK" + struct.pack("<I", len(tracks)))
-    for cid, kind, epoch, segs in tracks:
+            tracks.append((cid, 2, epoch, [("earth", t0, step, 0.0, np.array(rows, float))], 1, rot))
+    b = bytearray(b"CTR2" + struct.pack("<I", len(tracks)))
+    for cid, kind, epoch, segs, att, rot in tracks:
         idb = cid.encode()
-        b += struct.pack("<B", len(idb)) + idb + struct.pack("<BdI", kind, epoch, len(segs))
+        b += struct.pack("<B", len(idb)) + idb + struct.pack("<BdB3dI", kind, epoch, att, *rot, len(segs))
         for c, t0, step, last, rows in segs:
             cb = c.encode()
             b += struct.pack("<B", len(cb)) + cb + struct.pack("<dddIB", t0, step, last, len(rows), rows.shape[1])

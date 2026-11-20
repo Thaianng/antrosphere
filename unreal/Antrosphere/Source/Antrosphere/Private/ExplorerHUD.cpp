@@ -210,6 +210,12 @@ void AExplorerHUD::DrawHUD()
 				: TEXT("");
 			if (!G.IsEmpty()) DrawText(G, FLinearColor(0.75f, 0.8f, 0.9f, 0.8f), 24, Canvas->ClipY - 180, Small, 1.0f);
 		}
+		else if (C.Place != ECraftPlace::Surface && U->SunVisibleFrom(U->CraftKmOf(U->ActiveCraft), INDEX_NONE) < 0.01)
+		{
+			// in a planet's shadow (the ISS spends ~36 of its 92 minutes there): unlit, not a fault
+			DrawText(TEXT("tàu đang trong bóng của hành tinh, không có ánh Mặt Trời: tua thời gian bằng , . để thấy tàu được chiếu sáng"),
+				FLinearColor(0.75f, 0.8f, 0.9f, 0.8f), 24, Canvas->ClipY - 180, Small, 1.0f);
+		}
 	}
 	else if (L.IsValidIndex(Focus))
 	{

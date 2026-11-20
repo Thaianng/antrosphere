@@ -77,9 +77,9 @@ void AUniverse::LoadCraftTracks()
 	// t0, step, last f64, rows u32, columns u8, rows × columns f64
 	TArray<uint8> B;
 	if (!FFileHelper::LoadFileToArray(B, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/craft_tracks.bin"))) || B.Num() < 8
-		|| FMemory::Memcmp(B.GetData(), "CTRK", 4) != 0)
+		|| FMemory::Memcmp(B.GetData(), "CTR2", 4) != 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("No Data/craft_tracks.bin: run python py/prep_craft_tracks.py (craft shown at representative places)"));
+		UE_LOG(LogTemp, Warning, TEXT("No (current) Data/craft_tracks.bin: run python py/prep_craft_tracks.py (craft shown at representative places)"));
 		return;
 	}
 	int64 At = 4;
@@ -100,7 +100,9 @@ void AUniverse::LoadCraftTracks()
 		FString Id;
 		FCraftTrack T;
 		uint32 NSeg = 0;
-		if (!ReadStr(Id) || !Read(&T.Kind, 1) || !Read(&T.Epoch, 8) || !Read(&NSeg, 4)) break;
+		double Rot[3];
+		if (!ReadStr(Id) || !Read(&T.Kind, 1) || !Read(&T.Epoch, 8) || !Read(&T.Attitude, 1) || !Read(Rot, 24) || !Read(&NSeg, 4)) break;
+		T.Rot = FVector(Rot[0], Rot[1], Rot[2]);
 		bool bOk = true;
 		for (uint32 S = 0; S < NSeg && bOk; ++S)
 		{
@@ -186,6 +188,31 @@ namespace
 	}
 
 	double UnixMs(double JD) { return (JD - 2440587.5) * 86400000.0; }
+
+	/** An Earth-centred table (L2 telescope, satellite): position relative to Earth. A satellite past its table runs on
+	 *  as a two-body orbit from the nearest row (bExtra). */
+	bool EarthRel(const FCraftTrack& T, double Ms, FVector& Rel, bool& bExtra)
+	{
+		bExtra = false;
+		const FTrackSeg& S = T.Segs[0];
+		if (TableAt(S, Ms, Rel)) return true;
+		if (T.Kind != 2) return false;
+		const int32 Row = Ms < S.T0 ? 0 : S.N - 1;
+		const double Tr = Row == 0 ? S.T0 : S.End();
+		Rel = Kepler(RowPos(S, Row), RowVel(S, Row), (Ms - Tr) / 1000, GmOf(S.Centre));
+		bExtra = true;
+		return true;
+	}
+
+	/** three.js XYZ Euler (Rx·Ry·Rz), right-handed, on a glTF-space vector. */
+	FVector EulerXYZ(const FVector& R, FVector V)
+	{
+		auto Turn = [](double& A, double& B, double T) { const double C = FMath::Cos(T), S = FMath::Sin(T), A0 = A; A = A0 * C - B * S; B = A0 * S + B * C; };
+		Turn(V.X, V.Y, R.Z);
+		Turn(V.Z, V.X, R.Y);
+		Turn(V.Y, V.Z, R.X);
+		return V;
+	}
 }
 
 bool AUniverse::CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated) const
@@ -198,14 +225,10 @@ bool AUniverse::CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated) con
 	if (T.Kind != 0)
 	{
 		// one table round Earth: a satellite past it runs on as a two-body orbit from its nearest row (labelled)
-		const FTrackSeg& S = T.Segs[0];
-		if (!PosKm.IsValidIndex(S.Body)) return false;
-		if (TableAt(S, Ms, Rel)) { OutKm = PosKm[S.Body] + Rel; return true; }
-		if (T.Kind != 2) return false;
-		const int32 Row = Ms < S.T0 ? 0 : S.N - 1;
-		const double Tr = Row == 0 ? S.T0 : S.End();
-		OutKm = PosKm[S.Body] + Kepler(RowPos(S, Row), RowVel(S, Row), (Ms - Tr) / 1000, GmOf(S.Centre));
-		if (OutExtrapolated) *OutExtrapolated = true;
+		bool bExtra = false;
+		if (!PosKm.IsValidIndex(T.Segs[0].Body) || !EarthRel(T, Ms, Rel, bExtra)) return false;
+		OutKm = PosKm[T.Segs[0].Body] + Rel;
+		if (OutExtrapolated) *OutExtrapolated = bExtra;
 		return true;
 	}
 	// a probe (the web's probeHelio + probeFly): the finest Sun-centred segment covering the time, eased into a
@@ -319,9 +342,47 @@ FVector AUniverse::CraftKmOf(int32 I) const
 
 FQuat AUniverse::CraftRotationOf(int32 I) const
 {
-	// landers and rovers stand on the local vertical, facing north; craft in space keep the model's axes on the ecliptic's
-	if (!Crafts.IsValidIndex(I) || Crafts[I].Place != ECraftPlace::Surface || !PosKm.IsValidIndex(Crafts[I].Body)) return FQuat::Identity;
+	// landers and rovers stand on the local vertical, facing north; tracked craft in space fly the web atlas's attitudes;
+	// the rest keep the model's axes on the ecliptic's
+	if (!Crafts.IsValidIndex(I) || !PosKm.IsValidIndex(Crafts[I].Body)) return FQuat::Identity;
 	const FCraft& C = Crafts[I];
+	if (C.Place != ECraftPlace::Surface)
+	{
+		if (!CraftTracks.IsValidIndex(C.Track)) return FQuat::Identity;
+		const FCraftTrack& T = CraftTracks[C.Track];
+		// where the model's glTF axes (after the web's turn) point, in the ecliptic frame
+		FVector Xe, Ye, Ze;
+		if (T.Attitude == 1)
+		{
+			// LVLH: +Y along the velocity (relative to Earth), +Z to nadir, X across the orbit
+			const double Ms = UnixMs(JD);
+			FVector R0, R1;
+			bool bE = false;
+			if (!EarthRel(T, Ms - 1000, R0, bE) || !EarthRel(T, Ms + 1000, R1, bE)) return FQuat::Identity;
+			const FVector Up = (R0 + R1).GetSafeNormal(), V = R1 - R0;
+			Ye = (V - FVector::DotProduct(V, Up) * Up).GetSafeNormal();
+			Ze = -Up;
+			Xe = FVector::CrossProduct(Ye, Ze);
+		}
+		else if (T.Attitude == 2 || T.Attitude == 3)
+		{
+			// +Z to the Sun or Earth, +Y toward ecliptic north (three.js lookAt)
+			const FVector Target = PosKm[Bodies.Find(T.Attitude == 2 ? FName("sun") : FName("earth"))];
+			Ze = (Target - CraftKmOf(I)).GetSafeNormal();
+			Xe = FVector::CrossProduct(FVector::ZAxisVector, Ze).GetSafeNormal(UE_SMALL_NUMBER, FVector::XAxisVector);
+			Ye = FVector::CrossProduct(Ze, Xe);
+		}
+		else return FQuat::Identity;
+		// the mesh's local axes are glTF's (x, z, y) (Interchange's ConvertVec3); the scene is the ecliptic's (x, -y, z)
+		FVector W[3];
+		for (int32 A = 0; A < 3; ++A)
+		{
+			const FVector U(A == 0, A == 1, A == 2);
+			const FVector G = EulerXYZ(T.Rot, FVector(U.X, U.Z, U.Y));
+			W[A] = Astro::ToUnreal(Xe * G.X + Ye * G.Y + Ze * G.Z);
+		}
+		return FQuat(FMatrix(W[0], W[1], W[2], FVector::ZeroVector)).GetNormalized();
+	}
 	const FMatrix M = Bodies.Orientation(C.Body, JD, PosKm);
 	const FVector Up = (CraftKmOf(I) - PosKm[C.Body]).GetSafeNormal();
 	FVector North = M.TransformVector(FVector::ZAxisVector);

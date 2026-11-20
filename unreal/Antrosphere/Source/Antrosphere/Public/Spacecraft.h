@@ -44,5 +44,10 @@ struct FCraftTrack
 {
 	uint8 Kind = 0;
 	double Epoch = 0;   // Unix ms
+	/** The web atlas's attitude (src/main.ts): 1 LVLH (model +Y along the velocity, +Z to nadir: the ISS as flown), 2 +Z to
+	 *  the Sun (JWST's sunshield, Parker's heat shield), 3 +Z (the dish) to Earth; +Y toward ecliptic north. Model axes
+	 *  are glTF's, after Rot (three.js XYZ Euler, radians: the web's PROBE_ROT). */
+	uint8 Attitude = 0;
+	FVector Rot = FVector::ZeroVector;
 	TArray<FTrackSeg> Segs;
 };

@@ -300,6 +300,14 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   date, height above the world it is within 20 radii of, distance from the one within 1000 radii, else from the Sun;
   it warns when a TLE is > 14 days from the date shown. Outside a craft's data window it falls back to its
   representative place, labelled. Rerun before filming satellites (TLEs age by a km or more a day).
+- Their attitude (the web atlas's rules, `CraftRotationOf`): Earth satellites fly LVLH (glTF +Y along the velocity, +Z
+  to nadir: the ISS as flown; the telescopes really hold inertial pointings, unknown here); telescopes at L2 and the
+  Sun-watchers turn their shield to the Sun (JWST, Euclid, Gaia's spin axis at 45°, Parker, Solar Orbiter); other
+  probes point their dish at Earth (Voyager, Juno, New Horizons, Cassini…; orbiters that really look down at their
+  planet are drawn dish-to-Earth too). Model turns: the web's `PROBE_ROT`, plus JWST / Euclid / Gaia measured from the
+  meshes (`MODEL_ROT` in prep_craft_tracks.py: the biggest flat area is the shield, the body on its cold side).
+  Interchange imports glTF (x, y, z) as Unreal (x, z, y). A craft in a planet's shadow is unlit (the ISS ~36 of its
+  92 minutes) and the HUD says so.
 - The ground under landers and rovers (Moon, Mars; Venus, Titan as measured means): within 30 km of the site a
   100 km disc of the true sphere (ProceduralMesh, `Spacecraft.cpp` BuildGround) is drawn over the globe, engine-lit, so
   it takes the craft's shadow. `./run_py.sh py/build_ground.py` makes `M_Ground` + `MI_Ground_{Moon,Sand}` from the
