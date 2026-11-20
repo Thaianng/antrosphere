@@ -83,6 +83,20 @@ AUniverse::AUniverse()
 	Sky->SetupAttachment(Root);
 	Sky->TransformMode = ESkyAtmosphereTransformMode::PlanetCenterAtComponentTransform;
 
+	// the spacecraft in focus (key C): a lit model that shadows itself; planets cast no shadows (see README)
+	CraftMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Craft"));
+	CraftMesh->SetupAttachment(Root);
+	CraftMesh->SetMobility(EComponentMobility::Movable);
+	CraftMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CraftMesh->SetCastShadow(true);
+	CraftMesh->SetVisibility(false);
+	GroundPatch = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Ground"));
+	GroundPatch->SetupAttachment(Root);
+	GroundPatch->SetMobility(EComponentMobility::Movable);
+	GroundPatch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GroundPatch->SetCastShadow(false);
+	GroundPatch->SetVisibility(false);
+
 	OrbitLines = CreateDefaultSubobject<ULineBatchComponent>(TEXT("Orbits"));
 	OrbitLines->SetupAttachment(Root);
 	OrbitLines->bCalculateAccurateBounds = false;
@@ -214,6 +228,7 @@ void AUniverse::Build()
 	LoadGalaxy();
 	LoadPhaseCurves();
 	LoadComets();
+	LoadCrafts();
 	if (UMaterialInterface* E = LoadAsset<UMaterialInterface>(TEXT("/Game/Earth/Materials/M_Earth")))
 	{
 		EarthLit = UMaterialInstanceDynamic::Create(E, this);
@@ -1137,6 +1152,7 @@ double AUniverse::BodyLuxAtCamera(int32 I) const
 void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 {
 	CameraKm = CamKm;
+	PlaceCraft();
 	UpdateGalaxy();
 	for (UMaterialInstanceDynamic* M : {StarShade.Get(), BodyGlareShade.Get()})
 	{
@@ -1294,9 +1310,26 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	// The engine's sun light only shades the body under the atmosphere (or the focus): true direction and illuminance there,
 	// and the Sun's true angular size as the light's source angle.
 	const int32 Lit = AtmoBody != INDEX_NONE ? AtmoBody : LitBody;
-	if (PosKm.IsValidIndex(Lit) && Lit != Sun)
+	const FVector CraftKm = CraftKmOf(ActiveCraft);
+	if (Crafts.IsValidIndex(ActiveCraft) && (CraftKm - CameraKm).Size() < 1e5)
+	{
+		// a spacecraft near the camera: sunlight where it is, dimmed by any body eclipsing the Sun from there
+		const FVector FromSun = CraftKm - PosKm[Sun];
+		const double R = FMath::Max(FromSun.Size(), List[Sun].RadiusKm) / Astro::AU;
+		const FCraft& Cr = Crafts[ActiveCraft];
+		// on the ground: below the horizon, through the atmosphere (CraftGroundLux), tinted as the light gets there
+		const bool bOnGround = Cr.Place == ECraftPlace::Surface && PosKm.IsValidIndex(Cr.Body);
+		const double Lux = bOnGround ? CraftGroundLux(ActiveCraft) : SolarLux1AU / (R * R) * SunVisibleFrom(CraftKm, INDEX_NONE);
+		const FLinearColor Tint = bOnGround ? CraftLightTint(ActiveCraft) : FLinearColor::White;
+		SunLight->SetLightColor(Tint);
+		SunLight->SetWorldRotation(Astro::ToUnreal(FromSun).GetSafeNormal().Rotation());
+		SunLight->SetIntensity(float(Lux / FMath::Max(Tint.GetLuminance(), 0.05f)));
+		SunLight->SetLightSourceAngle(float(2.0 * FMath::RadiansToDegrees(FMath::Atan(List[Sun].RadiusKm / FromSun.Size()))));
+	}
+	else if (PosKm.IsValidIndex(Lit) && Lit != Sun)
 	{
 		const FVector FromSun = PosKm[Lit] - PosKm[Sun];
+		SunLight->SetLightColor(FLinearColor::White);
 		SunLight->SetWorldRotation(Astro::ToUnreal(FromSun).GetSafeNormal().Rotation());
 		SunLight->SetIntensity(float(SunlightLux(Lit)));
 		SunLight->SetLightSourceAngle(float(2.0 * FMath::RadiansToDegrees(FMath::Atan(List[Sun].RadiusKm / FromSun.Size()))));

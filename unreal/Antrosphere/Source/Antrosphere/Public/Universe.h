@@ -8,6 +8,7 @@
 #include "GameFramework/Actor.h"
 #include "BodyCatalog.h"
 #include "Comets.h"
+#include "Spacecraft.h"
 #include "Universe.generated.h"
 
 class UStaticMeshComponent;
@@ -210,6 +211,24 @@ public:
 	const FString& SStarId(int32 I) const { return SStars[I].Id; }
 	static constexpr double KmPerKpc = 3.0856775814913673e16;
 
+	/** Spacecraft (key C, Data/spacecraft.json): the one drawn, and where each is shown (heliocentric ecliptic km). */
+	int32 ActiveCraft = INDEX_NONE;
+	int32 CraftCount() const { return Crafts.Num(); }
+	const FCraft& Craft(int32 I) const { return Crafts[I]; }
+	int32 CraftIndex(const FString& Id) const { return Crafts.IndexOfByPredicate([&](const FCraft& C) { return C.Id == Id; }); }
+	FVector CraftKmOf(int32 I) const;
+	FQuat CraftRotationOf(int32 I) const;
+	double CraftRadiusKm(int32 I) const { return Crafts.IsValidIndex(I) ? Crafts[I].SpanM / 2000.0 : 0.005; }
+	/** The ground a surface craft stands on, if drawn close up (Moon, Mars, Venus, Titan): its mean albedo, and the share
+	 *  of the sunlight above the atmosphere that reaches it (1 on the Moon and Mars; the clouds/haze of Venus and Titan). */
+	bool CraftGround(int32 I, double* OutAlbedo = nullptr, double* OutTransmit = nullptr) const;
+	/** The light falling on a surface craft's ground, lux (the Sun's height and setting disc, atmosphere, eclipses). */
+	double CraftGroundLux(int32 I) const;
+	/** The colour of the light there (white; reddened under Venus's clouds, orange under Titan's haze). */
+	FLinearColor CraftLightTint(int32 I) const;
+	/** Is the close-up ground patch drawn now. */
+	bool GroundShown() const;
+
 	/** Where a body is drawn this frame (Unreal cm, camera at origin) and its drawn radius; false if not placed. */
 	bool Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const;
 
@@ -246,6 +265,17 @@ private:
 	void UpdateGalaxy();
 	void LoadPhaseCurves();
 	void LoadComets();
+	void LoadCrafts();
+	void PlaceCraft();
+	TArray<FCraft> Crafts;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> CraftMesh;
+	FString CraftMeshModel;
+	// the close-up ground under a lander or rover: a disc of the true sphere 20 km across the site, scanned detail
+	void BuildGround(int32 I);
+	void PlaceGround();
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundPatch;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundShade;
+	int32 GroundCraft = INDEX_NONE;
 	void UpdateComets();
 	void DrawOrbits();
 	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;

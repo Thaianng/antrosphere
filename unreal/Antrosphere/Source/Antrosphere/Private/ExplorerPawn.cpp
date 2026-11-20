@@ -185,6 +185,7 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 			return;
 		}
 		if (Tour[TourStep] == TEXT("milkyway")) ViewGalaxy();
+		else if (Tour[TourStep].StartsWith(TEXT("craft:"))) ViewCraft(Tour[TourStep].RightChop(6));
 		else View(Universe->Catalog().Find(FName(*Tour[TourStep])));
 		MeteredEV = 1e9;   // re-meter at once for the new subject
 		TourClock = 0;
@@ -209,7 +210,7 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 			Path.Keys.Add(CaptureKey(TourStep * Gap));
 			Path.Save(PathFile);
 		}
-		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep] + TEXT(".png")), false, false);
+		FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir.IsEmpty() ? FPaths::ProjectSavedDir() / TEXT("Tour") : ShotDir, Tour[TourStep].Replace(TEXT(":"), TEXT("_")) + TEXT(".png")), false, false);
 		bShotRequested = true;
 		TourClock = 0;
 	}
@@ -237,7 +238,7 @@ double AExplorerPawn::FramingDistance(int32 Body) const
 
 double AExplorerPawn::Altitude() const
 {
-	if (bGalaxy && Universe) return CamRelKm.Size();
+	if ((bGalaxy || bCraft) && Universe) return CamRelKm.Size();
 	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Focus)) return 0;
 	return (CamKm - Universe->PositionsKm()[Focus]).Size() - Universe->Catalog().Bodies()[Focus].RadiusKm;
 }
@@ -268,10 +269,11 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	Pitch += (TargetPitch - Pitch) * K;
 	// zoom in log space so it feels the same at 100 km and at 1 AU; around the Galaxy from 4 GM/c² of Sgr A* to 3 Mpc
 	TargetDistance = bGalaxy ? FMath::Clamp(TargetDistance, 4.0 * Universe->HoleRgKm(), 3000.0 * AUniverse::KmPerKpc)
+		: bCraft ? FMath::Clamp(TargetDistance, Universe->CraftRadiusKm(Universe->ActiveCraft) * 1.1, 2.0e10)
 		: FMath::Clamp(TargetDistance, B.RadiusKm * 1.0015 + 0.05, 2.0e10);
 	Distance = FMath::Exp(FMath::Loge(Distance) + (FMath::Loge(TargetDistance) - FMath::Loge(Distance)) * K);
 
-	const FVector FocusKm = bGalaxy ? Universe->HoleCentreKm() : Universe->PositionsKm()[Focus];
+	const FVector FocusKm = bGalaxy ? Universe->HoleCentreKm() : bCraft ? Universe->CraftKmOf(Universe->ActiveCraft) : Universe->PositionsKm()[Focus];
 	const FVector OrbitKm = FocusKm + OrbitOffsetKm();
 	const FVector OrbitLook = -OrbitOffsetKm().GetSafeNormal();
 	if (FlyT < 1.0)
@@ -305,11 +307,14 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 	UpdateExposure(DeltaSeconds);
 	SetActorLocation(FVector::ZeroVector);
 	FRotator Rot = Astro::ToUnreal(LookDir).Rotation();
-	if (bGalaxy && Universe->DiscOn())
+	const bool bGround = bCraft && Universe->ActiveCraft >= 0 && Universe->Craft(Universe->ActiveCraft).Place == ECraftPlace::Surface
+		&& Universe->PositionsKm().IsValidIndex(Focus);
+	if ((bGalaxy && Universe->DiscOn()) || bGround)
 	{
 		// cinematic: roll the camera so the disc lies level (its axis projects to screen-up), like a film's framing;
-		// kept while the axis is near the view direction (pole-on, no "level")
-		const FVector Ax = Astro::ToUnreal(Universe->GalacticToEcliptic(Universe->HoleAxisGal())).GetSafeNormal();
+		// kept while the axis is near the view direction (pole-on, no "level"). On the ground: the local vertical up.
+		const FVector Ax = bGround ? Astro::ToUnreal(FocusKm - Universe->PositionsKm()[Focus]).GetSafeNormal()
+			: Astro::ToUnreal(Universe->GalacticToEcliptic(Universe->HoleAxisGal())).GetSafeNormal();
 		const FVector Fwd = Rot.Vector();
 		FVector Want = Ax - FVector::DotProduct(Ax, Fwd) * Fwd;
 		if (Want.Size() > 0.15)
@@ -360,7 +365,7 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 	const double HalfFov = FMath::DegreesToRadians(Camera->FieldOfView) / 2;
 	const double Floor = UE_DOUBLE_PI * Universe->SkyLuminance / 0.18;   // the night sky as an 18 % grey card
 	const double Glare = Universe->bGlare ? UE_DOUBLE_PI * Universe->GlareFrameMean(LookDir, HalfFov, 16.0 / 9.0) / 0.18 : 0.0;
-	if (L[Focus].Kind == EBodyKind::Star)
+	if (!bCraft && L[Focus].Kind == EBodyKind::Star)
 	{
 		// Near the Sun (disc wider than 8°): stop down to the photosphere, disc centre just under white
 		// (L_white ≈ 1.2 · 2^EV100 cd/m²) so limb darkening and granulation show. From afar the Sun is a blinding point:
@@ -369,6 +374,38 @@ void AExplorerPawn::UpdateExposure(float DeltaSeconds)
 		const double Filter = FMath::Log2(Universe->SunCenterLuminance / 1.2) + 1.0;
 		const double Eye = BaseEV + FMath::Log2(FMath::Max(Glare, Floor) / (Universe->SolarLux1AU * 2.0 / 3.0));
 		Target = FMath::Lerp(Eye, Filter, FMath::Clamp((FMath::RadiansToDegrees(R) - 2.0) / 6.0, 0.0, 1.0));
+	}
+	else if (bCraft)
+	{
+		// a spacecraft: metered as a sunlit subject where it is (1/r², eclipses; on the ground, the Sun's height)
+		const FVector Ck = Universe->CraftKmOf(Universe->ActiveCraft);
+		const double R = FMath::Max((Ck - Universe->PositionsKm()[Universe->Catalog().Find("sun")]).Size(), 1e5) / Astro::AU;
+		const double Lux = Universe->SolarLux1AU / (R * R) * Universe->SunVisibleFrom(Ck, Universe->Craft(Universe->ActiveCraft).Place == ECraftPlace::Surface ? Universe->Craft(Universe->ActiveCraft).Body : INDEX_NONE);
+		// on the ground the frame is mostly ground: meter the light falling on it (the Sun's height), as on the surface
+		double Key = Lux;
+		const FCraft& Cr = Universe->Craft(Universe->ActiveCraft);
+		double Albedo = 0;
+		if (Cr.Place == ECraftPlace::Surface && Universe->PositionsKm().IsValidIndex(Cr.Body))
+		{
+			const FVector Up = (Ck - Universe->PositionsKm()[Cr.Body]).GetSafeNormal();
+			const FVector Sn = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - Ck).GetSafeNormal();
+			Key = Lux * FMath::Max(FVector::DotProduct(Up, Sn), 0.15);
+		}
+		if (Universe->CraftGround(Universe->ActiveCraft, &Albedo))
+		{
+			// a drawn ground: metered on the light it reflects, the way the Apollo crews exposed the lunar surface
+			// (f/8, 1/250 s on ISO 160 film: EV100 13.3, for regolith of albedo 0.12 lit by the Sun ~37° from overhead),
+			// the same reflected light giving the same exposure on Mars or under Titan's haze. At night: the sky.
+			const FVector Up = (Ck - Universe->PositionsKm()[Cr.Body]).GetSafeNormal();
+			const FVector Sn = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - Ck).GetSafeNormal();
+			// (with the Sun low, keyed on the slopes facing it, not on the flat's grazing light: long shadows stay black).
+			// The albedo is the site's own, as drawn (dark mare 0.06, bright highland 0.18).
+			const double Reflected = Universe->CraftGroundLux(Universe->ActiveCraft) * FMath::Max(FVector::DotProduct(Up, Sn), 0.6) * FMath::Max(Albedo, 0.03);
+			const double Apollo = Universe->SolarLux1AU * 0.8 * 0.12;
+			const double Sky = BaseEV + FMath::Log2(FMath::Max(Glare, Floor) / (Universe->SolarLux1AU * 2.0 / 3.0));
+			Target = FMath::Log2(FMath::Exp2(13.3 + FMath::Log2(FMath::Max(Reflected, 1e-30) / Apollo)) + FMath::Exp2(Sky));
+		}
+		else Target = BaseEV + FMath::Log2(FMath::Max(Key + Glare, Floor) / (Universe->SolarLux1AU * 2.0 / 3.0));
 	}
 	else
 	{
@@ -443,6 +480,7 @@ void AExplorerPawn::FlyToGalaxy()
 	FlyFromLook = LookDir;
 	Focus = Universe->Catalog().Find("sun");
 	bGalaxy = true;
+	bCraft = false;
 	Universe->ActiveHole = 0;
 	Distance = TargetDistance = 70.0 * AUniverse::KmPerKpc;
 	// from 40° above the plane, on the Sun's side of the centre, so the Sun's place is in view
@@ -470,6 +508,7 @@ void AExplorerPawn::FlyToHole(int32 Hole)
 	FlyFromLook = LookDir;
 	Focus = Universe->Catalog().Find("sun");
 	bGalaxy = true;
+	bCraft = false;
 	Universe->ActiveHole = Hole;
 	Universe->SpinIndex = FMath::Clamp(Universe->SpinIndex, 0, FMath::Max(Universe->SpinCount() - 1, 0));
 	const double DistM = Universe->HoleViewDistM(Hole), Incl = Universe->HoleViewIncl(Hole);
@@ -560,6 +599,7 @@ void AExplorerPawn::FlyTo(int32 Body)
 {
 	if (!Universe || !Universe->Catalog().Bodies().IsValidIndex(Body)) return;
 	bGalaxy = false;
+	bCraft = false;
 	FlyFromKm = CamKm;
 	FlyFromLook = LookDir;
 	Focus = Body;
@@ -665,6 +705,13 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	KeyF1.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] {
 		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (AHUD* Hud = PC->GetHUD()) Hud->ShowHUD(); });
 	Input->KeyBindings.Add(KeyF1);
+	// spacecraft: C the next one shown at the focused world (all of them when it has none), Shift+C the previous
+	FInputKeyBinding KeyC(FInputChord(EKeys::C), IE_Pressed);
+	KeyC.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::NextCraft, 1);
+	Input->KeyBindings.Add(KeyC);
+	FInputKeyBinding KeyShiftC(FInputChord(EKeys::C, true, false, false, false), IE_Pressed);
+	KeyShiftC.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &AExplorerPawn::NextCraft, -1);
+	Input->KeyBindings.Add(KeyShiftC);
 	FInputKeyBinding Moon(FInputChord(EKeys::M), IE_Pressed);
 	Moon.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) FlyTo(Universe->Catalog().Find("moon")); });
 	Input->KeyBindings.Add(Moon);
@@ -756,7 +803,8 @@ FPathKey AExplorerPawn::CaptureKey(double T) const
 	FPathKey K;
 	K.T = T;
 	K.JD = Universe->JulianDate();
-	K.Focus = bGalaxy ? TEXT("hole:") + Universe->HoleIdOf(Universe->ActiveHole) : Universe->Catalog().Bodies()[Focus].Id.ToString();
+	K.Focus = bGalaxy ? TEXT("hole:") + Universe->HoleIdOf(Universe->ActiveHole)
+		: bCraft ? TEXT("craft:") + Universe->Craft(Universe->ActiveCraft).Id : Universe->Catalog().Bodies()[Focus].Id.ToString();
 	K.RelKm = CamRelKm;
 	const FRotationMatrix M(GetActorRotation());
 	K.Fwd = M.GetUnitAxis(EAxis::X);
@@ -855,7 +903,9 @@ void AExplorerPawn::StopPlay()
 	if (PlayedRelKm.IsNearlyZero())
 	{
 		bGalaxy = K.IsHole();
+		bCraft = K.IsCraft();
 		Focus = bGalaxy ? Universe->Catalog().Find("sun") : FMath::Max(Universe->Catalog().Find(FName(*K.Focus)), 0);
+		if (bCraft && Universe->ActiveCraft != INDEX_NONE) Focus = Universe->Craft(Universe->ActiveCraft).Body;
 	}
 	Distance = TargetDistance = Rel.Size();
 	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Rel.Y, Rel.X));
@@ -881,6 +931,7 @@ bool AExplorerPawn::PathTick(float DeltaSeconds)
 	LookDir = Astro::ToUnreal(V.Rot.GetForwardVector());   // the flip is its own inverse
 	Focus = V.Focus;
 	bGalaxy = V.bGalaxy;
+	bCraft = V.bCraft;
 	CurrentEV100 = V.EV100;
 	Camera->SetFieldOfView(float(V.Fov));
 	Camera->PostProcessSettings.AutoExposureBias = float(BaseEV - V.EV100);
@@ -895,4 +946,74 @@ FString AExplorerPawn::PathStatus() const
 	if (bRecording) return FString::Printf(TEXT("[ĐANG GHI] %.1f giây · R: dừng"), RecordClock);
 	if (bPlaying) return FString::Printf(TEXT("[PHÁT] %.1f / %.1f giây · L: dừng"), PathClock, Path.Duration());
 	return FPlatformTime::Seconds() < PathMsgUntil ? PathMsg : FString();
+}
+
+// ── spacecraft ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+void AExplorerPawn::FlyToCraft(int32 I)
+{
+	if (!Universe || I < 0 || I >= Universe->CraftCount()) return;
+	FlyFromKm = CamKm;
+	FlyFromLook = LookDir;
+	bGalaxy = false;
+	bCraft = true;
+	Universe->ActiveCraft = I;
+	const FCraft& C = Universe->Craft(I);
+	Focus = C.Body;
+	// about 1.6 spans away, on the sunlit side; a craft on the ground from 25° above its horizon
+	Distance = TargetDistance = C.SpanM / 1000.0 * 1.6;
+	const FVector P = Universe->CraftKmOf(I);
+	const FVector ToSun = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - P).GetSafeNormal();
+	FVector D = ToSun.RotateAngleAxis(-35.0, FVector::ZAxisVector);
+	D = (D + FVector(0, 0, 0.3)).GetSafeNormal();
+	if (C.Place == ECraftPlace::Orbit && C.Body != Universe->Catalog().Find("sun") && Universe->PositionsKm().IsValidIndex(C.Body))
+	{
+		// the camera on the far side of the craft from its world, swung towards the Sun: the lit world fills the background
+		const FVector ToBody = (Universe->PositionsKm()[C.Body] - P).GetSafeNormal();
+		D = (-ToBody * 0.8 + ToSun * 0.5 + FVector::CrossProduct(ToBody, FVector::ZAxisVector).GetSafeNormal() * 0.25).GetSafeNormal();
+	}
+	if (C.Place == ECraftPlace::Surface && Universe->PositionsKm().IsValidIndex(C.Body))
+	{
+		const FVector Up = (P - Universe->PositionsKm()[C.Body]).GetSafeNormal();
+		FVector H = ToSun - FVector::DotProduct(ToSun, Up) * Up;
+		H = H.IsNearlyZero() ? FVector::CrossProduct(Up, FVector::ZAxisVector).GetSafeNormal() : H.GetSafeNormal().RotateAngleAxis(-35.0, Up);
+		D = Up * FMath::Sin(25 * Astro::Deg) + H * FMath::Cos(25 * Astro::Deg);
+	}
+	Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+	Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
+	FlyT = 0;
+}
+
+void AExplorerPawn::NextCraft(int32 Dir)
+{
+	if (!Universe || Universe->CraftCount() == 0) return;
+	// the crafts shown at the focused world (or at its planet, for a moon), else all of them
+	const TArray<FBody>& L = Universe->Catalog().Bodies();
+	const int32 Here = bCraft ? Universe->Craft(Universe->ActiveCraft).Body : Focus;
+	TArray<int32> Set;
+	for (int32 I = 0; I < Universe->CraftCount(); ++I)
+	{
+		const int32 B = Universe->Craft(I).Body;
+		if (B == Here || (L.IsValidIndex(B) && L[B].Parent == Here && Here != Universe->Catalog().Find("sun"))) Set.Add(I);
+	}
+	if (Set.Num() == 0) for (int32 I = 0; I < Universe->CraftCount(); ++I) Set.Add(I);
+	const int32 At = bCraft ? Set.Find(Universe->ActiveCraft) : INDEX_NONE;
+	FlyToCraft(Set[At == INDEX_NONE ? (Dir > 0 ? 0 : Set.Num() - 1) : (At + Dir + Set.Num()) % Set.Num()]);
+}
+
+void AExplorerPawn::ViewCraft(const FString& Id)
+{
+	// stills: -Tour=craft:messenger [-Dist=<spans> -Yaw= -Pitch= -EV=]
+	FlyToCraft(Universe->CraftIndex(Id));
+	if (!bCraft) return;
+	FlyT = 1.0;
+	double V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Craft(Universe->ActiveCraft).SpanM / 1000.0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Yaw="), V)) Yaw = TargetYaw = V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("YawOff="), V)) Yaw = TargetYaw = Yaw + V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("PitchOff="), V)) Pitch = TargetPitch = Pitch + V;
+	if (FParse::Value(FCommandLine::Get(), TEXT("EV="), V)) UserEV = V;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoOrbits"))) Universe->bShowOrbits = false;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoGlare"))) Universe->bGlare = false;
 }

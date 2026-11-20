@@ -189,6 +189,28 @@ void AExplorerHUD::DrawHUD()
 				FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
 		}
 	}
+	else if (Pawn->InCraft() && U->ActiveCraft >= 0 && U->ActiveCraft < U->CraftCount())
+	{
+		// a spacecraft: name, kind, years, agency; what it did; where it is shown (a representative place, labelled);
+		// the model's credit and the size it is drawn at
+		const FCraft& C = U->Craft(U->ActiveCraft);
+		DrawText(FString::Printf(TEXT("%s  ·  %s"), *C.Name, *C.KindVi), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		DrawText(FString::Printf(TEXT("%s  ·  %s  ·  tàu %d/%d (C / Shift+C)"), *C.Years, *C.Agency, U->ActiveCraft + 1, U->CraftCount()),
+			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
+		DrawText(C.Summary, FLinearColor(0.9f, 0.92f, 1.f), 24, Canvas->ClipY - 140, Small, 1.0f);
+		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s  ·  %s"), *C.PlaceNote, *Distance(Pawn->Altitude()), *C.SpanNote),
+			FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
+		DrawText(C.Credit, FLinearColor(0.7f, 0.75f, 0.85f, 0.8f), 24, Canvas->ClipY - 160, Small, 1.0f);
+		if (C.Place == ECraftPlace::Surface && U->CraftGround(U->ActiveCraft))
+		{
+			// the ground: what is real in it (colour, albedo, light) and what is illustrative (the scanned detail); night
+			const bool bNight = U->CraftGroundLux(U->ActiveCraft) <= 0.0;
+			FString G = bNight ? TEXT("đang là ban đêm ở đây (Mặt Trời dưới chân trời): tua thời gian bằng , . để thấy ban ngày  ·  ") : TEXT("");
+			G += U->GroundShown() ? TEXT("mặt đất cận cảnh: chi tiết là vật liệu quét minh họa (Poly Haven CC0), màu và độ phản xạ theo bản đồ thật")
+				: TEXT("");
+			if (!G.IsEmpty()) DrawText(G, FLinearColor(0.75f, 0.8f, 0.9f, 0.8f), 24, Canvas->ClipY - 180, Small, 1.0f);
+		}
+	}
 	else if (L.IsValidIndex(Focus))
 	{
 		DrawText(L[Focus].NameVi, FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
@@ -203,7 +225,7 @@ void AExplorerHUD::DrawHUD()
 	if (bShowHelp)
 	{
 		const TCHAR* Help[2] = {
-			TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  H: Ngân Hà  ·  J: hố đen tiếp theo  ·  B: hố đen  ·  V: cho hố đen ăn  ·  X: vân đĩa  ·  K: độ quay"),
+			TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  H: Ngân Hà  ·  J: hố đen tiếp theo  ·  B: hố đen  ·  V: cho hố đen ăn  ·  X: vân đĩa  ·  K: độ quay  ·  C: tàu vũ trụ"),
 			TEXT(", . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động  ·  P: thêm khung quay  ·  Delete: xóa khung  ·  R: ghi đường bay  ·  L: phát lại  ·  F1: ẩn chữ")};
 		for (int32 I = 0; I < 2; ++I)
 		{

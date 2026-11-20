@@ -42,6 +42,9 @@ public:
 	/** Fly to a black hole (key J: the next one; Universe->Holes): its arrival distance and inclination, Earth's side. */
 	void FlyToHole(int32 Hole);
 	bool InGalaxy() const { return bGalaxy; }
+	/** Orbiting a spacecraft (key C; Universe->ActiveCraft). */
+	bool InCraft() const { return bCraft; }
+	void FlyToCraft(int32 I);
 	FVector CameraKm() const { return CamKm; }
 
 	virtual void Tick(float DeltaSeconds) override;
@@ -72,6 +75,9 @@ private:
 
 	int32 Focus = INDEX_NONE;
 	bool bGalaxy = false;             // orbiting the Galactic centre (Focus stays the Sun)
+	bool bCraft = false;              // orbiting a spacecraft (Focus = the world it is shown at)
+	void NextCraft(int32 Dir);
+	void ViewCraft(const FString& Id);
 	double Distance = 20000;          // km from the focus centre
 	double TargetDistance = 20000;
 	double Yaw = 200, Pitch = 15;     // degrees, around the focus in ecliptic axes

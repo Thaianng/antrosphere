@@ -1,0 +1,163 @@
+"""Run in Unreal (./run_py.sh py/build_ground.py): the close-up ground under landers and rovers (AUniverse's ground patch).
+Scanned CC0 Poly Haven sets the web atlas already uses (public/textures/{moon,mars}-ground: "Moon 01" regolith, "Gravelly
+Sand"). The material takes its colour and mean albedo from the body's own global map at each point (the same calibrated
+albedo the planet is drawn with, so the patch meets the globe without a seam) and only the detail's RELATIVE luminance
+(its value over its mean) and its normal map from the scan, at three tile sizes rotated against each other, each fading
+out with distance before it would shimmer. Engine-lit (Default Lit): the Sun light there, and the craft's shadow.
+    MI_Ground_Moon (regolith; also Venus's plates), MI_Ground_Sand (Mars, Titan)"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import unreal
+from ue_common import *
+
+D = "/Game/Ground"
+WEB = UNREAL_DIR.parent / "public" / "textures"
+F1, F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+MP = unreal.MaterialProperty
+# linear-luminance means of the diffuse maps (system Python, PIL): moon_01_diff_grey 0.1866, gravelly_sand 0.1842
+KITS = {"Moon": ("moon-ground/moon_01_diff_grey_2k.jpg", "moon-ground/moon_01_nor_gl_2k.jpg", 0.1866, 1.0),
+        "Sand": ("mars-ground/gravelly_sand_diff_2k.jpg", "mars-ground/gravelly_sand_nor_gl_2k.jpg", 0.1842, 1.0)}
+
+
+def load_tex(rel, name, normal):
+    t = import_file(WEB / rel, f"{D}/Textures", name)
+    t.set_editor_property("srgb", not normal)
+    if normal:
+        t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+        t.set_editor_property("flip_green_channel", True)   # OpenGL (+Y up) normals → Unreal's DirectX convention
+    t.set_editor_property("address_x", unreal.TextureAddress.TA_WRAP)
+    t.set_editor_property("address_y", unreal.TextureAddress.TA_WRAP)
+    EAL.save_loaded_asset(t)
+    return t
+
+
+def tex_obj(mat, name, tex, x, y, sampler):
+    e = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x, y)
+    e.set_editor_property("parameter_name", name)
+    e.set_editor_property("texture", tex)
+    e.set_editor_property("sampler_type", sampler)
+    return e
+
+
+def vec(mat, name, value, x, y):
+    e = MEL.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, x, y)
+    e.set_editor_property("parameter_name", name)
+    e.set_editor_property("default_value", unreal.LinearColor(*value))
+    return e
+
+
+def node(mat, cls, x, y):
+    return MEL.create_material_expression(mat, cls, x, y)
+
+
+def wire(c, pins):
+    for src, out, pin in pins:
+        MEL.connect_material_expressions(src, out, c, pin)
+
+
+tex = {k: (load_tex(d, f"T_Ground_{k}_D", False), load_tex(n, f"T_Ground_{k}_N", True)) for k, (d, n, _, _) in KITS.items()}
+moon_d, moon_n = tex["Moon"]
+placeholder = moon_d
+
+# tile sizes T (m), rotated A (rad) against each other; each fades out by F (cm), ~8 px per tile at 1600 px across 50°
+m = fresh_material("M_Ground", f"{D}/Materials")
+cs = unreal.MaterialSamplerType
+mp = tex_obj(m, "Map", placeholder, -1400, -200, cs.SAMPLERTYPE_COLOR)
+dt = tex_obj(m, "Detail", moon_d, -1400, 100, cs.SAMPLERTYPE_COLOR)
+nt = tex_obj(m, "DetailN", moon_n, -1400, 400, cs.SAMPLERTYPE_NORMAL)
+depth = node(m, unreal.MaterialExpressionPixelDepth, -1400, 900)
+# Coordinates from the pixel's local position (float32, cm from the site in the body's mesh frame (x, -y, z) of the
+# geographic axes), not from mesh UVs: the procedural mesh keeps UVs at half precision, which over a 100 km disc steps the
+# global map by ~8 texels (staircases) and the scan's metre coordinates by tens of cm.
+#   UV0: metres east and north of the site (tangent plane); UV1: the map's equirectangular u, v (u unwrapped around
+#   the site's, the map wraps)
+lp = node(m, unreal.MaterialExpressionLocalPosition, -1800, 700)
+coords = custom(m,
+    "float3 g = float3(P.x, -P.y, P.z);\n"
+    "float3 d = normalize(N.xyz * RCm + g);\n"
+    "float u = atan2(d.y, d.x) / 6.28318531 + 0.5;\n"
+    "u += round(USite - u);\n"
+    "return float4(dot(g, E.xyz) / 100.0, dot(g, No.xyz) / 100.0, u, 0.5 - asin(clamp(d.z, -1.0, 1.0)) / 3.14159265);",
+    ["P", "N", "E", "No", "RCm", "USite"], unreal.CustomMaterialOutputType.CMOT_FLOAT4, -1400, 650, "site coordinates")
+wire(coords, [(lp, "", "P"), (vec(m, "SiteN", (1, 0, 0, 0), -1800, 800), "", "N"), (vec(m, "SiteE", (0, 1, 0, 0), -1800, 850), "", "E"),
+              (vec(m, "SiteNo", (0, 0, 1, 0), -1800, 900), "", "No"), (scalar(m, "RadiusCm", 3.4e8, -1800, 950), "", "RCm"),
+              (scalar(m, "SiteU", 0.5, -1800, 1000), "", "USite")])
+
+
+def mask(src, ch, y):
+    e = node(m, unreal.MaterialExpressionComponentMask, -1100, y)
+    for c in "rgba":
+        e.set_editor_property(c, c in ch)
+    MEL.connect_material_expressions(src, "", e, "")
+    return e
+
+
+uv0, uv1 = mask(coords, "rg", 700), mask(coords, "ba", 800)
+
+base = custom(m,
+    "const float3 T = float3(3.7, 41.0, 460.0); const float3 F = T * 100.0 * 25.0;\n"
+    "const float3 A = float3(0.0, 0.83, 2.1);\n"
+    # the global map magnified ~1000×: cubic B-spline (4 bilinear taps) instead of bilinear, whose texel-wide creases
+    # show as staircases along sharp map features (crater rims)
+    "float3 m = Colour;\n"
+    "if (UseMap > 0.5) {\n"
+    "  float2 t = UV1 * Size.xy - 0.5, f = frac(t); t -= f;\n"
+    "  float2 f2 = f * f, f3 = f2 * f;\n"
+    "  float2 w0 = (-f3 + 3.0 * f2 - 3.0 * f + 1.0) / 6.0, w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;\n"
+    "  float2 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0, w3 = f3 / 6.0;\n"
+    "  float2 s0 = w0 + w1, s1 = w2 + w3;\n"
+    "  float2 a = (t - 0.5 + w1 / s0) / Size.xy, b = (t + 1.5 + w3 / s1) / Size.xy;\n"
+    "  m = s0.y * (s0.x * Map.Sample(MapSampler, a).rgb + s1.x * Map.Sample(MapSampler, float2(b.x, a.y)).rgb)\n"
+    "    + s1.y * (s0.x * Map.Sample(MapSampler, float2(a.x, b.y)).rgb + s1.x * Map.Sample(MapSampler, b).rgb);\n"
+    "}\n"
+    "float y = dot(m, float3(0.2126, 0.7152, 0.0722));\n"
+    "m = lerp(y.xxx, m, Sat) * Tint * S;\n"
+    "float d = 1.0;\n"
+    "[unroll] for (int i = 0; i < 3; i++) {\n"
+    "  float c = cos(A[i]), s = sin(A[i]);\n"
+    "  float2 p = float2(c * UV0.x - s * UV0.y, s * UV0.x + c * UV0.y) / T[i] + i * 0.37;\n"
+    "  float l = dot(Detail.Sample(DetailSampler, p).rgb, float3(0.2126, 0.7152, 0.0722)) / Mean;\n"
+    "  float w = saturate(2.0 - Depth / F[i]);\n"
+    "  d *= lerp(1.0, pow(max(l, 0.0), Contrast * float3(1.0, 0.7, 0.5)[i]), w);\n"
+    "}\n"
+    "return saturate(m * d);",
+    ["UV0", "UV1", "Depth", "Map", "Detail", "UseMap", "Colour", "Tint", "S", "Sat", "Mean", "Contrast", "Size"], F3, -700, 0, "albedo: map × scan detail")
+wire(base, [(uv0, "", "UV0"), (uv1, "", "UV1"), (depth, "", "Depth"), (mp, "", "Map"), (dt, "", "Detail"),
+            (scalar(m, "UseMap", 1.0, -1100, -100), "", "UseMap"), (vec(m, "Colour", (0.12, 0.12, 0.12, 1), -1100, 0), "", "Colour"),
+            (vec(m, "Tint", (1, 1, 1, 1), -1100, 100), "", "Tint"), (scalar(m, "AlbedoScale", 1.0, -1100, 200), "", "S"),
+            (scalar(m, "Saturation", 1.0, -1100, 250), "", "Sat"), (scalar(m, "DetailMean", 0.1866, -1100, 300), "", "Mean"),
+            (scalar(m, "DetailContrast", 1.0, -1100, 350), "", "Contrast"), (vec(m, "MapSize", (16384, 8192, 0, 0), -1100, 400), "", "Size")])
+nrm = custom(m,
+    "const float3 T = float3(3.7, 41.0, 460.0); const float3 F = T * 100.0 * 25.0;\n"
+    "const float3 A = float3(0.0, 0.83, 2.1);\n"
+    "float2 xy = 0;\n"
+    "[unroll] for (int i = 0; i < 3; i++) {\n"
+    "  float c = cos(A[i]), s = sin(A[i]);\n"
+    "  float2 p = float2(c * UV0.x - s * UV0.y, s * UV0.x + c * UV0.y) / T[i] + i * 0.37;\n"
+    "  float2 n = DetailN.Sample(DetailNSampler, p).rg * 2.0 - 1.0;\n"
+    "  n = float2(c * n.x + s * n.y, -s * n.x + c * n.y);\n"      # back into the patch's tangent axes
+    "  xy += n * saturate(2.0 - Depth / F[i]) * K * float3(1.0, 0.45, 0.2)[i];\n"
+    "}\n"
+    "return normalize(float3(xy, 1.0));",
+    ["UV0", "Depth", "DetailN", "K"], F3, -700, 400, "scan normals, three scales")
+wire(nrm, [(uv0, "", "UV0"), (depth, "", "Depth"), (nt, "", "DetailN"), (scalar(m, "NormalStrength", 1.0, -1100, 450), "", "K")])
+MEL.connect_material_property(base, "", MP.MP_BASE_COLOR)
+MEL.connect_material_property(nrm, "", MP.MP_NORMAL)
+MEL.connect_material_property(scalar(m, "Roughness", 0.95, -300, 300), "", MP.MP_ROUGHNESS)
+MEL.connect_material_property(scalar(m, "Specular", 0.3, -300, 350), "", MP.MP_SPECULAR)
+MEL.recompile_material(m)
+EAL.save_loaded_asset(m)
+
+MIF = unreal.MaterialInstanceConstantFactoryNew()
+for k, (_, _, mean, contrast) in KITS.items():
+    path = f"{D}/Materials/MI_Ground_{k}"
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    mi = AT.create_asset(f"MI_Ground_{k}", f"{D}/Materials", unreal.MaterialInstanceConstant, MIF)
+    MEL.set_material_instance_parent(mi, m)
+    MEL.set_material_instance_texture_parameter_value(mi, "Detail", tex[k][0])
+    MEL.set_material_instance_texture_parameter_value(mi, "DetailN", tex[k][1])
+    MEL.set_material_instance_scalar_parameter_value(mi, "DetailMean", mean)
+    MEL.set_material_instance_scalar_parameter_value(mi, "DetailContrast", contrast)
+    EAL.save_loaded_asset(mi)
+    log("ground kit", k)
+log("ground done")

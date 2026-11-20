@@ -111,11 +111,13 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	// the look state: a flight to another focus arrives in the new focus's state; otherwise it switches at the next key
 	const FPathKey& S = !bSame || Uu >= 1.0 ? B : A;
 	View.bGalaxy = S.IsHole();
+	View.bCraft = S.IsCraft();
 	if (View.bGalaxy)
 	{
 		const int32 Hole = U->HoleIndex(S.HoleId());
 		U->ActiveHole = Hole == INDEX_NONE ? 0 : Hole;
 	}
+	if (View.bCraft) U->ActiveCraft = U->CraftIndex(S.Focus.RightChop(6));
 	U->FlowMode = S.Flow;
 	U->FeedIndex = S.Feed;
 	U->SpinIndex = FMath::Clamp(S.Spin, 0, FMath::Max(U->SpinCount() - 1, 0));
@@ -131,10 +133,15 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	U->SetTime(FDateTime::FromJulianDay(FMath::Lerp(A.JD, B.JD, Uu)));
 
 	const int32 Sun = U->Catalog().Find("sun");
-	auto FocusOf = [&](const FPathKey& K) { return K.IsHole() ? Sun : U->Catalog().Find(FName(*K.Focus)); };
+	auto FocusOf = [&](const FPathKey& K)
+	{
+		if (K.IsCraft()) { const int32 C = U->CraftIndex(K.Focus.RightChop(6)); return C == INDEX_NONE ? Sun : U->Craft(C).Body; }
+		return K.IsHole() ? Sun : U->Catalog().Find(FName(*K.Focus));
+	};
 	auto CentreKm = [&](const FPathKey& K)
 	{
 		if (K.IsHole()) { const int32 Ho = U->HoleIndex(K.HoleId()); return U->HoleCentreKmOf(Ho == INDEX_NONE ? 0 : Ho); }
+		if (K.IsCraft()) return U->CraftKmOf(U->CraftIndex(K.Focus.RightChop(6)));
 		const int32 Bo = U->Catalog().Find(FName(*K.Focus));
 		return U->PositionsKm().IsValidIndex(Bo) ? U->PositionsKm()[Bo] : FVector::ZeroVector;
 	};
@@ -208,7 +215,7 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	View.Rot = FRotationMatrix::MakeFromXZ(Fwd, Up).ToQuat();
 	View.EV100 -= ExtraEV;
 	View.RelKm = Rel;
-	if (bSame) View.CamKm = (View.bGalaxy ? U->HoleCentreKm() : U->PositionsKm().IsValidIndex(View.Focus) ? U->PositionsKm()[View.Focus] : FVector::ZeroVector) + Rel;
+	if (bSame) View.CamKm = (View.bGalaxy || View.bCraft ? CentreKm(S) : U->PositionsKm().IsValidIndex(View.Focus) ? U->PositionsKm()[View.Focus] : FVector::ZeroVector) + Rel;
 
 	U->CamRelHoleKm = Rel;
 	U->bCamRelHole = View.bGalaxy;

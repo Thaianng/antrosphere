@@ -24,6 +24,7 @@ struct ANTROSPHERE_API FPathKey
 	int32 Flow = 1, Feed = 0, Spin = 0;
 	bool bStreaks = true, bGlare = true, bOrbits = true;
 	bool IsHole() const { return Focus.StartsWith(TEXT("hole:")); }
+	bool IsCraft() const { return Focus.StartsWith(TEXT("craft:")); }
 	FString HoleId() const { return Focus.RightChop(5); }
 };
 
@@ -32,7 +33,7 @@ struct FPathView
 {
 	FVector CamKm = FVector::ZeroVector, RelKm = FVector::ZeroVector;
 	int32 Focus = INDEX_NONE;
-	bool bGalaxy = false;
+	bool bGalaxy = false, bCraft = false;
 	FQuat Rot = FQuat::Identity;
 	double Fov = 50, EV100 = 15.97, Rate = 0;
 };

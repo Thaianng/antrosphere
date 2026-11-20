@@ -274,6 +274,38 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
   SkyAtmosphere. Planet-sized shadow casters break shadow maps: bodies cast no shadows (eclipses/ring shadows to do in
   materials). Shared meshes are non-Nanite (Nanite facets the limb at planetary scale).
 
+## Spacecraft
+
+The web atlas's 127 space craft (ground observatories left for the Cesium work), each as its own GLB model, true size.
+- `python py/prep_spacecraft.py` → `Antrosphere/Data/spacecraft.json`: the mission list from `src/spacecraft-missions.ts`
+  (bundled with rolldown, read with node: names, kinds, years, agencies, Vietnamese summaries and credits, GLB) merged
+  with `tests/spacecraft_sizes.json` (researched true largest dimension and where each flew: orbit heights, flyby
+  distances, landing sites, Lagrange points, Voyager & co. on the sky).
+- `./run_py.sh py/build_spacecraft.py [--all] [--force] [stem…]` → `/Game/Spacecraft/<stem>/<stem>`: Interchange glTF
+  import with every node merged into one static mesh (materials, textures kept; rigged rovers forced static; Draco is
+  read). Unreal cannot read WebP: `python py/glb_webp_to_png.py` rewrites those GLBs to `source/glb/` (Perseverance).
+  About 10 s a model; skipped when the asset is newer than its GLB.
+- In the explorer: **C** flies to the next craft shown at the focused world (all of them when it has none), Shift+C
+  the previous; `-Tour=craft:messenger [-Dist=<spans>]` for stills; camera paths take `craft:<id>` foci. The model is
+  scaled so its largest box side is the true span; lit by sunlight where the craft is (1/r², eclipses; on the ground
+  the Sun's height), self-shadowed (planets cast no shadows); metered as a sunlit subject. Places are representative
+  (orbit height on the day side, landing site on the ground, L1/L2 with a halo offset, 15° behind Earth, or the sky
+  position and distance for the craft beyond the planets) and the HUD says so: not today's position.
+- The ground under landers and rovers (Moon, Mars; Venus, Titan as measured means): within 30 km of the site a
+  100 km disc of the true sphere (ProceduralMesh, `Spacecraft.cpp` BuildGround) is drawn over the globe, engine-lit, so
+  it takes the craft's shadow. `./run_py.sh py/build_ground.py` makes `M_Ground` + `MI_Ground_{Moon,Sand}` from the
+  web's scanned Poly Haven CC0 sets (`public/textures/{moon,mars}-ground`). Colour and albedo come from the globe's own
+  calibrated map (cubic B-spline, so the ~1.3 km texels do not crease); the scan adds only relative luminance and
+  normals at 3.7 / 41 / 460 m tiles, each fading out with distance. The material computes its map and tile
+  coordinates from the local position: the procedural mesh's UVs are half precision (8-texel staircases at 100 km).
+  The disc is lifted by its own chord sag (≤ 10 m at the rim) so the globe's facet corners never poke through.
+  Light: the Sun's beam there (horizon and setting disc, eclipses; ~2.5 % reddened under Venus's clouds, ~10 % orange
+  under Titan's haze). Meter: on the ground's reflected light like the Apollo crews (f/8, 1/250 s, ISO 160 = EV100 13.3
+  for albedo 0.12 lit from ~37° off overhead), with the site's own albedo from the map (prep_spacecraft.py
+  `ground_albedo`, floored at the darkest real grounds) and the Sun's height floored at cos 53° (low Sun: keyed on the
+  slopes facing it). At night the sites are dark (the HUD says so; scrub time with , .). The HUD labels the scanned
+  detail as illustrative.
+
 ## Filming: camera paths → Movie Render Queue
 
 Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no
