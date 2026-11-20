@@ -32,8 +32,8 @@ public:
 
 	/** The Milky Way from outside (H): the orbit pivots on the Galactic centre, tens of kpc out. */
 	void FlyToGalaxy();
-	/** Fly to M87* (key J), 30 GM/c² from it on Earth's side. */
-	void FlyToM87();
+	/** Fly to a black hole (key J: the next one; Universe->Holes): its arrival distance and inclination, Earth's side. */
+	void FlyToHole(int32 Hole);
 	bool InGalaxy() const { return bGalaxy; }
 	FVector CameraKm() const { return CamKm; }
 
@@ -86,6 +86,9 @@ private:
 	FVector FlyFromKm = FVector::ZeroVector;
 	FVector FlyFromLook = FVector::XAxisVector;
 	FVector CamKm = FVector::ZeroVector;
+	FVector CamRelKm = FVector::ZeroVector;   // from the focus (the hole in the Galaxy view): exact, for stellar holes
+	/** Direction from the active hole to the camera, galactocentric: Earth's side, or Incl° from the disc axis (Az° round it). */
+	FVector HoleViewDir(double Incl, double Az) const;
 	FVector LookDir = FVector::XAxisVector;   // ecliptic
 
 	// Self-test / stills from the command line: -Tour=earth,moon,saturn -ShotDir=C:/x [-Date=2026-11-18T01:30:00 -Yaw=.. -Pitch=.. -Dist=<radii>]

@@ -3,13 +3,15 @@ optically thick Novikov–Thorne disc — instead of the faint hot flow they hav
 
   * flux: Page & Thorne 1974, F(r) = Ṁ/(4π r) · f(r), f = −Ω'/(E − ΩL)² ∫_{r_isco}^{r} (E − ΩL) L' dr (prograde Kerr circular
     orbits, zero torque at the ISCO), integrated numerically and checked against the closed forms (a = 0 and a = 0.94);
-  * accretion rate: 10 % of Eddington, Ṁ = 0.1 L_Edd / (η c²), η = 1 − E_isco;
+  * accretion rate: a fraction ṁ of Eddington, Ṁ = ṁ L_Edd / (η c²), η = 1 − E_isco; T ∝ ṁ^¼, so the tables hold T at
+    ṁ = 1 and the meter key on a grid of ṁ (the explorer offers 1 %, 10 %, 30 % and each hole's measured rate);
   * each face radiates a blackbody at T_eff = (F/σ)^¼ (no colour correction); what the camera sees is a blackbody at
     T_obs = g·T_eff (I_ν/ν³ invariant), times Chandrasekhar's electron-scattering limb darkening (1 + 2.06μ)/2.373;
   * outer edge: 36 M with a taper over the last 15 % (the disc a Sun-like star makes when Sgr A* tears it apart:
     2 × tidal radius ≈ 2 × 18 M). An assumption for M87*, which swallows such stars whole.
 
-Tables for M_Galaxy: F^¼ in units of (Ṁc²/(r_g² σ))^¼ against log radius from the ISCO to 60 M for a* = 0.001, 0.5, 0.94;
+Tables for M_Galaxy: F^¼ in units of (Ṁc²/(r_g² σ))^¼ against log radius from the ISCO to 1e6 M (an X-ray binary's disc
+reaches ~1e5 M) for a* = 0.001, 0.5, 0.94, 0.998;
 blackbody luminance (cd/m², CIE 1931 ȳ, Wyman 2013 fit) and linear-sRGB colour (Y = 1) against log T.
     python py/blackhole/thin_disc.py
 """
@@ -30,9 +32,10 @@ def cmf(lam):
     z = 1.217 * g(lam, 437.0, 11.8, 36.0) + 0.681 * g(lam, 459.0, 26.0, 13.8)
     return x, y, z
 
-SPINS = (0.001, 0.5, 0.94)      # a = 0 runs through the Kerr branch at a = 0.001 (identical to 1e-3)
+SPINS = (0.001, 0.5, 0.94, 0.998)   # a = 0 runs through the Kerr branch at a = 0.001; 0.998 = Thorne's limit (Cyg X-1)
 EDD_RATIO = 0.1
-R_OUT, TAPER, R_MAX, NR = 36.0, 0.15, 60.0, 48
+R_OUT, TAPER, R_MAX, NR = 36.0, 0.15, 1e6, 200
+RATES = [round(10 ** x, 6) for x in np.arange(-4.0, 0.01, 0.5)]   # ṁ grid for the meter key, 1e-4 … 1
 LOGT0, LOGT1, NT = 3.0, 6.6, 73
 G, C, MSUN, SIGMA = 6.674e-11, 2.99792458e8, 1.98847e30, 5.670374e-8
 L_EDD_SUN = 1.2572e31            # W per solar mass (electron scattering, X = 0.7: 4πGMm_p c/σ_T × 1/(1+X)… ≈ 1.26e31)
@@ -115,36 +118,44 @@ def main():
     for a in SPINS:
         ri = isco(a)
         r = ri * (R_MAX / ri) ** np.linspace(0, 1, NR)
-        F = np.maximum(flux_numeric(a, r), 0)
+        F = np.maximum(flux_closed(a, r[1:]), 0)   # the closed form (= the quadrature, checked above); 0 at the ISCO
+        F = np.concatenate([[0.0], F])
         tab[str(a)] = {"r_isco": round(ri, 6), "eta": round(1 - orbit(np.array(ri), a)[1].item(), 6),
                        "F_quarter": [float(f"{v:.5g}") for v in F ** 0.25]}
     logL, rgb = blackbody_tables()
     BH = json.loads((ROOT / "Antrosphere/Data/blackhole.json").read_text(encoding="utf-8"))
     holes = {}
-    for name, mass in (("sgra", BH["mass_msun"]), ("m87", BH["m87"]["mass_msun"])):
+    masses = [("sgra", BH["mass_msun"]), ("m87", BH["m87"]["mass_msun"])]
+    HJ = ROOT / "Antrosphere/Data/holes.json"
+    if HJ.exists():   # the other holes (py/blackhole/holes.py)
+        masses += [(h["id"], h["mass_msun"]) for h in json.loads(HJ.read_text(encoding="utf-8"))["holes"]]
+    for name, mass in masses:
         rg = G * mass * MSUN / C ** 2
         out = []
         for a in SPINS:
             t = tab[str(a)]
-            mdot = EDD_RATIO * L_EDD_SUN * mass / (t["eta"] * C * C)
-            Tstar = (mdot * C * C / (rg * rg * SIGMA)) ** 0.25
-            T = Tstar * np.array(t["F_quarter"])
             ri = t["r_isco"]
             r = ri * (R_MAX / ri) ** np.linspace(0, 1, NR)
-            keep = r <= R_OUT
-            Lr = 10 ** np.interp(np.log10(np.maximum(T, 10 ** LOGT0)), np.linspace(LOGT0, LOGT1, NT), logL)
-            # meter: area-weighted median face-on luminance (no Doppler) over the disc
+            keep = r <= R_OUT   # the meter keys on the inner 36 M, what a close-up frames
             w = (r * np.gradient(r))[keep]
-            o = np.argsort(Lr[keep])
-            cw = np.cumsum(w[o]) / w.sum()
-            typical = Lr[keep][o][np.searchsorted(cw, 0.5)]
-            out.append({"spin": a, "T_star_K": float(f"{Tstar:.5g}"), "T_max_K": float(f"{T.max():.4g}"),
-                        "mdot_msun_yr": float(f"{mdot / MSUN * 3.15576e7:.4g}"), "typical_cd_m2": float(f"{typical:.4g}")})
-            print(f"{name} a {a}: T_max {T.max():.3g} K at r {r[np.argmax(T)]:.2f} M, Ṁ {out[-1]['mdot_msun_yr']:.3g} M☉/yr, "
-                  f"face-on median luminance {typical:.3g} cd/m²")
+            Tedd = (L_EDD_SUN * mass / (t["eta"] * rg * rg * SIGMA)) ** 0.25    # T scale at ṁ = 1: (Ṁc²/(r_g²σ))^¼
+            typ = []
+            for m in RATES:
+                T = Tedd * m ** 0.25 * np.array(t["F_quarter"])
+                Lr = 10 ** np.interp(np.log10(np.maximum(T, 10 ** LOGT0)), np.linspace(LOGT0, LOGT1, NT), logL)
+                # meter: area-weighted median face-on luminance (no Doppler) over the inner disc
+                o = np.argsort(Lr[keep])
+                cw = np.cumsum(w[o]) / w.sum()
+                typ.append(float(f"{Lr[keep][o][np.searchsorted(cw, 0.5)]:.4g}"))
+            T10 = Tedd * EDD_RATIO ** 0.25 * np.array(t["F_quarter"])
+            mdot = EDD_RATIO * L_EDD_SUN * mass / (t["eta"] * C * C)
+            out.append({"spin": a, "T_star_edd_K": float(f"{Tedd:.5g}"), "T_max_K_at_10pct": float(f"{T10.max():.4g}"),
+                        "mdot_msun_yr_at_10pct": float(f"{mdot / MSUN * 3.15576e7:.4g}"), "typical_cd_m2": typ})
+            print(f"{name} a {a}: at 10 % Eddington T_max {T10.max():.3g} K at r {r[np.argmax(T10)]:.2f} M, "
+                  f"Ṁ {out[-1]['mdot_msun_yr_at_10pct']:.3g} M☉/yr, face-on median {typ[RATES.index(0.1)]:.3g} cd/m²")
         holes[name] = out
     res = {"_doc": __doc__.strip().splitlines()[0] + " See py/blackhole/thin_disc.py.",
-           "edd_ratio": EDD_RATIO, "r_out_M": R_OUT, "taper": TAPER, "r_max_M": R_MAX,
+           "rates": RATES, "r_out_M": R_OUT, "taper": TAPER, "r_max_M": R_MAX,
            "spins": tab, "holes": holes,
            "blackbody": {"logT0": LOGT0, "logT1": LOGT1, "log10_cd_m2": logL, "rgb": rgb}}
     (ROOT / "Antrosphere/Data/thindisc.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")

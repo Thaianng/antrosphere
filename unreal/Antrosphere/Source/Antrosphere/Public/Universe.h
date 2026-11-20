@@ -107,16 +107,32 @@ public:
 	FVector GalacticToKm(const FVector& GalKpc) const;
 	/** Sgr A*: GM/c² in km (the lens is drawn in M_Galaxy, at the galactocentric origin). */
 	double SgrARgKm() const { return SgrARg; }
-	/** The black hole M_Galaxy draws (key J): 0 Sgr A*, 1 M87* (Data/blackhole.json "m87"). */
+	/** The black hole M_Galaxy draws (key J): 0 Sgr A*, 1 M87* (Data/blackhole.json "m87"), then Data/holes.json
+	 *  (py/blackhole/holes.py: other galaxies' centres, X-ray binaries, dormant and lone stellar holes). */
 	int32 ActiveHole = 0;
 	int32 HoleCount() const { return Holes.Num(); }
 	bool HasM87() const { return Holes.Num() > 1; }
+	int32 HoleIndex(const FString& Id) const { return Holes.IndexOfByPredicate([&](const FHole& H) { return H.Id == Id; }); }
+	/** Arrival framing (key J): distance in GM/c² and the angle from the disc axis (−1 = Earth's side). */
+	double HoleViewDistM(int32 I) const { return I >= 2 && Holes.IsValidIndex(I) ? Holes[I].ViewDistM : 30.0; }
+	double HoleViewIncl(int32 I) const { return I >= 2 && Holes.IsValidIndex(I) ? Holes[I].ViewIncl : -1.0; }
+	bool HoleRadio() const { return Holes.IsValidIndex(ActiveHole) && Holes[ActiveHole].bRadio; }
+	FString HoleName() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Name : FString(); }
+	FString HoleTitle() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Title : FString(); }
+	FString HoleNote() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Note : FString(); }
+	FString HoleSpinNote() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].SpinNote : FString(); }
+	double HoleRealRate() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].RealRate : 0.0; }
 	FVector HoleCentreKm() const { return ActiveHole == 0 || !Holes.IsValidIndex(ActiveHole) ? GalacticCentreKm() : GalacticToKm(Holes[ActiveHole].GalKpc); }
+	/** The camera relative to the active hole, km, set by the pawn from its orbit (CameraKm − HoleCentreKm loses the
+	 *  last digits 2 kpc from the Sun, where a stellar hole's GM/c² is ~30 km). */
+	FVector CamRelHoleKm = FVector::ZeroVector;
+	bool bCamRelHole = false;
+	FVector CameraFromHoleKm() const { return bCamRelHole ? CamRelHoleKm : CameraKm - HoleCentreKm(); }
 	double HoleRgKm() const { return ActiveHole == 0 || !Holes.IsValidIndex(ActiveHole) ? SgrARg : Holes[ActiveHole].RgKm; }
 	/** The EHT's 20 µas FWHM in GM/c² of the active hole's impact parameter. */
 	/** Radius (GM/c²) the visible flow fills, for the meter: ~10 at Sgr A*; 20 at M87*, whose broad fitted disc fills the
 	 *  40 M field its median luminance was taken over. */
-	double HoleFlowExtentM() const { return CineOn() ? DiscRoutM : Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].ExtentM : 10.0; }
+	double HoleFlowExtentM() const { return DiscOn() ? FMath::Min(DiscRoutM(), 36.0) : Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].ExtentM : 10.0; }
 	double HoleBlurM() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].BlurM : 3.902; }
 	/** The active hole's disc axis (its spin), galactocentric axes. */
 	FVector HoleAxisGal() const { return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Axis : FVector::ZAxisVector; }
@@ -128,11 +144,31 @@ public:
 	/** Sgr A*'s accretion flow as drawn (key B): 0 hidden (the lensed background alone), 1 visible light extrapolated from the
 	 *  near-IR (default), 2 the 1.3 mm radio view like the EHT, false colour, 3 the same blurred to the EHT's 20 µas. */
 	int32 FlowMode = 1;
-	/** Cinematic disc (key V, visible-light mode only): the hole as if FEEDING hard, an opaque Novikov–Thorne thin disc at
-	 *  10 % Eddington out to DiscRoutM (Data/thindisc.json, py/blackhole/thin_disc.py), not today's faint flow. */
-	bool bCine = false;
-	double DiscRoutM = 36.0;
-	bool CineOn() const { return bCine && FlowMode == 1 && Holes.IsValidIndex(ActiveHole) && Holes[ActiveHole].Disc.Num() > 0; }
+	/** Feeding (key V, visible-light mode only): 0 = the hole as it is (Sgr A*, M87*: their faint hot flow; X-ray binaries
+	 *  and quasars: their measured thin disc; dormant and lone holes: none), 1–3 = AS IF it fed at 1 %, 10 %, 30 % of
+	 *  Eddington: an opaque Novikov–Thorne thin disc (Data/thindisc.json, py/blackhole/thin_disc.py), labelled on screen. */
+	int32 FeedIndex = 0;
+	static double FeedRate(int32 I) { static const double R[4] = {0.0, 0.01, 0.1, 0.3}; return R[FMath::Clamp(I, 0, 3)]; }
+	/** The drawn thin disc's accretion rate as a fraction of Eddington, 0 = no disc. */
+	double DiscRate() const
+	{
+		if (FlowMode != 1 || !Holes.IsValidIndex(ActiveHole) || Holes[ActiveHole].Disc.Num() == 0) return 0;
+		return FeedIndex > 0 ? FeedRate(FeedIndex) : Holes[ActiveHole].RealRate;
+	}
+	bool DiscOn() const { return DiscRate() > 0; }
+	/** The disc's turbulent streaks (key X; an illustration of MRI turbulence sheared by the rotation, labelled). */
+	bool bDiscStreaks = true;
+	double LastFrameSeconds = 1.0 / 60.0;
+	bool CineOn() const { return FeedIndex > 0 && DiscOn(); }
+	double DiscRoutM() const { return !Holes.IsValidIndex(ActiveHole) ? 36.0 : FeedIndex > 0 ? Holes[ActiveHole].CineRoutM : Holes[ActiveHole].RealRoutM; }
+	/** The disc table's spin (thindisc.json order) nearest the hole's: 0.001, 0.5, 0.94, 0.998. */
+	int32 DiscSel() const
+	{
+		int32 Best = 0;
+		for (int32 I = 1; I < DiscSpins.Num(); ++I) if (FMath::Abs(DiscSpins[I] - Spin()) < FMath::Abs(DiscSpins[Best] - Spin())) Best = I;
+		return Best;
+	}
+	TArray<double> DiscSpins, DiscRates;
 	/** Sgr A*'s spin a* (key K), one of Data/blackhole.json's calibrated values (0, 0.5, 0.94): it is unmeasured. */
 	int32 SpinIndex = 0;
 	double Spin() const { return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].A : 0.0; }
@@ -142,7 +178,17 @@ public:
 	{
 		// cinematic disc: keyed 2 EV under its face-on median (×4), which keeps the hot inner disc and the Doppler-bright side
 		// out of the tonemapper's shoulder (at the median the whole disc reads as a flat pastel plate)
-		if (CineOn() && Holes[ActiveHole].Disc.IsValidIndex(SpinIndex)) return 4.0 * Holes[ActiveHole].Disc[SpinIndex].Typical;
+		if (DiscOn() && Holes[ActiveHole].Disc.IsValidIndex(DiscSel()))
+		{
+			// log-log on the rate grid
+			const TArray<double>& T = Holes[ActiveHole].Disc[DiscSel()].Typical;
+			const double X = FMath::LogX(10.0, DiscRate());
+			int32 I = 0;
+			while (I < DiscRates.Num() - 2 && X > FMath::LogX(10.0, DiscRates[I + 1])) ++I;
+			if (T.Num() != DiscRates.Num() || T.Num() < 2) return 1e5;
+			const double F = FMath::Clamp((X - FMath::LogX(10.0, DiscRates[I])) / (FMath::LogX(10.0, DiscRates[I + 1]) - FMath::LogX(10.0, DiscRates[I])), 0.0, 1.0);
+			return 4.0 * FMath::Pow(10.0, FMath::Lerp(FMath::LogX(10.0, T[I]), FMath::LogX(10.0, T[I + 1]), F));
+		}
 		return HoleSpins().IsValidIndex(SpinIndex) ? HoleSpins()[SpinIndex].Typical : 1e5;
 	}
 	/** Mean diffuse starlight around the active hole at the camera, cd/m²: Sgr A*'s nuclear cluster (0 beyond 100 pc) or
@@ -227,6 +273,7 @@ private:
 	double GalaxyW = 0, GalaxyWShown = -1;
 	double SgrARg = 4.297e6 * 1.476625;
 	TArray<double> SkyR, SkyZ, SkyMean;                            // Data/milkyway.json sky_mean: [R][|z|] cd/m²
+	FVector GalToSky[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};   // galactocentric → l, b axes
 	struct FSStar { FString Id; double A, E, Inc, Node, Peri, Tp, P, Icd; FLinearColor Rgb; };
 	TArray<FSStar> SStars;                                         // Data/blackhole.json: S2, S29, S38, S55 (GRAVITY 2022)
 	FVector SkyToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
@@ -243,8 +290,18 @@ private:
 		FLinearColor FlowCol = FLinearColor::White, HostCol = FLinearColor::White;
 		TArray<FFlowSpin> Spins;
 		TArray<double> HostR, HostMean;
-		struct FDisc { double TStar, Typical; };
-		TArray<FDisc> Disc;   // the cinematic thin disc per spin (same order as Spins)
+		// the thin disc per table spin (DiscSpins): T scale at Eddington (T ∝ rate^¼), meter key on the DiscRates grid
+		struct FDisc { double TStarEdd; TArray<double> Typical; };
+		TArray<FDisc> Disc;
+		// Data/holes.json: id, Vietnamese title and notes, the measured disc (rate 0 = none) and the disc drawn when fed
+		// (V), the Earth sky as background (a hole within a few kpc), the radio modes (Sgr A*, M87*), arrival framing
+		FString Id, Title, Note, SpinNote;
+		double RealRate = 0, RealRoutM = 36, CineRoutM = 36, ViewDistM = 30, ViewIncl = -1;
+		bool bLocalSky = false, bRadio = false;
+		FVector SkyToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
+		// companion stars on Kepler orbits about the hole (sky-plane elements, a in M, P and T_peri in years)
+		struct FComp { FString Name; double A, E, Inc, Node, Peri, Tp, P, Radius; FLinearColor Col; };
+		TArray<FComp> Comps;
 	};
 	TArray<FHole> Holes;
 	const TArray<FFlowSpin>& HoleSpins() const { static const TArray<FFlowSpin> None; return Holes.IsValidIndex(ActiveHole) ? Holes[ActiveHole].Spins : None; }
@@ -253,6 +310,8 @@ private:
 	struct FNscStar { FString Name; FVector P, V; bool bKepler; FLinearColor Col; double Radius; bool bStatZ; };
 	TArray<FNscStar> NscStars;
 	double NscEpoch = 2010.0, NscMu = 0, NscTexYear = -1e9;
+	int32 NscTexHole = -1, NscTexW = 0;
+	FVector CompRg(const FHole& Ho, const FHole::FComp& C) const;
 	UPROPERTY() TObjectPtr<class UTexture2D> NscTex;
 	void UpdateNscStars();
 	void LoadBlackHole();

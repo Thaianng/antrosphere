@@ -507,6 +507,19 @@ if MW_JSON.exists() and (SOURCE / "T_MilkyWay.png").exists():
         mw_tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
         mw_tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
         EAL.save_loaded_asset(mw_tex)
+    ls_path = f"{D}/Textures/T_LensStars"
+    ls_asset = UNREAL_DIR / "Antrosphere/Content/Universe/Textures/T_LensStars.uasset"
+    if (SOURCE / "T_LensStars.exr").exists() and not (EAL.does_asset_exist(ls_path) and ls_asset.exists()
+                                                       and ls_asset.stat().st_mtime > (SOURCE / "T_LensStars.exr").stat().st_mtime):
+        if EAL.does_asset_exist(ls_path):
+            EAL.delete_asset(ls_path)
+        ls_tex = import_file(SOURCE / "T_LensStars.exr", f"{D}/Textures", "T_LensStars")
+        ls_tex.set_editor_property("srgb", False)
+        ls_tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_HDR_COMPRESSED)   # BC6H
+        ls_tex.set_editor_property("address_x", unreal.TextureAddress.TA_WRAP)
+        ls_tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        EAL.save_loaded_asset(ls_tex)
+    ls_tex = unreal.load_asset(ls_path) if EAL.does_asset_exist(ls_path) else mw_tex
     gx = fresh_material("M_Galaxy", f"{D}/Materials")
     gx.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     gx.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
@@ -529,11 +542,70 @@ if MW_JSON.exists() and (SOURCE / "T_MilkyWay.png").exists():
     bh_ncol, bh_rgpc = NS_["colour"], BHJ["rg_km"] / 3.0856775814913673e13
     TD_ = json.loads((UNREAL_DIR / "Antrosphere/Data/thindisc.json").read_text(encoding="utf-8"))
     td_n = len(next(iter(TD_["spins"].values()))["F_quarter"])
-    td_fq = ", ".join(f"{v:.5g}" for k in ("0.001", "0.5", "0.94") for v in TD_["spins"][k]["F_quarter"])
+    td_ns = len(TD_["spins"])   # spins in table order (DiscSel), py/blackhole/thin_disc.py SPINS
+    td_fq = ", ".join(f"{v:.5g}" for k in TD_["spins"] for v in TD_["spins"][k]["F_quarter"])
     td_bb = TD_["blackbody"]
     td_nt = len(td_bb["log10_cd_m2"])
     td_ll = ", ".join(f"{v:.5g}" for v in td_bb["log10_cd_m2"])
     td_rgb = ", ".join(f"float3({c[0]:.5g}, {c[1]:.5g}, {c[2]:.5g})" for c in td_bb["rgb"])
+
+    def disc_eval(rc, gk, mu, phi):
+        """HLSL: the thin disc's light where a ray crosses the equator at BL radius rc, seen with total shift gk (emitter →
+        camera) at limb cosine mu; adds to Ldisc behind the transmission so far, then dims it (opacity α, outer taper)."""
+        return f"""{{
+                                float xd = clamp(log(max({rc}, dRI) / dRI) / log({TD_['r_max_M']} / dRI) * {td_n - 1}.0, 0.0, {td_n - 1}.0 - 1e-4);
+                                int id = (int)xd;
+                                int ib = (int)(DiscSel + 0.5) * {td_n} + id;
+                                float Teff = DiscT * lerp(DFQ[ib], DFQ[ib + 1], xd - id);
+                                float lt = log10(max(({gk}) * Teff, 1.0));
+                                float xt = (lt - {td_bb['logT0']}) / ({td_bb['logT1'] - td_bb['logT0']}) * {td_nt - 1}.0;
+                                if (xt > 0.0)
+                                {{
+                                    xt = min(xt, {td_nt - 1}.0 - 1e-4);
+                                    int it = (int)xt;
+                                    float ft = xt - it;
+                                    float mu = saturate({mu});
+                                    // turbulent streaks (X; illustrative, labelled): ±log-normal light, ragged outer edge
+                                    float nz = 0.0;
+                                    if (DiscTex > 0.0)
+                                    {{
+                                        float dph_ = {phi};
+                                        float om_ = 1.0 / (pow({rc}, 1.5) + aK), lr_ = log({rc});
+                                        nz = DiscTex * lerp(DN.at(lr_, dph_, om_, DiscAge2, DiscSeed2), DN.at(lr_, dph_, om_, DiscAge1, DiscSeed1), DiscW1);
+                                    }}
+                                    float tp = saturate((DiscRout * (1.0 + 0.06 * nz) - ({rc})) / ({TD_['taper']} * DiscRout));
+                                    float al = tp * tp * (3.0 - 2.0 * tp);
+                                    Ldisc += trans * al * pow(10.0, lerp(DLL[it], DLL[it + 1], ft)) * (1.0 + 2.06 * mu) / 2.373
+                                             * lerp(DRGB[it], DRGB[it + 1], ft) * exp(1.6 * nz);
+                                    trans *= 1.0 - al;
+                                }}
+                            }}"""
+
+    # a straight leg (outside the traced region: bending < 1e-3 rad) from point P0 along direction Dl (galactic axes or
+    # the spin frame, as the caller's SPN-dot says), length smax: its crossing of the disc plane, with the geodesic's own
+    # E, L (Lz/E = λ) and the camera factor gk0
+    def disc_leg(P0, Dl, zof, smax, lam, gk0, phi):
+        return f"""if (dOn && trans >= 1e-3)
+        {{
+            float zz0 = {zof.format(P0)}, zzd = {zof.format(Dl)};
+            float sx = abs(zzd) > 1e-6 ? -zz0 / zzd : -1.0;
+            if (sx > 0.0 && sx < {smax})
+            {{
+                float3 Pc = {P0} + sx * {Dl};
+                float rc = length(Pc);
+                if (rc > dRI && rc < DiscRout)
+                {{
+                    float ut = (pow(rc, 1.5) + aK) / (pow(rc, 0.75) * sqrt(pow(rc, 1.5) - 3.0 * sqrt(rc) + 2.0 * aK));
+                    float gk = ({gk0}) / (ut * (1.0 - ({lam}) / (pow(rc, 1.5) + aK)));
+                    if (gk > 0.0)
+                    {disc_eval("rc", "gk", "abs(zzd)", phi)}
+                }}
+            }}
+        }}"""
+    leg_near = disc_leg("o", "rd0", "dot({}, SPN)", "length(ko - o)", "KF.L / KF.E", "kgf / KF.E", "atan2(dot(Pc, ky), dot(Pc, kx))")
+    ev_traced = disc_eval("rc", "g * kgf", "abs(pt + s * (ptn - pt)) * g / rc", "ph + s * (phn - ph)")
+    leg_far = disc_leg("X", "Vv", "{}.z", "1e30", "KF.L / KF.E", "kgf / KF.E", "atan2(Pc.y, Pc.x)")
+    leg_flat = disc_leg("o", "rd0", "dot({}, SPN)", "1e30", "dot(Lv, SPN)", "gcam", "atan2(dot(Pc, ky), dot(Pc, kx))")
     GALAXY_PS = f"""if (W <= 0.0) return 0;
 float3 v = -normalize(V);
 float3 e = float3(v.x, -v.y, v.z);
@@ -563,6 +635,45 @@ if (BHOn > 0.5)
     float b = 0;
     bool lensed = false;
     float aK = KerrA;
+    // the thin disc (V, py/blackhole/thin_disc.py; kerr.py disc_light is the reference): an opaque Novikov–Thorne disc
+    // from the ISCO to DiscRout (tapered over the last 15 %) at DiscT = T scale of the chosen accretion rate; each crossing
+    // shows a blackbody at g·T_eff(r) with Chandrasekhar limb darkening, μ = |p_θ|·g/r. Traced in the Kerr loop; outside it
+    // (the camera's leg before r_s, the escaping asymptote, rays with b > 3000 M) on straight lines, which bend < 1e-3 rad.
+    bool dOn = DiscOn > 0.5 && fm == 1;
+    float3 Ldisc = 0;
+    float trans = 1.0;
+    const float DFQ[{td_ns} * {td_n}] = {{{td_fq}}};
+    const float DLL[{td_nt}] = {{{td_ll}}};
+    const float3 DRGB[{td_nt}] = {{{td_rgb}}};
+    // the streaks: value-noise fbm over (ln r, cos φ′, sin φ′), φ′ = φ − Ω(r)·age, i.e. a pattern born DiscAge (GM/c³) ago
+    // and sheared since by the Keplerian rotation; two staggered generations cross-fade (DiscW1) so it renews smoothly.
+    // Real discs are turbulent (MRI) and shear it into such streaks; this pattern only illustrates that.
+    struct DiscNoise
+    {{
+        float h(float3 p) {{ p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }}
+        float vn(float3 x)
+        {{
+            float3 i = floor(x), f = frac(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return lerp(lerp(lerp(h(i), h(i + float3(1, 0, 0)), f.x), lerp(h(i + float3(0, 1, 0)), h(i + float3(1, 1, 0)), f.x), f.y),
+                        lerp(lerp(h(i + float3(0, 0, 1)), h(i + float3(1, 0, 1)), f.x), lerp(h(i + float3(0, 1, 1)), h(i + float3(1, 1, 1)), f.x), f.y), f.z);
+        }}
+        float at(float lr, float ph, float om, float age, float seed)
+        {{
+            float a = ph - om * age;
+            float3 q = float3(lr * 7.0, cos(a) * 1.6, sin(a) * 1.6) + seed * float3(3.1, 7.7, 1.3);
+            float sm = 0.0, w = 0.5;
+            for (int o = 0; o < 4; o++) {{ sm += w * (vn(q) - 0.5); q = q * float3(2.03, 2.0, 2.0) + 11.3; w *= 0.5; }}
+            return sm * 2.0;
+        }}
+    }};
+    DiscNoise DN;
+    float dRI;
+    {{
+        float z1 = 1.0 + pow(1.0 - aK * aK, 1.0 / 3.0) * (pow(1.0 + aK, 1.0 / 3.0) + pow(1.0 - aK, 1.0 / 3.0));
+        float z2 = sqrt(3.0 * aK * aK + z1 * z1);
+        dRI = 3.0 + z2 - sqrt((3.0 - z1) * (3.0 + z1 + 2.0 * z2));
+    }}
     bool kerr = aK > 1e-4 && sa > 1e-7 && r0 > 1.0 + sqrt(1.0 - aK * aK) + 0.05
                 && r0 * sa / sqrt(max(1.0 - 2.0 / r0, 1e-6)) <= 3000.0;
     if (kerr)
@@ -636,15 +747,8 @@ if (BHOn > 0.5)
         float gp = fm == 2 ? 3.0 : FlowGPow;   // I_nu ∝ g^(3 − α)
         float fsum = 0.0, nc = 0.0;
         bool esc = false;
-        // the cinematic thin disc (key V, py/blackhole/thin_disc.py; kerr.py disc_light is the reference): an opaque
-        // Novikov–Thorne disc at 10 % Eddington from the ISCO to DiscRout (tapered over the last 15 %); each crossing shows a
-        // blackbody at g·T_eff(r) with Chandrasekhar limb darkening, μ = |p_θ|·g/r
-        bool dOn = DiscOn > 0.5 && fm == 1;
-        float3 Ldisc = 0;
-        float trans = 1.0;
-        const float DFQ[3 * {td_n}] = {{{td_fq}}};
-        const float DLL[{td_nt}] = {{{td_ll}}};
-        const float3 DRGB[{td_nt}] = {{{td_rgb}}};
+        // the disc on the camera's straight leg, camera → r_s (galactic axes; λ = L/E of the geodesic, kgf the camera)
+        {leg_near}
         for (int k = 0; k < 3000; k++)
         {{
             float a1, b1, c1, d1, e1, a2, b2, c2, d2, e2_, a3, b3, c3, d3, e3, a4, b4, c4, d4, e4;
@@ -685,28 +789,8 @@ if (BHOn > 0.5)
                         }}
                         if (dOn)
                         {{
-                            if (rc >= RI && g > 0.0)
-                            {{
-                                float xd = clamp(log(rc / RI) / log({TD_['r_max_M']} / RI) * {td_n - 1}.0, 0.0, {td_n - 1}.0 - 1e-4);
-                                int id = (int)xd;
-                                int ib = (int)(DiscSel + 0.5) * {td_n} + id;
-                                float Teff = DiscT * lerp(DFQ[ib], DFQ[ib + 1], xd - id);
-                                float lt = log10(max(g * kgf * Teff, 1.0));
-                                float xt = (lt - {td_bb['logT0']}) / ({td_bb['logT1'] - td_bb['logT0']}) * {td_nt - 1}.0;
-                                if (xt > 0.0)
-                                {{
-                                    xt = min(xt, {td_nt - 1}.0 - 1e-4);
-                                    int it = (int)xt;
-                                    float ft = xt - it;
-                                    float ptc = pt + s * (ptn - pt);
-                                    float mu = saturate(abs(ptc) * g / rc);
-                                    float tp = saturate((DiscRout - rc) / ({TD_['taper']} * DiscRout));
-                                    float al = tp * tp * (3.0 - 2.0 * tp);
-                                    Ldisc += trans * al * pow(10.0, lerp(DLL[it], DLL[it + 1], ft)) * (1.0 + 2.06 * mu) / 2.373
-                                             * lerp(DRGB[it], DRGB[it + 1], ft);
-                                    trans *= 1.0 - al;
-                                }}
-                            }}
+                            if (rc >= RI && rc < DiscRout && g > 0.0)
+                            {ev_traced}
                         }}
                         else
                         {{
@@ -724,10 +808,9 @@ if (BHOn > 0.5)
             if (r > resc) {{ esc = true; break; }}
         }}
         if (!esc) bgOn = 0.0;
-        else bgOn *= trans;
         // the Kerr g already includes the camera's own blueshift
         fsum *= pow(kgf, gp);
-        if (fm == 1) Lflow = dOn ? Ldisc : FlowAmp * fsum * FlowCol.rgb;
+        if (fm == 1) Lflow = FlowAmp * fsum * FlowCol.rgb;
         if (fm == 2) Lflow = fsum / EhtRef;
         if (esc)
         {{
@@ -738,6 +821,8 @@ if (BHOn > 0.5)
             float3 X = float3(q * st * cp, q * st * sp, r * ct);
             float3 Vv = normalize(float3(r / q * a1 * st * cp + q * (ct * b1 * cp - st * sp * c1),
                                          r / q * a1 * st * sp + q * (ct * b1 * sp + st * cp * c1), a1 * ct - r * st * b1));
+            // the disc beyond R_esc, on the escaping asymptote (spin-frame axes)
+            {leg_far}
             float Rx = length(X);
             float3 xh = X / Rx;
             float cps = dot(Vv, xh);
@@ -831,6 +916,20 @@ if (BHOn > 0.5)
         PA = b * T;
         lensed = true;
     }}
+    if (!kerr && r0 > 2.0)
+    {{
+        // a far ray (b > 3000 M, deflection < 1e-3 rad): the disc on the straight line from the camera; λ = (P × p)·axis
+        float3 SPN = HoleAxis.xyz;
+        float3 kx = normalize(abs(SPN.z) < 0.9 ? cross(SPN, float3(0, 0, 1)) : cross(SPN, float3(1, 0, 0)));
+        float3 ky = cross(SPN, kx);
+        float3 Lv = cross(o, -rd0);
+        {leg_flat}
+    }}
+    if (dOn)
+    {{
+        bgOn *= trans;
+        Lflow = Ldisc;
+    }}
     rd = D;
     if (fm != 2)
     {{
@@ -892,6 +991,16 @@ if (BHOn > 0.5)
         }}
     }}
 }}
+// Near a hole within a few kpc of the Sun (Cygnus X-1, the Gaia holes, the lone OGLE-2011-BLG-0462) the background is
+// the sky as seen from the Sun, bent: the star-free Milky Way map (×SkyNits) plus the catalog's stars (T_LensStars, cd/m²),
+// galactic l, b through GS0..2 (galactocentric → heliocentric galactic axes). LocalMix fades it in from 1 to 0.01 pc.
+float3 Lloc = 0;
+if (LocalMix > 0.0 && bgOn > 0.0)
+{{
+    float3 gd = float3(dot(GS0.xyz, rd), dot(GS1.xyz, rd), dot(GS2.xyz, rd));
+    float2 uvs = float2(0.5 - atan2(gd.y, gd.x) / (2.0 * PI), 0.5 + asin(clamp(gd.z, -1.0, 1.0)) / PI);
+    Lloc = LensStars.SampleLevel(LensStarsSampler, uvs, 0).rgb + SkyDiff.SampleLevel(SkyDiffSampler, uvs, 0).rgb * SkyNits;
+}}
 const float B = {G_['half_kpc']}, ZM = {G_['zmax_kpc']}, Z0 = {G_['z0_kpc']}, N = {n_}.0, NZ = {nz_}.0, TL = {tl_}.0;
 const float AZ = {math.asinh(G_['zmax_kpc'] / G_['z0_kpc'])};
 float3 rs = float3(abs(rd.x) > 1e-7 ? rd.x : 1e-7, abs(rd.y) > 1e-7 ? rd.y : 1e-7, abs(rd.z) > 1e-7 ? rd.z : 1e-7);
@@ -902,7 +1011,7 @@ float2 jp = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8
 float jit = frac(52.9829189 * frac(dot(jp, float2(0.06711056, 0.00583715))));
 const float3 KR = float3({kr[0]}, {kr[1]}, {kr[2]});
 float3 Lsum = 0, tau = 0;
-for (int i = 0; i < 900 && t < t1 && bgOn > 0.0; i++)
+for (int i = 0; i < 900 && t < t1 && bgOn > 0.0 && LocalMix < 0.999; i++)
 {{
     float3 p = ro + rd * t;
     float ds = min(0.25 * (abs(p.z) + 0.06) / max(abs(rd.z), 1e-4), 0.12 * (1.0 + abs(p.z) / 0.4));
@@ -928,11 +1037,13 @@ for (int i = 0; i < 900 && t < t1 && bgOn > 0.0; i++)
     if (max(T.x, max(T.y, T.z)) < 1e-4) break;
 }}
 if (BHOn > 0.5 && FlowMode > 1.5) return float3(Lflow.x, 1.0, 0.0) * W;   // 1.3 mm: intensity in R, a unit reference in G (PP_EHT_*)
-return ((Lsum * bgOn + Lnsc + Lstar) * gbg * gbg * gbg * gbg + Lflow) * W;"""
+return ((lerp(Lsum, Lloc, LocalMix) * bgOn + Lnsc + Lstar) * gbg * gbg * gbg * gbg + Lflow) * W;"""
     gem = custom(gx, GALAXY_PS, ["V", "Volume", "Cam", "R0", "R1", "R2", "W", "BH", "BHOn", "FlowMode",
                                        "KerrA", "FlowGamma", "FlowAmp", "EhtRef", "NscTex", "NscN",
                                        "HoleAxis", "FlowCol", "HostCol", "HoleRgPc", "HostSel", "FlowGPow", "HostDec",
-                                       "DiscOn", "DiscT", "DiscSel", "DiscRout"], F3, -400, 0, "Milky Way volume, cd/m2")
+                                       "DiscOn", "DiscT", "DiscSel", "DiscRout",
+                                       "LensStars", "SkyDiff", "SkyNits", "LocalMix", "GS0", "GS1", "GS2",
+                                       "DiscTex", "DiscAge1", "DiscAge2", "DiscSeed1", "DiscSeed2", "DiscW1"], F3, -400, 0, "Milky Way volume, cd/m2")
     wire(gem, [(node(gx, VWS, -1000, -200), "", "V"), (gvol, "", "Volume"),
                (vec(gx, "CamKpc", (-8.275, 0, 0.02, 0), -1000, 200), "", "Cam"),
                (vec(gx, "Row0", (1, 0, 0, 0), -1000, 300), "", "R0"), (vec(gx, "Row1", (0, 1, 0, 0), -1000, 400), "", "R1"),
@@ -942,11 +1053,20 @@ return ((Lsum * bgOn + Lnsc + Lstar) * gbg * gbg * gbg * gbg + Lflow) * W;"""
          + [(scalar(gx, nm, dv, -1600, 100 * i), "", nm) for i, (nm, dv) in
             enumerate((("KerrA", 0.0), ("FlowGamma", -0.8), ("FlowAmp", 1.0), ("EhtRef", 1.0), ("NscN", 0.0),
                        ("HoleRgPc", bh_rgpc), ("HostSel", 0.0), ("FlowGPow", 5.0), ("HostDec", 5.0),
-                       ("DiscOn", 0.0), ("DiscT", 1e5), ("DiscSel", 0.0), ("DiscRout", 36.0)))]
+                       ("DiscOn", 0.0), ("DiscT", 1e5), ("DiscSel", 0.0), ("DiscRout", 36.0),
+                       ("SkyNits", DIFFUSE_NITS), ("LocalMix", 0.0), ("DiscTex", 0.0), ("DiscAge1", 0.0),
+                       ("DiscAge2", 300.0), ("DiscSeed1", 0.0), ("DiscSeed2", 0.37), ("DiscW1", 0.0)))]
          # per hole (C++ sets them; defaults are Sgr A*'s): disc axis, flow colour, host colour
          + [(vec(gx, "HoleAxis", (*bh_spin, 0), -1600, 800), "", "HoleAxis"),
             (vec(gx, "FlowCol", (*bh_col, 0), -1600, 900), "", "FlowCol"),
-            (vec(gx, "HostCol", (*bh_ncol, 0), -1600, 1000), "", "HostCol")])
+            (vec(gx, "HostCol", (*bh_ncol, 0), -1600, 1000), "", "HostCol"),
+            (vec(gx, "GalToSky0", (1, 0, 0, 0), -2200, 0), "", "GS0"), (vec(gx, "GalToSky1", (0, 1, 0, 0), -2200, 100), "", "GS1"),
+            (vec(gx, "GalToSky2", (0, 0, 1, 0), -2200, 200), "", "GS2")])
+    for nm, tx in (("LensStars", ls_tex), ("SkyDiff", sky_map)):
+        to = node(gx, unreal.MaterialExpressionTextureObjectParameter, -2200, 400 if nm == "LensStars" else 600)
+        to.set_editor_property("parameter_name", nm)
+        to.set_editor_property("texture", tx)
+        wire(gem, [(to, "", nm)])
     # the NSC stars' positions and colours: a float texture the C++ writes (a placeholder here; NscN = 0 draws none)
     gns = node(gx, unreal.MaterialExpressionTextureObjectParameter, -1600, 600)
     gns.set_editor_property("parameter_name", "NscTex")
