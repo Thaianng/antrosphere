@@ -32,7 +32,7 @@ SITES = {
                        name="Enterprise Rupes", kind_vi="VÃ¡ch Ä‘á»©t gÃ£y Â· Sao Thá»§y"),
     "warm90":     dict(lat=0.0, lon=90.0, inner=(665.0, 200e3), outer=(4000.0, 1500e3), drape=2048,
                        name="Kinh tuyáº¿n 90Â°Ä", kind_vi="XÃ­ch Ä‘áº¡o Â· Sao Thá»§y"),
-    "warm270":    dict(lat=0.0, lon=-90.0, inner=(665.0, 200e3), outer=(4000.0, 1500e3), drape=2048,
+    "warm270":    dict(lat=-1.65, lon=-90.0, inner=(665.0, 200e3), outer=(4000.0, 1500e3), drape=2048,
                        name="Kinh tuyáº¿n 90Â°T", kind_vi="XÃ­ch Ä‘áº¡o Â· Sao Thá»§y"),
 }
 

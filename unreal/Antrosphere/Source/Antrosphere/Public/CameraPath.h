@@ -23,6 +23,10 @@ struct ANTROSPHERE_API FPathKey
 	double Fov = 50, EV100 = 15.97;                       // horizontal degrees; exposure the meter chose
 	int32 Flow = 1, Feed = 0, Spin = 0;
 	bool bStreaks = true, bGlare = true, bOrbits = true;
+	/** "lock": the key rides its focus body's rotation (a camera on a surface or a time-lapse over a spinning planet):
+	 *  rel_km, fwd and up are as at the key's own JD, carried by the body's rotation to the frame's time. */
+	bool bLock = false;
+	double LockJD = 0.0;   // "lock_jd": the date rel/fwd/up were written for (default: the key's own jd)
 	bool IsHole() const { return Focus.StartsWith(TEXT("hole:")); }
 	bool IsCraft() const { return Focus.StartsWith(TEXT("craft:")); }
 	FString HoleId() const { return Focus.RightChop(5); }

@@ -81,9 +81,9 @@ SITES = [{
     "place": {"mode": "surface", "body": "mercury", "note_vi": "xích đạo, 90°Đ"},
 }, {
     "id": "warm270", "name": "Xích đạo 90°T", "kind_vi": "Điểm ngắm · Sao Thủy", "years": "", "agency": "",
-    "summary_vi": "Một điểm trên xích đạo ở kinh tuyến 90°T, đối diện điểm 90°Đ: ở cận nhật Mặt Trời cũng sát chân trời ở đây.",
+    "summary_vi": "Một điểm ở kinh tuyến 90°T, 1,65°N, đối diện điểm 90°Đ: ở cận nhật Mặt Trời cũng sát chân trời ở đây.",
     "credit_vi": "Địa hình thật: USGS MESSENGER DEM 665 m (Becker et al. 2016) · ảnh MESSENGER MDIS (NASA/JHUAPL/CIW)", "details_vi": [], "source": "",
-    "place": {"mode": "surface", "body": "mercury", "note_vi": "xích đạo, 90°T"},
+    "place": {"mode": "surface", "body": "mercury", "note_vi": "1,65°N, 90°T"},
 }]
 
 PHASES = {"bepicolombo": [

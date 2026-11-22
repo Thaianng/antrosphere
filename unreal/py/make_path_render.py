@@ -33,6 +33,13 @@ cam.set_editor_property("exposure_offset_ev", ev)
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 
 seq, binding = make_render.make(shot, frames, width, height, temporal, 32, 0, fps)
+# console variables a path asks for (its root "console": ["r.BloomQuality 0", ...]), e.g. no bloom round a Sun on the horizon
+console = json.loads(path.read_text(encoding="utf-8")).get("console", [])
+if console:
+    cfg = unreal.EditorAssetLibrary.load_asset(f"{D}/MRQ_{shot}")
+    cv = cfg.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
+    cv.set_editor_property("start_console_commands", console)
+    unreal.EditorAssetLibrary.save_loaded_asset(cfg)
 # the path's clock: linear from its first key's time, one second per second of film
 track = binding.add_track(unreal.MovieSceneFloatTrack)
 track.set_property_name_and_path("PathSeconds", "PathSeconds")

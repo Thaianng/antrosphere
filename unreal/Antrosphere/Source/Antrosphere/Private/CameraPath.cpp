@@ -89,6 +89,8 @@ bool FCameraPath::Load(const FString& File)
 		O->TryGetBoolField(TEXT("streaks"), K.bStreaks);
 		O->TryGetBoolField(TEXT("glare"), K.bGlare);
 		O->TryGetBoolField(TEXT("orbits"), K.bOrbits);
+		O->TryGetBoolField(TEXT("lock"), K.bLock);
+		if (!O->TryGetNumberField(TEXT("lock_jd"), K.LockJD)) K.LockJD = K.JD;
 		Keys.Add(K);
 	}
 	Keys.StableSort([](const FPathKey& X, const FPathKey& Y) { return X.T < Y.T; });
@@ -100,12 +102,36 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	FPathView View;
 	if (!U || Keys.Num() == 0) return View;
 	T = FMath::Clamp(T, Keys[0].T, Keys.Last().T);
+	// locked keys turn with their body: from the key's JD to this frame's (time interpolated as below)
+	TArray<FPathKey> Ks = Keys;
+	{
+		int32 I0 = 0;
+		while (I0 < Ks.Num() - 2 && T > Ks[I0 + 1].T) ++I0;
+		const FPathKey& A0 = Ks[I0];
+		const FPathKey& B0 = Ks[FMath::Min(I0 + 1, Ks.Num() - 1)];
+		const double U0 = Ks.Num() == 1 ? 0.0 : FMath::Clamp((T - A0.T) / FMath::Max(B0.T - A0.T, 1e-9), 0.0, 1.0);
+		const double JDNow = FMath::Lerp(A0.JD, B0.JD, U0);
+		for (FPathKey& K : Ks)
+		{
+			if (!K.bLock) continue;
+			const int32 Ci = K.IsCraft() ? U->CraftIndex(K.Focus.RightChop(6)) : INDEX_NONE;
+			const int32 Body = K.IsCraft() ? (Ci == INDEX_NONE ? INDEX_NONE : U->Craft(Ci).Body) : U->Catalog().Find(FName(*K.Focus));
+			if (Body == INDEX_NONE) continue;
+			const FMatrix M0 = U->Catalog().Orientation(Body, K.LockJD, U->PositionsKm());
+			const FMatrix M1 = U->Catalog().Orientation(Body, JDNow, U->PositionsKm());
+			auto Turn = [&](const FVector& Ecl) { return M1.TransformVector(M0.InverseTransformVector(Ecl)); };
+			auto TurnU = [&](const FVector& Un) { return Astro::ToUnreal(Turn(Astro::ToUnreal(Un))); };   // ToUnreal is its own inverse
+			K.RelKm = Turn(K.RelKm);
+			K.Fwd = TurnU(K.Fwd);
+			K.Up = TurnU(K.Up);
+		}
+	}
 	int32 I = 0;
-	while (I < Keys.Num() - 2 && T > Keys[I + 1].T) ++I;
-	const FPathKey& A = Keys[I];
-	const FPathKey& B = Keys[FMath::Min(I + 1, Keys.Num() - 1)];
+	while (I < Ks.Num() - 2 && T > Ks[I + 1].T) ++I;
+	const FPathKey& A = Ks[I];
+	const FPathKey& B = Ks[FMath::Min(I + 1, Ks.Num() - 1)];
 	const double H = FMath::Max(B.T - A.T, 1e-9);
-	const double Uu = Keys.Num() == 1 ? 0.0 : FMath::Clamp((T - A.T) / H, 0.0, 1.0);
+	const double Uu = Ks.Num() == 1 ? 0.0 : FMath::Clamp((T - A.T) / H, 0.0, 1.0);
 	const bool bSame = A.Focus == B.Focus;
 
 	// the look state: a flight to another focus arrives in the new focus's state; otherwise it switches at the next key
@@ -152,13 +178,13 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	if (bSame)
 	{
 		// Catmull-Rom tangents from neighbours around the same focus; at rest at the ends and where the focus changes
-		auto Tangent = [&](int32 K, auto Get) -> decltype(Get(Keys[0]))
+		auto Tangent = [&](int32 K, auto Get) -> decltype(Get(Ks[0]))
 		{
-			using V = decltype(Get(Keys[0]));
-			if (K <= 0 || K >= Keys.Num() - 1 || Keys[K - 1].Focus != Keys[K].Focus || Keys[K + 1].Focus != Keys[K].Focus) return V(0);
-			return (Get(Keys[K + 1]) - Get(Keys[K - 1])) / FMath::Max(Keys[K + 1].T - Keys[K - 1].T, 1e-9);
+			using V = decltype(Get(Ks[0]));
+			if (K <= 0 || K >= Ks.Num() - 1 || Ks[K - 1].Focus != Ks[K].Focus || Ks[K + 1].Focus != Ks[K].Focus) return V(0);
+			return (Get(Ks[K + 1]) - Get(Ks[K - 1])) / FMath::Max(Ks[K + 1].T - Ks[K - 1].T, 1e-9);
 		};
-		const int32 J = FMath::Min(I + 1, Keys.Num() - 1);
+		const int32 J = FMath::Min(I + 1, Ks.Num() - 1);
 		auto LogD = [](const FPathKey& K) { return FMath::Loge(FMath::Max(K.RelKm.Size(), 1e-9)); };
 		auto Dir = [](const FPathKey& K) { return K.RelKm.GetSafeNormal(); };
 		auto GetFwd = [](const FPathKey& K) { return K.Fwd; };

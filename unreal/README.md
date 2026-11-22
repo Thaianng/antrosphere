@@ -378,6 +378,11 @@ HUD). A path is a JSON file in `unreal/paths/` (gitignored: film material), one 
   level with one AShotCamera, ShotCam, plus SEQ/MRQ via make_render.make) and keys the camera's `PathSeconds` linearly;
   AShotCamera spawns the Universe (MRQ's game mode has no pawn) and sets it from the path for every sample.
   `-ShotPath=<file>` on render.sh's command line swaps the path. 13 s at 960×540, 4 samples: 15 s of rendering.
+- `"lock": true` on a key pins its offset and axes to the focus body's surface (a time-lapse from the ground: the camera
+  turns with the planet instead of staying fixed in the ecliptic). The vectors are read as written at `"lock_jd"`
+  (default: the key's own `jd`), so give every key of a ground time-lapse the same `lock_jd` and the same vectors.
+- `"console": ["r.BloomQuality 0", …]` at the root of the path file goes into the MRQ config's console variables
+  (a sunrise without bloom washing the frame).
 
 ## Rebuild a shot from scratch
 
