@@ -71,6 +71,13 @@ public:
 	bool bSodium = false;
 	/** MESSENGER MD3 enhanced colour on terrain-site drapes (key Y, -Enhanced): a labelled false-colour view. */
 	bool bEnhancedColour = false;
+	// light scattered from sunlit terrain into a ground site's shadows (-NoFill turns it off)
+	bool bTerrainFill = true;
+	// illustrative: the sky (stars, Milky Way, deep sky) exposed on its own at SkyEV like a double exposure, when the frame's
+	// exposure is brighter than that (a sunlit ground hides every star). 1e9 = off (the physical sky). -SkyEV=<ev>, path "sky_ev"
+	double SkyEV = 1.0e9;
+	double SkyBoost() const { return SkyEV > 1.0e8 ? 1.0 : FMath::Max(1.0, WhiteNits / (1.2 * FMath::Pow(2.0, SkyEV))); }
+	double TerrainFillFraction = 0.01;
 	double SodiumGain = 3e4;
 	double SodiumRayleighAt1e6() const { return MercurySodium::LastRayleighAt1e6; }
 
@@ -336,7 +343,7 @@ private:
 	bool bHasGalaxy = false;
 	FVector EclToGal[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};
 	FVector SunGalKpc = FVector(-8.275, 0, 0.0208);
-	double GalaxyW = 0, GalaxyWShown = -1;
+	double GalaxyW = 0, GalaxyWShown = -1, SkyBoostShown = -1;
 	double SgrARg = 4.297e6 * 1.476625;
 	TArray<double> SkyR, SkyZ, SkyMean;                            // Data/milkyway.json sky_mean: [R][|z|] cd/m²
 	FVector GalToSky[3] = {FVector::XAxisVector, FVector::YAxisVector, FVector::ZAxisVector};   // galactocentric → l, b axes

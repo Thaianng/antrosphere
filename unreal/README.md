@@ -356,6 +356,16 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   shape casts no shadows on it (cliffs), and the HUD says it stands on the real shape. Site names are in Vietnamese
   (`SITE_VI`).
 
+- Light in the shadows of an airless ground (on by default, `-NoFill` off, `-Fill=<fraction>`): no air means no sky
+  light, but sunlit slopes scatter sunlight into the shadows (MESSENGER imaged permanently shadowed crater floors by
+  it). Estimate: slopes of albedo ~0.1 filling ~10 % of a shadowed point's sky → ~1 % of the direct illuminance. M_Ground
+  adds it as emission (albedo × FillNits, FillNits = E·f/π) from the far side from the Sun, half-Lambert on the pixel
+  normal so relief reads, normalised to f on flat ground; it fades as the Sun sets at the site's centre (−2° … +0.5°).
+- Illustrative sky (`-SkyEV=<ev>`, path key `"sky_ev"`): stars, Milky Way and deep sky exposed on their own at that
+  EV100, like a double exposure, whenever the frame's exposure is brighter (gain = white nits / (1.2·2^SkyEV), never
+  below 1). Physically a sunlit frame shows no stars; label such shots "minh hoạ". −2 gives faint stars over Kandinsky
+  at EV100 13.
+
 ## Filming: camera paths → Movie Render Queue
 
 Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no

@@ -822,6 +822,29 @@ void AUniverse::PlaceGround()
 	GroundPatch->SetWorldLocationAndRotation(ToScene(CraftKmOf(ActiveCraft)), Rot);
 	GroundPatch->SetVisibility(true);
 	GroundShade->SetScalarParameterValue("Enhanced", bEnhancedColour ? 1.f : 0.f);
+	// sunlight scattered off sunlit slopes into the shadows (no air: the only fill). Estimate: walls of albedo ~0.1 filling
+	// ~10 % of a shadowed point's sky give it ~1 % of the direct illuminance (README); fades as the Sun sets at the centre
+	{
+		const int32 Sun = Bodies.Find("sun");
+		const FVector Km = CraftKmOf(ActiveCraft);
+		const FVector FromSun = Km - PosKm[Sun];
+		const FVector Up = C.SurfaceNormal.IsNearlyZero() ? (Km - PosKm[C.Body]).GetSafeNormal()
+			: FVector(Bodies.Orientation(C.Body, JD, PosKm).TransformVector(C.SurfaceNormal)).GetSafeNormal();
+		const double Elev = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, -FromSun.GetSafeNormal()), -1.0, 1.0)));
+		double Transmit = 1.0;
+		CraftGround(ActiveCraft, nullptr, &Transmit);
+		const double Au = FromSun.Size() / Astro::AU;
+		const double Lux = SolarLux1AU / (Au * Au) * SunVisibleFrom(Km, C.Body);
+		const double F = bTerrainFill && Transmit >= 0.999 ? TerrainFillFraction * FMath::SmoothStep(-2.0, 0.5, Elev) : 0.0;
+		GroundShade->SetScalarParameterValue("FillNits", float(Lux * F / PI));
+		// from the far side from the Sun, a little above the horizon
+		const FVector ToSun = -FromSun.GetSafeNormal();
+		const FVector Hz = (ToSun - Up * FVector::DotProduct(ToSun, Up)).GetSafeNormal();
+		const FVector D = (-Hz + Up * 0.5).GetSafeNormal();
+		const FVector Du = Astro::ToUnreal(D);
+		GroundShade->SetVectorParameterValue("FillDir", FLinearColor(Du.X, Du.Y, Du.Z, 0));
+		GroundShade->SetScalarParameterValue("FillNorm", float(0.2 + 0.8 * FVector::DotProduct(D, Up)));
+	}
 	if (bTerrain && TerrainHoleCos < 1.5) { HoleBody = C.Body; SetHole(C.Body, TerrainHoleCos); }
 	else if (bTerrain) HiddenGlobe = C.Body;
 }

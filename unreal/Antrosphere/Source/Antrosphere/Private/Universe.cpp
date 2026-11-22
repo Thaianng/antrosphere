@@ -942,12 +942,14 @@ void AUniverse::UpdateGalaxy()
 		}
 		UpdateNscStars();
 	}
-	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4) return;
+	const double Boost = SkyBoost();
+	if (FMath::Abs(GalaxyW - GalaxyWShown) < 1e-4 && FMath::Abs(Boost / SkyBoostShown - 1.0) < 1e-3) return;
 	GalaxyWShown = GalaxyW;
+	SkyBoostShown = Boost;
 	const float Near = float(1.0 - GalaxyW);
-	if (SkyShade) SkyShade->SetScalarParameterValue("Nits", float(SkyNits) * Near);
-	if (StarShade) StarShade->SetScalarParameterValue("Gain", Near);
-	for (int32 I = 0; I < DeepSkyShades.Num(); ++I) DeepSkyShades[I]->SetScalarParameterValue("NitsPerUnit", float(DeepSkyNits[I]) * Near);
+	if (SkyShade) SkyShade->SetScalarParameterValue("Nits", float(SkyNits * Boost) * Near);
+	if (StarShade) StarShade->SetScalarParameterValue("Gain", float(Boost) * Near);
+	for (int32 I = 0; I < DeepSkyShades.Num(); ++I) DeepSkyShades[I]->SetScalarParameterValue("NitsPerUnit", float(DeepSkyNits[I] * Boost) * Near);
 	StarSphere->SetVisibility(Near > 0);
 	StarPoints->SetVisibility(Near > 0);
 	DeepSky->SetVisibility(Near > 0);
@@ -1061,8 +1063,11 @@ void AUniverse::LoadComets()
 		if (FParse::Value(FCommandLine::Get(), TEXT("Sodium="), Gain) && Gain > 0) { bSodium = true; SodiumGain = Gain; }
 		else if (FParse::Param(FCommandLine::Get(), TEXT("Sodium"))) bSodium = true;
 	}
-	if (FParse::Param(FCommandLine::Get(), TEXT("Enhanced"))) bEnhancedColour = true;
 	else UE_LOG(LogUniverse, Warning, TEXT("No Data/sodium.json: run python py/prep_sodium.py"));
+	if (FParse::Param(FCommandLine::Get(), TEXT("Enhanced"))) bEnhancedColour = true;
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoFill"))) bTerrainFill = false;
+	FParse::Value(FCommandLine::Get(), TEXT("-SkyEV="), SkyEV);
+	FParse::Value(FCommandLine::Get(), TEXT("-Fill="), TerrainFillFraction);
 }
 
 void AUniverse::UpdateSodium()

@@ -175,6 +175,15 @@ wire(nrm, [(uv0, "", "UV0"), (depth, "", "Depth"), (nt, "", "DetailN"), (scalar(
            (half, "", "HalfCm"), (tex_obj(m, "SiteNrm", placeholder, -1400, -1100, cs.SAMPLERTYPE_NORMAL), "", "SiteNrm"),
            (vec(m, "SiteNrmFlip", (1, 1, 0, 0), -1100, 650), "", "Flip")])
 MEL.connect_material_property(base, "", MP.MP_BASE_COLOR)
+# light scattered off sunlit terrain into the shadows (the Universe sets FillNits = albedo-free ρ·E·f/π each frame; 0 = off)
+# it comes from the sunlit slopes on the far side from the Sun (FillDir, world): surfaces facing them get more; a flat
+# floor gets exactly FillNits (FillNorm = the flat floor's weight, from the C++ side)
+fill = custom(m, "float d = saturate(dot(Parameters.WorldNormal, normalize(Dir.xyz)));" + chr(10) +
+                 "return Base * Fill * (0.2 + 0.8 * d) / max(Norm, 0.05);",
+             ["Base", "Fill", "Dir", "Norm"], F3, -300, 500, "terrain bounce fill")
+wire(fill, [(base, "", "Base"), (scalar(m, "FillNits", 0.0, -600, 550), "", "Fill"),
+            (vec(m, "FillDir", (0, 0, 1, 0), -600, 600), "", "Dir"), (scalar(m, "FillNorm", 1.0, -600, 650), "", "Norm")])
+MEL.connect_material_property(fill, "", MP.MP_EMISSIVE_COLOR)
 MEL.connect_material_property(nrm, "", MP.MP_NORMAL)
 MEL.connect_material_property(scalar(m, "Roughness", 0.95, -300, 300), "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(scalar(m, "Specular", 0.3, -300, 350), "", MP.MP_SPECULAR)
