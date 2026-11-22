@@ -404,6 +404,7 @@ void AUniverse::PlaceCraft()
 	if (!Crafts.IsValidIndex(ActiveCraft))
 	{
 		CraftMesh->SetVisibility(false);
+		PlaceEarthTiles();
 		return;
 	}
 	const FCraft& C = Crafts[ActiveCraft];
@@ -415,7 +416,7 @@ void AUniverse::PlaceCraft()
 		CraftMesh->SetStaticMesh(M);
 	}
 	const UStaticMesh* M = CraftMesh->GetStaticMesh();
-	if (!M) { CraftMesh->SetVisibility(false); return; }
+	if (!M) { CraftMesh->SetVisibility(false); PlaceEarthTiles(); return; }
 	// the model's largest box side → the craft's true largest dimension, then the scene's distance compression
 	const FBoxSphereBounds B = M->GetBounds();
 	const double Extent = 2.0 * FMath::Max3(B.BoxExtent.X, B.BoxExtent.Y, B.BoxExtent.Z);
@@ -431,6 +432,7 @@ void AUniverse::PlaceCraft()
 	CraftMesh->SetWorldLocationAndRotation(Scene - Q.RotateVector(Anchor * S), Q);
 	CraftMesh->SetVisibility(true);
 	PlaceGround();
+	PlaceEarthTiles();
 }
 
 namespace

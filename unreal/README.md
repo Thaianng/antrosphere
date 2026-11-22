@@ -379,4 +379,13 @@ python py/make_sphere.py             # source/SM_Sphere_512.obj, geographic axes
   Requests are cached in `Antrosphere/cesium-request-cache.sqlite`.
 - Without a Cesium ion token the globe is a smooth ellipsoid (imagery only). Terrain relief, Google 3D cities, the Moon
   and Mars come from Cesium ion: put `CESIUM_ION_TOKEN=…` in the repo's `.env` (never committed).
+- In the explorer: Saturn V on LC-39A stands on Google Photorealistic 3D Tiles (ion asset 2275207), `EarthTiles.cpp`.
+  Within 30 km of an Earth surface craft a georeference is put at the site and the tileset actor is laid on the globe's
+  tangent plane there (Cesium's local east, south, up → Unreal +X, +Y, +Z; radial up, as the globe is a sphere), its
+  origin at the craft's foot, then shifted by a world line trace so the streamed ground meets the foot (39A's deck:
+  −17.3 m on the ellipsoid; the actor-only trace misses the tiles). `UNearSiteExcluder` drops tiles beyond 30 km, so
+  the rest of the planet stays the explorer's globe. Lit by the explorer's Sun (KHR_materials_unlit ignored). The
+  catalog centre of 39A falls inside today's SpaceX tower: Saturn V is moved 22 m north (`SITE_NUDGE`). On-screen
+  credits on; the HUD labels the ground as today's pad. `-TourWait=<s>` holds tour stills while tiles stream.
+  Licence: Cesium ion Community is non-commercial; check before using in monetised films.
 - EOX Sentinel-2 cloudless 2020 is CC BY-NC-SA 4.0 (non-commercial): fine for tests, not for monetised films.

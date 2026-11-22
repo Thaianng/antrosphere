@@ -17,6 +17,15 @@
 
 namespace
 {
+	double TourWait()
+	{
+		static const double W = [] { double V = 6.0; FParse::Value(FCommandLine::Get(), TEXT("TourWait="), V); return V; }();
+		return W;
+	}
+}
+
+namespace
+{
 	// Time steps for , and . (simulated seconds per real second).
 	// slow motion down to 1/1000 (a stellar hole's inner disc turns in milliseconds)
 	const double Rates[] = {-31557600, -2592000, -604800, -86400, -3600, -60, -1, -0.1, -0.01, -0.001, 0, 0.001, 0.01, 0.1, 1, 60, 3600, 86400,
@@ -193,8 +202,9 @@ void AExplorerPawn::TourTick(float DeltaSeconds)
 		TourGpuMs = TourGpuMax = 0;
 		bShotRequested = false;
 	}
-	// at least 48 frames, so the temporal upscaler has converged even when a frame takes long (the black hole)
-	else if (!bShotRequested && TourClock > 6.0 && TourFrames >= 48)
+	// at least 48 frames, so the temporal upscaler has converged even when a frame takes long (the black hole);
+	// -TourWait=<s> (default 6) for streamed ground (Earth's 3D tiles) to arrive
+	else if (!bShotRequested && TourClock > TourWait() && TourFrames >= 48)
 	{
 		UE_LOG(LogTemp, Display, TEXT("TOUR TIMING %s: %d frames in %.1f s, GPU mean %.2f ms, max %.2f ms"), *Tour[TourStep], TourFrames,
 			TourClock, TourGpuMs / FMath::Max(TourFrames - 8, 1), TourGpuMax);

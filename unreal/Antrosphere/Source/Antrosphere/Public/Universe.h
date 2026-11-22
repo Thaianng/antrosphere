@@ -18,6 +18,8 @@ class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class ULineBatchComponent;
 class UProceduralMeshComponent;
+class ACesiumGeoreference;
+class ACesium3DTileset;
 
 UCLASS()
 class ANTROSPHERE_API AUniverse : public AActor
@@ -228,6 +230,8 @@ public:
 	FLinearColor CraftLightTint(int32 I) const;
 	/** Is the close-up ground patch drawn now. */
 	bool GroundShown() const;
+	/** Real ground streamed under a craft on Earth (Google 3D Tiles via Cesium ion), and whether it has reached the foot. */
+	bool EarthTilesShown() const { return EarthTileset && EarthTilesGround && EarthTilesWanted(); }
 	/** The craft's real position at the current time, if its track covers it (heliocentric ecliptic km).
 	 *  OutExtrapolated: a satellite read past its TLE table (two-body from the nearest row). */
 	bool CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated = nullptr) const;
@@ -283,6 +287,14 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundPatch;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundShade;
 	int32 GroundCraft = INDEX_NONE;
+	bool EarthTilesWanted() const;
+	void PlaceEarthTiles();
+	UPROPERTY() TObjectPtr<ACesiumGeoreference> EarthGeo;
+	UPROPERTY() TObjectPtr<ACesium3DTileset> EarthTileset;
+	int32 EarthTilesCraft = INDEX_NONE;
+	double EarthTilesLiftCm = 0;
+	bool EarthTilesGround = false;
+	bool bNoIonToken = false;
 	void UpdateComets();
 	void DrawOrbits();
 	void SetEclipses(UMaterialInstanceDynamic* M, int32 Receiver, const FVector& SunDirUnreal, double SunRadiusRad) const;

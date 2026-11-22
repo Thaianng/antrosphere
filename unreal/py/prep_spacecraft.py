@@ -47,6 +47,10 @@ SITE_VI = {
 # models whose up (on the ground) is not their Z: Huygens is modelled on its side (symmetry axis X)
 MODEL_UP = {"huygens": [1, 0, 0]}
 FULL_SPAN = {"voyager1", "voyager2"}
+# sites moved on the drawn ground (lat, lon degrees): Saturn V stood on the Mobile Launcher (gone) over 39A's flame
+# trench; on today's pad in Google's 3D tiles the catalog centre falls inside SpaceX's service tower, so it stands
+# 22 m north of it, on the hardstand
+SITE_NUDGE = {"saturn-v": (0.0002, 0.0)}
 
 
 def catalog():
@@ -215,6 +219,9 @@ def main():
             "size_source": (res or {}).get("source", ""), "place": place_of(c, res, bodies),
         })
         pl = out[-1]["place"]
+        if pl["mode"] == "surface" and c["id"] in SITE_NUDGE:
+            pl["lat"] += SITE_NUDGE[c["id"]][0]
+            pl["lon"] += SITE_NUDGE[c["id"]][1]
         if pl["mode"] == "surface" and c["id"] in MODEL_UP:
             pl["model_up"] = MODEL_UP[c["id"]]
         if pl["mode"] == "surface" and (alb := site_albedo(pl["body"], pl["lat"], pl["lon"])) is not None:
