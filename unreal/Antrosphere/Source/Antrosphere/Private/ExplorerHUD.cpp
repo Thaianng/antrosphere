@@ -198,9 +198,9 @@ void AExplorerHUD::DrawHUD()
 		DrawText(FString::Printf(TEXT("%s  ·  %s  ·  tàu %d/%d (C / Shift+C)"), *C.Years, *C.Agency, U->ActiveCraft + 1, U->CraftCount()),
 			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
 		DrawText(C.Summary, FLinearColor(0.9f, 0.92f, 1.f), 24, Canvas->ClipY - 140, Small, 1.0f);
-		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s  ·  %s"), *U->CraftPlaceText(U->ActiveCraft), *Distance(Pawn->Altitude()), *C.SpanNote),
+		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s  ·  %s"), *U->CraftPlaceText(U->ActiveCraft), *Distance(Pawn->Altitude()), *C.SpanNoteAt(U->JulianDate())),
 			FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
-		DrawText(C.Credit, FLinearColor(0.7f, 0.75f, 0.85f, 0.8f), 24, Canvas->ClipY - 160, Small, 1.0f);
+		DrawText(C.CreditAt(U->JulianDate()), FLinearColor(0.7f, 0.75f, 0.85f, 0.8f), 24, Canvas->ClipY - 160, Small, 1.0f);
 		if (C.Place == ECraftPlace::Surface)
 		{
 			// the ground: what is real in it (colour, albedo, light) and what is illustrative (the scanned detail); night

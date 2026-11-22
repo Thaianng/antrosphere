@@ -12,7 +12,8 @@ data = UNREAL_DIR / "Antrosphere" / "Data" / "spacecraft.json"
 if "--all" in args or not data.exists():
     stems = sorted(p.stem for p in MODELS.glob("*.glb"))
 else:
-    stems = sorted({c["model"] for c in json.loads(data.read_text(encoding="utf-8"))["crafts"]})
+    crafts = json.loads(data.read_text(encoding="utf-8"))["crafts"]
+    stems = sorted({c["model"] for c in crafts} | {p["model"] for c in crafts for p in c.get("phases", [])})   # + later configurations
 only = [a for a in args if not a.startswith("--")]
 if only:
     stems = [s for s in stems if s in only]

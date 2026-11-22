@@ -42,6 +42,18 @@ void AUniverse::LoadCrafts()
 		O->TryGetNumberField(TEXT("span_m"), C.SpanM);
 		const TArray<TSharedPtr<FJsonValue>>* D;
 		if (O->TryGetArrayField(TEXT("details_vi"), D)) for (const TSharedPtr<FJsonValue>& X : *D) C.Details.Add(X->AsString());
+		const TArray<TSharedPtr<FJsonValue>>* Ph;
+		if (O->TryGetArrayField(TEXT("phases"), Ph))
+			for (const TSharedPtr<FJsonValue>& X : *Ph)
+			{
+				const TSharedPtr<FJsonObject> Q = X->AsObject();
+				FCraftPhase F;
+				if (!Q.IsValid() || !Q->TryGetNumberField(TEXT("from_jd"), F.FromJD) || !Q->TryGetStringField(TEXT("model"), F.Model)) continue;
+				Q->TryGetStringField(TEXT("credit_vi"), F.Credit);
+				Q->TryGetStringField(TEXT("span_note_vi"), F.SpanNote);
+				Q->TryGetNumberField(TEXT("span_m"), F.SpanM);
+				C.Phases.Add(MoveTemp(F));
+			}
 		const TSharedPtr<FJsonObject>* P;
 		if (O->TryGetObjectField(TEXT("place"), P))
 		{
@@ -408,11 +420,12 @@ void AUniverse::PlaceCraft()
 		return;
 	}
 	const FCraft& C = Crafts[ActiveCraft];
-	if (CraftMeshModel != C.Model)
+	const FString& Model = C.ModelAt(JD);   // the configuration flying on the shown date
+	if (CraftMeshModel != Model)
 	{
-		CraftMeshModel = C.Model;
-		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Spacecraft/%s/%s.%s"), *C.Model, *C.Model, *C.Model));
-		if (!M) UE_LOG(LogTemp, Warning, TEXT("Spacecraft %s: no mesh /Game/Spacecraft/%s (run ./run_py.sh py/build_spacecraft.py)"), *C.Id, *C.Model);
+		CraftMeshModel = Model;
+		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Spacecraft/%s/%s.%s"), *Model, *Model, *Model));
+		if (!M) UE_LOG(LogTemp, Warning, TEXT("Spacecraft %s: no mesh /Game/Spacecraft/%s (run ./run_py.sh py/build_spacecraft.py)"), *C.Id, *Model);
 		CraftMesh->SetStaticMesh(M);
 	}
 	const UStaticMesh* M = CraftMesh->GetStaticMesh();
@@ -424,7 +437,7 @@ void AUniverse::PlaceCraft()
 	const double D = (Km - CameraKm).Size();
 	const FVector Scene = ToScene(Km);
 	const double Squash = D > 0 ? Scene.Size() / (D * 1e5) : 1.0;
-	const double S = C.SpanM * 100.0 / FMath::Max(Extent, 1e-3) * Squash;
+	const double S = C.SpanAt(JD) * 100.0 / FMath::Max(Extent, 1e-3) * Squash;
 	const FQuat Q = CraftRotationOf(ActiveCraft);
 	// anchored at the box centre, or at the bottom centre for a craft on the ground
 	const FVector Anchor = C.Place == ECraftPlace::Surface ? B.Origin - C.ModelUp * FMath::Abs(FVector::DotProduct(C.ModelUp, B.BoxExtent)) : B.Origin;

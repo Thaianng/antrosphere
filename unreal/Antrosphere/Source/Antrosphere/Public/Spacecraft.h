@@ -9,6 +9,14 @@
 
 enum class ECraftPlace : uint8 { Orbit, Surface, L1, L2, Trailing, Helio };
 
+/** A stage of a craft's life with its own model (BepiColombo: cruise stack → MPO + Mio after the MTM left → MPO alone). */
+struct FCraftPhase
+{
+	double FromJD = 0;
+	FString Model, Credit, SpanNote;
+	double SpanM = 0;   // its own largest dimension (0: the craft's)
+};
+
 struct FCraft
 {
 	FString Id, Name, Model, KindVi, Years, Agency, Summary, Credit, PlaceNote, SpanNote;
@@ -25,6 +33,17 @@ struct FCraft
 	FVector SurfaceNormal = FVector::ZeroVector;   // and the facet's outward normal there, body-fixed geographic axes
 	double SpanM = 5;                 // true largest dimension, metres
 	int32 Track = INDEX_NONE;         // its real positions over time (FCraftTrack), if any
+	TArray<FCraftPhase> Phases;       // later configurations, in date order (Data/spacecraft.json "phases")
+	const FString& ModelAt(double JD) const { const FCraftPhase* P = PhaseAt(JD); return P ? P->Model : Model; }
+	const FString& CreditAt(double JD) const { const FCraftPhase* P = PhaseAt(JD); return P && !P->Credit.IsEmpty() ? P->Credit : Credit; }
+	double SpanAt(double JD) const { const FCraftPhase* P = PhaseAt(JD); return P && P->SpanM > 0 ? P->SpanM : SpanM; }
+	const FString& SpanNoteAt(double JD) const { const FCraftPhase* P = PhaseAt(JD); return P && !P->SpanNote.IsEmpty() ? P->SpanNote : SpanNote; }
+	const FCraftPhase* PhaseAt(double JD) const
+	{
+		const FCraftPhase* Best = nullptr;
+		for (const FCraftPhase& P : Phases) if (JD >= P.FromJD) Best = &P;
+		return Best;
+	}
 };
 
 /** One table of a craft's real positions (Data/craft_tracks.bin, py/prep_craft_tracks.py): rows every Step ms from T0

@@ -46,6 +46,22 @@ SITE_VI = {
 }
 # models whose up (on the ground) is not their Z: Huygens is modelled on its side (symmetry axis X)
 MODEL_UP = {"huygens": [1, 0, 0]}
+
+def jd(y, m, d):
+    from datetime import datetime, timezone
+    return datetime(y, m, d, tzinfo=timezone.utc).timestamp() / 86400.0 + 2440587.5
+
+# Later configurations, each from a date (UTC). BepiColombo: public/models/bepicolombo.glb is the cruise stack (ESA SPICE);
+# py/split_bepicolombo.py cuts the later ones from it. MTM separation 3 Sep 2026; Mio separates 9-10 Dec 2026 (ESA,
+# "Latest updates: BepiColombo's arrival at Mercury").
+PHASES = {"bepicolombo": [
+    {"from_jd": jd(2026, 9, 3), "model": "bepicolombo-mcs",
+     "credit_vi": "ESA SPICE · MPO + Mio trong tấm che MOSIF, sau khi mô-đun đẩy tách ra ngày 3/9/2026",
+     "span_m": 8.0, "span_note_vi": "vẽ đúng kích thước thật 8 m (đo trên mô hình, tỉ lệ theo bản hành trình 30 m)"},
+    {"from_jd": jd(2026, 12, 10), "model": "bepi-mpo",
+     "credit_vi": "ESA SPICE · tàu MPO, sau khi Mio tách ra ngày 9–10/12/2026",
+     "span_m": 8.0, "span_note_vi": "vẽ đúng kích thước thật 8 m (đo trên mô hình, tỉ lệ theo bản hành trình 30 m)"},
+]}
 FULL_SPAN = {"voyager1", "voyager2"}
 # sites moved on the drawn ground (lat, lon degrees): Saturn V stood on the Mobile Launcher (gone) over 39A's flame
 # trench; on today's pad in Google's 3D tiles the catalog centre falls inside SpaceX's service tower, so it stands
@@ -218,6 +234,8 @@ def main():
             "span_m": span, "span_note_vi": f"vẽ đúng {span_note} {span:g} m".replace(".", ","),
             "size_source": (res or {}).get("source", ""), "place": place_of(c, res, bodies),
         })
+        if c["id"] in PHASES:
+            out[-1]["phases"] = PHASES[c["id"]]
         pl = out[-1]["place"]
         if pl["mode"] == "surface" and c["id"] in SITE_NUDGE:
             pl["lat"] += SITE_NUDGE[c["id"]][0]

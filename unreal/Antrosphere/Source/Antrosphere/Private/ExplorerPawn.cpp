@@ -971,7 +971,7 @@ void AExplorerPawn::FlyToCraft(int32 I)
 	const FCraft& C = Universe->Craft(I);
 	Focus = C.Body;
 	// about 1.6 spans away, on the sunlit side; a craft on the ground from 25° above its horizon
-	Distance = TargetDistance = C.SpanM / 1000.0 * 1.6;
+	Distance = TargetDistance = C.SpanAt(Universe->JulianDate()) / 1000.0 * 1.6;
 	const FVector P = Universe->CraftKmOf(I);
 	const FVector ToSun = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - P).GetSafeNormal();
 	FVector D = ToSun.RotateAngleAxis(-35.0, FVector::ZAxisVector);
@@ -1018,7 +1018,7 @@ void AExplorerPawn::ViewCraft(const FString& Id)
 	if (!bCraft) return;
 	FlyT = 1.0;
 	double V;
-	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Craft(Universe->ActiveCraft).SpanM / 1000.0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Craft(Universe->ActiveCraft).SpanAt(Universe->JulianDate()) / 1000.0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Yaw="), V)) Yaw = TargetYaw = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("YawOff="), V)) Yaw = TargetYaw = Yaw + V;

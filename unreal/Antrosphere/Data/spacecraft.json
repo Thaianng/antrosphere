@@ -807,7 +807,23 @@
     "body": "mercury",
     "alt_km": 295,
     "note_vi": "lần bay ngang 2025-01-08: cao 295 km trên Sao Thủy (vị trí minh họa)"
-   }
+   },
+   "phases": [
+    {
+     "from_jd": 2461286.5,
+     "model": "bepicolombo-mcs",
+     "credit_vi": "ESA SPICE · MPO + Mio trong tấm che MOSIF, sau khi mô-đun đẩy tách ra ngày 3/9/2026",
+     "span_m": 8.0,
+     "span_note_vi": "vẽ đúng kích thước thật 8 m (đo trên mô hình, tỉ lệ theo bản hành trình 30 m)"
+    },
+    {
+     "from_jd": 2461384.5,
+     "model": "bepi-mpo",
+     "credit_vi": "ESA SPICE · tàu MPO, sau khi Mio tách ra ngày 9–10/12/2026",
+     "span_m": 8.0,
+     "span_note_vi": "vẽ đúng kích thước thật 8 m (đo trên mô hình, tỉ lệ theo bản hành trình 30 m)"
+    }
+   ]
   },
   {
    "id": "soho",
