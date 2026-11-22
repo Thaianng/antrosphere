@@ -366,6 +366,12 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   below 1). Physically a sunlit frame shows no stars; label such shots "minh hoạ". −2 gives faint stars over Kandinsky
   at EV100 13.
 
+- Illustrative markers (`-Markers="mercury:axis;mercury:stake@0;earth:axis;mercury:equator"`, path key `"markers"`):
+  `axis` = the spin axis out of both poles to 1.5 R, `stake@lon[,lat]` = a red stake on that body-fixed point (to
+  1.35 R), `equator` = a gold ring. Unlit emissive cylinders (M_Marker, py/build_markers.py; the material needs
+  `used_with_instanced_static_meshes` or the engine swaps in its grey default) a few pixels thick at the body's
+  distance, at 0.9 × the exposure's white so the colour holds under any EV. Label such shots "minh hoạ".
+
 ## Filming: camera paths → Movie Render Queue
 
 Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no

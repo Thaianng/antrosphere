@@ -10,6 +10,7 @@
 #include "Comets.h"
 #include "MercurySodium.h"
 #include "Spacecraft.h"
+#include "Components/LineBatchComponent.h"
 #include "Universe.generated.h"
 
 class UStaticMeshComponent;
@@ -73,6 +74,10 @@ public:
 	bool bEnhancedColour = false;
 	// light scattered from sunlit terrain into a ground site's shadows (-NoFill turns it off)
 	bool bTerrainFill = true;
+	// illustrative markers (labelled "minh hoạ" in films): "<body>:axis" spin axis through the poles, "<body>:stake@lon[,lat]"
+	// a red stake standing on that body-fixed point, "<body>:equator"; ';'-separated. -Markers="…", path key "markers"
+	void SetMarkers(const FString& Spec);
+	FString MarkerSpec;
 	// illustrative: the sky (stars, Milky Way, deep sky) exposed on its own at SkyEV like a double exposure, when the frame's
 	// exposure is brighter than that (a sunlit ground hides every star). 1e9 = off (the physical sky). -SkyEV=<ev>, path "sky_ev"
 	double SkyEV = 1.0e9;
@@ -406,6 +411,11 @@ private:
 	TArray<double> PhaseAlpha;                                     // degrees
 	TMap<FName, TArray<double>> PhaseDmag;                         // Δmag(α), Data/phase_curves.json
 	UPROPERTY() TObjectPtr<ULineBatchComponent> OrbitLines;
+	struct FMarker { int32 Body = INDEX_NONE; int32 Kind = 0; double LonDeg = 0, LatDeg = 0; };
+	TArray<FMarker> Markers;
+	void DrawMarkers();
+	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> MarkerMeshes;   // axis, stake, equator
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> MarkerShades;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> EarthLit;

@@ -27,6 +27,7 @@ struct ANTROSPHERE_API FPathKey
 	 *  rel_km, fwd and up are as at the key's own JD, carried by the body's rotation to the frame's time. */
 	bool bLock = false;
 	double SkyEV = 1.0e9;   // "sky_ev": AUniverse::SkyEV (illustrative sky exposure)
+	FString Markers;   // "markers": AUniverse::SetMarkers spec
 	double LockJD = 0.0;   // "lock_jd": the date rel/fwd/up were written for (default: the key's own jd)
 	bool IsHole() const { return Focus.StartsWith(TEXT("hole:")); }
 	bool IsCraft() const { return Focus.StartsWith(TEXT("craft:")); }

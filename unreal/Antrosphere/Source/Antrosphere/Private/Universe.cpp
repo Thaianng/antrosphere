@@ -2,6 +2,7 @@
 #include "AstroMath.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -1067,6 +1068,7 @@ void AUniverse::LoadComets()
 	if (FParse::Param(FCommandLine::Get(), TEXT("Enhanced"))) bEnhancedColour = true;
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoFill"))) bTerrainFill = false;
 	FParse::Value(FCommandLine::Get(), TEXT("-SkyEV="), SkyEV);
+	{ FString Mk; if (FParse::Value(FCommandLine::Get(), TEXT("-Markers="), Mk, false)) SetMarkers(Mk); }
 	FParse::Value(FCommandLine::Get(), TEXT("-Fill="), TerrainFillFraction);
 }
 
@@ -1332,6 +1334,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	}
 
 	DrawOrbits();
+	DrawMarkers();
 	UpdateComets();
 	UpdateSodium();
 
@@ -1656,9 +1659,9 @@ double AUniverse::MeterLux(int32 Body, const FVector& Cam, const FVector& Look, 
 void AUniverse::DrawOrbits()
 {
 	OrbitLines->Flush();
+	TArray<FBatchedLine> Lines;
 	if (!bShowOrbits) return;
 	const TArray<FBody>& List = Bodies.Bodies();
-	TArray<FBatchedLine> Lines;
 	Lines.Reserve(16384);
 	constexpr int32 Base = 256;
 	const double MaxStep = FMath::DegreesToRadians(0.5);   // finest angular step seen from the camera
@@ -1705,6 +1708,110 @@ void AUniverse::DrawOrbits()
 		}
 	}
 	OrbitLines->DrawLines(Lines);
+}
+
+void AUniverse::SetMarkers(const FString& Spec)
+{
+	if (Spec == MarkerSpec) return;
+	MarkerSpec = Spec;
+	Markers.Reset();
+	TArray<FString> Parts;
+	Spec.ParseIntoArray(Parts, TEXT(";"));
+	for (const FString& P : Parts)
+	{
+		FString B, What;
+		if (!P.TrimStartAndEnd().Split(TEXT(":"), &B, &What)) continue;
+		FMarker M;
+		M.Body = Bodies.Find(FName(*B));
+		if (M.Body == INDEX_NONE) { UE_LOG(LogUniverse, Warning, TEXT("Marker: no body %s"), *B); continue; }
+		FString Kind = What, Args;
+		What.Split(TEXT("@"), &Kind, &Args);
+		if (Kind == TEXT("axis")) M.Kind = 0;
+		else if (Kind == TEXT("stake")) M.Kind = 1;
+		else if (Kind == TEXT("equator")) M.Kind = 2;
+		else { UE_LOG(LogUniverse, Warning, TEXT("Marker: unknown %s"), *Kind); continue; }
+		FString Lon = Args, Lat;
+		if (Args.Split(TEXT(","), &Lon, &Lat)) M.LatDeg = FCString::Atod(*Lat);
+		M.LonDeg = FCString::Atod(*Lon);
+		Markers.Add(M);
+	}
+	UE_LOG(LogUniverse, Display, TEXT("Markers: %d from \"%s\""), Markers.Num(), *Spec);
+}
+
+void AUniverse::DrawMarkers()
+{
+	if (MarkerMeshes.Num() == 0)
+	{
+		if (Markers.Num() == 0) return;
+		UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		UMaterialInterface* Mat = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Marker"));
+		if (!Cyl || !Mat) { UE_LOG(LogUniverse, Warning, TEXT("Markers: no cylinder / M_Marker (run py/build_markers.py)")); Markers.Reset(); return; }
+		const FLinearColor Cols[3] = {FLinearColor(0.7f, 0.85f, 1.0f), FLinearColor(1.0f, 0.05f, 0.02f), FLinearColor(1.0f, 0.7f, 0.25f)};
+		for (int32 K = 0; K < 3; ++K)
+		{
+			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this);
+			Ism->SetupAttachment(GetRootComponent());
+			Ism->SetStaticMesh(Cyl);
+			Ism->SetCastShadow(false);
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetMobility(EComponentMobility::Movable);
+			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Mat, this);
+			Mi->SetVectorParameterValue("Colour", Cols[K]);
+			Ism->SetMaterial(0, Mi);
+			Ism->RegisterComponent();
+			MarkerMeshes.Add(Ism);
+			MarkerShades.Add(Mi);
+		}
+	}
+	TArray<TArray<FTransform>> Xf;
+	Xf.SetNum(3);
+	for (const FMarker& M : Markers)
+	{
+		// in the scene as drawn (distances are compressed far away: work from the body's drawn centre and radius)
+		if (!PosKm.IsValidIndex(M.Body) || !Drawn_.IsValidIndex(M.Body) || !Drawn_[M.Body].Mesh) continue;
+		const FVector C = Drawn_[M.Body].Location;
+		const double R = Drawn_[M.Body].Radius;
+		const FMatrix O = Bodies.Orientation(M.Body, JD, PosKm);
+		auto Dir = [&](const FVector& Geo) { return Astro::ToUnreal(FVector(O.TransformVector(Geo))).GetSafeNormal(); };
+		// a few pixels thick at the body's distance (the engine cylinder: 100 cm tall, 100 cm across, centred)
+		const double Px = FMath::Max(PixelRadians, 2e-4) * FMath::Max(C.Size() - R, R * 0.05);
+		auto Seg = [&](int32 K, const FVector& A, const FVector& B, double W)
+		{
+			const FVector D = B - A;
+			Xf[K].Add(FTransform(FRotationMatrix::MakeFromZ(D.GetSafeNormal()).ToQuat(), (A + B) * 0.5,
+				FVector(W * Px / 100.0, W * Px / 100.0, D.Size() / 100.0)));
+		};
+		if (M.Kind == 0)
+		{
+			const FVector Pole = Dir(FVector::ZAxisVector);
+			Seg(0, C + Pole * R * 0.98, C + Pole * R * 1.5, 3.0);
+			Seg(0, C - Pole * R * 0.98, C - Pole * R * 1.5, 3.0);
+		}
+		else if (M.Kind == 1)
+		{
+			const double La = M.LatDeg * Astro::Deg, Lo = M.LonDeg * Astro::Deg;
+			const FVector G = Dir(FVector(FMath::Cos(La) * FMath::Cos(Lo), FMath::Cos(La) * FMath::Sin(Lo), FMath::Sin(La)));
+			Seg(1, C + G * R * 0.98, C + G * R * 1.35, 6.0);
+		}
+		else
+		{
+			const FVector X = Dir(FVector::XAxisVector), Y = Dir(FVector::YAxisVector);
+			FVector Prev = C + X * R * 1.003;
+			for (int32 K = 1; K <= 240; ++K)
+			{
+				const double A = K * 2.0 * PI / 240;
+				const FVector P = C + (X * FMath::Cos(A) + Y * FMath::Sin(A)) * R * 1.003;
+				Seg(2, Prev, P, 2.0);
+				Prev = P;
+			}
+		}
+	}
+	for (int32 K = 0; K < MarkerMeshes.Num(); ++K)
+	{
+		MarkerMeshes[K]->ClearInstances();
+		if (Xf[K].Num()) MarkerMeshes[K]->AddInstances(Xf[K], false, true);
+		MarkerShades[K]->SetScalarParameterValue("Nits", float(FMath::Max(WhiteNits, 1e-3) * 0.9));   // brightest channel ~ white: a red stake reads red
+	}
 }
 
 bool AUniverse::Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const
