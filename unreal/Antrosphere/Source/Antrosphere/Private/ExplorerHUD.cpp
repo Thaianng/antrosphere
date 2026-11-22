@@ -44,6 +44,8 @@ AExplorerGameMode::AExplorerGameMode()
 void AExplorerHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	static const bool bNoHud = FParse::Param(FCommandLine::Get(), TEXT("NoHud"));   // clean stills (what F1 does by hand)
+	if (bNoHud) return;
 	APlayerController* PC = GetOwningPlayerController();
 	const AExplorerPawn* Pawn = PC ? Cast<AExplorerPawn>(PC->GetPawn()) : nullptr;
 	const AUniverse* U = Pawn ? Pawn->GetUniverse() : nullptr;
