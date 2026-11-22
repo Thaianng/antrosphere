@@ -327,6 +327,14 @@ void AExplorerPawn::Tick(float DeltaSeconds)
 			: Astro::ToUnreal(Universe->GalacticToEcliptic(Universe->HoleAxisGal())).GetSafeNormal();
 		const FVector Fwd = Rot.Vector();
 		FVector Want = Ax - FVector::DotProduct(Ax, Fwd) * Fwd;
+		if (bGround && Want.Size() <= 0.15)
+		{
+			// looking (nearly) straight down or up on the ground: north up the screen, as on a map
+			const int32 Bi = Universe->Craft(Universe->ActiveCraft).Body;
+			const FVector Pole = Astro::ToUnreal(FVector(Universe->Catalog().Orientation(Bi, Universe->JulianDate(), Universe->PositionsKm()).TransformVector(FVector::ZAxisVector))).GetSafeNormal();
+			Want = (Pole - FVector::DotProduct(Pole, Fwd) * Fwd).GetSafeNormal();
+			if (FVector::DotProduct(Ax, Fwd) > 0) Want = -Want;   // looking up: north at the bottom, as the sky over a map
+		}
 		if (Want.Size() > 0.15)
 		{
 			Want.Normalize();
@@ -1017,12 +1025,41 @@ void AExplorerPawn::NextCraft(int32 Dir)
 
 void AExplorerPawn::ViewCraft(const FString& Id)
 {
-	// stills: -Tour=craft:messenger [-Dist=<spans> -Yaw= -Pitch= -EV=]
+	// stills: -Tour=craft:messenger [-Dist=<spans> | -DistKm=] [-Yaw= -Pitch= | -SiteAz= -SiteEl=] [-EV=]
 	FlyToCraft(Universe->CraftIndex(Id));
 	if (!bCraft) return;
 	FlyT = 1.0;
 	double V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Dist="), V)) Distance = TargetDistance = V * Universe->Craft(Universe->ActiveCraft).SpanAt(Universe->JulianDate()) / 1000.0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DistKm="), V)) Distance = TargetDistance = V;
+	// on the ground: -SiteAz=<° from north through east> -SiteEl=<° above the local horizon>, where the camera stands
+	const FCraft& Cr = Universe->Craft(Universe->ActiveCraft);
+	double Az = 0, El = 0;
+	const bool bAz = FParse::Value(FCommandLine::Get(), TEXT("SiteAz="), Az), bEl = FParse::Value(FCommandLine::Get(), TEXT("SiteEl="), El);
+	if (Cr.Place == ECraftPlace::Surface && Universe->PositionsKm().IsValidIndex(Cr.Body))
+	{
+		const FVector Ck = Universe->CraftKmOf(Universe->ActiveCraft);
+		const FVector Up = (Ck - Universe->PositionsKm()[Cr.Body]).GetSafeNormal();
+		const FVector Pole = FVector(Universe->Catalog().Orientation(Cr.Body, Universe->JulianDate(), Universe->PositionsKm()).TransformVector(FVector::ZAxisVector)).GetSafeNormal();
+		const FVector East = FVector::CrossProduct(Pole, Up).GetSafeNormal();
+		const FVector North = FVector::CrossProduct(Up, East);
+		const FVector Sn = (Universe->PositionsKm()[Universe->Catalog().Find("sun")] - Ck).GetSafeNormal();
+		UE_LOG(LogTemp, Display, TEXT("Site %s: Sun at azimuth %.1f°, elevation %.2f° (centre)"), *Cr.Id,
+			FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(Sn, East), FVector::DotProduct(Sn, North))),
+			FMath::RadiansToDegrees(FMath::Asin(FVector::DotProduct(Sn, Up))));
+	}
+	if ((bAz || bEl) && Cr.Place == ECraftPlace::Surface && Universe->PositionsKm().IsValidIndex(Cr.Body))
+	{
+		const FVector Ck = Universe->CraftKmOf(Universe->ActiveCraft);
+		const FVector Up = (Ck - Universe->PositionsKm()[Cr.Body]).GetSafeNormal();
+		const FVector Pole = FVector(Universe->Catalog().Orientation(Cr.Body, Universe->JulianDate(), Universe->PositionsKm()).TransformVector(FVector::ZAxisVector)).GetSafeNormal();
+		const FVector East = FVector::CrossProduct(Pole, Up).GetSafeNormal();
+		const FVector North = FVector::CrossProduct(Up, East);
+		const double A = Az * Astro::Deg, E = El * Astro::Deg;
+		const FVector D = (North * FMath::Cos(A) + East * FMath::Sin(A)) * FMath::Cos(E) + Up * FMath::Sin(E);
+		Yaw = TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+		Pitch = TargetPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z, -1.0, 1.0)));
+	}
 	if (FParse::Value(FCommandLine::Get(), TEXT("Yaw="), V)) Yaw = TargetYaw = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Pitch="), V)) Pitch = TargetPitch = V;
 	if (FParse::Value(FCommandLine::Get(), TEXT("YawOff="), V)) Yaw = TargetYaw = Yaw + V;

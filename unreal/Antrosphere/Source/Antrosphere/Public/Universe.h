@@ -289,10 +289,12 @@ private:
 	FString CraftMeshModel;
 	// the close-up ground under a lander or rover: a disc of the true sphere 20 km across the site, scanned detail
 	void BuildGround(int32 I);
+	void BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East);
 	void PlaceGround();
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundPatch;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundShade;
 	int32 GroundCraft = INDEX_NONE;
+	int32 HiddenGlobe = INDEX_NONE;   // the body whose globe a terrain site's ground replaces near the camera
 	bool EarthTilesWanted() const;
 	void PlaceEarthTiles();
 	UPROPERTY() TObjectPtr<ACesiumGeoreference> EarthGeo;

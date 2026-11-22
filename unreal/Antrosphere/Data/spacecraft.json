@@ -2973,6 +2973,30 @@
     "alt_km": 600,
     "note_vi": "quỹ đạo thấp: cao 600 km trên Trái Đất (vị trí minh họa)"
    }
+  },
+  {
+   "id": "kandinsky",
+   "name": "Kandinsky",
+   "kind_vi": "Hố va chạm · cực bắc Sao Thủy",
+   "years": "",
+   "agency": "",
+   "summary_vi": "Hố rộng 60 km, sâu hơn 2 km, cách cực bắc 90 km. Mặt Trời không bao giờ lên quá vài độ, nên gần nửa lòng hố chìm trong bóng tối vĩnh viễn. Radar thấy đáy hố sáng rực: dấu hiệu của băng nước.",
+   "credit_vi": "Địa hình thật: MESSENGER MLA, Barker et al. 2021 (NASA GSFC), 250 m/điểm · màu đất ước lượng",
+   "details_vi": [],
+   "source": "https://pgda.gsfc.nasa.gov/products/87",
+   "model": "",
+   "kind": "site",
+   "span_m": 10.0,
+   "span_note_vi": "",
+   "place": {
+    "mode": "surface",
+    "body": "mercury",
+    "note_vi": "đáy hố Kandinsky (87,9°B, 79,9°Đ), cực bắc Sao Thủy",
+    "lat": 87.9,
+    "lon": 79.9,
+    "terrain": "kandinsky",
+    "radius_km": 2436.3996
+   }
   }
  ]
 }

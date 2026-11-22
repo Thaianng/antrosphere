@@ -32,6 +32,7 @@ struct FCraft
 	double SurfaceRadiusKm = 0;       // on a body with a real shape: the site's distance from the centre (0: the sphere)
 	FVector SurfaceNormal = FVector::ZeroVector;   // and the facet's outward normal there, body-fixed geographic axes
 	double SpanM = 5;                 // true largest dimension, metres
+	FString Terrain;                  // a site's real terrain, Data/terrain/<Terrain>.bin (py/prep_terrain.py); no model
 	int32 Track = INDEX_NONE;         // its real positions over time (FCraftTrack), if any
 	TArray<FCraftPhase> Phases;       // later configurations, in date order (Data/spacecraft.json "phases")
 	const FString& ModelAt(double JD) const { const FCraftPhase* P = PhaseAt(JD); return P ? P->Model : Model; }

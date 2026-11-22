@@ -3,12 +3,14 @@
 #include "Universe.h"
 #include "AstroMath.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Misc/FileHelper.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -68,6 +70,7 @@ void AUniverse::LoadCrafts()
 			(*P)->TryGetNumberField(TEXT("ra"), C.RaDeg);
 			(*P)->TryGetNumberField(TEXT("dec"), C.DecDeg);
 			(*P)->TryGetNumberField(TEXT("ground_albedo"), C.GroundAlbedo);
+			(*P)->TryGetStringField(TEXT("terrain"), C.Terrain);
 			const TArray<TSharedPtr<FJsonValue>>* Up;
 			if ((*P)->TryGetArrayField(TEXT("model_up"), Up) && Up->Num() == 3)
 				C.ModelUp = FVector((*Up)[0]->AsNumber(), (*Up)[1]->AsNumber(), (*Up)[2]->AsNumber()).GetSafeNormal(UE_SMALL_NUMBER, FVector::ZAxisVector);
@@ -413,13 +416,23 @@ FQuat AUniverse::CraftRotationOf(int32 I) const
 void AUniverse::PlaceCraft()
 {
 	if (!CraftMesh) return;
+	HiddenGlobe = INDEX_NONE;
 	if (!Crafts.IsValidIndex(ActiveCraft))
 	{
 		CraftMesh->SetVisibility(false);
+		GroundPatch->SetVisibility(false);
 		PlaceEarthTiles();
 		return;
 	}
 	const FCraft& C = Crafts[ActiveCraft];
+	if (C.Model.IsEmpty() && C.Phases.Num() == 0)
+	{
+		// a site: no model, only its ground
+		CraftMesh->SetVisibility(false);
+		PlaceGround();
+		PlaceEarthTiles();
+		return;
+	}
 	const FString& Model = C.ModelAt(JD);   // the configuration flying on the shown date
 	if (CraftMeshModel != Model)
 	{
@@ -468,6 +481,9 @@ namespace
 		{TEXT("mars"), TEXT("Sand"), true, FLinearColor::Black, 1.0, 0.17, FLinearColor::White},
 		{TEXT("venus"), TEXT("Moon"), false, FLinearColor(0.11f, 0.10f, 0.09f), 0.025, 0.10, FLinearColor(1.0f, 0.62f, 0.32f)},
 		{TEXT("titan"), TEXT("Sand"), false, FLinearColor(0.16f, 0.13f, 0.10f), 0.10, 0.15, FLinearColor(1.0f, 0.72f, 0.42f)},
+		// Mercury: the polar map is smeared, so a flat colour: the Moon's regolith albedo 0.12 × the ratio of geometric albedos
+		// (0.142 / 0.12), in Mercury's disc colour (true_colors.json: 1.18, 0.97, 0.78 at luminance 1)
+		{TEXT("mercury"), TEXT("Moon"), false, FLinearColor(0.166f, 0.136f, 0.109f), 1.0, 0.14, FLinearColor::White},
 	};
 
 	const FGroundKit* KitOf(FName Body)
@@ -510,7 +526,10 @@ double AUniverse::CraftGroundLux(int32 I) const
 	const double SunR = FMath::Atan(L[Sun].RadiusKm / FromSun.Size());
 	double Transmit = 1.0;
 	CraftGround(I, nullptr, &Transmit);
-	return SolarLux1AU / (R * R) * FMath::Clamp(0.5 + Elev / (2.0 * SunR), 0.0, 1.0) * SunVisibleFrom(Km, C.Body) * Transmit;
+	// a site drawn with its real terrain: the terrain's own slopes and shadows decide (at 88°N the Sun skims the horizon and
+	// the rims and hills around a point catch it while the point itself is below it)
+	const double Disc = C.Terrain.IsEmpty() ? FMath::Clamp(0.5 + Elev / (2.0 * SunR), 0.0, 1.0) : 1.0;
+	return SolarLux1AU / (R * R) * Disc * SunVisibleFrom(Km, C.Body) * Transmit;
 }
 
 FLinearColor AUniverse::CraftLightTint(int32 I) const
@@ -585,6 +604,14 @@ void AUniverse::BuildGround(int32 I)
 	GroundShade->SetVectorParameterValue("SiteNo", FLinearColor(No.X, No.Y, No.Z, 0));
 	GroundShade->SetScalarParameterValue("RadiusCm", float(R * 1e5));
 	GroundShade->SetScalarParameterValue("SiteU", float(USite));
+	GroundPatch->SetCastShadow(!C.Terrain.IsEmpty());
+	if (!C.Terrain.IsEmpty())
+	{
+		const double Rs = C.SurfaceRadiusKm > 0 ? C.SurfaceRadiusKm : R;
+		GroundShade->SetScalarParameterValue("RadiusCm", float(Rs * 1e5));
+		BuildTerrain(C.Terrain, N * Rs, E);
+		return;
+	}
 	TArray<double> Rings = {0.0};
 	for (double Rk = 3e-4; Rk < GroundRadiusKm; Rk *= 1.1) Rings.Add(Rk);
 	Rings.Add(GroundRadiusKm);
@@ -620,11 +647,97 @@ void AUniverse::BuildGround(int32 I)
 	GroundPatch->SetMaterial(0, GroundShade);
 }
 
+void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East)
+{
+	// Data/terrain/<Name>.bin (py/prep_terrain.py): polar-stereographic height grids, the fine one around the site and a
+	// coarse one out to the map's edge with a hole under the fine one. Each vertex: the stereographic point back to
+	// latitude and longitude, out to datum + height, relative to the site, in the body's mesh frame (x, −y, z), cm.
+	TArray<uint8> Bytes;
+	const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/terrain"), Name + TEXT(".bin"));
+	if (!FFileHelper::LoadFileToArray(Bytes, *Path) || Bytes.Num() < 32 || FMemory::Memcmp(Bytes.GetData(), "TRN1", 4) != 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No terrain %s: run python py/prep_terrain.py"), *Path);
+		return;
+	}
+	int64 At = 4;
+	auto Read = [&](void* Dst, int64 N) { if (At + N > Bytes.Num()) return false; FMemory::Memcpy(Dst, Bytes.GetData() + At, N); At += N; return true; };
+	double Head[3];
+	int32 Grids = 0;
+	if (!Read(Head, 24) || !Read(&Grids, 4)) return;
+	const double Datum = Head[0] / 1000.0;   // km
+	auto Mesh = [](const FVector& G) { return FVector(G.X, -G.Y, G.Z); };
+	int32 Verts = 0, Tris = 0;
+	for (int32 Gi = 0; Gi < Grids; ++Gi)
+	{
+		int32 Dim[2], Hole[4];
+		double Geo[4];
+		if (!Read(Dim, 8) || !Read(Geo, 32) || !Read(Hole, 16)) return;
+		const int32 NX = Dim[0], NY = Dim[1];
+		TArray<int16> H;
+		H.SetNumUninitialized(NX * NY);
+		if (!Read(H.GetData(), int64(NX) * NY * 2)) return;
+		TArray<FVector> P, V, Nrm;
+		TArray<FProcMeshTangent> Tan;
+		TArray<int32> Tri;
+		P.SetNumUninitialized(NX * NY);
+		for (int32 J = 0; J < NY; ++J)
+			for (int32 I = 0; I < NX; ++I)
+			{
+				const double X = (Geo[0] + I * Geo[2]) / 1000.0, Y = (Geo[1] + J * Geo[3]) / 1000.0;   // km
+				const double Co = 2.0 * FMath::Atan(FMath::Sqrt(X * X + Y * Y) / (2.0 * Datum));    // colatitude
+				const double Lo = FMath::Atan2(X, -Y);
+				const FVector G(FMath::Sin(Co) * FMath::Cos(Lo), FMath::Sin(Co) * FMath::Sin(Lo), FMath::Cos(Co));
+				P[J * NX + I] = G * (Datum + H[J * NX + I] * 0.0005);
+			}
+		V.SetNumUninitialized(NX * NY);
+		Nrm.SetNumUninitialized(NX * NY);
+		Tan.SetNumUninitialized(NX * NY);
+		for (int32 J = 0; J < NY; ++J)
+			for (int32 I = 0; I < NX; ++I)
+			{
+				const int32 K = J * NX + I;
+				// grid steps go +x (i) and −y (j): (P[i+1] − P[i−1]) × (P[j−1] − P[j+1]) points out
+				const FVector Di = P[J * NX + FMath::Min(I + 1, NX - 1)] - P[J * NX + FMath::Max(I - 1, 0)];
+				const FVector Dj = P[FMath::Max(J - 1, 0) * NX + I] - P[FMath::Min(J + 1, NY - 1) * NX + I];
+				FVector Nn = FVector::CrossProduct(Di, Dj).GetSafeNormal();
+				if (FVector::DotProduct(Nn, P[K]) < 0) Nn = -Nn;
+				V[K] = Mesh((P[K] - SiteKm) * 1e5);
+				Nrm[K] = Mesh(Nn);
+				const FVector Up = P[K].GetSafeNormal();
+				const FVector T = FVector::CrossProduct(FVector::ZAxisVector, Up).GetSafeNormal(UE_SMALL_NUMBER, East);   // local east
+				Tan[K] = FProcMeshTangent(Mesh((T - FVector::DotProduct(T, Nn) * Nn).GetSafeNormal()), false);
+			}
+		Tri.Reserve((NX - 1) * (NY - 1) * 6);
+		for (int32 J = 0; J + 1 < NY; ++J)
+			for (int32 I = 0; I + 1 < NX; ++I)
+			{
+				if (Hole[0] >= 0 && I >= Hole[0] && I < Hole[2] && J >= Hole[1] && J < Hole[3]) continue;
+				const int32 A = J * NX + I, B = A + 1, C2 = A + NX, D = C2 + 1;
+				// facing out: the mesh frame mirrors y, so wound as the ground disc (checked in renders)
+				Tri.Append({A, D, B, A, C2, D});
+			}
+		TArray<FVector2D> Empty;
+		TArray<FColor> Col;
+		GroundPatch->CreateMeshSection(Gi, V, Tri, Nrm, Empty, Empty, Empty, Empty, Col, Tan, false);
+		GroundPatch->SetMaterial(Gi, GroundShade);
+		Verts += V.Num();
+		Tris += Tri.Num() / 3;
+	}
+	// the virtual shadow map's directional clipmaps reach 2^LastLevel cm from the camera (22: 42 km); a rim 30 km off
+	// shadows a floor seen from 100+ km up: out to 2^25 cm (335 km), ~40 m shadow texels at that range
+	if (IConsoleVariable* Cv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Clipmap.LastLevel")))
+		Cv->Set(25, ECVF_SetByCode);
+	SunLight->SetDynamicShadowDistanceMovableLight(3.0e7);   // 300 km (default 200 m)
+	UE_LOG(LogTemp, Display, TEXT("Terrain %s: %d grids, %d vertices, %d triangles"), *Name, Grids, Verts, Tris);
+}
+
 void AUniverse::PlaceGround()
 {
-	// shown while the camera is within 30 km of a surface craft's site, on the drawn globe (true scale there)
-	const bool bWant = Crafts.IsValidIndex(ActiveCraft) && CraftGround(ActiveCraft) && CraftMesh->IsVisible()
-		&& (CraftKmOf(ActiveCraft) - CameraKm).Size() < 30.0;
+	// shown while the camera is within 30 km of a surface craft's site, on the drawn globe (true scale there); a terrain
+	// site's ground reaches ~1000 km out (to 65°N at Mercury's pole): within 300 km it replaces the globe
+	const bool bTerrain = Crafts.IsValidIndex(ActiveCraft) && !Crafts[ActiveCraft].Terrain.IsEmpty();
+	const bool bWant = Crafts.IsValidIndex(ActiveCraft) && CraftGround(ActiveCraft) && (CraftMesh->IsVisible() || bTerrain)
+		&& (CraftKmOf(ActiveCraft) - CameraKm).Size() < (bTerrain ? 300.0 : 30.0);
 	if (!bWant)
 	{
 		GroundPatch->SetVisibility(false);
@@ -639,4 +752,5 @@ void AUniverse::PlaceGround()
 	const FQuat Rot(Flip * Bodies.Orientation(C.Body, JD, PosKm) * Flip);
 	GroundPatch->SetWorldLocationAndRotation(ToScene(CraftKmOf(ActiveCraft)), Rot);
 	GroundPatch->SetVisibility(true);
+	if (bTerrain) HiddenGlobe = C.Body;
 }

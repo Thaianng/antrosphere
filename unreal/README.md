@@ -317,6 +317,19 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   meshes (`MODEL_ROT` in prep_craft_tracks.py: the biggest flat area is the shield, the body on its cold side).
   Interchange imports glTF (x, y, z) as Unreal (x, z, y). A craft in a planet's shadow is unlit (the ISS ~36 of its
   92 minutes) and the HUD says so.
+- Terrain sites (no craft): `-Tour=craft:kandinsky`. Kandinsky crater (Mercury, 87.9°N 79.9°E, the radar-bright ice
+  crater) stands on the real MLA heights: `python py/prep_terrain.py` reads the PGDA north-polar DEM (Barker et al.
+  2021; source/mercury_dl, not in git) into Data/terrain/kandinsky.bin: 641² vertices at 250 m around the crater and
+  538² at 4 km out to 65°N (cells under the fine square left out; its last 4 km blend into the coarse surface, so the
+  seam is the same straight line on both). `prep_spacecraft.py` SITES adds it to spacecraft.json with no model, the
+  focus on the floor (radius_km = datum + the floor's height). Within 300 km the terrain replaces the globe (hidden),
+  casts shadows, and the Sun is not cut off by the horizon at the focus (the terrain's own slopes and shadows decide).
+  Shadows reach 100+ km only with the clipmap's last level raised to 25 and the sun's DynamicShadowDistance at 300 km
+  (both set when the terrain is built; the defaults, 42 km and 200 m, left the floor lit). Camera: `-DistKm=`,
+  `-SiteAz=<° from north> -SiteEl=<° above the horizon>`; looking straight down, north is up. The log prints the Sun's
+  azimuth and elevation at the site (2027-01-01: −164.5°, 1.99°, its yearly highest ≈ 2.1°). Checked against a CPU
+  ray-cast of the same DEM (8 Sun positions over a solar day): same lit arcs, the floor never lit in either.
+  Flat colour (Mercury's polar map is smeared): albedo 0.14 in Mercury's disc colour.
 - The ground under landers and rovers (Moon, Mars; Venus, Titan as measured means): within 30 km of the site a
   100 km disc of the true sphere (ProceduralMesh, `Spacecraft.cpp` BuildGround) is drawn over the globe, engine-lit, so
   it takes the craft's shadow. `./run_py.sh py/build_ground.py` makes `M_Ground` + `MI_Ground_{Moon,Sand}` from the

@@ -1,0 +1,17 @@
+{
+ "_about": "py/prep_terrain.py \u2190 PGDA HDEM_65N250M (Barker et al. 2021)",
+ "site": "kandinsky",
+ "lat": 87.9,
+ "lon": 79.9,
+ "datum_m": 2439400.0,
+ "floor_centre_m": -3000.4,
+ "deepest_m": -3357.3,
+ "inner": {
+  "n": 641,
+  "step_m": 250.0
+ },
+ "outer": {
+  "n": 538,
+  "step_m": 4000.0
+ }
+}

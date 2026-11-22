@@ -203,7 +203,8 @@ void AExplorerHUD::DrawHUD()
 		DrawText(FString::Printf(TEXT("%s  ·  %s  ·  tàu %d/%d (C / Shift+C)"), *C.Years, *C.Agency, U->ActiveCraft + 1, U->CraftCount()),
 			FLinearColor(0.8f, 0.85f, 0.95f), 24, Canvas->ClipY - 58, Small, 1.0f);
 		DrawText(C.Summary, FLinearColor(0.9f, 0.92f, 1.f), 24, Canvas->ClipY - 140, Small, 1.0f);
-		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s  ·  %s"), *U->CraftPlaceText(U->ActiveCraft), *Distance(Pawn->Altitude()), *C.SpanNoteAt(U->JulianDate())),
+		const FString Span = C.SpanNoteAt(U->JulianDate());
+		DrawText(FString::Printf(TEXT("%s  ·  cách camera %s%s%s"), *U->CraftPlaceText(U->ActiveCraft), *Distance(Pawn->Altitude()), Span.IsEmpty() ? TEXT("") : TEXT("  ·  "), *Span),
 			FLinearColor(1.f, 0.75f, 0.5f), 24, Canvas->ClipY - 120, Small, 1.0f);
 		DrawText(C.CreditAt(U->JulianDate()), FLinearColor(0.7f, 0.75f, 0.85f, 0.8f), 24, Canvas->ClipY - 160, Small, 1.0f);
 		if (C.Place == ECraftPlace::Surface)
@@ -211,7 +212,9 @@ void AExplorerHUD::DrawHUD()
 			// the ground: what is real in it (colour, albedo, light) and what is illustrative (the scanned detail); night
 			const bool bNight = U->CraftGroundLux(U->ActiveCraft) <= 0.0;
 			FString G = bNight ? TEXT("đang là ban đêm ở đây (Mặt Trời dưới chân trời): tua thời gian bằng , . để thấy ban ngày  ·  ") : TEXT("");
-			G += U->CraftGround(U->ActiveCraft) && U->GroundShown()
+			G += !C.Terrain.IsEmpty() && U->GroundShown()
+				? TEXT("địa hình thật đo bằng laser (mỗi điểm 250 m); chi tiết nhỏ hơn là vật liệu quét minh họa (Poly Haven CC0); màu đất ước lượng")
+				: U->CraftGround(U->ActiveCraft) && U->GroundShown()
 				? TEXT("mặt đất cận cảnh: chi tiết là vật liệu quét minh họa (Poly Haven CC0), màu và độ phản xạ theo bản đồ thật")
 				: C.SurfaceRadiusKm > 0 ? TEXT("đứng trên hình dạng thật của thiên thể (mô hình từ ảnh của tàu mẹ)")
 				: U->EarthTilesShown() ? TEXT("mặt đất: ảnh 3D thật của Google qua Cesium ion, cảnh quan ngày nay (tháp và bệ của SpaceX; Saturn V từng đứng trên bệ phóng di động)")

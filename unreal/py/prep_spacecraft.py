@@ -54,6 +54,15 @@ def jd(y, m, d):
 # Later configurations, each from a date (UTC). BepiColombo: public/models/bepicolombo.glb is the cruise stack (ESA SPICE);
 # py/split_bepicolombo.py cuts the later ones from it. MTM separation 3 Sep 2026; Mio separates 9-10 Dec 2026 (ESA,
 # "Latest updates: BepiColombo's arrival at Mercury").
+SITES = [{
+    "id": "kandinsky", "name": "Kandinsky", "kind_vi": "Hố va chạm · cực bắc Sao Thủy", "years": "", "agency": "",
+    "summary_vi": "Hố rộng 60 km, sâu hơn 2 km, cách cực bắc 90 km. Mặt Trời không bao giờ lên quá vài độ, nên gần nửa "
+                  "lòng hố chìm trong bóng tối vĩnh viễn. Radar thấy đáy hố sáng rực: dấu hiệu của băng nước.",
+    "credit_vi": "Địa hình thật: MESSENGER MLA, Barker et al. 2021 (NASA GSFC), 250 m/điểm · màu đất ước lượng",
+    "details_vi": [], "source": "https://pgda.gsfc.nasa.gov/products/87",
+    "place": {"mode": "surface", "body": "mercury", "note_vi": "đáy hố Kandinsky (87,9°B, 79,9°Đ), cực bắc Sao Thủy"},
+}]
+
 PHASES = {"bepicolombo": [
     {"from_jd": jd(2026, 9, 3), "model": "bepicolombo-mcs",
      "credit_vi": "ESA SPICE · MPO + Mio trong tấm che MOSIF, sau khi mô-đun đẩy tách ra ngày 3/9/2026",
@@ -247,6 +256,13 @@ def main():
         if pl["mode"] == "surface" and (sh := shape_surface(pl["body"], pl["lat"], pl["lon"])) is not None:
             pl["radius_km"], pl["normal"] = sh
             print(f"  {c['id']}: on the real shape of {pl['body']}, {sh[0]} km from the centre, normal {sh[1]}")
+    # Places without a craft, filmed like a lander's site: the camera orbits the point, the real terrain around it
+    # (Data/terrain/<id>.bin from py/prep_terrain.py) stands in for the ground disc, and the globe is hidden near it.
+    for s in SITES:
+        meta = json.loads((ROOT / f"Antrosphere/Data/terrain/{s['id']}.json").read_text(encoding="utf-8"))
+        out.append({**{k: v for k, v in s.items() if k != "place"}, "model": "", "kind": "site", "span_m": 10.0, "span_note_vi": "",
+                    "place": {**s["place"], "lat": meta["lat"], "lon": meta["lon"], "terrain": s["id"],
+                              "radius_km": round((meta["datum_m"] + meta["floor_centre_m"]) / 1000, 4)}})
     (ROOT / "Antrosphere/Data/spacecraft.json").write_text(json.dumps({"crafts": out}, ensure_ascii=False, indent=1), encoding="utf-8")
     from collections import Counter
     print(f"{len(out)} crafts ({len(sizes)} researched), places {dict(Counter(o['place']['mode'] for o in out))}, missing models {missing}")

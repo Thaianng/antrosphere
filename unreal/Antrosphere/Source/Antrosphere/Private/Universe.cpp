@@ -1266,6 +1266,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 		// SkyAtmosphere is a perfect sphere: bodies drawn with one stay round (their flattening is < 1 %, invisible).
 		const double Flat = HasSkyAtmosphere(B) ? 0.0 : B.Flattening;
 		Dr.Mesh->SetWorldTransform(FTransform(Rot, Dr.Location, FVector(R, R, R * (1.0 - Flat))));
+		Dr.Mesh->SetVisibility(I != HiddenGlobe);
 		if (Dr.Clouds)
 		{
 			const double RC = (B.RadiusKm + CloudTopKm) * S * CmPerKm / MeshRadius * Grow;
