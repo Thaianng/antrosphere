@@ -2997,6 +2997,102 @@
     "terrain": "kandinsky",
     "radius_km": 2436.3996
    }
+  },
+  {
+   "id": "caloris",
+   "name": "Caloris",
+   "kind_vi": "Bồn địa va chạm · Sao Thủy",
+   "years": "",
+   "agency": "",
+   "summary_vi": "Bồn địa va chạm rộng khoảng 1.550 km, gần một phần ba đường kính Sao Thủy. Đáy là đồng bằng dung nham, viền quanh bởi những dãy núi cao chừng một dặm.",
+   "credit_vi": "Địa hình thật: USGS MESSENGER DEM 665 m (Becker et al. 2016) · ảnh MESSENGER MDIS (NASA/JHUAPL/CIW)",
+   "details_vi": [],
+   "source": "https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m",
+   "model": "",
+   "kind": "site",
+   "span_m": 10.0,
+   "span_note_vi": "",
+   "place": {
+    "mode": "surface",
+    "body": "mercury",
+    "note_vi": "tâm bồn địa Caloris (31,5°B, 162,7°Đ)",
+    "lat": 31.5,
+    "lon": 162.7,
+    "terrain": "caloris",
+    "radius_km": 2439.8918
+   }
+  },
+  {
+   "id": "enterprise",
+   "name": "Enterprise Rupes",
+   "kind_vi": "Vách đứt gãy · Sao Thủy",
+   "years": "",
+   "agency": "",
+   "summary_vi": "Vách đứt gãy dài hơn 800 km, cắt ngang hố Rembrandt: một mảng vỏ bị ép trượt chồng lên mảng bên cạnh khi cả hành tinh co lại.",
+   "credit_vi": "Địa hình thật: USGS MESSENGER DEM 665 m (Becker et al. 2016) · ảnh MESSENGER MDIS (NASA/JHUAPL/CIW)",
+   "details_vi": [],
+   "source": "https://planetarynames.wr.usgs.gov/Feature/15133",
+   "model": "",
+   "kind": "site",
+   "span_m": 10.0,
+   "span_note_vi": "",
+   "place": {
+    "mode": "surface",
+    "body": "mercury",
+    "note_vi": "Enterprise Rupes (36,5°N, 76,5°Đ)",
+    "lat": -36.54,
+    "lon": 76.54,
+    "terrain": "enterprise",
+    "radius_km": 2438.855
+   }
+  },
+  {
+   "id": "warm90",
+   "name": "Xích đạo 90°Đ",
+   "kind_vi": "Điểm ngắm · Sao Thủy",
+   "years": "",
+   "agency": "",
+   "summary_vi": "Một điểm trên xích đạo ở kinh tuyến 90°Đ. Mỗi lần Sao Thủy qua cận nhật, Mặt Trời ở đây đang sát chân trời: nơi thấy Mặt Trời mọc hoặc lặn hai lượt.",
+   "credit_vi": "Địa hình thật: USGS MESSENGER DEM 665 m (Becker et al. 2016) · ảnh MESSENGER MDIS (NASA/JHUAPL/CIW)",
+   "details_vi": [],
+   "source": "",
+   "model": "",
+   "kind": "site",
+   "span_m": 10.0,
+   "span_note_vi": "",
+   "place": {
+    "mode": "surface",
+    "body": "mercury",
+    "note_vi": "xích đạo, 90°Đ",
+    "lat": 0.0,
+    "lon": 90.0,
+    "terrain": "warm90",
+    "radius_km": 2438.7605
+   }
+  },
+  {
+   "id": "warm270",
+   "name": "Xích đạo 90°T",
+   "kind_vi": "Điểm ngắm · Sao Thủy",
+   "years": "",
+   "agency": "",
+   "summary_vi": "Một điểm trên xích đạo ở kinh tuyến 90°T, đối diện điểm 90°Đ: ở cận nhật Mặt Trời cũng sát chân trời ở đây.",
+   "credit_vi": "Địa hình thật: USGS MESSENGER DEM 665 m (Becker et al. 2016) · ảnh MESSENGER MDIS (NASA/JHUAPL/CIW)",
+   "details_vi": [],
+   "source": "",
+   "model": "",
+   "kind": "site",
+   "span_m": 10.0,
+   "span_note_vi": "",
+   "place": {
+    "mode": "surface",
+    "body": "mercury",
+    "note_vi": "xích đạo, 90°T",
+    "lat": 0.0,
+    "lon": -90.0,
+    "terrain": "warm270",
+    "radius_km": 2440.5159
+   }
   }
  ]
 }

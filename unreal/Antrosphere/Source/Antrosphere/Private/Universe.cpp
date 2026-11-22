@@ -1061,6 +1061,7 @@ void AUniverse::LoadComets()
 		if (FParse::Value(FCommandLine::Get(), TEXT("Sodium="), Gain) && Gain > 0) { bSodium = true; SodiumGain = Gain; }
 		else if (FParse::Param(FCommandLine::Get(), TEXT("Sodium"))) bSodium = true;
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Enhanced"))) bEnhancedColour = true;
 	else UE_LOG(LogUniverse, Warning, TEXT("No Data/sodium.json: run python py/prep_sodium.py"));
 }
 

@@ -1,0 +1,26 @@
+{
+ "_about": "py/prep_sites.py \u00e2\u2020\u0090 USGS Mercury DEM 665 m v2 + MDIS MD3 64 ppd",
+ "site": "warm270",
+ "projection": "gnomonic",
+ "lat": 0.0,
+ "lon": -90.0,
+ "datum_m": 2439400.0,
+ "floor_centre_m": 1115.9,
+ "inner": {
+  "n": 603,
+  "step_m": 665.0,
+  "half_m": 200000.0
+ },
+ "outer": {
+  "n": 751,
+  "step_m": 4000.0,
+  "half_m": 1500000.0
+ },
+ "drape": {
+  "texture": "T_Site_warm270",
+  "colour": "T_Site_warm270_md3",
+  "half_m": 200000.0,
+  "px": 2048
+ },
+ "cap_deg": 27.595
+}

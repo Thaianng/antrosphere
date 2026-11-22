@@ -152,6 +152,13 @@ MEL.connect_material_property(bc, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(sp, "", MP.MP_SPECULAR)
 MEL.connect_material_property(scalar(m, "Roughness", 0.9, -300, 0), "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(phot, "", MP.MP_EMISSIVE_COLOR)
+# A terrain site (py/prep_sites.py) draws its own ground over a cap of the globe: the globe leaves that cap out
+# (HoleDir: the cap centre in the mesh frame, HoleCos: cos of its angular radius; 2 = no hole).
+m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+hole = custom(m, "return dot(normalize(P), D.xyz) > C ? 0.0 : 1.0;", ["P", "D", "C"], F1, -300, 700, "terrain-site hole")
+wire(hole, [(node(m, unreal.MaterialExpressionLocalPosition, -700, 700), "", "P"), (vec(m, "HoleDir", (0, 0, 1, 0), -700, 760), "", "D"),
+            (scalar(m, "HoleCos", 2.0, -700, 820), "", "C")])
+MEL.connect_material_property(hole, "", MP.MP_OPACITY_MASK)
 MEL.recompile_material(m); EAL.save_loaded_asset(m)
 
 # ── the Sun ── Eddington limb darkening, colour of a 5772 K blackbody. Disc-centre luminance derived so the drawn disc

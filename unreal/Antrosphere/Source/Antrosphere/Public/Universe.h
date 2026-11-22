@@ -69,6 +69,8 @@ public:
 	/** Mercury's sodium tail (key T, -Sodium[=gain]): physically simulated, invisible to the eye, so drawn boosted by
 	 *  SodiumGain like a narrow-band sodium image and labelled as such. */
 	bool bSodium = false;
+	/** MESSENGER MD3 enhanced colour on terrain-site drapes (key Y, -Enhanced): a labelled false-colour view. */
+	bool bEnhancedColour = false;
 	double SodiumGain = 3e4;
 	double SodiumRayleighAt1e6() const { return MercurySodium::LastRayleighAt1e6; }
 
@@ -289,7 +291,10 @@ private:
 	FString CraftMeshModel;
 	// the close-up ground under a lander or rover: a disc of the true sphere 20 km across the site, scanned detail
 	void BuildGround(int32 I);
-	void BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East);
+	void BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East, int32 Body);
+	double TerrainHoleCos = 2.0;              // a gnomonic site's cap the globe leaves out (2: none)
+	FVector TerrainHoleDir = FVector::UpVector; // its centre, globe mesh frame
+	int32 HoleBody = INDEX_NONE;
 	void PlaceGround();
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundPatch;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundShade;

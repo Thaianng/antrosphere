@@ -145,6 +145,9 @@ void AExplorerHUD::DrawHUD()
 	if (U->bSodium)
 		DrawText(FString::Printf(TEXT("đuôi natri Sao Thủy (T): mô phỏng vật lý, phóng sáng ×%s như ảnh lọc sóng hẹp 589 nm · mắt thường không thấy"),
 			*FString::SanitizeFloat(U->SodiumGain, 0)), FLinearColor(1.f, 0.8f, 0.45f), 24, 86, Small, 1.0f);
+	if (U->bEnhancedColour)
+		DrawText(TEXT("màu tăng cường (Y): ảnh MESSENGER 3 bước sóng, kéo giãn màu để tách loại đá · mắt thường thấy xám nâu"),
+			FLinearColor(0.6f, 0.85f, 1.f), 24, 106, Small, 1.0f);
 	const FString PathLine = Pawn->PathStatus();
 	if (!PathLine.IsEmpty())
 		DrawText(PathLine, PathLine.StartsWith(TEXT("[")) ? FLinearColor(1.f, 0.35f, 0.3f) : FLinearColor(0.6f, 1.f, 0.7f), 24, 90, Small, 1.0f);

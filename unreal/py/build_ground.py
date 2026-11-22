@@ -78,8 +78,9 @@ coords = custom(m,
     "u += round(USite - u);\n"
     "return float4(dot(g, E.xyz) / 100.0, dot(g, No.xyz) / 100.0, u, 0.5 - asin(clamp(d.z, -1.0, 1.0)) / 3.14159265);",
     ["P", "N", "E", "No", "RCm", "USite"], unreal.CustomMaterialOutputType.CMOT_FLOAT4, -1400, 650, "site coordinates")
-wire(coords, [(lp, "", "P"), (vec(m, "SiteN", (1, 0, 0, 0), -1800, 800), "", "N"), (vec(m, "SiteE", (0, 1, 0, 0), -1800, 850), "", "E"),
-              (vec(m, "SiteNo", (0, 0, 1, 0), -1800, 900), "", "No"), (scalar(m, "RadiusCm", 3.4e8, -1800, 950), "", "RCm"),
+site_n, site_e, site_no = vec(m, "SiteN", (1, 0, 0, 0), -1800, 800), vec(m, "SiteE", (0, 1, 0, 0), -1800, 850), vec(m, "SiteNo", (0, 0, 1, 0), -1800, 900)
+wire(coords, [(lp, "", "P"), (site_n, "", "N"), (site_e, "", "E"),
+              (site_no, "", "No"), (scalar(m, "RadiusCm", 3.4e8, -1800, 950), "", "RCm"),
               (scalar(m, "SiteU", 0.5, -1800, 1000), "", "USite")])
 
 
@@ -92,6 +93,7 @@ def mask(src, ch, y):
 
 
 uv0, uv1 = mask(coords, "rg", 700), mask(coords, "ba", 800)
+use_site, datum, half = scalar(m, "UseSite", 0.0, -1100, 450), scalar(m, "DatumCm", 2.4394e8, -1100, 500), scalar(m, "SiteHalfCm", 1.0e7, -1100, 550)
 
 base = custom(m,
     "const float3 T = float3(3.7, 41.0, 460.0); const float3 F = T * 100.0 * 25.0;\n"
@@ -109,6 +111,20 @@ base = custom(m,
     "  m = s0.y * (s0.x * Map.Sample(MapSampler, a).rgb + s1.x * Map.Sample(MapSampler, float2(b.x, a.y)).rgb)\n"
     "    + s1.y * (s0.x * Map.Sample(MapSampler, float2(a.x, b.y)).rgb + s1.x * Map.Sample(MapSampler, b).rgb);\n"
     "}\n"
+    "if (UseSite > 0.5) {\n"
+    "  float3 p = N.xyz * DCm + float3(LP.x, -LP.y, LP.z);\n"
+    "  float k = DCm / dot(p, N.xyz);\n"
+    "  float2 st = float2(dot(p, E.xyz), dot(p, No.xyz)) * k / HalfCm;\n"
+    "  float2 uv = float2(0.5 + 0.5 * st.x, 0.5 - 0.5 * st.y);\n"
+    "  float e = saturate((1.0 - max(abs(st.x), abs(st.y))) / 0.03);\n"
+    "  float3 sm = SiteMap.SampleLevel(SiteMapSampler, uv, 0).rgb;\n"
+    "  float3 sc = SiteCol.SampleLevel(SiteColSampler, uv, 0).rgb;\n"
+    "  m = lerp(m, sm, e);\n"
+    "  float yc = dot(sc, float3(0.2126, 0.7152, 0.0722));\n"
+    "  float ym = dot(m, float3(0.2126, 0.7152, 0.0722));\n"
+    "  float3 en = sc / max(yc, 1e-3) * ym;\n"
+    "  m = lerp(m, en / max(Tint * max(Sat, 1e-3), 1e-3), Enhanced * e);\n"
+    "}\n"
     "float y = dot(m, float3(0.2126, 0.7152, 0.0722));\n"
     "m = lerp(y.xxx, m, Sat) * Tint * S;\n"
     "float d = 1.0;\n"
@@ -120,12 +136,18 @@ base = custom(m,
     "  d *= lerp(1.0, pow(max(l, 0.0), Contrast * float3(1.0, 0.7, 0.5)[i]), w);\n"
     "}\n"
     "return saturate(m * d);",
-    ["UV0", "UV1", "Depth", "Map", "Detail", "UseMap", "Colour", "Tint", "S", "Sat", "Mean", "Contrast", "Size"], F3, -700, 0, "albedo: map × scan detail")
+    ["UV0", "UV1", "Depth", "Map", "Detail", "UseMap", "Colour", "Tint", "S", "Sat", "Mean", "Contrast", "Size",
+     "UseSite", "LP", "N", "E", "No", "DCm", "HalfCm", "SiteMap", "SiteCol", "Enhanced"], F3, -700, 0, "albedo: map × scan detail")
 wire(base, [(uv0, "", "UV0"), (uv1, "", "UV1"), (depth, "", "Depth"), (mp, "", "Map"), (dt, "", "Detail"),
             (scalar(m, "UseMap", 1.0, -1100, -100), "", "UseMap"), (vec(m, "Colour", (0.12, 0.12, 0.12, 1), -1100, 0), "", "Colour"),
             (vec(m, "Tint", (1, 1, 1, 1), -1100, 100), "", "Tint"), (scalar(m, "AlbedoScale", 1.0, -1100, 200), "", "S"),
             (scalar(m, "Saturation", 1.0, -1100, 250), "", "Sat"), (scalar(m, "DetailMean", 0.1866, -1100, 300), "", "Mean"),
-            (scalar(m, "DetailContrast", 1.0, -1100, 350), "", "Contrast"), (vec(m, "MapSize", (16384, 8192, 0, 0), -1100, 400), "", "Size")])
+            (scalar(m, "DetailContrast", 1.0, -1100, 350), "", "Contrast"), (vec(m, "MapSize", (16384, 8192, 0, 0), -1100, 400), "", "Size"),
+            (use_site, "", "UseSite"), (lp, "", "LP"), (site_n, "", "N"), (site_e, "", "E"), (site_no, "", "No"),
+            (datum, "", "DCm"), (half, "", "HalfCm"),
+            (tex_obj(m, "SiteMap", placeholder, -1400, -500, cs.SAMPLERTYPE_COLOR), "", "SiteMap"),
+            (tex_obj(m, "SiteCol", placeholder, -1400, -800, cs.SAMPLERTYPE_COLOR), "", "SiteCol"),
+            (scalar(m, "Enhanced", 0.0, -1100, 600), "", "Enhanced")])
 nrm = custom(m,
     "const float3 T = float3(3.7, 41.0, 460.0); const float3 F = T * 100.0 * 25.0;\n"
     "const float3 A = float3(0.0, 0.83, 2.1);\n"
@@ -137,15 +159,47 @@ nrm = custom(m,
     "  n = float2(c * n.x + s * n.y, -s * n.x + c * n.y);\n"      # back into the patch's tangent axes
     "  xy += n * saturate(2.0 - Depth / F[i]) * K * float3(1.0, 0.45, 0.2)[i];\n"
     "}\n"
-    "return normalize(float3(xy, 1.0));",
-    ["UV0", "Depth", "DetailN", "K"], F3, -700, 400, "scan normals, three scales")
-wire(nrm, [(uv0, "", "UV0"), (depth, "", "Depth"), (nt, "", "DetailN"), (scalar(m, "NormalStrength", 1.0, -1100, 450), "", "K")])
+    "float3 n = float3(xy, 1.0);\n"
+    # a terrain site's DEM normals (py/prep_sites.py), in the mesh's tangent frame: the scans ride on them
+    "if (UseSite > 0.5) {\n"
+    "  float3 p = N.xyz * DCm + float3(LP.x, -LP.y, LP.z);\n"
+    "  float2 st = float2(dot(p, E.xyz), dot(p, No.xyz)) * (DCm / dot(p, N.xyz)) / HalfCm;\n"
+    "  float e = saturate((1.0 - max(abs(st.x), abs(st.y))) / 0.03);\n"
+    "  float2 d = SiteNrm.SampleLevel(SiteNrmSampler, float2(0.5 + 0.5 * st.x, 0.5 - 0.5 * st.y), 0).rg * 2.0 - 1.0;\n"
+    "  n.xy += d * e * Flip.xy / max(sqrt(saturate(1.0 - dot(d, d))), 0.2);\n"
+    "}\n"
+    "return normalize(n);",
+    ["UV0", "Depth", "DetailN", "K", "UseSite", "LP", "N", "E", "No", "DCm", "HalfCm", "SiteNrm", "Flip"], F3, -700, 400, "scan normals, three scales")
+wire(nrm, [(uv0, "", "UV0"), (depth, "", "Depth"), (nt, "", "DetailN"), (scalar(m, "NormalStrength", 1.0, -1100, 450), "", "K"),
+           (use_site, "", "UseSite"), (lp, "", "LP"), (site_n, "", "N"), (site_e, "", "E"), (site_no, "", "No"), (datum, "", "DCm"),
+           (half, "", "HalfCm"), (tex_obj(m, "SiteNrm", placeholder, -1400, -1100, cs.SAMPLERTYPE_NORMAL), "", "SiteNrm"),
+           (vec(m, "SiteNrmFlip", (1, 1, 0, 0), -1100, 650), "", "Flip")])
 MEL.connect_material_property(base, "", MP.MP_BASE_COLOR)
 MEL.connect_material_property(nrm, "", MP.MP_NORMAL)
 MEL.connect_material_property(scalar(m, "Roughness", 0.95, -300, 300), "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(scalar(m, "Specular", 0.3, -300, 350), "", MP.MP_SPECULAR)
 MEL.recompile_material(m)
 EAL.save_loaded_asset(m)
+
+# terrain sites' drapes (py/prep_sites.py): grey true albedo (sRGB-encoded linear, like the globe map) and MD3 colour
+for png in sorted((UNREAL_DIR / "source" / "universe").glob("T_SiteN_*.png")):
+    st = import_file(png, f"{D}/Textures", png.stem)
+    st.set_editor_property("srgb", False)
+    st.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+    st.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    st.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    st.set_editor_property("never_stream", True)
+    EAL.save_loaded_asset(st)
+    log("site normals", png.stem)
+for png in sorted((UNREAL_DIR / "source" / "universe").glob("T_Site_*.png")):
+    st = import_file(png, f"{D}/Textures", png.stem)
+    st.set_editor_property("srgb", True)
+    st.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    st.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    st.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP)
+    st.set_editor_property("never_stream", True)
+    EAL.save_loaded_asset(st)
+    log("site drape", png.stem)
 
 MIF = unreal.MaterialInstanceConstantFactoryNew()
 for k, (_, _, mean, contrast) in KITS.items():

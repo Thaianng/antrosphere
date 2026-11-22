@@ -687,6 +687,10 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Sodium(FInputChord(EKeys::T), IE_Pressed);
 	Sodium.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bSodium = !Universe->bSodium; });
 	Input->KeyBindings.Add(Sodium);
+	// Y: MESSENGER enhanced colour on a terrain site's drape (labelled false colour)
+	FInputKeyBinding Enh(FInputChord(EKeys::Y), IE_Pressed);
+	Enh.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bEnhancedColour = !Universe->bEnhancedColour; });
+	Input->KeyBindings.Add(Enh);
 	FInputKeyBinding Galaxy(FInputChord(EKeys::H), IE_Pressed);
 	Galaxy.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy) FlyTo(Universe->Catalog().Find("sun")); else FlyToGalaxy(); });
 	Input->KeyBindings.Add(Galaxy);

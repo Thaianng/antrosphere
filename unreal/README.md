@@ -330,6 +330,12 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   azimuth and elevation at the site (2027-01-01: −164.5°, 1.99°, its yearly highest ≈ 2.1°). Checked against a CPU
   ray-cast of the same DEM (8 Sun positions over a solar day): same lit arcs, the floor never lit in either.
   Flat colour (Mercury's polar map is smeared): albedo 0.14 in Mercury's disc colour.
+- Terrain sites anywhere on Mercury (`py/prep_sites.py` → Data/terrain/<id>.bin "TRN2"): caloris, enterprise, warm90,
+  warm270, from the USGS MESSENGER DEM 665 m and the MDIS MD3 mosaic. Grids are gnomonic about the site; the outer grid
+  fades to the datum and the globe (M_Planet HoleDir/HoleCos, masked) leaves that cap out, so the site shows from orbit.
+  Drape: true grey (= the globe map, MD3 749 nm band) + DEM normals per pixel (T_SiteN_*); key Y / `-Enhanced` swaps in
+  MD3 enhanced colour (labelled). Caveat: the USGS DEM is stereo-derived at low latitudes; small craters are polygonal,
+  fine from a few hundred km, poor at ground level. Sun dates: Horizons quantity 15 (Sun sub-longitude, WEST-positive).
 - The ground under landers and rovers (Moon, Mars; Venus, Titan as measured means): within 30 km of the site a
   100 km disc of the true sphere (ProceduralMesh, `Spacecraft.cpp` BuildGround) is drawn over the globe, engine-lit, so
   it takes the craft's shadow. `./run_py.sh py/build_ground.py` makes `M_Ground` + `MI_Ground_{Moon,Sand}` from the

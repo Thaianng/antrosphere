@@ -1,0 +1,26 @@
+{
+ "_about": "py/prep_sites.py \u00e2\u2020\u0090 USGS Mercury DEM 665 m v2 + MDIS MD3 64 ppd",
+ "site": "caloris",
+ "projection": "gnomonic",
+ "lat": 31.5,
+ "lon": 162.7,
+ "datum_m": 2439400.0,
+ "floor_centre_m": 491.8,
+ "inner": {
+  "n": 951,
+  "step_m": 2000.0,
+  "half_m": 950000.0
+ },
+ "outer": {
+  "n": 601,
+  "step_m": 8000.0,
+  "half_m": 2400000.0
+ },
+ "drape": {
+  "texture": "T_Site_caloris",
+  "colour": "T_Site_caloris_md3",
+  "half_m": 950000.0,
+  "px": 4096
+ },
+ "cap_deg": 39.905
+}

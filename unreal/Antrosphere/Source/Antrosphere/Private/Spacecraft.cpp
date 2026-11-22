@@ -609,7 +609,7 @@ void AUniverse::BuildGround(int32 I)
 	{
 		const double Rs = C.SurfaceRadiusKm > 0 ? C.SurfaceRadiusKm : R;
 		GroundShade->SetScalarParameterValue("RadiusCm", float(Rs * 1e5));
-		BuildTerrain(C.Terrain, N * Rs, E);
+		BuildTerrain(C.Terrain, N * Rs, E, C.Body);
 		return;
 	}
 	TArray<double> Rings = {0.0};
@@ -647,14 +647,16 @@ void AUniverse::BuildGround(int32 I)
 	GroundPatch->SetMaterial(0, GroundShade);
 }
 
-void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East)
+void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const FVector& East, int32 Body)
 {
 	// Data/terrain/<Name>.bin (py/prep_terrain.py): polar-stereographic height grids, the fine one around the site and a
 	// coarse one out to the map's edge with a hole under the fine one. Each vertex: the stereographic point back to
 	// latitude and longitude, out to datum + height, relative to the site, in the body's mesh frame (x, −y, z), cm.
 	TArray<uint8> Bytes;
 	const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/terrain"), Name + TEXT(".bin"));
-	if (!FFileHelper::LoadFileToArray(Bytes, *Path) || Bytes.Num() < 32 || FMemory::Memcmp(Bytes.GetData(), "TRN1", 4) != 0)
+	const bool bLoaded = FFileHelper::LoadFileToArray(Bytes, *Path) && Bytes.Num() >= 32;
+	const bool bTrn2 = bLoaded && FMemory::Memcmp(Bytes.GetData(), "TRN2", 4) == 0;
+	if (!bLoaded || (!bTrn2 && FMemory::Memcmp(Bytes.GetData(), "TRN1", 4) != 0))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("No terrain %s: run python py/prep_terrain.py"), *Path);
 		return;
@@ -663,8 +665,15 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 	auto Read = [&](void* Dst, int64 N) { if (At + N > Bytes.Num()) return false; FMemory::Memcpy(Dst, Bytes.GetData() + At, N); At += N; return true; };
 	double Head[3];
 	int32 Grids = 0;
-	if (!Read(Head, 24) || !Read(&Grids, 4)) return;
+	int32 Proj = 0;   // 0: north polar stereographic (TRN1), 1: gnomonic about the site (TRN2, py/prep_sites.py)
+	if (!Read(Head, 24) || (bTrn2 && !Read(&Proj, 4)) || !Read(&Grids, 4)) return;
 	const double Datum = Head[0] / 1000.0;   // km
+	const double SLa = Head[1] * Astro::Deg, SLo = Head[2] * Astro::Deg;
+	const FVector SN(FMath::Cos(SLa) * FMath::Cos(SLo), FMath::Cos(SLa) * FMath::Sin(SLo), FMath::Sin(SLa));
+	const FVector SE(-FMath::Sin(SLo), FMath::Cos(SLo), 0.0);
+	const FVector SNo = FVector::CrossProduct(SN, SE);
+	TerrainHoleCos = 2.0;
+	double DrapeHalfKm = 0, OuterHalfKm = 0;
 	auto Mesh = [](const FVector& G) { return FVector(G.X, -G.Y, G.Z); };
 	int32 Verts = 0, Tris = 0;
 	for (int32 Gi = 0; Gi < Grids; ++Gi)
@@ -684,9 +693,14 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 			for (int32 I = 0; I < NX; ++I)
 			{
 				const double X = (Geo[0] + I * Geo[2]) / 1000.0, Y = (Geo[1] + J * Geo[3]) / 1000.0;   // km
-				const double Co = 2.0 * FMath::Atan(FMath::Sqrt(X * X + Y * Y) / (2.0 * Datum));    // colatitude
-				const double Lo = FMath::Atan2(X, -Y);
-				const FVector G(FMath::Sin(Co) * FMath::Cos(Lo), FMath::Sin(Co) * FMath::Sin(Lo), FMath::Cos(Co));
+				FVector G;
+				if (Proj == 1) G = (SN + SE * (X / Datum) + SNo * (Y / Datum)).GetSafeNormal();
+				else
+				{
+					const double Co = 2.0 * FMath::Atan(FMath::Sqrt(X * X + Y * Y) / (2.0 * Datum));    // colatitude
+					const double Lo = FMath::Atan2(X, -Y);
+					G = FVector(FMath::Sin(Co) * FMath::Cos(Lo), FMath::Sin(Co) * FMath::Sin(Lo), FMath::Cos(Co));
+				}
 				P[J * NX + I] = G * (Datum + H[J * NX + I] * 0.0005);
 			}
 		V.SetNumUninitialized(NX * NY);
@@ -720,6 +734,8 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 		TArray<FColor> Col;
 		GroundPatch->CreateMeshSection(Gi, V, Tri, Nrm, Empty, Empty, Empty, Empty, Col, Tan, false);
 		GroundPatch->SetMaterial(Gi, GroundShade);
+		if (Gi == 0) DrapeHalfKm = -Geo[0] / 1000.0;
+		OuterHalfKm = -Geo[0] / 1000.0;
 		Verts += V.Num();
 		Tris += Tri.Num() / 3;
 	}
@@ -728,6 +744,48 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 	if (IConsoleVariable* Cv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.Clipmap.LastLevel")))
 		Cv->Set(25, ECVF_SetByCode);
 	SunLight->SetDynamicShadowDistanceMovableLight(3.0e7);   // 300 km (default 200 m)
+	if (Proj == 1 && GroundShade)
+	{
+		// the drape (Ground/Textures/T_Site_<id>, _md3) over the inner grid, the globe's map beyond it; the globe leaves out the
+		// cap the outer grid covers, out to where its heights have faded to the datum (97 % of its half-width)
+		UTexture* Grey = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Ground/Textures/T_Site_%s.T_Site_%s"), *Name, *Name));
+		UTexture* Colour = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Ground/Textures/T_Site_%s_md3.T_Site_%s_md3"), *Name, *Name));
+		if (Grey && Colour)
+		{
+			GroundShade->SetTextureParameterValue("SiteMap", Grey);
+			GroundShade->SetTextureParameterValue("SiteCol", Colour);
+			if (UTexture* Nrm = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Ground/Textures/T_SiteN_%s.T_SiteN_%s"), *Name, *Name)))
+				GroundShade->SetTextureParameterValue("SiteNrm", Nrm);
+			GroundShade->SetScalarParameterValue("UseSite", 1.f);
+			GroundShade->SetScalarParameterValue("DatumCm", float(Datum * 1e5));
+			GroundShade->SetScalarParameterValue("SiteHalfCm", float(DrapeHalfKm * 1e5));
+		}
+		else UE_LOG(LogTemp, Warning, TEXT("No drape for %s: run ./run_py.sh py/build_ground.py"), *Name);
+		if (Drawn_.IsValidIndex(Body) && Drawn_[Body].Shade)
+		{
+			UMaterialInstanceDynamic* G = Drawn_[Body].Shade;
+			UTexture* Map = nullptr;
+			float S = 1, Sat = 1;
+			FLinearColor Tint = FLinearColor::White;
+			G->GetTextureParameterValue(FMaterialParameterInfo("Albedo"), Map);
+			G->GetScalarParameterValue(FMaterialParameterInfo("AlbedoScale"), S);
+			G->GetScalarParameterValue(FMaterialParameterInfo("Saturation"), Sat);
+			G->GetVectorParameterValue(FMaterialParameterInfo("Tint"), Tint);
+			if (Map)
+			{
+				GroundShade->SetTextureParameterValue("Map", Map);
+				const UTexture2D* T2 = Cast<UTexture2D>(Map);
+				const FIntPoint Size = T2 ? T2->GetImportedSize() : FIntPoint(8192, 4096);
+				GroundShade->SetVectorParameterValue("MapSize", FLinearColor(Size.X, Size.Y, 0, 0));
+				GroundShade->SetScalarParameterValue("UseMap", 1.f);
+			}
+			GroundShade->SetScalarParameterValue("AlbedoScale", S);
+			GroundShade->SetScalarParameterValue("Saturation", Sat);
+			GroundShade->SetVectorParameterValue("Tint", Tint);
+		}
+		TerrainHoleDir = FVector(SN.X, -SN.Y, SN.Z);
+		TerrainHoleCos = FMath::Cos(FMath::Atan(0.97 * OuterHalfKm / Datum));
+	}
 	UE_LOG(LogTemp, Display, TEXT("Terrain %s: %d grids, %d vertices, %d triangles"), *Name, Grids, Verts, Tris);
 }
 
@@ -736,8 +794,19 @@ void AUniverse::PlaceGround()
 	// shown while the camera is within 30 km of a surface craft's site, on the drawn globe (true scale there); a terrain
 	// site's ground reaches ~1000 km out (to 65°N at Mercury's pole): within 300 km it replaces the globe
 	const bool bTerrain = Crafts.IsValidIndex(ActiveCraft) && !Crafts[ActiveCraft].Terrain.IsEmpty();
+	// a terrain site is built as soon as it is chosen: only its file says how far off it shows (gnomonic sites: from orbit)
+	if (bTerrain && GroundCraft != ActiveCraft) BuildGround(ActiveCraft);
 	const bool bWant = Crafts.IsValidIndex(ActiveCraft) && CraftGround(ActiveCraft) && (CraftMesh->IsVisible() || bTerrain)
-		&& (CraftKmOf(ActiveCraft) - CameraKm).Size() < (bTerrain ? 300.0 : 30.0);
+		&& (CraftKmOf(ActiveCraft) - CameraKm).Size() < (bTerrain ? (TerrainHoleCos < 1.5 ? 2.0e4 : 300.0) : 30.0);
+	auto SetHole = [&](int32 Body, double Cos)
+	{
+		if (Drawn_.IsValidIndex(Body) && Drawn_[Body].Shade)
+		{
+			Drawn_[Body].Shade->SetVectorParameterValue("HoleDir", FLinearColor(TerrainHoleDir.X, TerrainHoleDir.Y, TerrainHoleDir.Z, 0));
+			Drawn_[Body].Shade->SetScalarParameterValue("HoleCos", float(Cos));
+		}
+	};
+	if (HoleBody != INDEX_NONE) { SetHole(HoleBody, 2.0); HoleBody = INDEX_NONE; }
 	if (!bWant)
 	{
 		GroundPatch->SetVisibility(false);
@@ -752,5 +821,7 @@ void AUniverse::PlaceGround()
 	const FQuat Rot(Flip * Bodies.Orientation(C.Body, JD, PosKm) * Flip);
 	GroundPatch->SetWorldLocationAndRotation(ToScene(CraftKmOf(ActiveCraft)), Rot);
 	GroundPatch->SetVisibility(true);
-	if (bTerrain) HiddenGlobe = C.Body;
+	GroundShade->SetScalarParameterValue("Enhanced", bEnhancedColour ? 1.f : 0.f);
+	if (bTerrain && TerrainHoleCos < 1.5) { HoleBody = C.Body; SetHole(C.Body, TerrainHoleCos); }
+	else if (bTerrain) HiddenGlobe = C.Body;
 }
