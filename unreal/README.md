@@ -28,7 +28,7 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
 - Keys: drag = orbit, wheel = zoom, double-click = fly to, 0–9 = Sun…Pluto, M = Moon, H = the Milky Way from outside (again: back to the Sun), J = next black hole (Sgr A* → M87* → Cygnus X-1 → Gaia BH1/BH2/BH3 → OGLE-2011-BLG-0462 → TON 618 → Sgr A*), V = feed the hole
   (real state / thin disc at 1 % / 10 % / 30 % Eddington), X = disc streaks, B = the hole's flow
   (visible / hidden / 1.3 mm like the EHT / the same blurred to 20 µas; Sgr A* and M87* only), K = spin a* (0, 0.5, 0.94; holes.json's list elsewhere), Tab = next moon, `,` `.` = time
-  speed, Space = pause, N = now, O = orbits, G = glare, `[` `]` = exposure, Backspace = auto exposure.
+  speed, Space = pause, N = now, O = orbits, G = glare, T = Mercury's sodium tail, `[` `]` = exposure, Backspace = auto exposure.
 - Filming keys: P (add key), Delete, R (record), L (play), F1 (hide text): see Filming below.
 - Stills / self-test: `./explore.sh -Tour=earth,saturn -ShotDir=C:/…/renders/Tour -Date=2026-11-18T01:30:00 [-Yaw= -Pitch= -Dist=<radii>]`.
   Framing: `-Toward=moon` (from another body's side), `-Away=sun` (opposite side: night side, Sun behind the body),
@@ -142,8 +142,17 @@ Build.bat AntrosphereEditor Win64 Development -Project=…/Antrosphere.uproject 
     along the aberrated solar wind (400 km/s), CO+ blue gamut-mapped; coma C2 green mixed with the dust continuum. Each
     blob is a Gaussian of I cd over 2πσ², placed in the log-compressed space (σ held ≥ 0.8 px; a blob around the
     camera is cut to half its distance). Checked: NEOWISE 2020-07-15 (m ≈ 2, curved dust fan, straight ion tail),
-    Hale–Bopp 1997-03-29 (its 1997 orbit, MPEC 2017-T14, now in bodies.json). Not drawn: sodium tails, striae,
+    Hale–Bopp 1997-03-29 (its 1997 orbit, MPEC 2017-T14, now in bodies.json). Not drawn: comet sodium tails, striae,
     outbursts (12P), dust forward-scattering phase (m1 is as observed from Earth).
+  - Mercury's sodium tail (T, or `-Sodium[=gain]`; MercurySodium.cpp, Data/sodium.json from `python py/prep_sodium.py` ←
+    tests/mercury_sodium_model.json, sources in tests/mercury_sodium_model.md): 240 release times × 112 atoms from the
+    dayside (Maxwell flux at 1300 K 70 % / 4000 K 30 %, cos-zenith weighted, 4e24 atoms/s), flown with adaptive RK4 under
+    the Sun's and Mercury's gravity plus resonant radiation pressure looked up from each atom's own heliocentric radial
+    velocity (Doppler shift off the D lines, Kurucz spectrum), photoionised (τ = 1.69e5 s · r²), no push or light in
+    Mercury's shadow. Light I = N g E 683 V(589) / 4π cd. Rebuilt when the date moves > 0.02 d (~190 ms). The log prints
+    the side-on brightness 1e6 km down-tail: 128 R at 2027-02-17 (TAA 63°, peak push), observed 100–200 R. 1 R ≈ 1.4e-7
+    cd/m²: invisible to the eye, so it is drawn ×3e4 (gain) and the HUD says so; film it with a fixed `-EV100=3`, auto
+    exposure meters on the planet and hides it.
   - True colour (Data/true_colors.json from `python py/prep_true_colors.py` ← tests/true_colors.json; method and
     sources in tests/true_colors_research.md): each body's disc colour integrated from measured full-disk reflectance
     spectra or colour indices × the ASTM solar spectrum through the CIE 1931 observer, linear sRGB. A per-channel gain

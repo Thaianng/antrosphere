@@ -8,6 +8,7 @@
 #include "GameFramework/Actor.h"
 #include "BodyCatalog.h"
 #include "Comets.h"
+#include "MercurySodium.h"
 #include "Spacecraft.h"
 #include "Universe.generated.h"
 
@@ -65,6 +66,11 @@ public:
 	/** The Sun's veiling glare as a human eye sees it (CIE 146:2002 disability glare), toggled with G. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look")
 	bool bGlare = true;
+	/** Mercury's sodium tail (key T, -Sodium[=gain]): physically simulated, invisible to the eye, so drawn boosted by
+	 *  SodiumGain like a narrow-band sodium image and labelled as such. */
+	bool bSodium = false;
+	double SodiumGain = 3e4;
+	double SodiumRayleighAt1e6() const { return MercurySodium::LastRayleighAt1e6; }
 
 	/** Angular size of one screen pixel (radians), set by the camera each frame. A body smaller than a pixel is drawn one
 	 *  pixel wide and dimmed by the same area factor, so its total light is conserved. */
@@ -375,6 +381,12 @@ private:
 	TArray<int32> CometBody;
 	TArray<FCometParams> CometPar;
 	double CometJD = -1e12;
+	FSodiumModel SodiumModel;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SodiumShade;
+	double SodiumJD = -1e12;
+	bool bSodiumDrawn = false;
+	static constexpr int32 SodiumSection = 60;   // CometMesh section (comets use 0…N−1)
+	void UpdateSodium();
 	TArray<int32> BodyPointIndex;                                  // quad → body
 	TMap<FName, double> BodyAlbedo;                                // geometric albedo p (Data/photometry.json)
 	TArray<double> PhaseAlpha;                                     // degrees

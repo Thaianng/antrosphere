@@ -675,6 +675,10 @@ void AExplorerPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	FInputKeyBinding Orbits(FInputChord(EKeys::O), IE_Pressed);
 	Orbits.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bShowOrbits = !Universe->bShowOrbits; });
 	Input->KeyBindings.Add(Orbits);
+	// T: Mercury's sodium tail (simulated; drawn boosted like a narrow-band image)
+	FInputKeyBinding Sodium(FInputChord(EKeys::T), IE_Pressed);
+	Sodium.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (Universe) Universe->bSodium = !Universe->bSodium; });
+	Input->KeyBindings.Add(Sodium);
 	FInputKeyBinding Galaxy(FInputChord(EKeys::H), IE_Pressed);
 	Galaxy.KeyDelegate.GetDelegateForManualSet().BindWeakLambda(this, [this] { if (!Universe) return; if (bGalaxy) FlyTo(Universe->Catalog().Find("sun")); else FlyToGalaxy(); });
 	Input->KeyBindings.Add(Galaxy);

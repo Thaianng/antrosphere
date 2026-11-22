@@ -1054,6 +1054,69 @@ void AUniverse::LoadComets()
 		CometPar.Add(P);
 	}
 	UE_LOG(LogUniverse, Log, TEXT("Comets with comae and tails: %d"), CometBody.Num());
+	if (SodiumModel.Load(FPaths::Combine(FPaths::ProjectDir(), TEXT("Data/sodium.json"))) && Look)
+	{
+		SodiumShade = UMaterialInstanceDynamic::Create(Look, this);
+		double Gain = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("Sodium="), Gain) && Gain > 0) { bSodium = true; SodiumGain = Gain; }
+		else if (FParse::Param(FCommandLine::Get(), TEXT("Sodium"))) bSodium = true;
+	}
+	else UE_LOG(LogUniverse, Warning, TEXT("No Data/sodium.json: run python py/prep_sodium.py"));
+}
+
+void AUniverse::UpdateSodium()
+{
+	const int32 Mercury = Bodies.Find("mercury");
+	if (!CometMesh || !SodiumShade || Mercury == INDEX_NONE) return;
+	if (!bSodium)
+	{
+		if (bSodiumDrawn) { CometMesh->ClearMeshSection(SodiumSection); bSodiumDrawn = false; SodiumJD = -1e12; }
+		return;
+	}
+	if (!bSodiumDrawn || FMath::Abs(JD - SodiumJD) > 0.02)
+	{
+		SodiumJD = JD;
+		TArray<FCometParticle> Parts;
+		const double T0 = FPlatformTime::Seconds();
+		MercurySodium::Build(SodiumModel, JD, Parts);
+		TArray<FVector> V, Nrm;
+		TArray<int32> Tri;
+		TArray<FVector2D> UV0, UV1, Empty;
+		TArray<FColor> Col;
+		TArray<FProcMeshTangent> Tan;
+		static const FVector2D Corner[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+		double Sum = 0;
+		for (const FCometParticle& Pt : Parts)
+		{
+			const double Cd = Pt.Candela * SodiumGain;
+			if (Cd <= 0) continue;
+			Sum += Pt.Candela;
+			const FVector Off = Astro::ToUnreal(Pt.OffsetKm);
+			const FColor Cl(255, uint8(Pt.Rgb.G / Pt.Rgb.R * 255.f), uint8(Pt.Rgb.B / Pt.Rgb.R * 255.f), 255);
+			const int32 B = V.Num();
+			for (const FVector2D& K : Corner)
+			{
+				V.Add(Off + FVector(0, K.X, K.Y)); Nrm.Add(FVector::UpVector); UV0.Add(K);
+				UV1.Add(FVector2D(FMath::LogX(10.0, Cd), FMath::LogX(10.0, FMath::Max(Pt.SigmaKm, 1.0)))); Col.Add(Cl);
+			}
+			Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+		}
+		UE_LOG(LogUniverse, Log, TEXT("Sodium tail: %d blobs, %.3g cd true (x%.3g drawn), %.0f R side-on 1e6 km down-tail (observed 100-200 R near TAA 60), %.0f ms"),
+			Parts.Num(), Sum, SodiumGain, MercurySodium::LastRayleighAt1e6, (FPlatformTime::Seconds() - T0) * 1e3);
+		if (V.Num() == 0) { CometMesh->ClearMeshSection(SodiumSection); bSodiumDrawn = false; return; }
+		for (const FVector& Far : {FVector(-6e12, -6e12, -6e12), FVector(6e12, 6e12, 6e12), FVector(6e12, 6e12, 6e12)})
+		{
+			V.Add(Far); Nrm.Add(FVector::UpVector); UV0.Add(FVector2D::ZeroVector); UV1.Add(FVector2D(-30, 1)); Col.Add(FColor::Black);
+		}
+		Tri.Append({V.Num() - 3, V.Num() - 2, V.Num() - 1});
+		CometMesh->CreateMeshSection(SodiumSection, V, Tri, Nrm, UV0, UV1, Empty, Empty, Col, Tan, false);
+		CometMesh->SetMaterial(SodiumSection, SodiumShade);
+		bSodiumDrawn = true;
+	}
+	const FVector N = Astro::ToUnreal(PosKm[Mercury] - CameraKm);
+	SodiumShade->SetVectorParameterValue("NucleusKm", FLinearColor(N.X, N.Y, N.Z, 0));
+	SodiumShade->SetScalarParameterValue("NearKm", float(NearKm));
+	if (PixelRadians > 0) SodiumShade->SetScalarParameterValue("PixelRadians", float(PixelRadians));
 }
 
 void AUniverse::UpdateComets()
@@ -1263,6 +1326,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 
 	DrawOrbits();
 	UpdateComets();
+	UpdateSodium();
 
 	// glare quads of the bodies: direction to each drawn body (true directions are kept by the scaled space), its light
 	if (BodyPoints && BodyPointIndex.Num() > 0)
