@@ -1072,6 +1072,7 @@ void AUniverse::LoadComets()
 	if (FParse::Param(FCommandLine::Get(), TEXT("Radar"))) bRadar = true;
 	{ FString Cb; if (FParse::Value(FCommandLine::Get(), TEXT("-Cutaway="), Cb)) CutawayBody = FName(*Cb); }
 	FParse::Value(FCommandLine::Get(), TEXT("-Fill="), TerrainFillFraction);
+	FParse::Value(FCommandLine::Get(), TEXT("-Craters="), TerrainCraters);
 }
 
 void AUniverse::UpdateSodium()

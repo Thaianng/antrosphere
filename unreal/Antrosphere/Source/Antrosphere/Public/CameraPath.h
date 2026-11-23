@@ -28,6 +28,7 @@ struct ANTROSPHERE_API FPathKey
 	bool bLock = false;
 	double SkyEV = 1.0e9;   // "sky_ev": AUniverse::SkyEV (illustrative sky exposure)
 	bool bRadar = false;
+	int32 Craters = 0;   // "craters": AUniverse::TerrainCraters
 	bool bSodium = false;   // "sodium": AUniverse::bSodium   // "radar": AUniverse::bRadar
 	FString Cutaway;   // "cutaway": AUniverse::CutawayBody
 	FString Markers;   // "markers": AUniverse::SetMarkers spec

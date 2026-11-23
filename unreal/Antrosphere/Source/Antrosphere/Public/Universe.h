@@ -82,6 +82,10 @@ public:
 	FName CutawayBody;
 	// illustrative: Arecibo radar brightness of the north pole glowing over a ground site there (-Radar, path "radar")
 	bool bRadar = false;
+	// illustrative: a terrain site's fine grid refined ×TerrainCraters (≤ 1600² vertices) and seeded with small craters below
+	// the DEM's resolution (0 = off). -Craters=<n>, path key "craters"; BuiltCraters = what the built terrain has
+	int32 TerrainCraters = 0;
+	int32 BuiltCraters = 0;
 	FString MarkerSpec;
 	// illustrative: the sky (stars, Milky Way, deep sky) exposed on its own at SkyEV like a double exposure, when the frame's
 	// exposure is brighter than that (a sunlit ground hides every star). 1e9 = off (the physical sky). -SkyEV=<ev>, path "sky_ev"

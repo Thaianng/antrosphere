@@ -356,6 +356,13 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   shape casts no shadows on it (cliffs), and the HUD says it stands on the real shape. Site names are in Vietnamese
   (`SITE_VI`).
 
+- Illustrative relief on terrain sites (`-Craters=<n>`, path key `"craters"`, labelled "minh hoạ"): the DEMs carry nothing
+  smaller than their posts (250 m Kandinsky, 665 m–2 km elsewhere), so ground-level shots look flat. BuildTerrain refines
+  two nested windows around the site (≈100 m posts over ≤ 120 km, then 10 m posts over 12 km), bilinear between the parent
+  posts (seamless edges), and adds fractal relief (gradient noise, ridged above 0.8 km, 25 m × λ(km)^0.9) plus small simple
+  craters (N(>D) = 0.08 D⁻² km⁻², depth 0.2 D, rim 0.036 D, × degradation 0.25–1, ejecta r⁻³), fading out over each window's
+  outer fifth. Relief can rise a few hundred metres: keep the camera ≥ ~1 km from the site or check the frame. Low Sun
+  (≤ 10°) shows it best; under a high Sun the ground looks flat, as in real noon photos.
 - Light in the shadows of an airless ground (on by default, `-NoFill` off, `-Fill=<fraction>`): no air means no sky
   light, but sunlit slopes scatter sunlight into the shadows (MESSENGER imaged permanently shadowed crater floors by
   it). Estimate: slopes of albedo ~0.1 filling ~10 % of a shadowed point's sky → ~1 % of the direct illuminance. M_Ground

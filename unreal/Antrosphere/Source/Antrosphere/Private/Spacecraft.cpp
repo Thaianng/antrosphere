@@ -685,18 +685,13 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 	const FVector SE(-FMath::Sin(SLo), FMath::Cos(SLo), 0.0);
 	const FVector SNo = FVector::CrossProduct(SN, SE);
 	TerrainHoleCos = 2.0;
+	BuiltCraters = TerrainCraters;
 	double DrapeHalfKm = 0, OuterHalfKm = 0;
 	auto Mesh = [](const FVector& G) { return FVector(G.X, -G.Y, G.Z); };
 	int32 Verts = 0, Tris = 0;
-	for (int32 Gi = 0; Gi < Grids; ++Gi)
+	// one height grid → one mesh section: vertices from heights (m) on the grid's plane, normals, triangles (a hole of cells left out)
+	auto Emit = [&](int32 Section, int32 NX, int32 NY, const double* Geo, const TArray<double>& Hm, const int32* Hole)
 	{
-		int32 Dim[2], Hole[4];
-		double Geo[4];
-		if (!Read(Dim, 8) || !Read(Geo, 32) || !Read(Hole, 16)) return;
-		const int32 NX = Dim[0], NY = Dim[1];
-		TArray<int16> H;
-		H.SetNumUninitialized(NX * NY);
-		if (!Read(H.GetData(), int64(NX) * NY * 2)) return;
 		TArray<FVector> P, V, Nrm;
 		TArray<FProcMeshTangent> Tan;
 		TArray<int32> Tri;
@@ -713,7 +708,7 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 					const double Lo = FMath::Atan2(X, -Y);
 					G = FVector(FMath::Sin(Co) * FMath::Cos(Lo), FMath::Sin(Co) * FMath::Sin(Lo), FMath::Cos(Co));
 				}
-				P[J * NX + I] = G * (Datum + H[J * NX + I] * 0.0005);
+				P[J * NX + I] = G * (Datum + Hm[J * NX + I] * 0.001);
 			}
 		V.SetNumUninitialized(NX * NY);
 		Nrm.SetNumUninitialized(NX * NY);
@@ -744,12 +739,145 @@ void AUniverse::BuildTerrain(const FString& Name, const FVector& SiteKm, const F
 			}
 		TArray<FVector2D> Empty;
 		TArray<FColor> Col;
-		GroundPatch->CreateMeshSection(Gi, V, Tri, Nrm, Empty, Empty, Empty, Empty, Col, Tan, false);
-		GroundPatch->SetMaterial(Gi, GroundShade);
-		if (Gi == 0) DrapeHalfKm = -Geo[0] / 1000.0;
-		OuterHalfKm = -Geo[0] / 1000.0;
+		GroundPatch->CreateMeshSection(Section, V, Tri, Nrm, Empty, Empty, Empty, Empty, Col, Tan, false);
+		GroundPatch->SetMaterial(Section, GroundShade);
 		Verts += V.Num();
 		Tris += Tri.Num() / 3;
+	};
+	for (int32 Gi = 0; Gi < Grids; ++Gi)
+	{
+		int32 Dim[2], Hole[4];
+		double Geo[4];
+		if (!Read(Dim, 8) || !Read(Geo, 32) || !Read(Hole, 16)) return;
+		const int32 NX = Dim[0], NY = Dim[1];
+		TArray<int16> H;
+		H.SetNumUninitialized(NX * NY);
+		if (!Read(H.GetData(), int64(NX) * NY * 2)) return;
+		TArray<double> Hm;
+		Hm.SetNumUninitialized(NX * NY);
+		for (int32 K = 0; K < NX * NY; ++K) Hm[K] = H[K] * 0.5;
+		if (Gi == 0 && TerrainCraters > 0)
+		{
+			// Illustrative relief below the DEM's resolution, in two nested windows around the site, each a block of its parent's
+			// cells refined (bilinear between the parent's posts, so a window's edge is the parent's own cell edges: no seam):
+			//   window 1: ~100 m posts over <= 1201^2 (Caloris 120 km); window 2: 10 m posts over 12 km in the middle of it.
+			// Each adds what its parent cannot carry: fractal relief (gradient noise, ridged at wavelengths > 0.8 km, amplitude
+			// 25 m x wavelength(km)^0.9, a Hurst exponent like the Moon's and Mercury's roughness) and small simple craters,
+			// cumulative density N(>D) = 0.08 D^-2 per km^2 (~40 % of the empirical saturation of heavily cratered ground),
+			// depth/D 0.2 fresh, rim 0.036 D, both x a degradation 0.25..1, ejecta ~ r^-3 to 3 radii. All of it fades out
+			// over a window's outer fifth.
+			auto Grad = [](int32 X, int32 Y, int32 Seed)
+			{
+				uint32 H = uint32(X) * 374761393u + uint32(Y) * 668265263u + uint32(Seed) * 2246822519u;
+				H = (H ^ (H >> 13)) * 1274126177u;
+				const double A = (H ^ (H >> 16)) * (2.0 * UE_DOUBLE_PI / 4294967296.0);
+				return FVector2D(FMath::Cos(A), FMath::Sin(A));
+			};
+			auto Noise = [&](double X, double Y, int32 Seed)
+			{
+				const int32 X0 = FMath::FloorToInt(X), Y0 = FMath::FloorToInt(Y);
+				const double Fx = X - X0, Fy = Y - Y0;
+				auto Q = [](double T) { return T * T * T * (T * (T * 6 - 15) + 10); };
+				auto Dt = [&](int32 I, int32 J) { const FVector2D G = Grad(X0 + I, Y0 + J, Seed); return G.X * (Fx - I) + G.Y * (Fy - J); };
+				return FMath::Lerp(FMath::Lerp(Dt(0, 0), Dt(1, 0), Q(Fx)), FMath::Lerp(Dt(0, 1), Dt(1, 1), Q(Fx)), Q(Fy));
+			};
+			const int32 Seed0 = int32(GetTypeHash(Name) & 0x7fffffff);
+			// relief + craters on a window's heights (posts Step km apart, PX^2, origin Ox, Oy km)
+			auto Detail = [&](TArray<double>& Hp, int32 PX, double Step, double Ox, double Oy, double Lmin, double Lmax,
+				double Dmin, double Dmax, int32 Seed)
+			{
+				const double Lx = (PX - 1) * Step;
+				for (int32 J = 0; J < PX; ++J)
+					for (int32 I = 0; I < PX; ++I)
+					{
+						const double X = I * Step, Y = J * Step;
+						const double Edge = FMath::SmoothStep(0.0, 0.2 * Lx, FMath::Min(FMath::Min(X, Lx - X), FMath::Min(Y, Lx - Y)));
+						double Z = 0;
+						int32 O = 0;
+						for (double Lam = Lmax; Lam >= Lmin * 0.999; Lam *= 0.5, ++O)
+						{
+							const double N = Noise((Ox + X) / Lam, (Oy + Y) / Lam, Seed + O * 31);
+							// long wavelengths as ridges (hill and wrinkle-ridge crests), short ones as rolling bumps
+							const double V = Lam > 0.8 ? (0.5 - FMath::Abs(N)) * 2.0 - 0.3 : N * 1.6;
+							Z += V * 25.0 * FMath::Pow(Lam, 0.9);   // m
+						}
+						Hp[J * PX + I] += Z * Edge;
+					}
+				FRandomStream Rng(Seed);
+				const int32 Count = FMath::Min(int32(0.08 * Lx * Lx / (Dmin * Dmin) * (1.0 - FMath::Square(Dmin / Dmax))), 120000);
+				for (int32 Ci = 0; Ci < Count; ++Ci)
+				{
+					const double U = Rng.FRand();
+					const double D = Dmin / FMath::Sqrt(1.0 - U * (1.0 - FMath::Square(Dmin / Dmax)));
+					const double Cx = Rng.FRand() * Lx, Cy = Rng.FRand() * Lx;
+					const double F = 0.25 + 0.75 * FMath::Square(Rng.FRand());
+					const double Rc = 0.5 * D, Depth = 200.0 * D * F, Rim = 36.0 * D * F;   // m
+					const int32 Ia = FMath::Max(0, int32((Cx - 3 * Rc) / Step)), Ib = FMath::Min(PX - 1, int32((Cx + 3 * Rc) / Step) + 1);
+					const int32 Ja = FMath::Max(0, int32((Cy - 3 * Rc) / Step)), Jb = FMath::Min(PX - 1, int32((Cy + 3 * Rc) / Step) + 1);
+					for (int32 J = Ja; J <= Jb; ++J)
+						for (int32 I = Ia; I <= Ib; ++I)
+						{
+							const double X = I * Step, Y = J * Step;
+							const double R = FMath::Sqrt(FMath::Square(X - Cx) + FMath::Square(Y - Cy)) / Rc;
+							if (R >= 3.0) continue;
+							const double Z = R < 1.0 ? FMath::Max(Rim + Depth * (R * R - 1.0), Rim - 0.85 * Depth)
+								: Rim / (R * R * R) * (1.0 - FMath::SmoothStep(2.0, 3.0, R));
+							const double Edge = FMath::Min(FMath::Min(X, Lx - X), FMath::Min(Y, Lx - Y));
+							Hp[J * PX + I] += Z * FMath::SmoothStep(0.0, 0.2 * Lx, Edge);
+						}
+				}
+				return Count;
+			};
+			// a block of a parent grid's cells (centre Ic, Jc, half-width Wc cells) refined Uf times
+			auto Refine = [](const TArray<double>& Hs, int32 SX, int32 SY, int32 Ic, int32 Jc, int32 Wc, int32 Uf, TArray<double>& Hp)
+			{
+				const int32 PX = 2 * Wc * Uf + 1;
+				Hp.SetNumUninitialized(PX * PX);
+				for (int32 J = 0; J < PX; ++J)
+					for (int32 I = 0; I < PX; ++I)
+					{
+						const int32 I0 = FMath::Min(Ic - Wc + I / Uf, SX - 2), J0 = FMath::Min(Jc - Wc + J / Uf, SY - 2);
+						const double Fx = double(I % Uf) / Uf + (I / Uf + Ic - Wc - I0), Fy = double(J % Uf) / Uf + (J / Uf + Jc - Wc - J0);
+						Hp[J * PX + I] = FMath::Lerp(FMath::Lerp(Hs[J0 * SX + I0], Hs[J0 * SX + I0 + 1], Fx),
+							FMath::Lerp(Hs[(J0 + 1) * SX + I0], Hs[(J0 + 1) * SX + I0 + 1], Fx), Fy);
+					}
+				return PX;
+			};
+			// window 1
+			const double Cell = FMath::Abs(Geo[2]);   // m
+			const int32 Uf = FMath::Clamp(FMath::RoundToInt(Cell / 100.0), 1, 24);
+			const int32 Wc = FMath::Clamp(600 / Uf, 2, FMath::Min(NX, NY) / 2 - 1);
+			const int32 Ic = FMath::Clamp(FMath::RoundToInt(-Geo[0] / Geo[2]), Wc, NX - 1 - Wc);
+			const int32 Jc = FMath::Clamp(FMath::RoundToInt(-Geo[1] / Geo[3]), Wc, NY - 1 - Wc);
+			TArray<double> Hp;
+			const int32 PX = Refine(Hm, NX, NY, Ic, Jc, Wc, Uf, Hp);
+			const double Step = Cell / Uf / 1000.0;   // km
+			const double Ox = (Ic - Wc) * Cell / 1000.0, Oy = (Jc - Wc) * Cell / 1000.0;
+			const double Dmin1 = FMath::Max(5.0 * Step, 0.3);
+			const int32 N1 = Detail(Hp, PX, Step, Ox, Oy, 4.0 * Step, FMath::Min(8.0, 4.0 * Cell / 1000.0), Dmin1,
+				FMath::Max(4.8 * Cell / 1000.0, 2.0 * Dmin1), Seed0);
+			const double PGeo[4] = {Geo[0] + (Ic - Wc) * Geo[2], Geo[1] + (Jc - Wc) * Geo[3], Geo[2] / Uf, Geo[3] / Uf};
+			// window 2: ~10 m posts over 12 km at the middle of window 1 (the site)
+			const int32 U2 = FMath::Max(1, FMath::RoundToInt(Step * 1000.0 / 10.0));
+			const int32 W2 = FMath::Clamp(FMath::RoundToInt(6.0 / Step), 2, PX / 2 - 2);
+			const int32 C2 = PX / 2;
+			TArray<double> Hf;
+			const int32 FX = Refine(Hp, PX, PX, C2, C2, W2, U2, Hf);
+			const double Step2 = Step / U2;
+			const int32 N2 = Detail(Hf, FX, Step2, Ox + (C2 - W2) * Step, Oy + (C2 - W2) * Step, 2.0 * Step2, 2.0 * Step,
+				5.0 * Step2, 5.0 * Step, Seed0 + 7);
+			const double FGeo[4] = {PGeo[0] + (C2 - W2) * PGeo[2], PGeo[1] + (C2 - W2) * PGeo[3], PGeo[2] / U2, PGeo[3] / U2};
+			const int32 NoHole[4] = {-1, -1, -1, -1};
+			const int32 Hole1[4] = {C2 - W2, C2 - W2, C2 + W2, C2 + W2};
+			Emit(Grids + 1, PX, PX, PGeo, Hp, Hole1);
+			Emit(Grids + 2, FX, FX, FGeo, Hf, NoHole);
+			Hole[0] = Ic - Wc; Hole[1] = Jc - Wc; Hole[2] = Ic + Wc; Hole[3] = Jc + Wc;
+			UE_LOG(LogTemp, Display, TEXT("Terrain %s: illustrative relief: %.0f km at %.0f m (%d craters), %.1f km at %.1f m (%d craters)"),
+				*Name, (PX - 1) * Step, Step * 1000, N1, (FX - 1) * Step2, Step2 * 1000, N2);
+		}
+		Emit(Gi, NX, NY, Geo, Hm, Hole);
+		if (Gi == 0) DrapeHalfKm = -Geo[0] / 1000.0;
+		OuterHalfKm = -Geo[0] / 1000.0;
 	}
 	// the virtual shadow map's directional clipmaps reach 2^LastLevel cm from the camera (22: 42 km); a rim 30 km off
 	// shadows a floor seen from 100+ km up: out to 2^25 cm (335 km), ~40 m shadow texels at that range
@@ -807,7 +935,7 @@ void AUniverse::PlaceGround()
 	// site's ground reaches ~1000 km out (to 65°N at Mercury's pole): within 300 km it replaces the globe
 	const bool bTerrain = Crafts.IsValidIndex(ActiveCraft) && !Crafts[ActiveCraft].Terrain.IsEmpty();
 	// a terrain site is built as soon as it is chosen: only its file says how far off it shows (gnomonic sites: from orbit)
-	if (bTerrain && GroundCraft != ActiveCraft) BuildGround(ActiveCraft);
+	if (bTerrain && (GroundCraft != ActiveCraft || BuiltCraters != TerrainCraters)) BuildGround(ActiveCraft);
 	const bool bWant = Crafts.IsValidIndex(ActiveCraft) && CraftGround(ActiveCraft) && (CraftMesh->IsVisible() || bTerrain)
 		&& (CraftKmOf(ActiveCraft) - CameraKm).Size() < (bTerrain ? (TerrainHoleCos < 1.5 ? 2.0e4 : 300.0) : 30.0);
 	auto SetHole = [&](int32 Body, double Cos)
