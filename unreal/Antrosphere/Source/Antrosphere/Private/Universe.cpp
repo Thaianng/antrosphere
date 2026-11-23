@@ -1069,6 +1069,7 @@ void AUniverse::LoadComets()
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoFill"))) bTerrainFill = false;
 	FParse::Value(FCommandLine::Get(), TEXT("-SkyEV="), SkyEV);
 	{ FString Mk; if (FParse::Value(FCommandLine::Get(), TEXT("-Markers="), Mk, false)) SetMarkers(Mk); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("Radar"))) bRadar = true;
 	{ FString Cb; if (FParse::Value(FCommandLine::Get(), TEXT("-Cutaway="), Cb)) CutawayBody = FName(*Cb); }
 	FParse::Value(FCommandLine::Get(), TEXT("-Fill="), TerrainFillFraction);
 }

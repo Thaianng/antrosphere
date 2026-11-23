@@ -834,6 +834,8 @@ void AUniverse::PlaceGround()
 	GroundPatch->SetWorldLocationAndRotation(ToScene(CraftKmOf(ActiveCraft)), Rot);
 	GroundPatch->SetVisibility(true);
 	GroundShade->SetScalarParameterValue("Enhanced", bEnhancedColour ? 1.f : 0.f);
+	GroundShade->SetScalarParameterValue("RadarOn", bRadar ? 1.f : 0.f);
+	GroundShade->SetScalarParameterValue("RadarNits", float(FMath::Max(WhiteNits, 1e-3) * 0.7));
 	// sunlight scattered off sunlit slopes into the shadows (no air: the only fill). Estimate: walls of albedo ~0.1 filling
 	// ~10 % of a shadowed point's sky give it ~1 % of the direct illuminance (README); fades as the Sun sets at the centre
 	{

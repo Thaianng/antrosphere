@@ -183,7 +183,30 @@ fill = custom(m, "float d = saturate(dot(Parameters.WorldNormal, normalize(Dir.x
              ["Base", "Fill", "Dir", "Norm"], F3, -300, 500, "terrain bounce fill")
 wire(fill, [(base, "", "Base"), (scalar(m, "FillNits", 0.0, -600, 550), "", "Fill"),
             (vec(m, "FillDir", (0, 0, 1, 0), -600, 600), "", "Dir"), (scalar(m, "FillNorm", 1.0, -600, 650), "", "Norm")])
-MEL.connect_material_property(fill, "", MP.MP_EMISSIVE_COLOR)
+# Arecibo radar of the north pole (py/prep_radar.py, polar stereographic, R 2439.7 km, 287.575 m/px, 2904²) as an
+# illustrative glow (RadarOn; RadarNits from the C++ side = a fraction of the exposure's white): radar-bright = ice
+radar_tex = import_file(UNREAL_DIR / "source" / "universe" / "T_Radar_NPole.png", f"{D}/Textures", "T_Radar_NPole")
+radar_tex.set_editor_property("srgb", False)
+radar_tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+radar_tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+radar_tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+radar_tex.set_editor_property("never_stream", True)
+EAL.save_loaded_asset(radar_tex)
+radar = custom(m, "float3 g = float3(P.x, -P.y, P.z);" + chr(10) + ""
+                  "float3 d = normalize(N.xyz * RCm + g);" + chr(10) + ""
+                  "float colat = acos(clamp(d.z, -1.0, 1.0)); float lon = atan2(d.y, d.x);" + chr(10) + ""
+                  "float rho = 2.0 * 2439700.0 * tan(colat * 0.5);" + chr(10) + ""
+                  "float2 uv = float2((rho * sin(lon) + 417558.89) / 287.575, (417558.89 + rho * cos(lon)) / 287.575) / 2904.0;" + chr(10) + ""
+                  "if (On < 0.5 || d.z < 0.98 || any(uv < 0.0) || any(uv > 1.0)) return float3(0, 0, 0);" + chr(10) + ""
+                  "float r = Tex.SampleLevel(TexSampler, uv, 0).r;" + chr(10) + ""
+                  "return float3(1.0, 0.72, 0.18) * r * Nits;",
+               ["P", "N", "RCm", "Tex", "On", "Nits"], F3, -300, 800, "Arecibo radar glow (illustrative)")
+wire(radar, [(lp, "", "P"), (site_n, "", "N"), (scalar(m, "RadiusCm", 3.4e8, -1800, 950), "", "RCm"),
+             (tex_obj(m, "RadarMap", radar_tex, -700, 900, cs.SAMPLERTYPE_LINEAR_GRAYSCALE), "", "Tex"),
+             (scalar(m, "RadarOn", 0.0, -700, 1000), "", "On"), (scalar(m, "RadarNits", 0.0, -700, 1050), "", "Nits")])
+emis = custom(m, "return A + B;", ["A", "B"], F3, -100, 600, "fill + radar")
+wire(emis, [(fill, "", "A"), (radar, "", "B")])
+MEL.connect_material_property(emis, "", MP.MP_EMISSIVE_COLOR)
 MEL.connect_material_property(nrm, "", MP.MP_NORMAL)
 MEL.connect_material_property(scalar(m, "Roughness", 0.95, -300, 300), "", MP.MP_ROUGHNESS)
 MEL.connect_material_property(scalar(m, "Specular", 0.3, -300, 350), "", MP.MP_SPECULAR)

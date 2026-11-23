@@ -384,6 +384,11 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   Mercury crust / mantle to 0.985 / liquid outer core from 0.85 (NASA ~85 %, Hauck et al. 2013 2020 km) / solid inner
   core 0.42 (model-dependent); Earth PREM 0.995 / 0.546 / 0.192. The cut body drops its SkyAtmosphere and clouds.
 
+- Illustrative radar (`-Radar`, path key `"radar": true`): the Arecibo S-band north-pole composite (Harmon et al.
+  2011, as shipped with PGDA Barker et al. 2022; py/prep_radar.py → T_Radar_NPole) glows gold over a ground site above
+  ~80°N (M_Ground's emission, 0.7 × white): radar-bright = the ice deposits in Kandinsky and its neighbours. Label "minh
+  hoạ · ra đa Arecibo".
+
 ## Filming: camera paths → Movie Render Queue
 
 Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no

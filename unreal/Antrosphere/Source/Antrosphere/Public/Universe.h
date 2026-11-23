@@ -80,6 +80,8 @@ public:
 	// illustrative cutaway ("minh hoạ"): a 90° orange-slice wedge out of the body facing the camera, its edge on the spin
 	// axis, the two cut faces painted with the interior layers (UpdateCutaway). -Cutaway=<body id>, path key "cutaway"
 	FName CutawayBody;
+	// illustrative: Arecibo radar brightness of the north pole glowing over a ground site there (-Radar, path "radar")
+	bool bRadar = false;
 	FString MarkerSpec;
 	// illustrative: the sky (stars, Milky Way, deep sky) exposed on its own at SkyEV like a double exposure, when the frame's
 	// exposure is brighter than that (a sunlit ground hides every star). 1e9 = off (the physical sky). -SkyEV=<ev>, path "sky_ev"

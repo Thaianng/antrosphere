@@ -91,6 +91,7 @@ bool FCameraPath::Load(const FString& File)
 		O->TryGetNumberField(TEXT("sky_ev"), K.SkyEV);
 		O->TryGetStringField(TEXT("markers"), K.Markers);
 		O->TryGetStringField(TEXT("cutaway"), K.Cutaway);
+		O->TryGetBoolField(TEXT("radar"), K.bRadar);
 		O->TryGetBoolField(TEXT("orbits"), K.bOrbits);
 		O->TryGetBoolField(TEXT("lock"), K.bLock);
 		if (!O->TryGetNumberField(TEXT("lock_jd"), K.LockJD)) K.LockJD = K.JD;
@@ -154,6 +155,7 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	U->bGlare = S.bGlare;
 	U->SkyEV = S.SkyEV;
 	U->SetMarkers(S.Markers);
+	U->bRadar = S.bRadar;
 	U->CutawayBody = S.Cutaway.IsEmpty() ? NAME_None : FName(*S.Cutaway);
 	U->bShowOrbits = S.bOrbits;
 
