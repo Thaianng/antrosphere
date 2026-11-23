@@ -174,7 +174,8 @@ void MercurySodium::Build(const FSodiumModel& M, double JD, TArray<FCometParticl
 			if (Along > 0 && (Off - Along * Out1).SizeSquared() < RMercury * RMercury) Gp = 0;   // in the shadow: dark
 			const double N = M.Source * DAge / NL * Survive;
 			// width: the release's own spread (~0.5 km/s × age) and the gap to the next release along the tail
-			const double Sigma = FMath::Max3(300.0 + 0.5 * Age * 0.4, 0.6 * (V - V0).Size() * DAge, 250.0);
+			// a puff of same-age atoms spreads at their ~1 km/s launch-speed scatter (smooths the sampling into a continuous tail)
+			const double Sigma = FMath::Max3(300.0 + 1.0 * Age, 0.6 * (V - V0).Size() * DAge, 250.0);
 			Out.Add({Off, Sigma, N * Gp * CdPerPhoton, Na});
 			// side-on column brightness 1e6 km down the tail: R = Σ N g G2D / 1e10 (G2D per m²)
 			const FVector Q = P - Probe;
