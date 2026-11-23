@@ -90,6 +90,7 @@ bool FCameraPath::Load(const FString& File)
 		O->TryGetBoolField(TEXT("glare"), K.bGlare);
 		O->TryGetNumberField(TEXT("sky_ev"), K.SkyEV);
 		O->TryGetStringField(TEXT("markers"), K.Markers);
+		O->TryGetStringField(TEXT("cutaway"), K.Cutaway);
 		O->TryGetBoolField(TEXT("orbits"), K.bOrbits);
 		O->TryGetBoolField(TEXT("lock"), K.bLock);
 		if (!O->TryGetNumberField(TEXT("lock_jd"), K.LockJD)) K.LockJD = K.JD;
@@ -153,6 +154,7 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	U->bGlare = S.bGlare;
 	U->SkyEV = S.SkyEV;
 	U->SetMarkers(S.Markers);
+	U->CutawayBody = S.Cutaway.IsEmpty() ? NAME_None : FName(*S.Cutaway);
 	U->bShowOrbits = S.bOrbits;
 
 	// time runs linearly between keys (as it ran while recording)

@@ -372,6 +372,12 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   `used_with_instanced_static_meshes` or the engine swaps in its grey default) a few pixels thick at the body's
   distance, at 0.9 × the exposure's white so the colour holds under any EV. Label such shots "minh hoạ".
 
+- Illustrative cutaway (`-Cutaway=mercury`, path key `"cutaway"`): a 90° orange-slice wedge out of the body, its edge on
+  the spin axis, opening towards the camera (M_Planet's opacity mask: CutOn/CutA/CutB in the mesh frame). The two cut
+  faces are half discs (UpdateCutaway, M_CutCap: vertex-colour layers, lit by the Sun on the face, 0.6 × white). Layers:
+  Mercury crust / mantle to 0.985 / liquid outer core from 0.85 (NASA ~85 %, Hauck et al. 2013 2020 km) / solid inner
+  core 0.42 (model-dependent); Earth PREM 0.995 / 0.546 / 0.192. The cut body drops its SkyAtmosphere and clouds.
+
 ## Filming: camera paths → Movie Render Queue
 
 Frame a shot in the explorer, then render it offline with MRQ (temporal sub-samples: clean AA and real motion blur, no

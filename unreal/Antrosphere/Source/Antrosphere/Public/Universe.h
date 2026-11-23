@@ -77,6 +77,9 @@ public:
 	// illustrative markers (labelled "minh hoạ" in films): "<body>:axis" spin axis through the poles, "<body>:stake@lon[,lat]"
 	// a red stake standing on that body-fixed point, "<body>:equator"; ';'-separated. -Markers="…", path key "markers"
 	void SetMarkers(const FString& Spec);
+	// illustrative cutaway ("minh hoạ"): a 90° orange-slice wedge out of the body facing the camera, its edge on the spin
+	// axis, the two cut faces painted with the interior layers (UpdateCutaway). -Cutaway=<body id>, path key "cutaway"
+	FName CutawayBody;
 	FString MarkerSpec;
 	// illustrative: the sky (stars, Milky Way, deep sky) exposed on its own at SkyEV like a double exposure, when the frame's
 	// exposure is brighter than that (a sunlit ground hides every star). 1e9 = off (the physical sky). -SkyEV=<ev>, path "sky_ev"
@@ -416,6 +419,10 @@ private:
 	void DrawMarkers();
 	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> MarkerMeshes;   // axis, stake, equator
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> MarkerShades;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> CutCaps;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CutShade;
+	int32 CutShown = INDEX_NONE;
+	void UpdateCutaway();
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Meshes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Shades;   // keeps FDrawn's material instances alive
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> EarthLit;

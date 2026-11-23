@@ -19,3 +19,23 @@ MEL.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 MEL.recompile_material(m)
 EAL.save_loaded_asset(m)
 log("M_Marker")
+
+# M_CutCap: the cut faces of an illustrative cutaway (AUniverse::UpdateCutaway), layer colours in the vertex colours
+c = fresh_material("M_CutCap", "/Game/Universe/Materials")
+c.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+c.set_editor_property("two_sided", True)
+# lit by the Sun on the cut face like a real slab (two-sided: the normal faces the viewer), never quite black
+cem = custom(c, "float3 n = normalize(N); if (dot(n, V) < 0) n = -n;" + chr(10) +
+                "return C.rgb * Nits * (0.3 + 0.7 * saturate(dot(n, normalize(S.xyz))));",
+             ["C", "Nits", "N", "V", "S"], F3, -300, 0, "layer colour, cd/m2")
+MEL.connect_material_expressions(MEL.create_material_expression(c, unreal.MaterialExpressionVertexNormalWS, -700, 300), "", cem, "N")
+MEL.connect_material_expressions(MEL.create_material_expression(c, unreal.MaterialExpressionCameraVectorWS, -700, 400), "", cem, "V")
+sd = MEL.create_material_expression(c, unreal.MaterialExpressionVectorParameter, -700, 500)
+sd.set_editor_property("parameter_name", "SunDir")
+MEL.connect_material_expressions(sd, "", cem, "S")
+MEL.connect_material_expressions(MEL.create_material_expression(c, unreal.MaterialExpressionVertexColor, -700, 0), "", cem, "C")
+MEL.connect_material_expressions(scalar(c, "Nits", 1.0, -700, 200), "", cem, "Nits")
+MEL.connect_material_property(cem, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+MEL.recompile_material(c)
+EAL.save_loaded_asset(c)
+log("M_CutCap")

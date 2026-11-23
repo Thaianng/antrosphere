@@ -1069,6 +1069,7 @@ void AUniverse::LoadComets()
 	if (FParse::Param(FCommandLine::Get(), TEXT("NoFill"))) bTerrainFill = false;
 	FParse::Value(FCommandLine::Get(), TEXT("-SkyEV="), SkyEV);
 	{ FString Mk; if (FParse::Value(FCommandLine::Get(), TEXT("-Markers="), Mk, false)) SetMarkers(Mk); }
+	{ FString Cb; if (FParse::Value(FCommandLine::Get(), TEXT("-Cutaway="), Cb)) CutawayBody = FName(*Cb); }
 	FParse::Value(FCommandLine::Get(), TEXT("-Fill="), TerrainFillFraction);
 }
 
@@ -1242,7 +1243,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 	for (int32 I = 0; I < Drawn_.Num(); ++I)
 	{
 		const double D = (PosKm[I] - CamKm).Size();
-		if (Drawn_[I].Mesh && HasSkyAtmosphere(List[I]) && D <= NearKm && D < 40.0 * List[I].RadiusKm && D < AtmoD)
+		if (Drawn_[I].Mesh && HasSkyAtmosphere(List[I]) && List[I].Id != CutawayBody && D <= NearKm && D < 40.0 * List[I].RadiusKm && D < AtmoD)
 		{
 			AtmoBody = I;
 			AtmoD = D;
@@ -1335,6 +1336,7 @@ void AUniverse::Place(const FVector& CamKm, int32 LitBody)
 
 	DrawOrbits();
 	DrawMarkers();
+	UpdateCutaway();
 	UpdateComets();
 	UpdateSodium();
 
@@ -1812,6 +1814,99 @@ void AUniverse::DrawMarkers()
 		if (Xf[K].Num()) MarkerMeshes[K]->AddInstances(Xf[K], false, true);
 		MarkerShades[K]->SetScalarParameterValue("Nits", float(FMath::Max(WhiteNits, 1e-3) * 0.9));   // brightest channel ~ white: a red stake reads red
 	}
+}
+
+void AUniverse::UpdateCutaway()
+{
+	const int32 Want = CutawayBody.IsNone() ? INDEX_NONE : Bodies.Find(CutawayBody);
+	if (CutShown != INDEX_NONE && CutShown != Want && Drawn_.IsValidIndex(CutShown))
+	{
+		if (Drawn_[CutShown].Shade) Drawn_[CutShown].Shade->SetScalarParameterValue("CutOn", 0.f);
+		if (Drawn_[CutShown].Clouds) Drawn_[CutShown].Clouds->SetVisibility(true);
+	}
+	CutShown = Want;
+	if (Want == INDEX_NONE || !Drawn_.IsValidIndex(Want) || !Drawn_[Want].Mesh || !Drawn_[Want].Shade)
+	{
+		if (CutCaps) CutCaps->SetVisibility(false);
+		return;
+	}
+	if (!CutCaps)
+	{
+		CutCaps = NewObject<UProceduralMeshComponent>(this);
+		CutCaps->SetupAttachment(GetRootComponent());
+		CutCaps->SetCastShadow(false);
+		CutCaps->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		CutCaps->bUseAsyncCooking = false;
+		CutCaps->RegisterComponent();
+		if (UMaterialInterface* M = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_CutCap")))
+		{
+			CutShade = UMaterialInstanceDynamic::Create(M, this);
+			CutCaps->SetMaterial(0, CutShade);
+		}
+		else UE_LOG(LogUniverse, Warning, TEXT("Cutaway: no M_CutCap (run py/build_markers.py)"));
+	}
+	const FDrawn& Dr = Drawn_[Want];
+	// layers, outer radius as a fraction of the body's, outer → inner (models: Mercury Hauck et al. 2013 / NASA ~85 %
+	// core, inner-core size model-dependent; Earth PREM). Colours are illustrative.
+	struct FLayer { double R; FLinearColor Col; };
+	const FLinearColor Crust(0.22f, 0.20f, 0.19f), Mantle(0.42f, 0.17f, 0.07f), Outer(1.0f, 0.36f, 0.04f), Inner(1.0f, 0.70f, 0.28f);
+	TArray<FLayer> Lay;
+	const FName Id = Bodies.Bodies()[Want].Id;
+	if (Id == FName("earth")) Lay = {{1.0, Crust}, {0.995, Mantle}, {0.546, Outer}, {0.192, Inner}};
+	else if (Id == FName("mercury")) Lay = {{1.0, Crust}, {0.985, Mantle}, {0.85, Outer}, {0.42, Inner}};
+	else Lay = {{1.0, Crust}, {0.99, Mantle}, {0.5, Outer}};
+	const FVector Pole = Dr.Pole.GetSafeNormal();
+	FVector V = (-Dr.Location).GetSafeNormal();
+	FVector Vh = (V - Pole * FVector::DotProduct(V, Pole)).GetSafeNormal();
+	if (Vh.IsNearlyZero()) Vh = FVector::CrossProduct(Pole, FVector::RightVector).GetSafeNormal();
+	const FVector S = FVector::CrossProduct(Pole, Vh).GetSafeNormal();
+	const FVector A = (Vh + S).GetSafeNormal(), B = (Vh - S).GetSafeNormal();
+	const FQuat Q = Dr.Mesh->GetComponentQuat();
+	const FVector Al = Q.UnrotateVector(A), Bl = Q.UnrotateVector(B);
+	Dr.Shade->SetVectorParameterValue("CutA", FLinearColor(Al.X, Al.Y, Al.Z, 1));
+	Dr.Shade->SetVectorParameterValue("CutB", FLinearColor(Bl.X, Bl.Y, Bl.Z, 0));
+	Dr.Shade->SetScalarParameterValue("CutOn", 1.f);
+	if (Dr.Clouds) Dr.Clouds->SetVisibility(false);
+	// two half discs: in plane ⟂A spanned by Pole and B (facing +A), in plane ⟂B spanned by Pole and A (facing +B)
+	TArray<FVector> Vt, Nrm;
+	TArray<int32> Tri;
+	TArray<FLinearColor> Col;
+	constexpr int32 Seg = 96;
+	const double R = Dr.Radius * 0.999;
+	for (int32 Cap = 0; Cap < 2; ++Cap)
+	{
+		const FVector In = Cap == 0 ? B : A, Face = Cap == 0 ? A : B;
+		for (int32 L = 0; L < Lay.Num(); ++L)
+		{
+			const double R0 = Lay[L].R * R, R1 = (L + 1 < Lay.Num() ? Lay[L + 1].R : 0.0) * R;
+			const FLinearColor C0 = Lay[L].Col, C1 = Lay[L].Col * 1.12f;   // a little brighter inwards
+			const int32 Base = Vt.Num();
+			for (int32 K = 0; K <= Seg; ++K)
+			{
+				const double T = PI * K / Seg;
+				const FVector D = Pole * FMath::Cos(T) + In * FMath::Sin(T);
+				Vt.Add(Dr.Location + D * R0); Col.Add(C0); Nrm.Add(Face);
+				Vt.Add(Dr.Location + D * R1); Col.Add(C1); Nrm.Add(Face);
+			}
+			for (int32 K = 0; K < Seg; ++K)
+			{
+				const int32 I0 = Base + 2 * K;
+				Tri.Append({I0, I0 + 2, I0 + 1, I0 + 1, I0 + 2, I0 + 3});
+			}
+		}
+	}
+	TArray<FVector2D> Uv;
+	TArray<FProcMeshTangent> Tan;
+	TArray<FColor> Empty;
+	CutCaps->CreateMeshSection_LinearColor(0, Vt, Tri, Nrm, Uv, Col, Tan, false);
+	if (CutShade)
+	{
+		const int32 Sun = Bodies.Find("sun");
+		const FVector ToSun = Astro::ToUnreal(PosKm[Sun] - PosKm[Want]).GetSafeNormal();
+		CutShade->SetScalarParameterValue("Nits", float(FMath::Max(WhiteNits, 1e-3) * 0.6));
+		CutShade->SetVectorParameterValue("SunDir", FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, 0));
+	}
+	CutCaps->SetVisibility(true);
 }
 
 bool AUniverse::Drawn(int32 Body, FVector& OutLocation, double& OutRadius) const

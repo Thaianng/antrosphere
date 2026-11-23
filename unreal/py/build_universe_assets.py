@@ -155,9 +155,14 @@ MEL.connect_material_property(phot, "", MP.MP_EMISSIVE_COLOR)
 # A terrain site (py/prep_sites.py) draws its own ground over a cap of the globe: the globe leaves that cap out
 # (HoleDir: the cap centre in the mesh frame, HoleCos: cos of its angular radius; 2 = no hole).
 m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
-hole = custom(m, "return dot(normalize(P), D.xyz) > C ? 0.0 : 1.0;", ["P", "D", "C"], F1, -300, 700, "terrain-site hole")
+# An illustrative cutaway (AUniverse::UpdateCutaway) also leaves out the 90° wedge where both CutA·n > 0 and CutB·n > 0
+# (mesh frame; CutOn = 1 turns it on).
+hole = custom(m, "float3 n = normalize(P);" + chr(10) +
+                 "if (On > 0.5 && dot(n, A.xyz) > 0.0 && dot(n, B.xyz) > 0.0) return 0.0;" + chr(10) +
+                 "return dot(n, D.xyz) > C ? 0.0 : 1.0;", ["P", "D", "C", "A", "B", "On"], F1, -300, 700, "terrain-site hole, cutaway")
 wire(hole, [(node(m, unreal.MaterialExpressionLocalPosition, -700, 700), "", "P"), (vec(m, "HoleDir", (0, 0, 1, 0), -700, 760), "", "D"),
-            (scalar(m, "HoleCos", 2.0, -700, 820), "", "C")])
+            (scalar(m, "HoleCos", 2.0, -700, 820), "", "C"), (vec(m, "CutA", (0, 0, 0, 0), -700, 880), "", "A"),
+            (vec(m, "CutB", (0, 0, 0, 0), -700, 940), "", "B"), (scalar(m, "CutOn", 0.0, -700, 1000), "", "On")])
 MEL.connect_material_property(hole, "", MP.MP_OPACITY_MASK)
 MEL.recompile_material(m); EAL.save_loaded_asset(m)
 
