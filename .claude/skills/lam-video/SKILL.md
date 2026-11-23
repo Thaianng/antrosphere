@@ -162,6 +162,17 @@ Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server)
 
 Với cú máy bám tàu, render đủ số khung theo thời lượng đã chốt. Khi dùng lại cảnh ở cùng tốc độ khung hình, lấy một dải khung liên tiếp. Nếu cần đổi tốc độ máy trong cảnh tự dựng, ưu tiên chỉnh chuyển động máy rồi render theo thời lượng mới. Ghi nguồn trên hình và dùng nhãn phù hợp cho tư liệu quay thật, ảnh quan sát và cảnh tái dựng.
 
+## 4c. Quay bằng Unreal / Antrosphere (phim dài từ 22/11)
+
+Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một đường máy `unreal/paths/<tên>.json` (khoá máy lấy từ tour `./explore.sh -Tour=… -TourPath=`, render bằng `./path_render.sh`). Mẫu: `videos/SAO-THUY/TT-02/tools/shots.py` (`tour_key`, `key_at`, `write_path`, `render`), `shots_v2.py` (cảnh dựng bằng toán quỹ đạo), `teaser.py` (hậu kỳ + trộn tiếng).
+- **Không đường quỹ đạo** (`"orbits": false`); quỹ đạo cần nói thì vẽ một đường minh hoạ riêng.
+- **Mặt đất phải có khối** (bạn chê 23/11 "mặt đất phẳng quá"): DEM thật không có gì nhỏ hơn ô lưới (250 m–2 km), ảnh dán chỉ đổi sáng không đổ bóng. Mọi cảnh sát mặt đất bật `"craters": 2` (đồi, sống núi, hố 30 m–10 km, nhãn "địa hình chi tiết · minh hoạ"); máy cách điểm site ≥ ~1 km (địa hình nhô lên vài trăm mét). **Mặt Trời thấp (≤ 10°) mới thấy gồ ghề**; trưa nắng gắt thì phẳng như ảnh thật — dùng cho cảnh "nóng", bù bằng hiệu ứng không khí nóng.
+- **Tua thời gian** (`lock` + `lock_jd` = jd khoá đầu, các khoá khác chỉ đổi `jd`): thêm bộ đếm nhỏ "+N ngày Trái Đất". Hiện tượng lạ cần giải thích (bình minh kép) **không** nhét vào đoạn dựng nhanh: tua 20 ngày vào 3 s ra Mặt Trời nhấp nhô vô nghĩa, mặt đất đen lóe sáng giống núi lửa (bạn hỏi 23/11). Hình đoạn dựng nhanh phải khớp đúng câu đang đọc.
+- **Phơi sáng**: render sạch (`r.BloomQuality 0`, glare tắt), quầng sáng/lóa/chớp làm ở hậu kỳ. Lóa ống kính quanh Mặt Trời (quầng + vệt ngang) là hiệu ứng máy quay, được phép. Cảnh có Mặt Trời trong khung: khung 2.39:1 ăn mất ~13% trên/dưới, tính fov dọc trước.
+- **Nhịp kiểu trailer** (cold open, hook Reel, thẻ chương; `trailer-style`): mạch "hé lộ" — Mặt Trời ló khỏi rìa rọi sáng dần hành tinh (máy lượn từ phía đêm sang phía ngày, lưỡi liềm rộng dần), rồi mặt đất sáng dần (tua bình minh), rồi cú chốt (số lớn + hiệu ứng). Chớp trắng + braam/boom ở cú cắt lớn, rung nhẹ ≤ 0,3 s (chỉ rung dọc, viền đen che hàng cuộn). Kết: dựng nhanh dần (tốc độ phát tăng trong từng cảnh), rồi một loạt 10–14 khung chớp 8 → 2 khung mỗi cảnh, âm thanh dâng tới đỉnh, màn đen + boom + tên phim.
+- **Nhãn minh hoạ có viền tối** (stroke 2 px): chữ trắng mảnh biến mất trên đất sáng.
+- **Tiết kiệm thời gian**: thử góc bằng tour still (~20 s) hoặc path 640×360 temporal 1 trước; chỉ render 1280×720 T4 để duyệt, 1920×1080 T8 bản cuối chạy đêm. Cảnh mẫu (bình minh quỹ đạo, tua bình minh mặt đất, đẩy máy sát đất, mặt cắt) là hàm trong `shots_v2.py`: phim sau đổi tham số, không viết lại.
+
 ## 5. Kỹ thuật project (three.js)
 
 - Project mới: chép tooling từ tập gần nhất (`videos/<ĐỀ-TÀI>/<MÃ>/`: `tools/`, `src/main.ts`, `vite.config.ts` đổi port + cache). `Film.set(t,camera,vertical,force?)` trả View; HUD vẽ canvas.
