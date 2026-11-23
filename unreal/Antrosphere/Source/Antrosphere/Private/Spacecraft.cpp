@@ -276,6 +276,18 @@ bool AUniverse::CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated) con
 	return false;
 }
 
+bool AUniverse::CraftHelioKm(int32 I, double AtJD, FVector& OutRelSunKm) const
+{
+	if (!Crafts.IsValidIndex(I) || !CraftTracks.IsValidIndex(Crafts[I].Track)) return false;
+	const FCraftTrack& T = CraftTracks[Crafts[I].Track];
+	if (T.Kind != 0) return false;
+	const int32 Sun = Bodies.Find("sun");
+	const double Ms = UnixMs(AtJD);
+	for (const FTrackSeg& S : T.Segs)
+		if (S.Body == Sun && TableAt(S, Ms, OutRelSunKm)) return true;
+	return false;
+}
+
 FString AUniverse::CraftPlaceText(int32 I) const
 {
 	if (!Crafts.IsValidIndex(I)) return FString();

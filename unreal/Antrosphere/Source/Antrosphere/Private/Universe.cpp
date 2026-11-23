@@ -1724,6 +1724,21 @@ void AUniverse::SetMarkers(const FString& Spec)
 		FString B, What;
 		if (!P.TrimStartAndEnd().Split(TEXT(":"), &B, &What)) continue;
 		FMarker M;
+		if (B == TEXT("craft"))
+		{
+			// craft:<id>:trail@<jd0> (its Sun-centred path from jd0 to now) | craft:<id>:dot@<jd> (where it was then)
+			FString Id, Rest;
+			if (!What.Split(TEXT(":"), &Id, &Rest)) continue;
+			M.Craft = CraftIndex(Id);
+			if (M.Craft == INDEX_NONE) { UE_LOG(LogUniverse, Warning, TEXT("Marker: no craft %s"), *Id); continue; }
+			FString K2, A2;
+			Rest.Split(TEXT("@"), &K2, &A2);
+			M.Kind = K2 == TEXT("trail") ? 4 : 5;
+			M.LonDeg = FCString::Atod(*A2);   // the date (JD)
+			M.Body = Bodies.Find("sun");
+			Markers.Add(M);
+			continue;
+		}
 		M.Body = Bodies.Find(FName(*B));
 		if (M.Body == INDEX_NONE) { UE_LOG(LogUniverse, Warning, TEXT("Marker: no body %s"), *B); continue; }
 		FString Kind = What, Args;
@@ -1749,12 +1764,14 @@ void AUniverse::DrawMarkers()
 		UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 		UMaterialInterface* Mat = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Marker"));
 		if (!Cyl || !Mat) { UE_LOG(LogUniverse, Warning, TEXT("Markers: no cylinder / M_Marker (run py/build_markers.py)")); Markers.Reset(); return; }
-		const FLinearColor Cols[4] = {FLinearColor(0.7f, 0.85f, 1.0f), FLinearColor(1.0f, 0.05f, 0.02f), FLinearColor(1.0f, 0.7f, 0.25f), FLinearColor(0.25f, 0.75f, 1.0f)};
-		for (int32 K = 0; K < 4; ++K)
+		const FLinearColor Cols[6] = {FLinearColor(0.7f, 0.85f, 1.0f), FLinearColor(1.0f, 0.05f, 0.02f), FLinearColor(1.0f, 0.7f, 0.25f), FLinearColor(0.25f, 0.75f, 1.0f),
+			FLinearColor(1.0f, 0.72f, 0.3f), FLinearColor(1.0f, 1.0f, 1.0f)};
+		UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		for (int32 K = 0; K < 6; ++K)
 		{
 			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this);
 			Ism->SetupAttachment(GetRootComponent());
-			Ism->SetStaticMesh(Cyl);
+			Ism->SetStaticMesh(K == 5 && Ball ? Ball : Cyl);
 			Ism->SetCastShadow(false);
 			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Ism->SetMobility(EComponentMobility::Movable);
@@ -1767,9 +1784,45 @@ void AUniverse::DrawMarkers()
 		}
 	}
 	TArray<TArray<FTransform>> Xf;
-	Xf.SetNum(4);
+	Xf.SetNum(6);
 	for (const FMarker& M : Markers)
 	{
+		if (M.Kind >= 4)
+		{
+			// a probe's path round the Sun (Horizons), drawn up to now; a dot where it was at a date, once that date is past
+			const int32 SunI = Bodies.Find("sun");
+			if (!PosKm.IsValidIndex(SunI)) continue;
+			auto PxAt = [&](const FVector& Sc) { return FMath::Max(PixelRadians, 2e-4) * Sc.Size(); };
+			if (M.Kind == 5)
+			{
+				FVector Rel;
+				if (JD < M.LonDeg || !CraftHelioKm(M.Craft, M.LonDeg, Rel)) continue;
+				const FVector P = ToScene(PosKm[SunI] + Rel);
+				const double W = 9.0 * PxAt(P);
+				Xf[5].Add(FTransform(FQuat::Identity, P, FVector(W / 100.0)));
+				continue;
+			}
+			const double J1 = JD;
+			const int32 N = 1200;
+			FVector Prev;
+			bool bHave = false;
+			for (int32 K = 0; K <= N; ++K)
+			{
+				const double Jk = FMath::Lerp(M.LonDeg, J1, double(K) / N);
+				FVector Rel;
+				if (Jk > J1 || !CraftHelioKm(M.Craft, Jk, Rel)) { bHave = false; continue; }
+				const FVector P = ToScene(PosKm[SunI] + Rel);
+				if (bHave)
+				{
+					const FVector D = P - Prev;
+					Xf[4].Add(FTransform(FRotationMatrix::MakeFromZ(D.GetSafeNormal()).ToQuat(), (P + Prev) * 0.5,
+						FVector(2.0 * PxAt(P) / 100.0, 2.0 * PxAt(P) / 100.0, D.Size() / 100.0)));
+				}
+				Prev = P;
+				bHave = true;
+			}
+			continue;
+		}
 		// in the scene as drawn (distances are compressed far away: work from the body's drawn centre and radius)
 		if (!PosKm.IsValidIndex(M.Body) || !Drawn_.IsValidIndex(M.Body) || !Drawn_[M.Body].Mesh) continue;
 		const FVector C = Drawn_[M.Body].Location;

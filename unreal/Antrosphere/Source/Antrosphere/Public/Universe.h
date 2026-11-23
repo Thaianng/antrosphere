@@ -258,6 +258,8 @@ public:
 	/** The craft's real position at the current time, if its track covers it (heliocentric ecliptic km).
 	 *  OutExtrapolated: a satellite read past its TLE table (two-body from the nearest row). */
 	bool CraftTrackKm(int32 I, FVector& OutKm, bool* OutExtrapolated = nullptr) const;
+	// a probe's Sun-centred position at any date from its Horizons table (no flyby blending): trails
+	bool CraftHelioKm(int32 I, double AtJD, FVector& OutRelSunKm) const;
 	/** Where the craft is shown, in Vietnamese: real (and from what) or representative, and its height or distance. */
 	FString CraftPlaceText(int32 I) const;
 
@@ -414,7 +416,7 @@ private:
 	TArray<double> PhaseAlpha;                                     // degrees
 	TMap<FName, TArray<double>> PhaseDmag;                         // Δmag(α), Data/phase_curves.json
 	UPROPERTY() TObjectPtr<ULineBatchComponent> OrbitLines;
-	struct FMarker { int32 Body = INDEX_NONE; int32 Kind = 0; double LonDeg = 0, LatDeg = 0; };
+	struct FMarker { int32 Body = INDEX_NONE; int32 Craft = INDEX_NONE; int32 Kind = 0; double LonDeg = 0, LatDeg = 0; };
 	TArray<FMarker> Markers;
 	void DrawMarkers();
 	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> MarkerMeshes;   // axis, stake, equator

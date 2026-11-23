@@ -374,6 +374,9 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   `field` = an illustrative magnetosphere: dipole lines r = L cos²λ (L 1.35/1.7/2.2, six meridians) about the spin axis,
   Mercury's centred 0.2 R north (Anderson et al. 2011), squeezed ×0.72 on the day side and drawn out into a tail on the
   night side. A shape, not a field model: film it side-on with the Sun to one side.
+  `craft:<id>:trail@<jd0>` = a probe's Sun-centred path from its Horizons table (no flyby blending) from jd0 up to the
+  current date, so it grows through a time-lapse; `craft:<id>:dot@<jd>` = a white ball where it was then, once that
+  date is past (flybys).
 
 - Illustrative cutaway (`-Cutaway=mercury`, path key `"cutaway"`): a 90° orange-slice wedge out of the body, its edge on
   the spin axis, opening towards the camera (M_Planet's opacity mask: CutOn/CutA/CutB in the mesh frame). The two cut
