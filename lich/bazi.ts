@@ -2,6 +2,7 @@ import { bazi, baziTerms, baziRelations, cleanBazi, annualPillar, tenGod, termNa
 import { CAN, CHI, fromLunar } from '../src/lunar.ts'
 import { cityField, tzLabel } from './starmap.ts'
 import { shareButton } from './share.ts'
+import { AI_INTRO, AI_ICONS, aiReadings } from './ai.ts'
 import './bazi.css'
 
 type Ctx = { VI: boolean; L: (en: string, vi: string) => string; LOCALE: string }
@@ -44,6 +45,7 @@ export function initBazi({ VI, L, LOCALE }: Ctx): void {
     'bz-method-title': ['How this chart is calculated', 'Lá số này được tính thế nào?'],
     'bz-method-note': ['Year changes at the instant of Start of Spring; months change at the twelve Jie solar terms. Day and hour use your selected local clock. Luck cycles use the year stem and gender, with three days to a year and minute-based conversion. These traditional interpretations are for reflection.', 'Năm đổi đúng thời điểm Lập xuân; tháng đổi theo 12 tiết. Ngày và giờ dùng hệ giờ bạn chọn tại nơi sinh. Đại vận xét can năm và giới tính, quy đổi ba ngày thành một năm theo khoảng cách tính đến phút. Phần diễn giải thuộc hệ thống truyền thống, dùng để tham khảo.'],
     'bz-forget': ['Clear this device’s saved chart', 'Xóa lá số đã lưu trên máy này'],
+    'bz-ai': ['Reading by AI', 'Luận giải bằng AI'], 'bz-ai-intro': AI_INTRO,
   }
   for (const [id, words] of Object.entries(texts)) $(id).textContent = L(...words)
   const options = (select: HTMLSelectElement, values: [string, string][]) => select.replaceChildren(...values.map(([value, label]) => new Option(label, value)))
@@ -166,13 +168,13 @@ export function initBazi({ VI, L, LOCALE }: Ctx): void {
     try { shown = bazi(input) } catch { showError(L('This chart could not be calculated. Check the birth details and try again.', 'Chưa tính được lá số này. Kiểm tra thông tin sinh rồi thử lại.')); return }
     shownName = name.value.trim().slice(0, 60); error.hidden = true
     try { localStorage.setItem(KEY, JSON.stringify({ ...input, name: shownName, place: place.value.trim().slice(0, 100), view: +view.value })) } catch { /* usable without storage */ }
-    render(shown)
+    render(shown); ai.sync(request())
     document.dispatchEvent(new CustomEvent('usage-complete', { detail: 'bazi' }))
     $('bz-result-title').focus({ preventScroll: true }); result.scrollIntoView({ block: 'start', behavior: 'auto' })
   }
   form.addEventListener('input', e => {
     error.hidden = true
-    if (e.target === view && shown && view.validity.valid && view.value) { renderYear(shown); return }
+    if (e.target === view && shown && view.validity.valid && view.value) { renderYear(shown); ai.sync(request()); return }
     if (shown) { shown = null; result.hidden = true; status.textContent = L('Birth details changed. Build the chart again to update it.', 'Thông tin sinh đã thay đổi. Lập lại lá số để cập nhật.'); status.hidden = false }
   })
   const fill = (b: Partial<BaziInput> & { name?: string; place?: string; view?: number }) => {
@@ -181,6 +183,22 @@ export function initBazi({ VI, L, LOCALE }: Ctx): void {
     if (b.view && b.view >= 1900 && b.view <= 2199) view.value = String(b.view)
     toggle()
   }
+  // The AI reading: the chart's input, the name and the year to read; the server works the chart out again.
+  const request = () => shown && +view.value >= 1900 && +view.value <= 2199 ? { kind: 'bazi', name: shownName, ...shown.input, time: shown.input.time ?? '', view: +view.value } : null
+  const ai = aiReadings({
+    ctx: { VI, L, LOCALE }, out: 'bz-ai-out', cta: 'bz-ai-cta', btn: 'bz-ai', saved: 'bz-ai-saved', kind: 'bazi', icons: AI_ICONS, request,
+    key: (b) => JSON.stringify([b.name, b.date, b.time, b.tz, b.gender, b.dayBoundary, b.clock, b.longitude, b.view]),
+    label: (b) => `${b.name || L('BaZi', 'Bát tự')} · ${b.date.split('-').reverse().join('/')}${b.time ? ` ${b.time}` : ''} · ${L('year', 'năm')} ${b.view}`,
+    open: (b) => {
+      fill({ ...b, time: b.time || null })
+      const input = cleanBazi({ date: b.date, time: b.time || null, tz: b.tz, gender: b.gender, dayBoundary: b.dayBoundary, clock: b.clock, longitude: b.longitude })
+      if (!input) return
+      try { shown = bazi(input) } catch { return }
+      shownName = b.name ?? ''; error.hidden = true; render(shown)
+    },
+    examples: [['What kind of work suits my Day Master?', 'Nhật chủ của tôi hợp với công việc nào?'], ['What should I focus on this year?', 'Năm nay tôi nên tập trung vào điều gì?'], ['How do I balance the elements I lack?', 'Tôi nên cân bằng hành còn thiếu thế nào?']],
+    note: ['Written by a language model from your chart, so it can be wrong. BaZi is a traditional system for reflection, not for telling the future. Kept in your account.', 'Do mô hình ngôn ngữ viết từ lá số của bạn, nên có thể sai. Bát tự là hệ thống truyền thống để suy ngẫm, không phải để đoán trước tương lai. Đã lưu trong tài khoản của bạn.'],
+  })
   $('bz-example').onclick = () => { fill({ date: '2000-01-07', time: '12:00', name: L('Example chart', 'Lá số minh họa'), gender: 'male' }); form.requestSubmit() }
   $('bz-forget').onclick = () => { try { localStorage.removeItem(KEY) } catch {} fill({}); shown = null; result.hidden = true; error.hidden = true; status.hidden = true; $('bz-empty').hidden = false; date.focus() }
   $('bz-share').append(shareButton(L, () => shown && ({

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { Solar } from 'lunar-typescript'
 import { bazi, baziTerms, cleanBazi, tenGod, annualPillar, equationOfTime, type BaziInput } from './bazi.ts'
+import { cleanBaziReading, baziFacts, baziRequest } from './bazi-reading.ts'
+import { askRequest } from './ask.ts'
 
 const birth = (o: Partial<BaziInput> = {}): BaziInput => ({ date: '2026-02-16', time: '12:00', tz: 420, gender: 'male', dayBoundary: 'zi', clock: 'civil', longitude: null, ...o })
 const names = (b: BaziInput) => bazi(b).stable.map(p => p?.name ?? null)
@@ -95,4 +97,16 @@ for (const invalid of [{ date: '2026-02-30' }, { date: '1899-01-01' }, { time: '
   assert.equal(cleanBazi({ ...birth(), ...invalid }), null, JSON.stringify(invalid))
 }
 assert.throws(() => bazi({ ...birth(), date: 'invalid' }))
+// the AI reading: the request is checked and the chart worked out again on the server; the facts carry the judgement steps
+const ask = { kind: 'bazi', name: 'An', date: '1990-06-01', time: '08:30', tz: 420, gender: 'male', dayBoundary: 'zi', clock: 'civil', longitude: null, view: 2026 }
+const rb = cleanBaziReading(ask)!
+assert.equal(rb.kind, 'bazi')
+const fv = baziFacts(rb, 'vi')
+for (const t of ['Năm: Canh Ngọ', 'Tháng: Tân Tỵ', 'Ngày: Đinh Dậu', 'Giờ: Giáp Thìn', 'Hỏa gặp tháng Hỏa → Vượng', 'Năm Ngọ (bản khí), Tháng Tỵ (bản khí)', 'Tỷ Kiếp 0/2, Thực Thương 0/3, Tài 2/2, Quan Sát 0/1, Ấn 1/1', 'Ất Dậu (can Thiên ấn, chi Thiên tài) ← có hiệu lực trong 2026']) assert.ok(fv.includes(t), t)
+const rbu = cleanBaziReading({ ...ask, time: '', gender: null })!
+assert.equal(rbu.time, '')
+assert.ok(baziFacts(rbu, 'en').includes('Luck cycles: not calculated'))
+for (const bad of [{ view: 1800 }, { view: 2026.5 }, { date: '2026-02-30' }, { time: '25:00' }, { clock: 'solar' }, { name: 'x'.repeat(61) }]) assert.equal(cleanBaziReading({ ...ask, ...bad }), null, JSON.stringify(bad))
+assert.ok(baziRequest(rb, 'en', 'm').messages[0].content.includes('Day Master'))
+assert.ok(askRequest(rb, 'vi', '## Tổng quan lá số\nx', [], 'Năm nay ra sao?', 'm').messages[1].content.startsWith('Lá số Bát tự:'))
 console.log('Bát tự: golden charts, all month boundaries, UTC offsets, Zi schools, unknown hours, solar time, Ten Gods and luck cycles passed.')
