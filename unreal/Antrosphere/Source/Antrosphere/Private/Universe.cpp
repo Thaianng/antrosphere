@@ -1731,6 +1731,7 @@ void AUniverse::SetMarkers(const FString& Spec)
 		if (Kind == TEXT("axis")) M.Kind = 0;
 		else if (Kind == TEXT("stake")) M.Kind = 1;
 		else if (Kind == TEXT("equator")) M.Kind = 2;
+		else if (Kind == TEXT("field")) M.Kind = 3;
 		else { UE_LOG(LogUniverse, Warning, TEXT("Marker: unknown %s"), *Kind); continue; }
 		FString Lon = Args, Lat;
 		if (Args.Split(TEXT(","), &Lon, &Lat)) M.LatDeg = FCString::Atod(*Lat);
@@ -1748,8 +1749,8 @@ void AUniverse::DrawMarkers()
 		UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 		UMaterialInterface* Mat = LoadAsset<UMaterialInterface>(TEXT("/Game/Universe/Materials/M_Marker"));
 		if (!Cyl || !Mat) { UE_LOG(LogUniverse, Warning, TEXT("Markers: no cylinder / M_Marker (run py/build_markers.py)")); Markers.Reset(); return; }
-		const FLinearColor Cols[3] = {FLinearColor(0.7f, 0.85f, 1.0f), FLinearColor(1.0f, 0.05f, 0.02f), FLinearColor(1.0f, 0.7f, 0.25f)};
-		for (int32 K = 0; K < 3; ++K)
+		const FLinearColor Cols[4] = {FLinearColor(0.7f, 0.85f, 1.0f), FLinearColor(1.0f, 0.05f, 0.02f), FLinearColor(1.0f, 0.7f, 0.25f), FLinearColor(0.25f, 0.75f, 1.0f)};
+		for (int32 K = 0; K < 4; ++K)
 		{
 			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this);
 			Ism->SetupAttachment(GetRootComponent());
@@ -1766,7 +1767,7 @@ void AUniverse::DrawMarkers()
 		}
 	}
 	TArray<TArray<FTransform>> Xf;
-	Xf.SetNum(3);
+	Xf.SetNum(4);
 	for (const FMarker& M : Markers)
 	{
 		// in the scene as drawn (distances are compressed far away: work from the body's drawn centre and radius)
@@ -1794,6 +1795,39 @@ void AUniverse::DrawMarkers()
 			const double La = M.LatDeg * Astro::Deg, Lo = M.LonDeg * Astro::Deg;
 			const FVector G = Dir(FVector(FMath::Cos(La) * FMath::Cos(Lo), FMath::Cos(La) * FMath::Sin(Lo), FMath::Sin(La)));
 			Seg(1, C + G * R * 0.98, C + G * R * 1.35, 6.0);
+		}
+		else if (M.Kind == 3)
+		{
+			// illustrative magnetosphere: dipole lines r = L cos²λ about the spin axis (Mercury's field is aligned with it
+			// within a degree, centred ~0.2 R north: Anderson et al. 2011), squeezed on the day side and drawn out into a tail
+			// on the night side. Shape only, not a field model.
+			const FVector Z = Dir(FVector::ZAxisVector);
+			const int32 SunI = Bodies.Find("sun");
+			FVector Xs = Astro::ToUnreal(PosKm[SunI] - PosKm[M.Body]).GetSafeNormal();
+			Xs = (Xs - Z * FVector::DotProduct(Xs, Z)).GetSafeNormal();
+			const FVector Ys = FVector::CrossProduct(Z, Xs);
+			const double Off = Bodies.Bodies()[M.Body].Id == FName("mercury") ? 0.2 : 0.0;
+			for (double Phi : {0.0, 60.0, 120.0, 180.0, 240.0, 300.0})
+				for (double L : {1.35, 1.7, 2.2})
+				{
+					const double Lm = FMath::Acos(FMath::Sqrt(FMath::Min(1.0, 1.0 / L)));
+					FVector Prev = FVector::ZeroVector;
+					bool bHave = false;
+					for (int32 K = 0; K <= 90; ++K)
+					{
+						const double Lat = -Lm * 1.2 + 2.4 * Lm * K / 90.0;
+						const double Rr = L * FMath::Square(FMath::Cos(Lat));
+						const double Ph = FMath::DegreesToRadians(Phi);
+						FVector Q(Rr * FMath::Cos(Lat) * FMath::Cos(Ph), Rr * FMath::Cos(Lat) * FMath::Sin(Ph), Rr * FMath::Sin(Lat) + Off);
+						if (Q.X > 0) Q.X *= 0.72;
+						else Q.X *= 1.0 + 1.6 * FMath::Square(FMath::Max(Rr - 1.0, 0.0));
+						const bool bOut = Q.Size() > 1.01;
+						const FVector P = C + (Xs * Q.X + Ys * Q.Y + Z * Q.Z) * R;
+						if (bOut && bHave) Seg(3, Prev, P, 1.6);
+						Prev = P;
+						bHave = bOut;
+					}
+				}
 		}
 		else
 		{

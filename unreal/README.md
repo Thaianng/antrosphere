@@ -371,6 +371,9 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   1.35 R), `equator` = a gold ring. Unlit emissive cylinders (M_Marker, py/build_markers.py; the material needs
   `used_with_instanced_static_meshes` or the engine swaps in its grey default) a few pixels thick at the body's
   distance, at 0.9 × the exposure's white so the colour holds under any EV. Label such shots "minh hoạ".
+  `field` = an illustrative magnetosphere: dipole lines r = L cos²λ (L 1.35/1.7/2.2, six meridians) about the spin axis,
+  Mercury's centred 0.2 R north (Anderson et al. 2011), squeezed ×0.72 on the day side and drawn out into a tail on the
+  night side. A shape, not a field model: film it side-on with the Sun to one side.
 
 - Illustrative cutaway (`-Cutaway=mercury`, path key `"cutaway"`): a 90° orange-slice wedge out of the body, its edge on
   the spin axis, opening towards the camera (M_Planet's opacity mask: CutOn/CutA/CutB in the mesh frame). The two cut
