@@ -92,6 +92,7 @@ bool FCameraPath::Load(const FString& File)
 		O->TryGetStringField(TEXT("markers"), K.Markers);
 		O->TryGetStringField(TEXT("cutaway"), K.Cutaway);
 		O->TryGetBoolField(TEXT("radar"), K.bRadar);
+		O->TryGetBoolField(TEXT("enhanced"), K.bEnhanced);
 		O->TryGetBoolField(TEXT("sodium"), K.bSodium);
 		O->TryGetNumberField(TEXT("craters"), K.Craters);
 		O->TryGetBoolField(TEXT("orbits"), K.bOrbits);
@@ -158,6 +159,7 @@ FPathView FCameraPath::Apply(AUniverse* U, double T, double ViewWidthPx, double 
 	U->SkyEV = S.SkyEV;
 	U->SetMarkers(S.Markers);
 	U->bRadar = S.bRadar;
+	U->bEnhancedColour = S.bEnhanced;
 	U->bSodium = S.bSodium;
 	U->TerrainCraters = S.Craters;
 	U->CutawayBody = S.Cutaway.IsEmpty() ? NAME_None : FName(*S.Cutaway);
