@@ -358,11 +358,14 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
 
 - Illustrative relief on terrain sites (`-Craters=<n>`, path key `"craters"`, labelled "minh hoạ"): the DEMs carry nothing
   smaller than their posts (250 m Kandinsky, 665 m–2 km elsewhere), so ground-level shots look flat. BuildTerrain refines
-  two nested windows around the site (≈100 m posts over ≤ 120 km, then 10 m posts over 12 km), bilinear between the parent
+  a window around the site (≈100 m posts over ≤ 120 km; with `-Craters=3`+ also 10 m posts over 12 km), bilinear between the parent
   posts (seamless edges), and adds fractal relief (gradient noise, ridged above 0.8 km, 25 m × λ(km)^0.9) plus small simple
-  craters (N(>D) = 0.08 D⁻² km⁻², depth 0.2 D, rim 0.036 D, × degradation 0.25–1, ejecta r⁻³), fading out over each window's
-  outer fifth. Relief can rise a few hundred metres: keep the camera ≥ ~1 km from the site or check the frame. Low Sun
+  craters (N(>D) = 0.04 D⁻² km⁻², depth 0.2 D, rim 0.036 D, × degradation 0.12 + 0.88 u^2.5 so most are shallow, ejecta r⁻³),
+  fading out radially over the outer half of each window's inscribed circle (no square edge). Relief can rise a few hundred metres: keep the camera ≥ ~1 km from the site or check the frame. Low Sun
   (≤ 10°) shows it best; under a high Sun the ground looks flat, as in real noon photos.
+- Polar sites (Kandinsky): keep the camera within ~150 km. Past 300 km the ground patch hides and the globe's map is
+  smeared at the pole (a flat fan); keeping the patch on further loses shadows beyond 335 km (virtual shadow clipmap),
+  so permanently shadowed floors light up. The 250 m inner square also shows against the 4 km outer grid from above.
 - Light in the shadows of an airless ground (on by default, `-NoFill` off, `-Fill=<fraction>`): no air means no sky
   light, but sunlit slopes scatter sunlight into the shadows (MESSENGER imaged permanently shadowed crater floors by
   it). Estimate: slopes of albedo ~0.1 filling ~10 % of a shadowed point's sky → ~1 % of the direct illuminance. M_Ground
