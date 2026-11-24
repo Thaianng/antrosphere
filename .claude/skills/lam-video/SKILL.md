@@ -164,6 +164,15 @@ Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server)
 
 Với cú máy bám tàu, render đủ số khung theo thời lượng đã chốt. Khi dùng lại cảnh ở cùng tốc độ khung hình, lấy một dải khung liên tiếp. Nếu cần đổi tốc độ máy trong cảnh tự dựng, ưu tiên chỉnh chuyển động máy rồi render theo thời lượng mới. Ghi nguồn trên hình và dùng nhãn phù hợp cho tư liệu quay thật, ảnh quan sát và cảnh tái dựng.
 
+**Cảnh phóng tên lửa photoreal** (Saturn V Apollo 11, bạn duyệt preview3 25/11). Mẫu: `videos/_lab/saturn-launch/` (`launch.py` dựng cảnh, `sim.py` Mantaflow, `veg.py` cây cỏ, `shot1.py` render, `vast/` thuê máy).
+- **Khói bệ phóng bằng Mantaflow** (res 160, noise 2). Hơi nước từ sàn bệ phải nhẹ (`--deck 0.6 --decktemp 0.1`). Đẩy mạnh (1,2 / 0,6) thì cột hơi trắng che kín luồng lửa.
+- **Luồng lửa dùng phát sáng trực tiếp** (`--pemit`, dải màu cam → trắng vàng theo `heat^0.5`), không dùng blackbody của Principled Volume. Blackbody nhân theo mật độ: giảm mật độ là lửa lấm tấm và tối. Vành tối giàu nhiên liệu chỉ dài 2–3 m (`--dark 1 --ignr 2.5`). Vành 4–5 m làm động cơ trông như nhô hẳn ra (bạn hỏi). Đo hình học với ảnh NASA trước khi sửa mô hình.
+- **Bloom bằng Glare nhoè hết mây**: tắt (`--bloom 0`).
+- **Cây cỏ** lấy scan Poly Haven làm collection instance (~32k bản). Chiều cao theo cỡ thật của từng scan: shrub_03/04 là thảm thấp 0,2–0,4 m, phóng lên 1–2 m thành bụi khổng lồ.
+- **Render chuỗi khung trong một tiến trình** (`--frames list.json`): dựng cảnh một lần, các giá trị thay theo thời gian là node Value (`tval`), VDB nạp lại mỗi khung, ghi `.part.png` rồi đổi tên (chạy lại được). Đánh số khung cách quãng thì chép sang `s%04d` liền nhau trước khi ghép ffmpeg.
+- **Render nặng thuê vast.ai** (`memory/vast-render.md`). Chọn 4090, driver ≥ 575: Blender 5.3 OptiX/CUDA hỏng trên driver 535 và lặng lẽ chạy CPU. Vì vậy `gpu.py` thoát khi không thấy GPU, và lọc offer `cuda_max_good ≥ 12.8`. Thử một khung trên một card trước. Full HD spp 24 mất ~67 s/khung/card: 192 khung trên 4×4090 hết 64 phút, ~1,7 USD. **Tải ảnh về chỉ ~200 KB/s** (~2 MB/khung): tính thời gian tải vào giá thuê.
+- **Cảnh phóng 8 s chưa phải cả chuyến bay.** Các cảnh sau (rời tháp, Max Q, tách tầng…) lấy mốc giờ từ lvfea-AS506, không theo trí nhớ.
+
 ## 4c. Quay bằng Unreal / Antrosphere (phim dài từ 22/11)
 
 Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một đường máy `unreal/paths/<tên>.json` (khoá máy lấy từ tour `./explore.sh -Tour=… -TourPath=`, render bằng `./path_render.sh`). Mẫu: `videos/SAO-THUY/TT-02/tools/shots.py` (`tour_key`, `key_at`, `write_path`, `render`), `shots_v2.py` (cảnh dựng bằng toán quỹ đạo), `teaser.py` (hậu kỳ + trộn tiếng).
