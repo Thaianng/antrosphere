@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lên lịch một video dọc hoặc ảnh đơn (.png/.jpg) lên Page Facebook (đọc FB_PAGE_TOKEN, PAGE_ID từ .env).
-Dùng: python3 scripts/fb_schedule_video.py <file.mp4|.png> "<giờ VN YYYY-MM-DD HH:MM>" <caption.txt>
+Dùng: python3 scripts/fb_schedule_video.py <file.mp4|.png> "<giờ VN YYYY-MM-DD HH:MM>" <caption.txt> [ảnh_bìa.jpg]
+Ảnh bìa (tuỳ chọn) gửi lên /{video_id}/thumbnails với is_preferred=true sau khi tải video.
 ≤90 giây đi đường Reels; dài hơn đi /videos (Reels API giới hạn 90 giây). In ra id video.
 """
 import http.client, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
@@ -37,7 +38,27 @@ def post_chunk(url, headers, body):
             time.sleep(15 * (attempt + 1))
 
 
-path, when, caption = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]).read_text().strip()
+path, when, caption = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]).read_text(encoding="utf-8").strip()
+thumb = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+if thumb and not thumb.exists():
+    sys.exit(f"thiếu ảnh bìa: {thumb}")
+
+
+def set_thumb(vid):
+    """Ảnh bìa video/Reel: multipart source + is_preferred=true."""
+    if not thumb:
+        return None
+    bnd = "----mcvt" + os.urandom(8).hex()
+    body = f'--{bnd}\r\nContent-Disposition: form-data; name="is_preferred"\r\n\r\ntrue\r\n'.encode()
+    body += (f'--{bnd}\r\nContent-Disposition: form-data; name="source"; filename="{thumb.name}"\r\n'
+             f'Content-Type: image/{"png" if thumb.suffix.lower() == ".png" else "jpeg"}\r\n\r\n').encode()
+    body += thumb.read_bytes() + f"\r\n--{bnd}--\r\n".encode()
+    try:                                   # video is already scheduled: a failed cover must not hide its id
+        return post(f"{G}/{vid}/thumbnails", headers={"Content-Type": f"multipart/form-data; boundary={bnd}"}, body=body)
+    except SystemExit as e:
+        return {"error": str(e)}
+
+
 ts = int(datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=timezone(timedelta(hours=7))).timestamp())
 if path.suffix.lower() in (".png", ".jpg", ".jpeg"):  # ảnh đơn: /photos, hẹn giờ bằng published=false
     bnd = "----mcvt" + os.urandom(8).hex()
@@ -58,6 +79,7 @@ if dur <= 90:
     res = post(f"{G}/{PAGE}/video_reels", {"upload_phase": "finish", "video_id": vid, "video_state": "SCHEDULED",
                                           "scheduled_publish_time": ts, "description": caption})
     res["topics"] = tag(vid, caption)
+    res["thumb"] = set_thumb(vid)
     print(json.dumps({"file": path.name, "route": "reel", "id": vid, "at": when, "dur": round(dur, 1), "res": res}, ensure_ascii=False))
 else:
     # /videos phiên resumable: start → transfer (một mẩu) → finish
@@ -79,4 +101,5 @@ else:
                                                                         "description": caption, "published": "false",
                                                                         "scheduled_publish_time": ts})
     res["topics"] = tag(vid, caption)
+    res["thumb"] = set_thumb(vid)
     print(json.dumps({"file": path.name, "route": "video", "id": vid, "at": when, "dur": round(dur, 1), "res": res}, ensure_ascii=False))
