@@ -19,3 +19,6 @@ Cosmic_Drift_2026-10-26T075526.wav
 
 .yt-client.json
 .yt-token.json
+
+# local ASR model + error logs (large, user data)
+model_check_tts/
