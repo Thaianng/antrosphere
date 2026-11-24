@@ -76,6 +76,8 @@ def fix_record(rec):
         rec['clip'] = rec['clip'].replace('\\', '/')
     keep = []
     for i in rec['issues']:
+        if i['type'] == 'dinh_dang':      # model wrote the number/unit as digits: correct, not logged
+            continue
         j = judge(i['ref'], i['hyp']) if i['type'] != 'dau_cau' and i.get('ref') else None
         if j is None:
             keep.append(i); continue

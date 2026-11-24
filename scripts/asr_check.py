@@ -146,9 +146,8 @@ def compare_scene(ref, hyp_words):
 
 def write_clip(path, x):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+    import soundfile   # FLAC: lossless, about half the size of WAV
+    soundfile.write(str(path), np.clip(x, -1, 1), SR, subtype='PCM_16', format='FLAC')
 
 
 def check_source(c, proj, segs, x, source, rng, logdir, verbose):
@@ -184,7 +183,7 @@ def check_source(c, proj, segs, x, source, rng, logdir, verbose):
                 fixed = fix_record({'ref': ref, 'issues': rec['issues']})
                 rec.update(fixed or {'issues': [], 'ref_tts': ref, 'ref': ref}); iss = rec['issues']
             if iss and logdir:
-                clip = logdir / 'clips' / f"{proj.name}_{source}_{seg['id']}_{q:03d}.wav"
+                clip = logdir / 'clips' / f"{proj.name}_{source}_{seg['id']}_{q:03d}.flac"
                 write_clip(clip, x[int(ca * SR):int(cb * SR)]); rec['clip'] = clip.relative_to(logdir).as_posix()
             recs.append(rec)
         if verbose:
