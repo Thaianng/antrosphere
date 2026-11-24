@@ -194,6 +194,13 @@ Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một 
 - `cue()` so khớp **không dấu**: "những hạt" và "nhưng hạt" trùng nhau → cue trả về chỗ nói đầu tiên, cảnh chạy sai giờ (R-005). Chọn cụm 3–4 từ chỉ xuất hiện một lần. Kiểu C hay mắc: "đáp án ở cuối" ở câu mở trùng "Đáp án:" ở câu kết, thẻ đáp án bật ở giây 10 (R-052) → cue bằng "Đáp án bóng lệch".
 - Hai mảnh địa hình mịn/thô chồng nhau sẽ z-fight thành vệt như hố: `discard` mảnh thô trong đúng hộp của mảnh mịn và ẩn mảnh mịn khi máy lên cao; đừng vá bằng cách làm mờ ô trong ảnh trước khi đã xác định đúng nguyên nhân (TT-06 Jezero).
 - Nhãn vẽ ở tọa độ 1920 bị chữ khung dọc phóng to đẩy ra khỏi mép: nhãn nằm sát phải phải có nhánh `W > H` riêng; soát Reels từng khung có sơ đồ.
+- Reels từ phim quay Unreal (TT-02 `tools/reel_paths.py`, `film.py --reel`, `tools/reels.py`):
+  - **Render lại từng đường máy ở 1080×1920**, không cắt giữa bản 16:9. FOV của Unreal là FOV ngang, nên thu hẹp `fov' = 2·atan(tan(fov/2)·1080/1920)` thì chủ thể giữ đúng cỡ như trong phim, còn phần trời/đất thêm phía trên dưới là hình render thật.
+  - Chủ thể nằm lệch hẳn một bên trong bản 16:9 (lưỡi liềm mặt đêm sát mép) thì bản dọc mất chủ thể, khung gần đen 8 s. Gặp cảnh như vậy, cắt từ bản ngang quanh chủ thể (`REEL_XCROP`).
+  - Cặp hình đặt cạnh nhau trong phim thì xếp chồng trên dưới; nhãn của cặp đặt theo vị trí quả cầu đo trên khung.
+  - Sơ đồ 2D vẽ trên canvas vuông 1080 rồi đặt vào giữa khung dọc.
+  - Thẻ số lớn tự thu nhỏ để không rộng quá 88% bề ngang khung, vì chữ dài ("lõi ≈ 60% thể tích") tràn khỏi khung dọc.
+  - Soát bằng ảnh tổng duyệt 4 s/khung cho từng Reel.
 - Cắt Reel từ nhiều câu rời: đọc lại bản Whisper như người mới xem, câu có "như vậy/nó" mà vế trước đã bị cắt thì bỏ câu đó (TT-06 R04).
 - Mô hình GLB: GLTFLoader bỏ dấu chấm khỏi tên node (`arm.003` → `arm003`), và một node nhiều primitive thành Group (đo hộp bao qua `traverse`). Tàu NASA nén Draco: `setDRACOLoader(new DRACOLoader().setDecoderPath(PUB+'draco/'))`. Cánh tay/khớp: lấy trục quay từ animation có sẵn trong file, rồi giải tư thế bằng coordinate descent (R-005 `solveArm`).
 - Mỗi nhánh cảnh: gọi `track(c,…)` **trước** mọi thứ đọc camera (`system()`, cỡ `sunGlow`/`vdot`/sprite theo khoảng cách). Gọi sau thì khung đầu sau cú cắt và cả quãng hòa hình (hai cảnh dùng chung camera) bị phóng sai một khung (bài học HS-01 Sao Thổ/chấm xanh). Toạ độ nhãn tính tương đối với mắt (`rel(p)=p−eye`) cũng là đọc camera: đặt camera **trước** khi đẩy nhãn, không thì nhãn dùng mắt của khung trước — TT-08 nhãn bốn mặt trăng có ở trang mới mà mất ở trang chạy liền, lộ ra đúng chỗ nối khúc render.
