@@ -20,6 +20,8 @@ TOOL = ROOT / 'model_check_tts/tts_check'
 sys.path.insert(0, str(TOOL))
 from tts_check import Checker, align, load_audio, words_with_times, fix_numbers, SR  # noqa: E402
 from tts_text import norm_seq, _tone_style  # noqa: E402
+sys.path.insert(0, str(ROOT / 'scripts'))
+from asr_names import fix_record  # noqa: E402
 
 LOG = ROOT / 'model_check_tts/log-loi'
 ARCHIVE = Path('E:/MotChutVuTru/videos')
@@ -178,9 +180,12 @@ def check_source(c, proj, segs, x, source, rng, logdir, verbose):
             hyp = re.sub(r'\s+([,.?!:;)])', r'', fix_numbers(' '.join(w for (w, _), o in zip(words, owner) if o is not None and lo <= o < hi)))
             rec = {'project': proj.name, 'source': source, 'scene': seg['id'], 'sentence': q, 'start': round(ca, 2), 'end': round(cb, 2),
                    'ref': ref, 'hyp': hyp, 'issues': [{k: (round(v, 2) if k == 't' and v is not None else v) for k, v in i.items() if k != 'word'} for i in iss], 'verdict': ''}
+            if iss:
+                fixed = fix_record({'ref': ref, 'issues': rec['issues']})
+                rec.update(fixed or {'issues': [], 'ref_tts': ref, 'ref': ref}); iss = rec['issues']
             if iss and logdir:
                 clip = logdir / 'clips' / f"{proj.name}_{source}_{seg['id']}_{q:03d}.wav"
-                write_clip(clip, x[int(ca * SR):int(cb * SR)]); rec['clip'] = str(clip.relative_to(logdir))
+                write_clip(clip, x[int(ca * SR):int(cb * SR)]); rec['clip'] = clip.relative_to(logdir).as_posix()
             recs.append(rec)
         if verbose:
             print(f"== {proj.name} [{source}] {seg['id']}: lệch âm tiết {ser:.1%}")
