@@ -1,0 +1,109 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas>
+<script>
+// Linear-HDR Earth plates for the Blender comp: the MO-XE earth.js shader (GIBS VIIRS patches over Blue Marble, single-scattering
+// Rayleigh + Mie) without tone map, rendered to a float target with 4 rays/pixel and written as Radiance .hdr (RGBE).
+// job: {W,H, mode:'persp'|'equi', O:[km ECEF], FW,RT,UP (unit), F (px), SUN}
+const cv = document.getElementById("c");
+const G = cv.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+G.getExtension("EXT_color_buffer_float");
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 res;uniform vec3 O;uniform vec3 FW;uniform vec3 RT;uniform vec3 UP;uniform float F;uniform vec3 SUN;uniform int EQUI;
+uniform sampler2D gday;uniform sampler2D gcl;uniform sampler2D wide;uniform sampler2D near;
+out vec4 outc;
+const float R=6371.,RA=6471.,HR=8.,HM=1.2,PI=3.14159265;
+const vec3 BR=vec3(5.8e-3,13.5e-3,33.1e-3);const float BM=3e-3;const float BME=3.3e-3;const vec3 SUNI=vec3(22.);
+float hs(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float chap(float h,float mu,float H){float X=(R+h)/H;float c=sqrt(1.5708*X);
+ if(mu>=0.)return H*exp(-h/H)*c/(c*mu+1.);
+ float s=sqrt(max(1.-mu*mu,0.));float h0=(R+h)*s-R;float c0=sqrt(1.5708*(R+h0)/H);
+ return H*(2.*exp(-h0/H)*c0-exp(-h/H)*c/(1.-c*mu));}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec4 patchs(sampler2D t,vec2 ll,vec4 b){vec2 uv=vec2((ll.y-b.z)/(b.w-b.z),(b.y-ll.x)/(b.y-b.x));
+ float e=min(min(uv.x,1.-uv.x)*(b.w-b.z),min(uv.y,1.-uv.y)*(b.y-b.x));return vec4(lin(texture(t,uv).rgb),smoothstep(0.,1.2,e));}
+vec3 albedo(vec3 n){float lat=degrees(asin(clamp(n.z,-1.,1.))),lon=degrees(atan(n.y,n.x));vec2 ll=vec2(lat,lon);
+ vec2 g=vec2(lon/360.+.5,.5-lat/180.);vec3 a=lin(texture(gday,g).rgb);float k=texture(gcl,g).r;a=mix(a,vec3(.82),k*k*.9);
+ vec4 w=patchs(wide,ll,vec4(18.,44.,-90.,-28.));a=mix(a,w.rgb,w.a);
+ vec4 q=patchs(near,ll,vec4(25.,32.,-82.5,-74.));a=mix(a,q.rgb,q.a);return a;}
+void seg(vec3 o,vec3 d,float t0,float t1,float tc,inout vec3 L,inout vec2 od){
+ float mu=dot(d,SUN);float phR=.0597*(1.+mu*mu);float g=.76;float phM=.0795*(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);
+ float a=0.;
+ for(int i=0;i<32;i++){float u=float(i+1)/32.;float b=(t0<tc)?t0+(tc-t0)*(1.-(1.-u)*(1.-u)):t0+(t1-t0)*u*u;
+  float tm=.5*(a+b);float ds=abs(b-a);a=b;if(i==0){tm=.5*(t0+b);ds=abs(b-t0);}
+  vec3 p=o+d*tm;float r=length(p);float h=max(r-R,0.);float dr=exp(-h/HR)*ds,dm=exp(-h/HM)*ds;
+  float ms=dot(p/r,SUN);vec2 sd=vec2(chap(h,ms,HR),chap(h,ms,HM));
+  vec3 T=exp(-(BR*(od.x+.5*dr+sd.x)+BME*(od.y+.5*dm+sd.y)));
+  L+=T*(BR*dr*phR+BM*dm*phM)*SUNI;od+=vec2(dr,dm);}
+}
+vec3 shade(vec3 d){
+ float b=dot(O,d);float c=dot(O,O)-R*R;float disc=b*b-c;float tg=(disc>0.)?-b-sqrt(disc):-1.;
+ float ca=dot(O,O)-RA*RA;float da=b*b-ca;vec3 col=vec3(0.);
+ vec3 L=vec3(0.);vec2 od=vec2(0.);
+ if(da>0.){float t0=max(-b-sqrt(da),0.),t1=-b+sqrt(da);
+  if(tg>0.){seg(O,d,t0,tg,tg,L,od);}
+  else{float tc=max(-b,t0);if(tc>t0)seg(O,d,t0,tc,tc,L,od);seg(O,d,tc,t1,tc,L,od);}
+ }
+ vec3 Tv=exp(-(BR*od.x+BME*od.y));
+ if(tg>0.){vec3 p=O+d*tg;vec3 n=normalize(p);vec3 a=albedo(n);float ms=dot(n,SUN);
+  vec3 Ts=exp(-(BR*chap(0.,ms,HR)+BME*chap(0.,ms,HM)));
+  vec3 E=SUNI*Ts*max(ms,0.);col=a*E/PI*1.9;
+  float lum=dot(a,vec3(.33));float water=(1.-smoothstep(.012,.03,lum))*step(a.r,a.b);
+  vec3 hv=normalize(SUN-d);float nh=max(dot(n,hv),0.);float m2=.06;float D=exp((nh*nh-1.)/(m2*nh*nh))/(PI*m2*pow(nh,4.)+1e-4);
+  float fr=.02+.98*pow(1.-max(dot(hv,-d),0.),5.);col+=water*SUNI*Ts*fr*D*max(ms,0.)*.06;
+  col=col*Tv+L*.8;
+ }else{
+  col=L;
+  vec2 sp=vec2(atan(d.y,d.x),asin(d.z))*900.;vec2 cell=floor(sp);float r=hs(cell);
+  if(r>.9965){vec2 o=fract(sp)-vec2(hs(cell+7.),hs(cell+13.))*.6-.2;col+=vec3(exp(-dot(o,o)*30.)*(.25+.5*hs(cell+3.)))*Tv*.08;}
+ }
+ return col;}
+void main(){vec2 px0=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)-.5;vec3 acc=vec3(0.);
+ for(int k=0;k<4;k++){vec2 px=px0+vec2(float(k&1),float(k>>1))*.5+.25;vec3 d;
+  if(EQUI==1){float lon=(px.x/res.x)*2.*PI-PI;float lat=PI*.5-(px.y/res.y)*PI;
+   d=normalize(FW*cos(lat)*cos(lon)+RT*cos(lat)*sin(lon)+UP*sin(lat));}
+  else d=normalize(FW*F+RT*(px.x-res.x*.5)+UP*(res.y*.5-px.y));
+  acc+=shade(d);}
+ outc=vec4(acc*.25,1.);}`;
+const VS = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+const sh = (t, s) => { const x = G.createShader(t); G.shaderSource(x, s); G.compileShader(x); if (!G.getShaderParameter(x, G.COMPILE_STATUS)) throw Error(G.getShaderInfoLog(x)); return x; };
+const pr = G.createProgram(); G.attachShader(pr, sh(G.VERTEX_SHADER, VS)); G.attachShader(pr, sh(G.FRAGMENT_SHADER, FS)); G.bindAttribLocation(pr, 0, "p"); G.linkProgram(pr); G.useProgram(pr);
+G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), G.STATIC_DRAW);
+G.enableVertexAttribArray(0); G.vertexAttribPointer(0, 2, G.FLOAT, false, 0, 0);
+const U = Object.fromEntries(["res", "O", "FW", "RT", "UP", "F", "SUN", "EQUI", "gday", "gcl", "wide", "near"].map((n) => [n, G.getUniformLocation(pr, n)]));
+["gday", "gcl", "wide", "near"].forEach((n, i) => G.uniform1i(U[n], i));
+const aniso = G.getExtension("EXT_texture_filter_anisotropic");
+const texture = (unit, src) => new Promise((done, fail) => { const img = new Image(); img.onerror = () => fail(Error("tex " + src)); img.onload = () => {
+  const tx = G.createTexture(); G.activeTexture(G.TEXTURE0 + unit); G.bindTexture(G.TEXTURE_2D, tx);
+  G.texImage2D(G.TEXTURE_2D, 0, G.RGB, G.RGB, G.UNSIGNED_BYTE, img); G.generateMipmap(G.TEXTURE_2D);
+  G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.LINEAR);
+  G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
+  if (aniso) G.texParameterf(G.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 16);
+  done(); }; img.src = src; });
+window.READY = Promise.all([texture(0, "tex/earth07.webp"), texture(1, "tex/clouds8k.webp"), texture(2, "tex/wide.webp"), texture(3, "tex/near.webp")]);
+let fbo = null, fw = 0, fh = 0;
+// returns a Radiance .hdr file (RGBE, flat scanlines) as base64
+window.renderPlate = (j) => {
+  if (j.W !== fw || j.H !== fh) {
+    fw = j.W; fh = j.H; cv.width = fw; cv.height = fh;
+    const t = G.createTexture(); G.activeTexture(G.TEXTURE7); G.bindTexture(G.TEXTURE_2D, t);
+    G.texStorage2D(G.TEXTURE_2D, 1, G.RGBA32F, fw, fh);
+    fbo = G.createFramebuffer(); G.bindFramebuffer(G.FRAMEBUFFER, fbo); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, t, 0);
+  }
+  G.bindFramebuffer(G.FRAMEBUFFER, fbo); G.viewport(0, 0, fw, fh);
+  G.uniform2f(U.res, fw, fh); G.uniform3f(U.O, ...j.O); G.uniform3f(U.FW, ...j.FW); G.uniform3f(U.RT, ...j.RT); G.uniform3f(U.UP, ...j.UP);
+  G.uniform1f(U.F, j.F || 1); G.uniform3f(U.SUN, ...j.SUN); G.uniform1i(U.EQUI, j.mode === "equi" ? 1 : 0);
+  G.drawArrays(G.TRIANGLES, 0, 3);
+  const px = new Float32Array(fw * fh * 4); G.readPixels(0, 0, fw, fh, G.RGBA, G.FLOAT, px);
+  const head = `#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${fh} +X ${fw}\n`;
+  const out = new Uint8Array(head.length + fw * fh * 4); for (let i = 0; i < head.length; i++) out[i] = head.charCodeAt(i);
+  let o = head.length;
+  for (let y = fh - 1; y >= 0; y--) for (let x = 0; x < fw; x++) {   // GL rows are bottom-up; .hdr is top-down
+    const i = (y * fw + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2], m = Math.max(r, g, b);
+    if (m < 1e-32) { out[o++] = 0; out[o++] = 0; out[o++] = 0; out[o++] = 0; continue; }
+    const e = Math.ceil(Math.log2(m) + 1e-9); const s = 256 / Math.pow(2, e);
+    out[o++] = Math.min(255, r * s); out[o++] = Math.min(255, g * s); out[o++] = Math.min(255, b * s); out[o++] = e + 128;
+  }
+  let bin = ""; const CH = 0x8000; for (let i = 0; i < out.length; i += CH) bin += String.fromCharCode.apply(null, out.subarray(i, i + CH));
+  return btoa(bin);
+};
+</script>

@@ -22,3 +22,8 @@ Cosmic_Drift_2026-10-26T075526.wav
 
 # local ASR model + error logs (large, user data)
 model_check_tts/
+
+# lib3d large local data (textures re-downloadable, see lib3d/README.md)
+lib3d/earth/tex/
+lib3d/**/cache/
+lib3d/craft/tex/

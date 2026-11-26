@@ -1,0 +1,40 @@
+# lib3d — thư viện cảnh và vật dựng sẵn (Blender, dùng lại giữa các phim)
+
+Mỗi mục là **code dựng** (Python cho Blender, JS cho nền Trái Đất), không phải file .blend: sửa một chỗ thì mọi phim dùng sau đều được hưởng, và git theo dõi được.
+Ảnh texture lớn nằm cạnh code nhưng không commit (`.gitignore`); cột "Nguồn texture" ghi cách lấy lại.
+
+Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao giờ CPU):
+
+    blender -b -P lib3d/gpu.py -P lib3d/scenes/<cảnh>.py -- (--frames f.json | --t <giây> --out x.png) [--res W H] [--spp N]
+
+`f.json` = `[{"T": giây, "out": "đường/dẫn/f0001.png"}, ...]`; khung đã có thì bỏ qua (chạy lại được giữa chừng).
+
+## Nền
+
+| Mục | File | Dùng để | Ghi chú |
+|---|---|---|---|
+| Trái Đất thật | `earth/earthplate.py` (+ `plates.mjs`, `plate.html`) | Nền Trái Đất từ quỹ đạo thấp tới toàn cầu: ảnh vệ tinh VIIRS + Blue Marble + mây, khí quyển Rayleigh/Mie | Toạ độ ECEF km. Ảnh nền đặt tên theo hash camera nên không bao giờ dùng nhầm ảnh cũ. `holdout()` thêm quả cầu che vô hình bán kính 6371 km để vật sau Trái Đất bị khuất đúng. Texture: `earth/tex/` (chép từ `videos/_lab/saturn-staging/tex`; mảng VIIRS phủ 18–44°B, 90–28°T) |
+
+## Tàu và tên lửa
+
+| Mục | File | Trạng thái | Ghi chú |
+|---|---|---|---|
+| Saturn V (Apollo 11) | `craft/saturn_v.py`, `craft/livery.py` | Đã duyệt (MX-01, bộ cảnh bay lên quỹ đạo) | `saturn_v.build()` trả về Empty cha. Tách tầng, luồng phụt F-1/J-2, tháp thoát hiểm: xem `videos/_lab/saturn-staging/*.py` (chưa tách thành module) |
+| Sputnik 1 | `craft/sputnik1.py` | Đang dựng (CDKG-01) | Quả cầu 58 cm, 4 ăng-ten 2,4–2,9 m |
+| V-2 (A-4) | `craft/v2.py` | Đang dựng (CDKG-01) | |
+| R-7 8K71 / 8K71PS | `craft/r7.py` | Sắp dựng (CDKG-01) | 5 khối, 20 buồng đốt chính + 12 lái |
+| Vanguard | `craft/vanguard.py` | Sắp dựng (CDKG-01) | |
+
+Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere (`scripts/planetary-spacecraft-illustrations.mjs`, `src/planetary-missions.ts`), theo luật kênh.
+
+## Cảnh
+
+| Mục | File | Dùng trong | Ghi chú |
+|---|---|---|---|
+| Núi Newton (ném đá → quỹ đạo) | `scenes/newton_mountain.py` | CDKG-01 cảnh 4.1 | Núi tưởng tượng cao 200 km (minh hoạ), 4 hòn đá theo quỹ đạo hai vật thật (2 / 5 / 7 / 7,79 km/s), máy kéo từ chân núi ra toàn cầu, nghiêng 35° cho quỹ đạo thành elip. Thời gian theo timeline giọng CDKG-01 (262,4–289,5 s); phim khác đổi `STONES` và `CK_T` |
+
+## Thêm mục mới
+
+1. Viết builder trong `craft/` hoặc `scenes/` theo kiểu các mục trên (đơn vị rõ ràng, tham số dòng lệnh, không phụ thuộc thư mục phim).
+2. Render cận cảnh đặt cạnh ảnh thật (look-dev) rồi mới dùng.
+3. Thêm một dòng vào bảng này: file, trạng thái, phim đã dùng, ghi chú.
