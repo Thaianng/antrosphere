@@ -14,20 +14,22 @@ import bpy, hashlib, json, os, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 class EarthPlates:
-    def __init__(s, cache_dir, res, lens, sun, cam_fn):
-        s.dir, s.res, s.lens, s.sun, s.cam = cache_dir, res, lens, list(sun), cam_fn
+    def __init__(s, cache_dir, res, lens, sun, cam_fn, region=None):
+        s.dir, s.res, s.lens, s.sun, s.cam, s.region = cache_dir, res, lens, list(sun), cam_fn, region   # region: plate.html REGIONS key (None = gulf)
         s.im = None; s.env = None
 
     def job(s, t):
         p, r, u, f = s.cam(t)
         j = dict(W=s.res[0], H=s.res[1], mode='persp', O=[round(x, 4) for x in p], FW=[round(x, 7) for x in f],
                  RT=[round(x, 7) for x in r], UP=[round(x, 7) for x in u], F=s.res[0] / 2 * s.lens / 18.0, SUN=[round(x, 6) for x in s.sun])
+        if s.region: j['region'] = s.region
         j['out'] = os.path.join(s.dir, hashlib.sha1(json.dumps(j, sort_keys=True).encode()).hexdigest()[:20] + '.hdr')
         return j
 
     def prepare(s, times, env_o, env_fw, env_rt, env_up):
         os.makedirs(s.dir, exist_ok=True)
         e = dict(W=2048, H=1024, mode='equi', O=list(env_o), FW=list(env_fw), RT=list(env_rt), UP=list(env_up), F=1, SUN=s.sun)
+        if s.region: e['region'] = s.region
         e['out'] = os.path.join(s.dir, 'env_' + hashlib.sha1(json.dumps(e, sort_keys=True).encode()).hexdigest()[:16] + '.hdr')
         s.env = e['out']
         jobs = [j for j in [e] + [s.job(t) for t in times] if not os.path.exists(j['out'])]

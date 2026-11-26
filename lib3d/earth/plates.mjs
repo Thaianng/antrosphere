@@ -1,5 +1,5 @@
 // Render linear-HDR Earth plates (.hdr) from a job list: node plates.mjs jobs.json
-// jobs.json: [{out, W, H, mode:'persp'|'equi', O, FW, RT, UP, F, SUN}, ...]; existing outputs are skipped.
+// jobs.json: [{out, W, H, mode:'persp'|'equi', O, FW, RT, UP, F, SUN, region?}, ...]; existing outputs are skipped (one region per list).
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,7 +24,7 @@ const evalJs = async (expression) => { const r = await send("Runtime.evaluate", 
   if (r.result?.exceptionDetails) throw Error(JSON.stringify(r.result.exceptionDetails).slice(0, 800)); return r.result?.result?.value; };
 try {
   await send("Page.enable"); await send("Runtime.enable");
-  await send("Page.navigate", { url: pathToFileURL(join(HERE, "plate.html")).href });
+  await send("Page.navigate", { url: pathToFileURL(join(HERE, "plate.html")).href + "?region=" + (jobs[0].region || "gulf") });
   for (let i = 0; i < 40 && !(await evalJs("typeof window.READY==='object'").catch(() => false)); i++) await sleep(250);
   await evalJs("window.READY.then(()=>true)");
   const t0 = Date.now();
