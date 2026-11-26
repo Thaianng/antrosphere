@@ -99,10 +99,10 @@
   },
   "perseverance": {
     "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Mars%202020%20Perseverance%20Rover/Mars%202020%20Perseverance%20Rover.glb",
-    "bytes": 4746288,
+    "bytes": 1860804,
     "triangles": 143608,
-    "images": 44,
-    "sha256": "1920bdbef8c9b994d1efd6618610cd7a3b610c1a4c9d0d1a28c04369fb1eb73b",
+    "images": 21,
+    "sha256": "6f68811098adac2975cc1f5e3c7cbf535638eed247d69deed751ac65d821612d",
     "upstreamSha256": "10db7c03a5e63a5a3b3e7baa6243aa4918ba045fa8ff0a731d0217491adc727f",
     "upstreamTriangles": 199521,
     "pipeline": [
