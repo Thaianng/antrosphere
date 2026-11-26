@@ -20,10 +20,12 @@ Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao gi�
 | Mục | File | Trạng thái | Ghi chú |
 |---|---|---|---|
 | Saturn V (Apollo 11) | `craft/saturn_v.py`, `craft/livery.py` | Đã duyệt (MX-01, bộ cảnh bay lên quỹ đạo) | `saturn_v.build()` trả về Empty cha. Tách tầng, luồng phụt F-1/J-2, tháp thoát hiểm: xem `videos/_lab/saturn-staging/*.py` (chưa tách thành module) |
-| Sputnik 1 | `craft/sputnik1.py` | Đang dựng (CDKG-01) | Quả cầu 58 cm, 4 ăng-ten 2,4–2,9 m |
-| V-2 (A-4) | `craft/v2.py` | Đang dựng (CDKG-01) | |
-| R-7 8K71 / 8K71PS | `craft/r7.py` | Sắp dựng (CDKG-01) | 5 khối, 20 buồng đốt chính + 12 lái |
-| Vanguard | `craft/vanguard.py` | Sắp dựng (CDKG-01) | |
+| Sputnik 1 | `craft/sputnik1.py` | Look-dev xong 26/11 (so ảnh NASM) | Quả cầu 58 cm bóng gương, vòng nối 36 bu lông, 4 ăng-ten 2,4/2,9 m vuốt 35° |
+| V-2 (A-4) | `craft/v2.py` | Look-dev xong 26/11 (so ảnh Meillerwagen) | `scheme='test'` sọc đen trắng 1942–43, `'olive'` tác chiến 1944–45; trạm thân theo sổ tay A-4 |
+| R-7 8K71 / 8K71PS | `craft/r7.py` | Look-dev xong 26/11 (so bản vẽ 8K71PS) | `variant='ps'` (Sputnik) hoặc `'icbm'`; lõi + 4 khối nón, RD-107/108 = 20 vòi chính + 12 vòi lái, cánh ổn định |
+| Vanguard TV-3 | `craft/vanguard.py` | Look-dev xong 26/11 (so ảnh bệ LC-18A) | Không cánh; sơn trắng, vạch lăn đen; `build_satellite()` = vệ tinh 16,3 cm, 6 ăng-ten |
+
+Helper chung: `craft/common.py` (lathe có tâm trôi, vòi phun, vật liệu + bẩn). Look-dev: `lib3d/lookdev.py --craft <tên> --kw k=v`. Số đo + ảnh tham chiếu: `craft/REFERENCES.md`.
 
 Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere (`scripts/planetary-spacecraft-illustrations.mjs`, `src/planetary-missions.ts`), theo luật kênh.
 
