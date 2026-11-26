@@ -27,7 +27,12 @@ Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao gi�
 
 Helper chung: `craft/common.py` (lathe có tâm trôi, vòi phun, vật liệu + bẩn). Look-dev: `lib3d/lookdev.py --craft <tên> --kw k=v`. Số đo + ảnh tham chiếu: `craft/REFERENCES.md`.
 
-Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere (`scripts/planetary-spacecraft-illustrations.mjs`, `src/planetary-missions.ts`), theo luật kênh.
+Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere, theo luật kênh: xuất glb bằng
+
+    blender -b -P lib3d/gpu.py -P lib3d/export_glb.py -- --craft v2 --kw scheme=olive --out public/models/v2.glb
+
+(sơn/bẩn procedural được nướng vào một atlas 4096 px; vật liệu kim loại nướng như phi kim rồi trả lại metallic), thêm một dòng `mission(...)` vào `src/planetary-missions.ts` (nguồn phải thuộc danh sách host chính thức), ghi nguồn vào `public/models/PLANETARY-SPACECRAFT-SOURCES.md`, chạy `node scripts/spacecraft-catalogue.check.mjs`.
+Đã đăng ký 26/11: `sputnik-1`, `r7-8k71ps`, `v2` (ô liu), `vanguard-tv3` (điểm đến Trái Đất).
 
 ## Cảnh
 
