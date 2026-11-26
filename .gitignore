@@ -27,3 +27,4 @@ model_check_tts/
 lib3d/earth/tex/
 lib3d/**/cache/
 lib3d/craft/tex/
+lib3d/**/__pycache__/
