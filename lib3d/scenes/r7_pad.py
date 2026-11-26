@@ -70,7 +70,17 @@ def scan_mat(name, folder, size, tint=(1, 1, 1), rough_min=0.0):
     nt.links.new(b.outputs[0], o.inputs['Surface']); return m, nt, b, mix
 
 import common as C
-CONC, _, _, _ = scan_mat('Concrete', 'concrete_floor_worn_001', 4.0, (0.95, 0.93, 0.9), 0.6)
+CONC, cnt, cb, cmix = scan_mat('Concrete', 'concrete_floor_worn_001', 4.0, (0.86, 0.84, 0.80), 0.6)
+# used pad: blotchy grime + soot fanning out from the opening edge (object coords = world, slabs have scale applied)
+_tc = next(n for n in cnt.nodes if n.type == 'TEX_COORD'); _sp = cnt.nodes.new('ShaderNodeSeparateXYZ'); cnt.links.new(_tc.outputs['Object'], _sp.inputs[0])
+_nz = cnt.nodes.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 0.08; _nz.inputs['Detail'].default_value = 6; cnt.links.new(_tc.outputs['Object'], _nz.inputs[0])
+_dx = M(cnt, 'MAXIMUM', 0, M(cnt, 'SUBTRACT', M(cnt, 'ABSOLUTE', _sp.outputs['X']), 9.0)); _dy = M(cnt, 'MAXIMUM', 0, M(cnt, 'SUBTRACT', _sp.outputs['Y'], 9.0))
+_de = M(cnt, 'SQRT', M(cnt, 'ADD', M(cnt, 'MULTIPLY', _dx, _dx), M(cnt, 'MULTIPLY', _dy, _dy)))
+_soot = M(cnt, 'MULTIPLY', M(cnt, 'MAXIMUM', 0, M(cnt, 'SUBTRACT', 1, M(cnt, 'DIVIDE', M(cnt, 'ADD', _de, M(cnt, 'MULTIPLY', _nz.outputs['Fac'], 8)), 14))), 0.75)
+_grime = M(cnt, 'MULTIPLY', M(cnt, 'MAXIMUM', 0, M(cnt, 'SUBTRACT', _nz.outputs['Fac'], 0.42)), 1.3)
+_k = M(cnt, 'MINIMUM', 0.85, M(cnt, 'ADD', _soot, _grime))
+_mx = cnt.nodes.new('ShaderNodeMix'); _mx.data_type = 'RGBA'; cnt.links.new(_k, _mx.inputs['Factor'])
+cnt.links.new(cmix.outputs['Result'], _mx.inputs['A']); _mx.inputs['B'].default_value = (0.10, 0.09, 0.085, 1); cnt.links.new(_mx.outputs['Result'], cb.inputs['Base Color'])
 STEEL = C.weather(C.mat('PadSteel', (0.30, 0.31, 0.29), 0.5, 0.6), scale=2, amount=0.35, dark=(0.10, 0.10, 0.09))
 RED = C.weather(C.mat('BoomPaint', (0.42, 0.40, 0.36), 0.55, 0.3), scale=2, amount=0.3, dark=(0.15, 0.14, 0.12))
 
@@ -184,13 +194,40 @@ for i in range(int(arg('--grass', default=7000))):
     e = bpy.data.objects.new('g', None); e.instance_type = 'COLLECTION'; e.instance_collection = cl
     e.location = (x, y, 0); e.rotation_euler = (0, 0, rng.uniform(0, 6.28)); e.scale = (h / h0,) * 3; sc.collection.objects.link(e)
 
+# ---------- people for scale: launch crew in dark work suits and caps (simple figures, ~25-60 px tall on screen)
+SUIT = C.mat('Suit', (0.10, 0.11, 0.12), 0.85); SUIT2 = C.mat('Suit2', (0.20, 0.21, 0.19), 0.85); SKIN = C.mat('Skin', (0.55, 0.38, 0.30), 0.6)
+plib = bpy.data.collections.new('PeopleLib'); sc.collection.children.link(plib); plib.hide_render = True; plib.hide_viewport = True
+def figure(name, suit, arm_up=0.0, step=0.0):
+    col = bpy.data.collections.new(name); plib.children.link(col)
+    def put(o):
+        for uc in list(o.users_collection): uc.objects.unlink(o)
+        col.objects.link(o); return o
+    for sx, ph in ((-1, step), (1, -step)):                       # legs
+        put(C.cyl('Leg', (sx * 0.10, ph * 0.18, 0.0), (sx * 0.10, 0, 0.86), 0.075, suit, 10, 0.085))
+        put(C.cyl('Boot', (sx * 0.10, ph * 0.18 + 0.05, 0.0), (sx * 0.10, ph * 0.18 - 0.06, 0.0), 0.06, SUIT, 8))
+    put(C.cyl('Torso', (0, 0, 0.84), (0, 0, 1.42), 0.17, suit, 14, 0.2))
+    put(C.cyl('Neck', (0, 0, 1.42), (0, 0, 1.50), 0.05, SKIN, 8))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.105, location=(0, 0, 1.6)); put(bpy.context.object).data.materials.append(SKIN)
+    put(C.cyl('Cap', (0, 0, 1.65), (0, 0.02, 1.72), 0.112, suit, 12, 0.1))
+    for sx in (-1, 1):                                            # arms (one raised = pointing / checking)
+        up = arm_up if sx > 0 else 0.0
+        put(C.cyl('Arm', (sx * 0.22, 0, 1.40), (sx * (0.26 + 0.25 * up), -0.35 * up, 1.40 - 0.58 * (1 - up) + 0.35 * up), 0.05, suit, 8))
+    return col
+POSES = [figure('P0', SUIT), figure('P1', SUIT2, step=1.0), figure('P2', SUIT, arm_up=0.9), figure('P3', SUIT2), figure('P4', SUIT, step=-0.7)]
+CREW = [(-13.5, -9.5, 200), (-14.6, -8.2, 160), (-12.4, -3.8, 250, 2), (-11.0, 11.5, 300), (11.5, -11.2, 20, 1), (12.8, -12.4, 95),
+        (14.2, 2.0, 270, 2), (10.6, 12.4, 140, 4), (-20.0, -9.0, 30), (-19.2, -10.2, 300, 1), (3.0, 14.5, 180)]   # keep >= ~12 m from the cameras: up close the simple figures read as mannequins
+for i, c in enumerate(CREW):
+    x, y, az = c[0], c[1], c[2]; pz = POSES[c[3]] if len(c) > 3 else POSES[i % 2 * 3]
+    e = bpy.data.objects.new('man', None); e.instance_type = 'COLLECTION'; e.instance_collection = pz
+    e.location = (x, y, 0.0); e.rotation_euler = (0, 0, math.radians(az)); s_ = rng.uniform(0.95, 1.05); e.scale = (s_, s_, s_); sc.collection.objects.link(e)
+
 # ---------- cameras
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.sensor_width = 36; cam.data.clip_start = 0.1; cam.data.clip_end = 9000
 def ss(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def shot(T):
     if SHOT == 'A':                                   # low, south-west of the pad; tilt from the engines to the nose
-        u = ss((T - 202.8) / 4.4); pos = Vector((21.0 - 1.5 * u, -25.0 + 1.0 * u, 1.6)); aim = Vector((0, 0, 2.0 + 25.0 * u)); lens = 24
+        u = ss((T - 202.8) / 4.4); pos = Vector((19.5 - 1.5 * u, -23.0 + 1.0 * u, 0.9)); aim = Vector((0, 0, 4.5 + 22.5 * u)); lens = 24
     elif SHOT == 'B':                                 # pit floor, looking up at the engine cluster, slow turn
         u = (T - 207.6) / 6.0; pos = Vector((1.5, -10.5, -14.5)); aim = Vector((0, 0, 0.5)); lens = 22
         d = aim - pos; q = d.to_track_quat('-Z', 'Y') @ __import__('mathutils').Quaternion((0, 0, 1), math.radians(-12 * u))
