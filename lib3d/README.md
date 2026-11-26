@@ -1,7 +1,7 @@
 # lib3d — thư viện cảnh và vật dựng sẵn (Blender, dùng lại giữa các phim)
 
 Mỗi mục là **code dựng** (Python cho Blender, JS cho nền Trái Đất), không phải file .blend: sửa một chỗ thì mọi phim dùng sau đều được hưởng, và git theo dõi được.
-Ảnh texture lớn nằm cạnh code nhưng không commit (`.gitignore`); cột "Nguồn texture" ghi cách lấy lại.
+Ảnh texture lớn nằm cạnh code nhưng không commit (`.gitignore`); cột "Nguồn texture" ghi cách lấy lại. Tải asset Poly Haven (CC0): `python lib3d/polyhaven.py --dest <thư mục> <id> ...`.
 
 Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao giờ CPU):
 
@@ -40,6 +40,7 @@ Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere, theo luậ
 |---|---|---|---|
 | Núi Newton (ném đá → quỹ đạo) | `scenes/newton_mountain.py` | CDKG-01 cảnh 4.1 | Núi tưởng tượng cao 200 km (minh hoạ), 4 hòn đá theo quỹ đạo hai vật thật (2 / 5 / 7 / 7,79 km/s), máy kéo từ chân núi ra toàn cầu, nghiêng 35° cho quỹ đạo thành elip. Thời gian theo timeline giọng CDKG-01 (262,4–289,5 s); phim khác đổi `STONES` và `CK_T` |
 | V-2 phóng từ đường rừng (Wassenaar 8/9/1944) | `scenes/v2_launch.py` | CDKG-01 cảnh 1.1 | Rừng thông quét Poly Haven (instance, dày quanh bãi, chừa đường), bệ Brennstand thép, lửa cồn/LOX có vòng sốc mờ, bụi hắt từ côn chắn, nắng thật 15,5° hướng 255°. `--shot A` máy trên đường nhìn ngước theo, `B` tiêu cự dài qua rừng. Tải cây: `videos/CDKG/CDKG-01/assets/dl` (`--assets`). Khối thể tích không được có mặt trùng mặt đất (ra mảng tối nhìn xuyên đất) |
+| V-2 rơi xuống phố London (Chiswick 8/9/1944, tái dựng) | `scenes/v2_impact.py` | CDKG-01 cảnh 1.2 | Phố nhà liền kề gạch thời Edward dựng bằng code (4 biến thể: gạch đỏ/vàng, tầng trên trát vữa; cửa sổ sash, bay window, ống khói có chụp), cây lá rộng quét Poly Haven, sương khói than. Tên lửa tới 800 m/s nghiêng 80°: chỉ thấy 3 khung vệt nhoè (motion blur); chớp lửa 0,1 s, cột bụi gạch ~80 m, sóng bụi sát đất, 260 mảnh vỡ bay đạn đạo; máy rung khi sóng nổ tới ở `T = khoảng cách/343` (~0,65 s; tâm nổ cách máy 220 m), tiếng nổ đặt đúng chỗ đó. Tải texture/cây: `python lib3d/polyhaven.py --dest <dl> red_brick_03 yellow_bricks roof_slates_02 asphalt_02 concrete_pavement island_tree_01 island_tree_02 shrub_01 shrub_03` |
 
 ## Thêm mục mới
 
