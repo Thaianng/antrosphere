@@ -40,6 +40,7 @@ def main():
     ap.add_argument('src'); ap.add_argument('out')
     ap.add_argument('--static', type=float, default=0.5, help='seconds of static at the start (0 = none)')
     ap.add_argument('--strength', type=float, default=1.0)
+    ap.add_argument('--gamma', type=float, default=1.0, help='lift shadows before the TV contrast (dark night/forest footage: 1.4-1.8)')
     ap.add_argument('--no-crt', action='store_true')
     ap.add_argument('--sfx', help='write a static-noise wav matching the burst')
     ap.add_argument('--dur', type=float, default=6.0, help='clip length for a still image')
@@ -58,7 +59,7 @@ def main():
     hb = overlays(W, H, tmp, not a.no_crt); k = a.strength; S = a.static
     grain = int(14 * k)
     # weave: crop a few px with slow sinusoids, scale back; flicker on brightness; soft TV blur
-    look = (f"{src_chain},format=yuv420p,hue=s=0,eq=contrast={1 + 0.18 * k}:brightness='{0.025 * k}*sin(2*PI*t*7.3)+{0.015 * k}*sin(2*PI*t*13.1)':eval=frame,"
+    look = (f"{src_chain},format=yuv420p,hue=s=0,eq=gamma={a.gamma}:contrast={1 + 0.18 * k}:brightness='{0.025 * k}*sin(2*PI*t*7.3)+{0.015 * k}*sin(2*PI*t*13.1)':eval=frame,"
             f"crop=w=iw-12:h=ih-12:x='6+{3 * k}*sin(2*PI*t*1.7)':y='6+{2 * k}*sin(2*PI*t*2.9)',scale={W}:{H},gblur=sigma={0.7 * k},"
             f"noise=alls={grain}:allf=t,format=gbrp[v0]")
     chain = [look,
