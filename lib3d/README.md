@@ -39,6 +39,7 @@ Mọi tàu dựng ở đây cũng phải đăng ký vào Antrosphere, theo luậ
 | Mục | File | Dùng trong | Ghi chú |
 |---|---|---|---|
 | Núi Newton (ném đá → quỹ đạo) | `scenes/newton_mountain.py` | CDKG-01 cảnh 4.1 | Núi tưởng tượng cao 200 km (minh hoạ), 4 hòn đá theo quỹ đạo hai vật thật (2 / 5 / 7 / 7,79 km/s), máy kéo từ chân núi ra toàn cầu, nghiêng 35° cho quỹ đạo thành elip. Thời gian theo timeline giọng CDKG-01 (262,4–289,5 s); phim khác đổi `STONES` và `CK_T` |
+| V-2 phóng từ đường rừng (Wassenaar 8/9/1944) | `scenes/v2_launch.py` | CDKG-01 cảnh 1.1 | Rừng thông quét Poly Haven (instance, dày quanh bãi, chừa đường), bệ Brennstand thép, lửa cồn/LOX có vòng sốc mờ, bụi hắt từ côn chắn, nắng thật 15,5° hướng 255°. `--shot A` máy trên đường nhìn ngước theo, `B` tiêu cự dài qua rừng. Tải cây: `videos/CDKG/CDKG-01/assets/dl` (`--assets`). Khối thể tích không được có mặt trùng mặt đất (ra mảng tối nhìn xuyên đất) |
 
 ## Thêm mục mới
 
