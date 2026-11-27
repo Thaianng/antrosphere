@@ -4,7 +4,7 @@ running down to the south (the real trench is ~45 m deep and opens to one side; 
 
     blender -b -P lib3d/gpu.py -P lib3d/scenes/r7_pad.py -- (--t 205 --out x.png | --frames f.json) [--shot A|B|C] [--res W H] [--spp N]
 
-Time T = CDKG-01 voice seconds. Shots: A 202.5-207.5 low angle, tilt up the stack; B 207.6-213.6 from the pit, the
+Time T = CDKG-01 voice seconds. Shots: L 219.9-225.6 lift-off (scene 3.3); A 202.5-207.5 low angle, tilt up the stack; B 207.6-213.6 from the pit, the
 20 main chambers + 12 verniers overhead; C 213.6-219.9 wide, R-7 (29.2 m, ~280 t) beside a V-2 (14 m, 12.8 t).
 The rocket hangs from four support booms that grip the strap-ons near their tops (the booms swing back at lift-off);
 boom geometry and pit size are estimates [E]. Sun for 12:25 UTC: elevation 23.4 deg, azimuth 263 deg.
@@ -145,12 +145,18 @@ def truss(name, a, b_, w0, w1, mat, n=10):
             objs.append(C.cyl(name + 'Dg', pt(t0, c0 if i % 2 == 0 else c1), pt(t1, c1 if i % 2 == 0 else c0), 0.045, mat, 6))
             objs.append(C.cyl(name + 'Rg', pt(t1, c0), pt(t1, c1), 0.04, mat, 6))
     for o in objs: sc.collection.objects.link(o)
+    return objs
+PIVOTS = []                                          # one empty per boom at its hinge: at lift-off the booms swing out
 for k, az in enumerate((0, 90, 180, 270)):
     a = math.radians(az); u = Vector((math.cos(a), math.sin(a), 0))
     grip = u * (r7.R_CORE_LO + 0.03 + 2 * r7.so_r(15.0) + 0.05) + Vector((0, 0, 0.6 + 15.0))
     hinge = u * (HOLE + 3.5) + Vector((0, 0, 0.9))
-    truss(f'Boom{k}', hinge, grip - u * 0.3, 1.6, 0.7, RED)
+    objs = truss(f'Boom{k}', hinge, grip - u * 0.3, 1.6, 0.7, RED)
     pad_ = C.cyl(f'Grip{k}', grip - u * 0.35, grip + u * 0.02, 0.32, STEEL, 16); sc.collection.objects.link(pad_)
+    pv_ = bpy.data.objects.new(f'BoomPivot{k}', None); sc.collection.objects.link(pv_); pv_.location = hinge; pv_.rotation_mode = 'QUATERNION'
+    bpy.context.view_layer.update()
+    for o in objs + [pad_]: mw = o.matrix_world.copy(); o.parent = pv_; o.matrix_world = mw
+    PIVOTS.append((pv_, Vector((-u.y, u.x, 0))))       # axis z x u: a positive angle tips the top outward
     cw = slab(f'Counterweight{k}', 0, 1, 0, 1, 0, 1, STEEL); cw.scale = (1, 1, 1)
     cw.location = u * (HOLE + 5.2) - Vector((0.0, 0.0, 0.0)); cw.dimensions = (2.2, 2.2, 1.8); cw.location.z = 0.9
     cw.rotation_euler = (0, 0, a)
@@ -221,6 +227,90 @@ for i, c in enumerate(CREW):
     e = bpy.data.objects.new('man', None); e.instance_type = 'COLLECTION'; e.instance_collection = pz
     e.location = (x, y, 0.0); e.rotation_euler = (0, 0, math.radians(az)); s_ = rng.uniform(0.95, 1.05); e.scale = (s_, s_, s_); sc.collection.objects.link(e)
 
+# ---------- launch (shot L, scene 3.3): 21 Aug 1957 lift-off. The V-2 and the crew were scale props: gone.
+# Kinematics: thrust at sea level ~398 tf (core 75 + 4 x 81) on ~270 t -> a = g (398/270 - 1) ~ 4.6 m/s^2 [E].
+# Ignition (preliminary) T_IGN, main stage T_MAIN, booms released when the rocket lifts at T_LIFT, swing out ~40 deg.
+T_IGN, T_MAIN, T_LIFT, A_UP = 219.9, 220.9, 221.8, 4.6
+def rise(T): return 0.0 if T < T_LIFT else 0.5 * A_UP * (T - T_LIFT) ** 2
+def thrust(T):
+    if T < T_IGN: return 0.0
+    if T < T_MAIN: return 0.35 * min(1.0, (T - T_IGN) / 0.35)
+    return 0.35 + 0.65 * min(1.0, (T - T_MAIN) / 0.7)
+def boom_ang(T): u = min(1.0, max(0.0, (T - T_LIFT + 0.15) / 1.6)); return math.radians(42.0) * u * u * (3 - 2 * u)
+TV = []
+def tval(nt, fn):
+    n = nt.nodes.new('ShaderNodeValue'); TV.append((n, fn)); return n.outputs[0]
+if SHOT == 'L':
+    for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2', 'man'))]: o.hide_render = True
+    sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 256
+    bpy.context.view_layer.update()
+    blocks = {}                                          # nozzle clusters: core '_A_' and strap-ons '_SO{k}_'
+    for o in rocket.children_recursive:
+        if '_Main' not in o.name: continue
+        key = o.name.split('_Main')[0]
+        blocks.setdefault(key, []).extend([o.matrix_world @ Vector(c) for c in o.bound_box])
+    def flame(name, cx, cy, z0, R0, LF):
+        """kerosene/LOX: long yellow-white luminous jet, orange edges, a little soot; down from the nozzle plane."""
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1, depth=1); f = bpy.context.object; f.name = name
+        f.scale = (R0 * 3.2, R0 * 3.2, LF); f.location = (cx, cy, z0 - LF / 2 + 0.05)
+        bpy.context.view_layer.update()
+        mw = f.matrix_world.copy(); f.parent = rocket; f.matrix_world = mw
+        m, nt = node_mat(name + 'Vol'); f.data.materials.append(m)
+        tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (R0 * 3.2, R0 * 3.2, LF)
+        nt.links.new(tc.outputs['Object'], mp.inputs[0]); s_ = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(mp.outputs[0], s_.inputs[0])
+        d = M(nt, 'SUBTRACT', LF / 2, s_.outputs['Z'])
+        r = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', s_.outputs['X'], s_.outputs['X']), M(nt, 'MULTIPLY', s_.outputs['Y'], s_.outputs['Y'])))
+        k = tval(nt, thrust)
+        n4 = nt.nodes.new('ShaderNodeTexNoise'); n4.noise_dimensions = '4D'; n4.inputs['Scale'].default_value = 0.9; n4.inputs['Detail'].default_value = 5
+        cx_ = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(s_.outputs['X'], cx_.inputs[0]); nt.links.new(s_.outputs['Y'], cx_.inputs[1])
+        nt.links.new(M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', d, tval(nt, lambda t: t * 45)), 0.3), cx_.inputs[2])
+        nt.links.new(cx_.outputs[0], n4.inputs['Vector']); nt.links.new(tval(nt, lambda t: t * 3.0), n4.inputs['W'])
+        turb = M(nt, 'SUBTRACT', n4.outputs['Fac'], 0.5)
+        length = M(nt, 'MULTIPLY', k, LF * 0.9)
+        rad = M(nt, 'ADD', M(nt, 'MULTIPLY', R0, M(nt, 'ADD', 1.0, M(nt, 'MULTIPLY', d, 0.06))), M(nt, 'MULTIPLY', turb, 0.6))
+        core = M(nt, 'MAXIMUM', 0, M(nt, 'SUBTRACT', 1, M(nt, 'DIVIDE', r, M(nt, 'MULTIPLY', rad, M(nt, 'ADD', 0.5, k)))))
+        along = M(nt, 'MAXIMUM', 0, M(nt, 'SUBTRACT', 1, M(nt, 'DIVIDE', d, M(nt, 'ADD', length, M(nt, 'MULTIPLY', turb, 6.0)))))
+        heat = M(nt, 'MULTIPLY', M(nt, 'POWER', core, 1.2), M(nt, 'POWER', along, 0.9))
+        pv = nt.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Color'].default_value = (0.3, 0.28, 0.26, 1)
+        nt.links.new(M(nt, 'MULTIPLY', heat, 0.12), pv.inputs['Density'])
+        ec = nt.nodes.new('ShaderNodeMix'); ec.data_type = 'RGBA'; ec.inputs['A'].default_value = (1.0, 0.42, 0.10, 1); ec.inputs['B'].default_value = (1.0, 0.88, 0.66, 1)
+        nt.links.new(M(nt, 'POWER', heat, 0.6), ec.inputs['Factor']); nt.links.new(ec.outputs['Result'], pv.inputs['Emission Color'])
+        nt.links.new(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', heat, k), arg('--fgain', default=160.0)), pv.inputs['Emission Strength'])
+        o_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(pv.outputs[0], o_.inputs['Volume'])
+    for key, pts in blocks.items():
+        cx = sum(p.x for p in pts) / len(pts); cy = sum(p.y for p in pts) / len(pts); z0 = min(p.z for p in pts)
+        R0 = max(math.hypot(p.x - cx, p.y - cy) for p in pts) * 0.55
+        print('BLOCK', key, round(cx, 2), round(cy, 2), round(z0, 2), round(R0, 2), flush=True)
+        flame('Flame' + key.split('_')[-1], cx, cy, z0, R0, 42.0)
+    fl_ = bpy.data.lights.new('FlameLight', 'POINT'); fl_.color = (1.0, 0.66, 0.35); fl_.shadow_soft_size = 4.0
+    FL = bpy.data.objects.new('FlameLight', fl_); sc.collection.objects.link(FL); FL.parent = rocket; FL.location = (0, 0, -5)
+    pl_ = bpy.data.lights.new('PitFire', 'POINT'); pl_.color = (1.0, 0.6, 0.3); pl_.shadow_soft_size = 8.0
+    PF = bpy.data.objects.new('PitFire', pl_); sc.collection.objects.link(PF); PF.location = (0, -14, -12)
+    # exhaust cloud: the jet hits the deflector, gas + dust boil out of the open trench to the south and climb
+    CB = (-90.0, 90.0, -170.0, 40.0, -3.0, 85.0)
+    bpy.ops.mesh.primitive_cube_add(size=1); c_ = bpy.context.object; c_.name = 'ExhaustCloud'
+    c_.location = ((CB[0] + CB[1]) / 2, (CB[2] + CB[3]) / 2, (CB[4] + CB[5]) / 2); c_.scale = (CB[1] - CB[0], CB[3] - CB[2], CB[5] - CB[4])
+    m, nt = node_mat('ExhaustVol'); c_.data.materials.append(m)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = c_.scale; mp.inputs['Location'].default_value = c_.location
+    nt.links.new(tc.outputs['Object'], mp.inputs[0]); s_ = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(mp.outputs[0], s_.inputs[0])
+    age = tval(nt, lambda t: max(0.0, t - T_IGN - 0.3))
+    x = M(nt, 'SUBTRACT', s_.outputs['X'], M(nt, 'MULTIPLY', age, 2.0))                                # light westerly: drifts east
+    y = M(nt, 'SUBTRACT', s_.outputs['Y'], M(nt, 'SUBTRACT', -26.0, M(nt, 'MULTIPLY', age, 9.0)))     # source walks south out of the trench
+    z = s_.outputs['Z']
+    n4 = nt.nodes.new('ShaderNodeTexNoise'); n4.noise_dimensions = '4D'; n4.inputs['Scale'].default_value = 0.05; n4.inputs['Detail'].default_value = 7; n4.inputs['Roughness'].default_value = 0.62
+    nt.links.new(mp.outputs[0], n4.inputs['Vector']); nt.links.new(tval(nt, lambda t: 0.18 * t), n4.inputs['W'])
+    turb = M(nt, 'SUBTRACT', n4.outputs['Fac'], 0.5)
+    R_ = M(nt, 'ADD', 4.0, M(nt, 'MULTIPLY', M(nt, 'POWER', M(nt, 'ADD', age, 0.01), 0.8), 11.0))
+    Hc = M(nt, 'ADD', 2.0, M(nt, 'MULTIPLY', R_, 0.75))
+    yy = M(nt, 'MULTIPLY', y, 0.7)
+    rr = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', x, x), M(nt, 'MULTIPLY', yy, yy)))
+    shape = M(nt, 'SUBTRACT', 1.0, M(nt, 'ADD', M(nt, 'DIVIDE', rr, R_), M(nt, 'POWER', M(nt, 'DIVIDE', M(nt, 'MAXIMUM', 0, z), Hc), 1.5)))
+    dens = M(nt, 'MAXIMUM', 0, M(nt, 'ADD', shape, M(nt, 'MULTIPLY', turb, 1.5)))
+    dens = M(nt, 'MULTIPLY', M(nt, 'MINIMUM', 1.0, M(nt, 'MULTIPLY', dens, 3.0)), tval(nt, lambda t: min(1.0, max(0.0, t - T_IGN - 0.3) / 0.6) * arg('--cdens', default=0.9)))
+    pv = nt.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Color'].default_value = (0.70, 0.66, 0.60, 1); pv.inputs['Anisotropy'].default_value = 0.3
+    nt.links.new(dens, pv.inputs['Density'])
+    o_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(pv.outputs[0], o_.inputs['Volume'])
+
 # ---------- cameras
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.sensor_width = 36; cam.data.clip_start = 0.1; cam.data.clip_end = 9000
@@ -232,6 +322,8 @@ def shot(T):
         u = (T - 207.6) / 6.0; pos = Vector((1.5, -10.5, -14.5)); aim = Vector((0, 0, 0.5)); lens = 22
         d = aim - pos; q = d.to_track_quat('-Z', 'Y') @ __import__('mathutils').Quaternion((0, 0, 1), math.radians(-12 * u))
         return pos, q.to_euler(), lens
+    elif SHOT == 'L':                                 # 600 m north-west, long lens like the newsreel cameras, slow tilt with the climb
+        pos = Vector((-430.0, 415.0, 4.0)); aim = Vector((0, -8.0, 26.0 + 0.85 * rise(T))); lens = 135
     else:                                             # wide from the east-south-east, slow pull back: both rockets at one distance
         u = ss((T - 213.6) / 6.3); mid = (Vector((0, 0, 0)) + V2_AT) / 2
         pos = mid + Vector((-6.0, -44.0 - 10.0 * u, 1.7)); aim = mid + Vector((0, 0, 11.0)); lens = 35
@@ -239,5 +331,10 @@ def shot(T):
 
 for f in FRAMES:
     if os.path.exists(f['out']): continue
+    if SHOT == 'L':
+        T = f['T']; rocket.location = (0, 0, 0.6 + rise(T))
+        for n_, fn in TV: n_.outputs[0].default_value = fn(T)
+        for pv_, ax in PIVOTS: pv_.rotation_quaternion = __import__('mathutils').Quaternion(ax, boom_ang(T))
+        k_ = thrust(T); FL.data.energy = arg('--flE', default=2.5e6) * k_; PF.data.energy = arg('--pfE', default=4.0e6) * k_ * max(0.2, 1 - rise(T) / 40)
     p, e, L = shot(f['T']); cam.location = p; cam.rotation_euler = e; cam.data.lens = L
     sc.render.filepath = f['out']; bpy.ops.render.render(write_still=True); print('WROTE', f['out'], flush=True)
