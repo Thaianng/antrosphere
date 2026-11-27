@@ -28,3 +28,6 @@ lib3d/earth/tex/
 lib3d/**/cache/
 lib3d/craft/tex/
 lib3d/**/__pycache__/
+
+# teardown renders and builds (skill teardown)
+teardown-out/

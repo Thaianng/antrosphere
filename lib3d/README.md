@@ -24,6 +24,7 @@ Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao gi�
 | V-2 (A-4) | `craft/v2.py` | Look-dev xong 26/11 (so ảnh Meillerwagen) | `scheme='test'` sọc đen trắng 1942–43, `'olive'` tác chiến 1944–45; trạm thân theo sổ tay A-4 |
 | R-7 8K71 / 8K71PS | `craft/r7.py` | Look-dev xong 26/11 (so bản vẽ 8K71PS) | `variant='ps'` (Sputnik) hoặc `'icbm'`; lõi + 4 khối nón, RD-107/108 = 20 vòi chính + 12 vòi lái, cánh ổn định |
 | Vanguard TV-3 | `craft/vanguard.py` | Look-dev xong 26/11 (so ảnh bệ LC-18A) | Không cánh; sơn trắng, vạch lăn đen; `build_satellite()` = vệ tinh 16,3 cm, 6 ăng-ten |
+| Voyager 1 (three.js) | `teardown/voyager1-shared/craft.js` | Dựng 27/11 (so GLB NASA, ảnh `teardown/voyager-ref/ref.py`) | Mô hình web, không phải Blender: chảo 3,66 m, thân 10 khoang + bình hydrazine, 3 RTG (72 viên Pu-238 khi cắt lớp), cần khoa học + bệ quét 2 trục, Astromast 13 m, 2 roi 10 m, đĩa vàng nhấc nắp. Trang mổ xẻ + phim: `teardown/README.md` |
 
 Helper chung: `craft/common.py` (lathe có tâm trôi, vòi phun, vật liệu + bẩn). Look-dev: `lib3d/lookdev.py --craft <tên> --kw k=v`. Số đo + ảnh tham chiếu: `craft/REFERENCES.md`.
 
