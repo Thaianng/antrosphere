@@ -81,7 +81,8 @@ const texture = (unit, src) => new Promise((done, fail) => { const img = new Ima
   done(); }; img.src = src; });
 // satellite patches per region (?region=...): [file, [lat_s, lat_n, lon_w, lon_e]]; fetch new ones with gibs.py
 const REGIONS = { gulf: [["tex/wide.webp", [18, 44, -90, -28]], ["tex/near.webp", [25, 32, -82.5, -74]]],          // Florida / Saturn V
-                  eu: [["tex/eu_wide.webp", [45, 60, -12, 16]], ["tex/eu_near.webp", [49.5, 54.5, -3, 7]]] };        // North Sea, VIIRS NOAA-20 2025-08-11 (V-2)
+                  eu: [["tex/eu_wide.webp", [45, 60, -12, 16]], ["tex/eu_near.webp", [49.5, 54.5, -3, 7]]],          // North Sea, VIIRS NOAA-20 2025-08-11 (V-2)
+                  none: [["tex/eu_wide.webp", [-90, -89.5, 0, 0.5]], ["tex/eu_near.webp", [-90, -89.5, 0, 0.5]]] };   // whole-globe shots: no patch (its edge shows from afar)
 const REG = REGIONS[new URLSearchParams(location.search).get("region") || "gulf"];
 G.uniform4f(U.BW, ...REG[0][1]); G.uniform4f(U.BN, ...REG[1][1]);
 window.READY = Promise.all([texture(0, "tex/earth07.webp"), texture(1, "tex/clouds8k.webp"), texture(2, REG[0][0]), texture(3, REG[1][0])]);

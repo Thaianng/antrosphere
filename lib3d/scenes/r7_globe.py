@@ -11,11 +11,12 @@ def arg(name, n=1, default=None, cast=float):
         i = argv.index(name); v = [cast(x) for x in argv[i + 1:i + 1 + n]]
         return v[0] if n == 1 else v
     return default
-import r7_globe_path as G
-G.SIDE = arg('--side', default=G.SIDE); G.TILT = arg('--tilt', default=G.TILT)
+import importlib
+G = importlib.import_module(arg('--path', default='r7_globe_path', cast=str))   # any module with LENS, SUN, MID, R, cam(T) + vector helpers
+if hasattr(G, 'SIDE'): G.SIDE = arg('--side', default=G.SIDE); G.TILT = arg('--tilt', default=G.TILT)
 FRAMES = json.load(open(arg('--frames', cast=str))) if '--frames' in argv else [{'T': arg('--t', default=233.0), 'out': arg('--out', default='g.png', cast=str)}]
 RES = arg('--res', 2, [1920, 1080], int)
-CACHE = arg('--cache', default=os.path.join(HERE, 'cache', 'r7_globe'), cast=str)
+CACHE = arg('--cache', default=os.path.join(HERE, 'cache', G.__name__.replace('_path', '')), cast=str)
 
 sc = bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -26,7 +27,7 @@ cd = bpy.data.cameras.new('Cam'); cd.lens = G.LENS; cd.sensor_width = 36; cd.sen
 cam = bpy.data.objects.new('Cam', cd); sc.collection.objects.link(cam); sc.camera = cam
 
 import earthplate as EP
-ep = EP.EarthPlates(os.path.join(CACHE, 'plates'), RES, G.LENS, list(G.SUN), G.cam)
+ep = EP.EarthPlates(os.path.join(CACHE, 'plates'), RES, G.LENS, list(G.SUN), G.cam, region=getattr(G, 'REGION', None))
 o = G.mul(G.MID, G.R + 3000.0); e = G.MID; east = G.norm(G.cross([0, 0, 1], e)); north = G.cross(e, east)
 ep.prepare([fr['T'] for fr in FRAMES], tuple(o), tuple(G.mul(e, -1)), tuple(east), tuple(north))
 ep.setup(sc)
