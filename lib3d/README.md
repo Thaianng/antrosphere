@@ -25,6 +25,7 @@ Chạy mọi cảnh Blender bằng GPU qua `lib3d/gpu.py` (OptiX, không bao gi�
 | R-7 8K71 / 8K71PS | `craft/r7.py` | Look-dev xong 26/11 (so bản vẽ 8K71PS) | `variant='ps'` (Sputnik), `'icbm'` hoặc `'soyuz'` (giàn nối 12 thanh, tầng Block I xám + vòi RD-0110, chụp mũi trắng 4 cánh lưới gập, tháp cứu hộ SAS 6 vòi; cao ~46 m, cùng tầng dưới R-7); lõi + 4 khối nón, RD-107/108 = 20 vòi chính + 12 vòi lái, cánh ổn định |
 | Vanguard TV-3 | `craft/vanguard.py` | Look-dev xong 26/11 (so ảnh bệ LC-18A) | Không cánh; sơn trắng, vạch lăn đen; `build_satellite()` = vệ tinh 16,3 cm, 6 ăng-ten |
 | Voyager 1 + 2 (three.js) | `teardown/voyager-shared/craft.js` (hồ sơ hành trình: `teardown/voyagerN-shared/profile.js`) | Dựng 27/11 (so GLB NASA, ảnh `teardown/voyager-ref/ref.py`) | Mô hình web, không phải Blender: chảo 3,66 m, thân 10 khoang + bình hydrazine, 3 RTG (72 viên Pu-238 khi cắt lớp), cần khoa học + bệ quét 2 trục, Astromast 13 m, 2 roi 10 m, đĩa vàng nhấc nắp. Trang mổ xẻ + phim: `teardown/README.md` |
+| Titan IIIE-Centaur TC-7 (three.js) | `teardown/titan-shared/rocket.js` | Dựng 28/11 (so ảnh NASA 9141931/9141932 + bản vẽ trạm TC-6/7) | Mô hình web: 2 tầng đẩy rắn UA1205 (thuốc cháy lùi khi cắt lớp), tầng 1 LR87 + tầng 2 LR91 (bình N₂O₄/A-50 cạn dần), Centaur D-1T (LOX/LH2), chụp mũi CSS 2 nửa bật bản lề, Voyager 2 gập cần bên trong. Trang mổ xẻ + phim: `teardown/README.md` |
 
 Helper chung: `craft/common.py` (lathe có tâm trôi, vòi phun, vật liệu + bẩn). Look-dev: `lib3d/lookdev.py --craft <tên> --kw k=v`. Số đo + ảnh tham chiếu: `craft/REFERENCES.md`.
 
