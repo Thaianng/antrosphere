@@ -2,7 +2,7 @@
 World: metres, +X east, +Y north, +Z up; rocket axis at the origin, pad deck at z = 0, flame pit opening under the rocket
 running down to the south (the real trench is ~45 m deep and opens to one side; here 20 m, [E]).
 
-    blender -b -P lib3d/gpu.py -P lib3d/scenes/r7_pad.py -- (--t 205 --out x.png | --frames f.json) [--shot A|B|C] [--res W H] [--spp N]
+    blender -b -P lib3d/gpu.py -P lib3d/scenes/r7_pad.py -- (--t 205 --out x.png | --frames f.json) [--shot A|B|C|L|N|S] [--variant ps|icbm|soyuz] [--res W H] [--spp N]
 
 Time T = CDKG-01 voice seconds. Shots: N 315.9-320.3 night lift-off of the 8K71PS with Sputnik, 4 Oct 1957 19:28:34 UTC, moonlit (scene 4.3);
 L 219.9-225.6 lift-off (scene 3.3); A 202.5-207.5 low angle, tilt up the stack; B 207.6-213.6 from the pit, the
@@ -131,7 +131,7 @@ for s in (-1, 1):                                  # deck edge railings along th
 
 # ---------- rocket (8K71 warhead variant), nozzles hanging into the opening
 import r7
-rocket = r7.build(variant='ps' if SHOT == 'N' else 'icbm'); rocket.location = (0, 0, 0.6)
+rocket = r7.build(variant=arg('--variant', default='ps' if SHOT in ('N', 'S') else 'icbm', cast=str)); rocket.location = (0, 0, 0.6)
 nm_ = bpy.data.materials.get('R7_Nozzle')             # shot B: bells read as metal, not black discs
 if nm_:
     bs = next(n for n in nm_.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value = (0.34, 0.32, 0.29, 1); bs.inputs['Roughness'].default_value = 0.35
@@ -250,7 +250,7 @@ def boom_ang(T): u = min(1.0, max(0.0, (T - T_LIFT + 0.15) / 1.6)); return math.
 TV = []
 def tval(nt, fn):
     n = nt.nodes.new('ShaderNodeValue'); TV.append((n, fn)); return n.outputs[0]
-if SHOT in ('L', 'N'):
+if SHOT in ('L', 'N', 'S'):
     for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2', 'man'))]: o.hide_render = True
     sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 256
     bpy.context.view_layer.update()
@@ -336,6 +336,8 @@ def shot(T):
         u = ss((T - 315.9) / 4.4); pos = Vector((-185.0, -262.0, 3.0)); aim = Vector((0, 0, 15.5 + 0.8 * rise(T) + 1.5 * u)); lens = 105
     elif SHOT == 'L':                                 # 600 m north-west, long lens like the newsreel cameras, slow tilt with the climb
         pos = Vector((-430.0, 415.0, 4.0)); aim = Vector((0, -8.0, 26.0 + 0.85 * rise(T))); lens = 135
+    elif SHOT == 'S':                                 # scene 6.2: the same pad, R-7 then its descendant Soyuz (two renders, same camera, dissolve)
+        u = ss((T - 458.64) / 19.3); pos = Vector((70.0 - 6.0 * u, -100.0 + 8.0 * u, 2.2)); aim = Vector((0, 0, 21.0 + 1.5 * u)); lens = 40
     else:                                             # wide from the east-south-east, slow pull back: both rockets at one distance
         u = ss((T - 213.6) / 6.3); mid = (Vector((0, 0, 0)) + V2_AT) / 2
         pos = mid + Vector((-6.0, -44.0 - 10.0 * u, 1.7)); aim = mid + Vector((0, 0, 11.0)); lens = 35

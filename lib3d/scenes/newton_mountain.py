@@ -33,7 +33,7 @@ STONES = [  # speed km/s, film window (start, end), colour, emission
     (2.0, 270.6, 272.6, (1.0, 0.72, 0.38), 6.0),
     (5.0, 273.3, 275.7, (1.0, 0.72, 0.38), 6.0),
     (7.0, 276.1, 280.6, (1.0, 0.72, 0.38), 6.0),
-    (VC, 280.6, 288.6, (0.55, 0.85, 1.0), 9.0)]
+    (VC, 280.6, 288.6, (0.45, 0.8, 1.0), 40.0)]
 
 def trajectory(v):
     """RK4 two-body from the summit, horizontal throw; stops at impact or after one revolution."""
@@ -69,7 +69,7 @@ def pchip(ts, ys, t):
 # camera: distance along the plane normal, one monotone curve in log D (close on the summit -> whole Earth)
 CK_T = [262.4, 270.6, 273.3, 276.4, 279.5, 283.0, 289.5]
 CK_D = [1350.0, 1100.0, 1750.0, 5200.0, 15000.0, 34000.0, 35500.0]
-TAN_M, TILT = math.tan(math.radians(9.0)), math.radians(arg('--tilt', default=35.0))
+TAN_M, TILT = math.tan(math.radians(9.0)), math.radians(arg('--tilt', default=68.0))
 def camera(t):
     D = math.exp(pchip(CK_T, [math.log(d) for d in CK_D], t))
     w = smooth((math.log(D) - math.log(1100.0)) / (math.log(34000.0) - math.log(1100.0)))
@@ -201,7 +201,7 @@ def set_scene(t):
         if len(sp.points) != n:
             tr.data.splines.remove(sp); sp = tr.data.splines.new('POLY'); sp.points.add(n - 1)
         for i, q in enumerate(pts): sp.points[i].co = (q.x, q.y, q.z, 1.0)
-        tr.data.bevel_depth = (1.4 if k == 3 else 0.9) * px * RES[0] / 1920
+        tr.data.bevel_depth = (2.4 if k == 3 else 0.9) * px * RES[0] / 1920
         ball.location = head; ball.scale = (2.6 * px * RES[0] / 1920,) * 3
         nxt = STONES[k + 1][1] if k + 1 < len(STONES) else 1e9
         TMATS[k].inputs['Strength'].default_value = STONES[k][4] * (1 - 0.55 * smooth((t - nxt) / 1.0))

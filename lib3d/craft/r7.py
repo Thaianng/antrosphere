@@ -1,6 +1,7 @@
 """R-7 8K71PS (Sputnik launcher, 4 Oct 1957) — procedural Blender model from lib3d/craft/REFERENCES.md section 3,
 profiles scaled from the period drawing Sputnik_rocket.jpg (0.0308 m/px). Variant 'icbm' swaps the PS fairing for the
-8K71 warhead cone (used for the 21 Aug 1957 flight).
+8K71 warhead cone (used for the 21 Aug 1957 flight). Variant 'soyuz' = its descendant Soyuz-2.1a with a crewed Soyuz MS
+(see _soyuz_top: lattice interstage, Block I, fairing, grid fins, escape tower; ~46 m).
 Local frame (metres): z = height above the engine-skirt base plane, tip at 29.17; strap-ons (Blocks B, V, G, D) at
 azimuth 0/90/180/270 deg; their pointed tops bear on the core's waist at z ~ 19.2.
     import r7; root = r7.build(variant='ps')
@@ -42,12 +43,15 @@ def build(col=None, name='R7', variant='ps'):
     nose_z0 = Z_TOP_TANK + 0.27
     neck = add(C.lathe(name + '_Neck', [(R_CORE_HI, Z_TOP_TANK), (R_CORE_HI + 0.02, Z_TOP_TANK + 0.03), (R_CORE_HI + 0.02, nose_z0 - 0.03), (R_CORE_HI, nose_z0)]))
     neck.data.materials.append(ring)
-    if variant == 'ps':                        # PS-1 fairing: plain cone, blunt tip
+    if variant == 'soyuz':                     # Soyuz-2.1a crewed (Soyuz MS): truss, Block I, fairing with grid fins, SAS tower
+        _soyuz_top(add, nose_z0, ring, dark, name)
+        cone = None
+    elif variant == 'ps':                      # PS-1 fairing: plain cone, blunt tip
         cone = [(R_CORE_HI * (1 - k / 20) + 0.06 * (k / 20), nose_z0 + (H_TOT - 0.08 - nose_z0) * k / 20) for k in range(21)] + [(0.0, H_TOT)]
     else:                                      # 8K71 warhead: long blunted cone + skirt
         cone = [(R_CORE_HI - 0.25 * (k / 4), nose_z0 + 0.6 * k / 4) for k in range(5)] + \
                [(1.225 * (1 - k / 20) + 0.15 * (k / 20), nose_z0 + 0.6 + (H_TOT - 0.75 - nose_z0) * k / 20) for k in range(1, 21)] + [(0.0, H_TOT - 0.5)]
-    fair = add(C.lathe(name + '_Fairing', cone)); fair.data.materials.append(skin)
+    if cone: fair = add(C.lathe(name + '_Fairing', cone)); fair.data.materials.append(skin)
     for z in (Z_SHOULDER + 0.1, 23.2, Z_TOP_TANK - 0.02):
         r = core_r(z); add(C.lathe(name + '_CRing', [(r + 0.004, z - 0.04), (r + 0.014, z - 0.02), (r + 0.014, z + 0.02), (r + 0.004, z + 0.04)])).data.materials.append(ring)
     # waist ring with the four strap-on thrust balls
@@ -90,3 +94,44 @@ def build(col=None, name='R7', variant='ps'):
         # cable raceway down the outboard side
         add(C.cyl(f'{name}_SO{k}_Race', (cx + (R_SO + 0.06) * ux, cy + (R_SO + 0.06) * uy, 0.5), (cx + (R_SO + 0.06) * ux, cy + (R_SO + 0.06) * uy, 7.3), 0.07, ring, 12))
     return root
+
+
+# ---- Soyuz-2.1a / Soyuz MS upper part [E from public dimensions: Block I 2.66 m x 6.7 m, fairing 2.96 m, total ~46 m;
+#      the core and strap-ons keep the R-7 shapes (the real Soyuz core is ~1.2 m longer: not modelled)]
+Z_TRUSS, R_BI, L_BI = 1.05, 1.33, 6.7
+def _soyuz_top(add, z0, ring, dark, name):
+    white = C.weather(C.mat('Soyuz_White', (0.86, 0.86, 0.84), 0.38, 0.05), scale=1.5, amount=0.12, dark=(0.70, 0.70, 0.68))
+    grey = C.weather(C.mat('Soyuz_Grey', (0.62, 0.63, 0.62), 0.45, 0.1), scale=1.2, amount=0.18, dark=(0.42, 0.42, 0.41))
+    truss = C.mat('Soyuz_Truss', (0.10, 0.10, 0.10), 0.5, 0.6)
+    # lattice interstage: 12 struts in a zig-zag between two rings (Block I fires through it)
+    zt0, zt1 = z0, z0 + Z_TRUSS
+    add(C.lathe(name + '_TrussRing0', [(R_CORE_HI - 0.05, zt0), (R_CORE_HI, zt0), (R_CORE_HI, zt0 + 0.12), (R_CORE_HI - 0.05, zt0 + 0.12)])).data.materials.append(truss)
+    add(C.lathe(name + '_TrussRing1', [(R_BI - 0.05, zt1 - 0.12), (R_BI, zt1 - 0.12), (R_BI, zt1), (R_BI - 0.05, zt1)])).data.materials.append(truss)
+    for k in range(12):
+        a0 = 2 * math.pi * k / 12; a1 = a0 + math.pi / 12 * (1 if k % 2 else -1)
+        p0 = (R_CORE_HI * 0.97 * math.cos(a0), R_CORE_HI * 0.97 * math.sin(a0), zt0 + 0.1); p1 = (R_BI * 0.97 * math.cos(a1), R_BI * 0.97 * math.sin(a1), zt1 - 0.1)
+        add(C.cyl(f'{name}_Strut{k}', p0, p1, 0.045, truss, 8))
+    add(C.nozzle(name + '_BI_Engine', zt0 + 0.25, 0.42, 0.75, bpy.data.materials['R7_Nozzle']))
+    # Block I (third stage)
+    zb0, zb1 = zt1, zt1 + L_BI
+    bi = add(C.lathe(name + '_BlockI', [(R_BI, zb0), (R_BI, zb1)])); bi.data.materials.append(grey)
+    for z in (zb0 + 0.05, zb0 + 2.6, zb1 - 0.05):
+        add(C.lathe(name + '_BIRing', [(R_BI + 0.004, z - 0.04), (R_BI + 0.014, z - 0.02), (R_BI + 0.014, z + 0.02), (R_BI + 0.004, z + 0.04)])).data.materials.append(ring)
+    # payload fairing: adapter flare, cylinder, two-angle cone, SAS tower with its nozzle ring and tip
+    RF = 1.48; zf0 = zb1; zf1 = zf0 + 0.45; zf2 = zf1 + 5.2; zf3 = zf2 + 2.4
+    prof = [(R_BI, zf0), (RF, zf1), (RF, zf2)] + [(RF - (RF - 0.62) * (k / 8), zf2 + (zf3 - zf2) * k / 8) for k in range(1, 9)]
+    fz = add(C.lathe(name + '_SoyuzFairing', prof)); fz.data.materials.append(white)
+    add(C.lathe(name + '_FSeam', [(RF + 0.004, zf1 + 0.8 - 0.03), (RF + 0.012, zf1 + 0.8), (RF + 0.004, zf1 + 0.8 + 0.03)])).data.materials.append(ring)
+    for k in range(4):                         # grid fins, folded flat against the fairing
+        a = math.radians(45 + 90 * k); ux, uy = math.cos(a), math.sin(a); tx, ty = -uy, ux
+        import bmesh
+        bm = bmesh.new(); w, h, t = 0.55, 1.25, 0.08; zc = zf1 + 0.35
+        vs = [bm.verts.new(((RF + d) * ux + s * w * tx, (RF + d) * uy + s * w * ty, zc + e * h)) for d in (0.0, t) for s in (-1, 1) for e in (0, 1)]
+        for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)): bm.faces.new([vs[i] for i in f])
+        me = bpy.data.meshes.new(f'{name}_GridFin{k}'); bm.to_mesh(me); bm.free(); fo = add(bpy.data.objects.new(f'{name}_GridFin{k}', me)); fo.data.materials.append(grey)
+    zs0 = zf3; zs1 = zs0 + 4.6; zt = zs1 + 1.4
+    tower = add(C.lathe(name + '_SAS', [(0.62, zs0), (0.42, zs0 + 0.5), (0.36, zs1 - 1.2), (0.42, zs1 - 1.0), (0.42, zs1 - 0.4), (0.30, zs1), (0.16, zs1 + 0.6), (0.10, zt - 0.3), (0.0, zt)]))
+    tower.data.materials.append(white)
+    for k in range(6):                         # escape-motor nozzles canted out
+        a = 2 * math.pi * k / 6; n = add(C.nozzle(f'{name}_SASNoz{k}', 0.0, 0.08, 0.22, dark)); n.location = (0.40 * math.cos(a), 0.40 * math.sin(a), zs1 - 0.95)
+    return zt
