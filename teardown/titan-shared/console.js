@@ -119,7 +119,7 @@ export function createConsole(app) {
   const chartBase =
     `<line x1="${PC.x0}" x2="${PC.x1}" y1="${PC.y0}" y2="${PC.y0}" stroke="${C.ink}" stroke-width="1"/>` +
     [5, 10, 15].map((w) => `<line x1="${PC.x0}" x2="${PC.x1}" y1="${py(w * 1000)}" y2="${py(w * 1000)}" stroke="${C.line}" stroke-width="1"/><text x="2" y="${py(w * 1000) + 3}" font-size="7.5" fill="${C.mute}" font-family="JetBrains Mono">${w}</text>`).join('') +
-    [[0, '0'], [600, '10 PH'], [3100, '52 PH'], [T_END, '75 PH']].map(([t, n]) => `<text x="${Math.min(PC.x1 - 24, px(t) - 4)}" y="${PC.y0 + 12}" font-size="7.5" fill="${C.mute}" font-family="JetBrains Mono">${n}</text>`).join('') +
+    [[0, '0'], [600, '10 PH'], [4500, '75 PH'], [T_END, '6 GIỜ']].map(([t, n]) => `<text x="${Math.min(PC.x1 - 24, px(t) - 4)}" y="${PC.y0 + 12}" font-size="7.5" fill="${C.mute}" font-family="JetBrains Mono">${n}</text>`).join('') +
     `<path d="${curve}" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`;
 
   // ------------------------------------------------------------ 03 part card
@@ -178,7 +178,7 @@ export function createConsole(app) {
   const spVal = add(`<div class="mo" style="position:absolute;left:1208px;top:818px;font-size:10px;font-weight:700"></div>`);
   {
     // ticks: the ascent's crowd of events on two rows; names only where they fit
-    const SHOW = ['liftoff', 's1Ign', 'srmSep', 's2Ign', 'cssSep', 'tcSep', 'meco1', 'mes2', 'scSep', 'pmSep'];
+    const SHOW = ['liftoff', 's1Ign', 'srmSep', 's2Ign', 'cssSep', 'tcSep', 'meco1', 'mes2', 'scSep', 'booms', 'ready'];
     let h = '';
     EVENTS.forEach((e, i) => {
       const x = TL.x + uOfT(e.t) * TL.w;

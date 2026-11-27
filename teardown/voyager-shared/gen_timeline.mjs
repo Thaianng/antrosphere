@@ -2,10 +2,20 @@
 // read the film's own times. Entry: voyagerN-shared/gen.mjs (imports the profile first). See README.md.
 import fs from 'node:fs';
 import {cursorEvents, DURATION, SCRIPT, SEQ} from './film.js';
-import {DEPLOY, EVENTS, M_NOW} from './mission.js';
+import {DEPLOY, EVENTS, M_NOW, PM_H} from './mission.js';
 
 const cruise0 = SCRIPT.find((e) => e.seq === 'cruise').t;
-const hToT = (h) => (h / 6) * SEQ.deploy.dur;
+// film time at which the deploy clock passes hour h
+const hToT = (h) => {
+  let lo = 0;
+  let hi = SEQ.deploy.dur;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (SEQ.deploy.m(mid) * 24 < h) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+};
 // film time at which the cruise clock passes day m
 const tOfM = (m) => {
   let lo = 0;
@@ -24,6 +34,7 @@ const tl = {
   beats: [...new Set(SCRIPT.map((e) => e.t).concat(Object.values(events)))].sort((a, b) => a - b),
   clicks: cursorEvents().map((e) => +e.t.toFixed(2)),
   sep: +hToT(DEPLOY[0][0]).toFixed(2),
+  pm: [+hToT(PM_H.ign).toFixed(2), +hToT(PM_H.off).toFixed(2)],
   booms: DEPLOY.slice(1).map(([a]) => +hToT(a).toFixed(2)),
   events,
 };

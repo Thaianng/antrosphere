@@ -145,9 +145,11 @@ const smoother = (x) => {
   return u * u * u * (u * (u * 6 - 15) + 10);
 };
 const ssh = (a, b, h) => smoother((h - a) / (b - a));
+// the launch's own marks, hours: off the Centaur, the propulsion module's burn, the module dropped (profile pm)
+export const PM_H = Object.fromEntries(Object.entries(P.pm).map(([k, s]) => [k, s / 3600]));
 export const DEPLOY = [
-  // [hours from, hours to, what]
-  [0.95, 1.05, 'module', 'TÁCH TẦNG ĐẨY RẮN'],
+  // [hours from, hours to, what]; the module from the flight's marks, the booms after it in an illustrative order
+  [PM_H.sep, PM_H.sep + 0.06, 'module', 'BỎ MÔ-ĐUN ĐẨY'],
   [1.4, 1.7, 'rtg', 'CẦN RTG MỞ RA'],
   [1.9, 2.2, 'sci', 'CẦN KHOA HỌC MỞ RA'],
   [2.6, 4.2, 'mag', 'CẦN TỪ KẾ DUỖI 13 M'],
@@ -155,6 +157,11 @@ export const DEPLOY = [
   [5.3, 5.6, 'scan', 'MỞ KHOÁ BỆ QUÉT'],
 ];
 export const DEPLOY_END = 6;
+/** the propulsion module's solid motor, 0..1 */
+export const pmBurnAt = (m) => {
+  const s = m * 86400;
+  return s < P.pm.ign || s >= P.pm.off ? 0 : Math.min(1, (s - P.pm.ign) / 0.5, (P.pm.off - s) / 0.6);
+};
 export function deployAt(m) {
   const h = m * 24;
   const out = {};
@@ -163,8 +170,11 @@ export function deployAt(m) {
 }
 export const deployPhase = (m) => {
   const h = m * 24;
+  if (h < PM_H.sc) return 'TRONG CHỤP MŨI · TÊN LỬA TITAN-CENTAUR ĐANG ĐẨY';
+  if (h < PM_H.ign) return 'RỜI CENTAUR';
+  if (h < PM_H.off) return 'MÔ-ĐUN ĐẨY ĐANG ĐỐT · +1,9 KM/S';
+  if (h < PM_H.sep) return 'BAY TRÔI · CHỜ BỎ MÔ-ĐUN ĐẨY';
   const cur = DEPLOY.filter(([a]) => a <= h).pop();
-  if (!cur) return 'TẦNG ĐẨY ĐANG ĐỐT';
   return h <= cur[1] + 0.2 ? cur[3] : h > DEPLOY_END - 0.2 ? 'SẴN SÀNG HÀNH TRÌNH' : cur[3];
 };
 

@@ -27,9 +27,10 @@ export const SCRIPT = [
   {t: 23.0, display: 'section'},
   {t: 25.4, seq: 'escape', view: 'top'},
   {t: 30.2, part: 'voyager'},
-  {t: 35.0, display: 'orbit'},
+  {t: 36.6, part: 'voyager'},
+  {t: 46.0, display: 'orbit'},
 ];
-export const DURATION = 40;
+export const DURATION = 52;
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'Titan IIIE-Centaur', subtitle: ''}, director: {enabled: false}, watermark: ''};
 const D2R = Math.PI / 180;
 const smoother = (x) => {
@@ -74,11 +75,20 @@ const KF_OUT = [
   [7.6, EV.pmOff],
   [9.0, 3900],
   [10.8, EV.pmSep + 4],
-  [14.6, 4480],
+  [12.0, 4700],
+  [13.0, 1.38 * 3600],
+  [14.6, 1.72 * 3600],
+  [16.2, 2.22 * 3600],
+  [17.0, 2.6 * 3600],
+  [20.2, 4.2 * 3600],
+  [21.0, 4.6 * 3600],
+  [22.2, 5.0 * 3600],
+  [23.4, 5.6 * 3600],
+  [26.6, 6 * 3600],
 ];
 export const SEQ = {
   ascent: {dur: 25.4, t: kfMap(KF_UP), from: 0},
-  escape: {dur: 14.6, t: kfMap(KF_OUT), from: 610},
+  escape: {dur: 26.6, t: kfMap(KF_OUT), from: 610},
 };
 /** the tau in a sequence that reaches flight time t */
 export const tauOf = (seq, t) => {
@@ -122,12 +132,20 @@ export const focusAt = (t) => {
 /** what is still flying together, bottom and top in metres, for the framing views */
 export const stackSpan = (x, ex = 0) => {
   const a = x.attached;
-  const bottom = a.s1 ? -1.2 : a.s2 ? R.s2Nozzle.bottom : a.centaur ? R.rl10.top - R.rl10.len : R.adapter[1] - 0.5;
+  // Voyager alone: its booms reach ~13 m out, the frame opens to them
+  if (!a.centaur) return [R.adapter[1] - 7, R.adapter[1] + 11];
+  const bottom = a.s1 ? -1.2 : a.s2 ? R.s2Nozzle.bottom : R.rl10.top - R.rl10.len;
   const top = a.css ? R.height + 9.5 * ex : a.centaur ? R.adapter[1] + 4.4 + 9 * ex : R.adapter[1] + 4.4;
   return [bottom - 6 * ex * (a.s1 ? 1 : 0), top];
 };
 export const VIEW_FN = {
   hero: (u, x, ex = 0) => {
+    // Voyager on its own: framed upright like the Voyager pages, wide enough for the 13 m boom
+    if (!x.attached.centaur) {
+      // the camera backs off as the 13 m boom grows
+      const g = x.deploy.mag;
+      return {tx: -1.2 - 3.6 * g, ty: R.adapter[1] + 2.4 + 4.2 * g, tz: 0, az: 22 + 1.6 * u, el: 14, d: 21 + 27 * g, roll: 8, sx: 0, sy: -24};
+    }
     const [b, tp] = stackSpan(x, ex);
     return {tx: 0, ty: (b + tp) / 2, tz: 0, az: 24 + 1.4 * u, el: 9, d: (tp - b) * 1.38 + 6 + (x.attached.srm ? 6 : 0) + 8 * ex, roll: 57, sx: 0, sy: -24};
   },
@@ -236,13 +254,15 @@ const LBL = [
   {a: 'rl10', part: 'centaur', name: '2 × RL10A-3-3', sub: '67 KN MỖI CHIẾC'},
   {a: 'css', part: 'css', name: 'CHỤP MŨI 4,27 M', sub: 'HAI NỬA VỎ SÒ, NHÔM GÂN DỌC'},
   {a: 'voyager', part: 'voyager', name: 'VOYAGER 2', sub: 'CẦN GẬP · CHẢO 3,66 M'},
-  {a: 'pm', part: 'voyager', name: 'MÔ-ĐUN ĐẨY', sub: 'ĐỘNG CƠ RẮN TE-M-364-4'},
+  {a: 'pm', part: 'voyager', name: 'MÔ-ĐUN ĐẨY', sub: 'ĐỘNG CƠ RẮN TE-M-364-4', pm: true},
+  {a: 'mag', part: 'voyager', name: 'CẦN TỪ KẾ 13 M', sub: 'CẢM BIẾN Ở 7 M VÀ 13 M', mast: true},
 ];
 const wp = new THREE.Vector3();
 export function makeLabels(st) {
-  return (o, focus, sec) => {
+  return (o, focus, sec, dep) => {
+    const mast = dep?.mag ?? 0, gone = dep?.module ?? 0;
     if (o < 0.02) return [];
-    const pts = LBL.filter((l) => (!focus || l.part === focus) && st.rocket.parts[l.part].visible && (!l.sec || sec > 0.5) && (focus || !l.sec))
+    const pts = LBL.filter((l) => (!focus || l.part === focus) && st.rocket.parts[l.part].visible && (!l.sec || sec > 0.5) && (focus || !l.sec) && (!l.mast || mast > 0.35) && (!l.pm || gone < 0.5))
       .map((l) => {
         st.rocket.anchors[l.a].getWorldPosition(wp);
         return {l, at: st.project(wp.x, wp.y, wp.z)};
@@ -283,7 +303,7 @@ export function makeConsoleFrame(ui, st) {
       paused: s.paused ?? false,
       speed: s.speed ?? 1,
       speedK: s.speedK ?? 0.3,
-      callouts: labels(s.labels, s.focus, s.section ?? 0),
+      callouts: labels(s.labels, s.focus, s.section ?? 0, s.flight?.deploy),
       cursor: s.cursor,
     });
   };

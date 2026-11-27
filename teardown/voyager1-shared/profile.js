@@ -22,6 +22,8 @@ globalThis.VOYAGER = {
   lightdaySearch: ['2025-06-01T00:00:00Z', '2027-12-01T00:00:00Z'],
   helioAU: 121.6,
   helioLabel: 52,
+  // TC-6 marks, s after launch: spacecraft off the Centaur, its solid motor on and off, the module dropped (FDR6 Table 4-1)
+  pm: {sc: 3705.2, ign: 3722.2, off: 3767.3, sep: 4445.0},
   rates: [
     ['1977-09-05T12:56:00Z', 7200],
     ['1978-09-01T00:00:00Z', 44800],

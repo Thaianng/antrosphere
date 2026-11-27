@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {runSim} from 'teardown-kit/runtime.js';
 import {createConsole, DISPLAY, PARTS} from './console.js';
 import {installFonts} from './fonts.js';
-import {EVENTS, M_NOW, mOfU, P, stateAt, uOfM} from './mission.js';
+import {EVENTS, M_NOW, mOfU, P, PM_H, pmBurnAt, stateAt, uOfM} from './mission.js';
 import {createVoyagerStage} from './stage.js';
 
 export const SCRIPT = [
@@ -47,7 +47,19 @@ const hash = (n) => {
 const ev = (k) => EVENTS.find((e) => e.key === k).m;
 const KF = [[0, 0.25], ...P.clock.map(([t, k]) => [t, k === 'now' ? M_NOW : ev(k)])].map(([t, m]) => [t, uOfM(m)]);
 export const SEQ = {
-  deploy: {dur: 9, m: (tau) => (Math.min(9, tau) / 9) * (6 / 24)},
+  // six hours in nine seconds, slowed around the propulsion module's 42 s burn and its drop (hours, then /24 to days)
+  deploy: {
+    dur: 9,
+    m: (tau) => {
+      const K = [[0, 0], [1.0, PM_H.sc], [1.3, PM_H.ign], [2.7, PM_H.off], [3.3, PM_H.sep], [3.9, PM_H.sep + 0.06], [9, 6]];
+      const x = Math.min(9, Math.max(0, tau));
+      let i = 0;
+      while (i < K.length - 2 && x > K[i + 1][0]) i++;
+      const [a0, h0] = K[i];
+      const [a1, h1] = K[i + 1];
+      return (h0 + ((h1 - h0) * (x - a0)) / (a1 - a0)) / 24;
+    },
+  },
   cruise: {
     dur: 22,
     m: (tau) => {
@@ -102,7 +114,11 @@ export const focusAt = (t) => {
 // ------------------------------------------------------------ views (target in the craft frame), u = seconds on
 export const VIEW_FN = {
   hero: (u) => ({tx: -0.5, ty: 0.45, tz: 0, az: 32 + 2.2 * u, el: 17, d: 13.5, sx: 0, sy: -28}),
-  wide: (u) => ({tx: -3.6, ty: 1.6, tz: 0, az: 24 + 1.4 * u, el: 12, d: 27, sx: 0, sy: -30}),
+  // backs off while the 13 m Astromast grows (film 5.3 to 7.5 s, i.e. u 2.3 to 4.5 after this view starts at 3.0)
+  wide: (u) => {
+    const g = ss(2.0, 4.6, u);
+    return {tx: -3.6 - 2.6 * g, ty: 1.6 + 3.0 * g, tz: 0, az: 24 + 1.4 * u, el: 12, d: 27 + 13 * g, sx: 0, sy: -30};
+  },
   earth: (u) => ({tx: -0.4, ty: 0.6, tz: 0, az: 20 + 2 * u, el: 64, d: 14, sx: 0, sy: -24}),
   under: (u) => ({tx: -0.6, ty: -0.4, tz: 0, az: 40 + 2 * u, el: -32, d: 13, sx: 0, sy: -24}),
   launch: (u) => ({tx: -0.5, ty: -0.7, tz: 0, az: 36 + 3 * u, el: 9, d: 15.5, sx: 0, sy: -28}),
@@ -254,7 +270,7 @@ export function craftState(x, d) {
     deploy: x.deploy,
     scan: x.scan,
     hours: h,
-    burn: h < 0.95 ? 1 - ss(0.86, 0.95, h) : 0,
+    burn: pmBurnAt(x.m),
     puff: puffs(d.T, x.m),
     section: d.section,
     explode: d.explode,

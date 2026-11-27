@@ -29,9 +29,10 @@ def score(mix, tl):
     mix.put_stereo(0, left, right, 0.12)
     mix.put(0, low, 0.1)
     mix.put(0, drums, 0.03)
-    # the solid motor: a low roar until it is spent, then the module falling away
+    # the propulsion module's solid motor: a low roar for its 42 s burn, then the module falling away
     sep = tl["sep"]
-    mix.put(0, rumble(sep + 0.2, lambda t: 46 + 6 * t, 0.9), 0.07)
+    a, z = tl["pm"]
+    mix.put(a, rumble(z - a + 0.2, lambda t: 46 + 6 * t, 0.9), 0.07)
     mix.put(sep, thud(70, 0.08, 0.5), 0.1)
     # each boom out: a short servo whirr (the Astromast's is the long one)
     for i, t in enumerate(tl["booms"]):

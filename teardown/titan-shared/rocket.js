@@ -470,6 +470,7 @@ export function buildRocket() {
   voy.add(craft.root);
   anchor('voyager', voy, 0, craft.root.position.y + 0.9, 1.0);
   anchor('pm', voy, 0, craft.root.position.y - 1.6, 0.5);
+  anchors.mag = craft.anchors.mag; // the 13 m Astromast, named once it is out
   // the adapter stays on the Centaur
   const voyAdapter = voy.children[0];
   voy.remove(voyAdapter);
@@ -570,7 +571,7 @@ export function buildRocket() {
     // --- Voyager
     parts.voyager.position.set(0, EXPLODE.voyager.y * ex, 0);
     const cs = {
-      deploy: {module: sk.pm, rtg: 0, sci: 0, mag: 0, whip: 0, scan: 0},
+      deploy: s.deploy,
       scan: [180, -20],
       hours: s.t / 3600,
       burn: s.burn.pm,

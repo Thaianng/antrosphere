@@ -3,7 +3,9 @@
 // the TC-6/TC-7 flight data report (FACTS.md). Altitude and speed are not published per event, so they come from a
 // planar point-mass flight integrated once at load with those numbers: gravity, an exponential atmosphere, a gravity
 // turn after a pitch kick, then linear pitch steering tuned so the first Centaur burn ends in the real 167 km parking
-// orbit. The panels call that a model. No three.js here.
+// orbit. The panels call that a model. After the module is dropped Voyager 2 opens its booms, from the same function
+// as the Voyager pages (voyager-shared/mission.js deployAt, illustrative order). No three.js here.
+import {deployAt, deployPhase} from '../voyager-shared/mission.js';
 
 export const G0 = 9.80665;
 const MU = 3.986004418e14;
@@ -74,7 +76,7 @@ export const EV = {
   pmOff: 3716,
   pmSep: 4397,
 };
-export const T_END = 4500;
+export const T_END = 6 * 3600;
 
 // the milestones the console shows, in order
 export const EVENTS = [
@@ -90,6 +92,8 @@ export const EVENTS = [
   {t: EV.scSep, key: 'scSep', name: 'TÁCH VOYAGER', long: 'Voyager và mô-đun đẩy rời Centaur'},
   {t: EV.pmIgn, key: 'pmIgn', name: 'MÔ-ĐUN ĐẨY', long: 'Động cơ rắn TE-M-364-4 đốt 42 giây, thêm 1,9 km/s'},
   {t: EV.pmSep, key: 'pmSep', name: 'BỎ MÔ-ĐUN', long: 'Bỏ mô-đun đẩy: Voyager 2 lên đường tới Sao Mộc'},
+  {t: 1.4 * 3600, key: 'booms', name: 'MỞ CẦN', long: 'Cần RTG, cần khoa học, cần từ kế 13 m lần lượt mở ra'},
+  {t: 5.3 * 3600, key: 'ready', name: 'SẴN SÀNG', long: 'Mở khoá bệ quét: Voyager 2 sẵn sàng hành trình'},
 ];
 
 // ------------------------------------------------------------ propulsion (SI): thrust, mass flow, masses
@@ -258,8 +262,9 @@ const lerpTab = (arr, t) => {
 // ------------------------------------------------------------ the console's clock scale: the ascent gets most of the bar
 const SEG = [
   [0, 0],
-  [620, 0.6],
-  [3100, 0.7],
+  [620, 0.5],
+  [3100, 0.57],
+  [4500, 0.74],
   [T_END, 1],
 ];
 export const uOfT = (t) => {
@@ -290,7 +295,7 @@ const PHASE = [
   [EV.pmOff, 'TRÊN ĐƯỜNG TỚI SAO MỘC'],
   [EV.pmSep, 'BỎ MÔ-ĐUN ĐẨY · VOYAGER 2 TỰ BAY'],
 ];
-export const phaseAt = (t) => PHASE.filter(([a]) => a <= t).pop()[1];
+export const phaseAt = (t) => (t > EV.pmSep + 60 ? deployPhase(t / 86400) : PHASE.filter(([a]) => a <= t).pop()[1]);
 
 // ------------------------------------------------------------ what is on, what is left, where the pieces are
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -302,10 +307,13 @@ export function stateAt(t) {
   const m = massAt(t);
   const F = thrustAt(t, atm(h).p);
   const ign = (on, off, ramp = 0.6) => (t < on || t >= off ? 0 : Math.min(1, (t - on) / ramp, (off - t) / 0.4));
-  const mm = Math.floor(t / 60);
+  const hh = Math.floor(t / 3600);
+  const mm = Math.floor((t - hh * 3600) / 60);
+  const sc = Math.floor(t - hh * 3600 - mm * 60);
+  const two = (n) => String(n).padStart(2, '0');
   return {
     t,
-    clock: `T + ${String(mm).padStart(2, '0')}:${String(Math.floor(t - mm * 60)).padStart(2, '0')}`,
+    clock: hh ? `T + ${hh}:${two(mm)}:${two(sc)}` : `T + ${two(mm)}:${two(sc)}`,
     phase: phaseAt(t),
     h,
     v,
@@ -338,7 +346,7 @@ export function stateAt(t) {
     sepK: {srm: since(t, EV.srmSep, 14), s1: since(t, EV.s1Sep, 10), css: since(t, EV.cssSep, 8), titan: since(t, EV.tcSep, 10), sc: since(t, EV.scSep, 60), pm: since(t, EV.pmSep, 60)},
     // which pieces are still in the stack (for the camera and the parts buttons)
     attached: {srm: t < EV.srmSep, s1: t < EV.s1Sep, s2: t < EV.tcSep, css: t < EV.cssSep, centaur: t < EV.scSep, voyager: true},
-    // Voyager's booms after the module is gone (illustrative timing, as on the Voyager page)
-    deploy: Math.max(0, t - EV.pmSep),
+    // Voyager's booms after the module is gone (illustrative order, as on the Voyager pages)
+    deploy: deployAt(t / 86400),
   };
 }

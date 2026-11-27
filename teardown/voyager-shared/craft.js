@@ -50,6 +50,7 @@ export function makeMaterials() {
     dark: std('#3b3e43', 0.5, 0.35),
     rtg: std('#4b4e53', 0.52, 0.45, {envMapIntensity: 0.5}),
     glass: std('#e8e1cf', 0.72, 0.0), // fibreglass lattice
+    mast: std('#9a7f4e', 0.6, 0.0), // the Astromast's fibreglass longerons, amber-tan, dark enough to read on the pale studio
     ti: std('#a7a29a', 0.4, 0.8, {envMapIntensity: 0.55}),
     hydrazine: std('#9fc3d6', 0.25, 0.0, {transparent: true, opacity: 0.85}),
     pcb: std('#3d6b52', 0.6, 0.1),
@@ -462,7 +463,7 @@ export function buildCraft() {
   magAxis.position.copy(L.magRoot);
   magAxis.quaternion.setFromUnitVectors(new V3(1, 0, 0), L.magDir);
   mag.add(magAxis);
-  const lattice = rods(trussList(V.magBoom, 0.23, 0.23, 0.011, 0.016), M.glass);
+  const lattice = rods(trussList(V.magBoom, 0.23, 0.23, 0.014, 0.024), M.mast);
   const latticeFull = lattice.count;
   magAxis.add(lattice);
   magAxis.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, L.magCan, 32), M.mli, (m) => {
@@ -663,6 +664,7 @@ export function buildCraft() {
     magTip.position.set(V.magBoom * ext + 0.08, 0, 0);
     magMid.position.set(Math.min(V.magBoom * ext, 7.0) - 0.02, 0, 0);
     magMid.visible = d.mag * V.magBoom > 7;
+    anchors.mag.position.x = Math.max(0.3, Math.min(4.0, 0.45 * V.magBoom * ext)); // the label rides the mast as it grows
     // whips
     for (const w of whips) {
       const lw = Math.max(0.02, V.whip * d.whip);

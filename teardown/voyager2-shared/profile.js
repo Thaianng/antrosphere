@@ -82,6 +82,8 @@ globalThis.VOYAGER = {
   ],
   tickHide: ['shock', 'shout', 'lightday'],
   helioLabel: -118,
+  // TC-7 marks, s after launch (JPL 83-53 Table 3-1; ../titan-shared/FACTS.md)
+  pm: {sc: 3657.7, ign: 3674, off: 3716, sep: 4397},
   orbitNames: ['TĐ', 'MỘC', 'THỔ', 'THIÊN V.', 'HẢI V.'],
   header: {sub: 'TÀU DUY NHẤT ĐÃ GHÉ SAO THIÊN VƯƠNG VÀ SAO HẢI VƯƠNG · NASA / JPL', big: '1977', small: 'BỐN<br>HÀNH TINH<br>KHỔNG LỒ'},
   card: {

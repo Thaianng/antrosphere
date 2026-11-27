@@ -81,5 +81,11 @@ def score(mix, tl):
     mix.put(a, roar(z - a, lambda t, L=z - a: 0.6 * min(1, t / 0.1) * min(1, (L - t) / 0.25)), 0.08)
     # on its own: the chime
     mix.put(ev["pmSep"], chime([hz("E5"), hz("G#5"), hz("B5"), hz("D#6")], 2.6, 0.9), 0.07)
+    # the booms: a low servo whirr for each unfolding, a soft latch click when it locks
+    for a, z in tl["booms"]:
+        L = max(0.3, z - a)
+        mix.put(a, roar(L, lambda t, L=L: 0.18 * min(1, t / 0.15) * min(1, (L - t) / 0.15)), 0.05)
+        mix.put(a, hiss(L, 1400, 0.6), 0.015)
+        mix.put(z, blip(hz("B5"), 0.12, 0.05), 0.04)
     for t in tl["clicks"]:
         mix.put(t, click(2400, 0.025), 0.05)
