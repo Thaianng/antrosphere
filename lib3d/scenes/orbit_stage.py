@@ -71,12 +71,16 @@ def look(pos, target, roll_up=Vector((0, 0, 1))):
 def ss(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 _CAM = {'B1': (15.0, -18.0, 42.0), 'B2': (25.0, -16.0, 5.0), 'B3': (None, 0.0, 0.0)}[SHOT]   # heading, pitch, distance: sun from the right, dawn limb behind
 VAZ = arg('--vaz', default=_CAM[0]); VPI = arg('--vpitch', default=_CAM[1]); VD = arg('--vd', default=_CAM[2])
+ARC = arg('--arc', 5, None)        # az1 pitch1 dist1 Ta Tb: the camera swings from (vaz, vpitch, vd) to these between Ta and Tb
 def orbit_cam(tgt, az, pitch, dist):
     vd = Vector((math.sin(math.radians(az)) * math.cos(math.radians(pitch)), math.cos(math.radians(az)) * math.cos(math.radians(pitch)), math.sin(math.radians(pitch))))
     return tgt - vd * dist, tgt
 def camera(T):
     """camera position and axes in the local ENU frame (metres)."""
     u = (T - T_REF)
+    if VAZ is not None and ARC:
+        k = ss((T - ARC[3]) / (ARC[4] - ARC[3])); L_ = lambda a_, b_: a_ + (b_ - a_) * k
+        pos, tg = orbit_cam(Vector((0, 0, 0)), L_(VAZ, ARC[0]), L_(VPI, ARC[1]), L_(VD, ARC[2])); vd, rt, cu = look(pos, tg); return pos, vd, rt, cu
     if VAZ is not None:
         pos, tg = orbit_cam(Vector((0, 0, 0)), VAZ + 0.4 * u, VPI, VD); vd, rt, cu = look(pos, tg); return pos, vd, rt, cu
     if SHOT == 'B1':     # 70 m out, looking roughly south along the track, a touch down: sun from the left, dawn on the left horizon
