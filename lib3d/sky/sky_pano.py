@@ -22,7 +22,8 @@ def lst_rad(utc, lon):
     d = (utc - dt.datetime(2000, 1, 1, 12)).total_seconds() / 86400.0
     return math.radians(((18.697374558 + 24.06570982441908 * d) % 24) * 15 + lon)
 
-def pano(lat, lon, utc, W=8192, gain=1.0):
+def pano(lat, lon, utc, W=8192, gain=1.0, heading=None):
+    """heading (deg from north): space mode. World x = flight direction, y = left, z = up over (lat, lon); no air, no horizon cut."""
     H = W // 2; tex = np.asarray(Image.open(os.path.join(ROOT, 'public', 'textures', '8k_stars_milky_way.webp')).convert('RGB')).astype(np.float32) / 255
     tex = np.where(tex <= 0.04045, tex / 12.92, ((tex + 0.055) / 1.055) ** 2.4)          # sRGB -> linear
     def blur(img, sig):                                                                   # separable Gaussian, wraps in longitude
@@ -41,6 +42,8 @@ def pano(lat, lon, utc, W=8192, gain=1.0):
     L, ph = lst_rad(utc, lon), math.radians(lat)
     zen = np.array([math.cos(ph) * math.cos(L), math.cos(ph) * math.sin(L), math.sin(ph)])
     east = np.array([-math.sin(L), math.cos(L), 0.0]); north = np.cross(zen, east)
+    if heading is not None:                                                                # x = heading, y = left: rotate into east/north
+        h = math.radians(heading); x, y = x * math.sin(h) - y * math.cos(h), x * math.cos(h) + y * math.sin(h)
     eq = x[..., None] * east + y[..., None] * north + z[..., None] * zen
     g = eq @ GAL_TO_EQ                                                                        # gal = G^T eq (row vectors: eq @ G)
     l = np.arctan2(g[..., 1], g[..., 0]); b = np.arcsin(np.clip(g[..., 2], -1, 1))
@@ -49,11 +52,12 @@ def pano(lat, lon, utc, W=8192, gain=1.0):
     alt = np.degrees(EL); airmass = 1 / np.maximum(np.sin(np.radians(np.maximum(alt, 0) + 244 / (165 + 47 * np.maximum(alt, 0) ** 1.1))), 0.03)
     ext = np.exp(-0.28 * (airmass - 1))[..., None]
     glow = np.exp(-np.maximum(alt, 0) / 6.0)[..., None] * np.array([0.0045, 0.0060, 0.0048])
+    if heading is not None: return (col * gain).astype(np.float32)
     sky = (col * ext * gain + glow) * (alt > -0.5)[..., None]
     return sky.astype(np.float32)
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--lat', type=float); ap.add_argument('--lon', type=float); ap.add_argument('--utc'); ap.add_argument('--out')
-    ap.add_argument('--w', type=int, default=8192); ap.add_argument('--gain', type=float, default=1.0)
-    a = ap.parse_args(); s = pano(a.lat, a.lon, dt.datetime.fromisoformat(a.utc), a.w, a.gain)
+    ap.add_argument('--w', type=int, default=8192); ap.add_argument('--gain', type=float, default=1.0); ap.add_argument('--heading', type=float)
+    a = ap.parse_args(); s = pano(a.lat, a.lon, dt.datetime.fromisoformat(a.utc), a.w, a.gain, a.heading)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True); write_hdr(a.out, s); print(a.out, s.shape, float(s.max()))

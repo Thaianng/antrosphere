@@ -4,7 +4,8 @@ running down to the south (the real trench is ~45 m deep and opens to one side; 
 
     blender -b -P lib3d/gpu.py -P lib3d/scenes/r7_pad.py -- (--t 205 --out x.png | --frames f.json) [--shot A|B|C] [--res W H] [--spp N]
 
-Time T = CDKG-01 voice seconds. Shots: L 219.9-225.6 lift-off (scene 3.3); A 202.5-207.5 low angle, tilt up the stack; B 207.6-213.6 from the pit, the
+Time T = CDKG-01 voice seconds. Shots: N 315.9-320.3 night lift-off of the 8K71PS with Sputnik, 4 Oct 1957 19:28:34 UTC, moonlit (scene 4.3);
+L 219.9-225.6 lift-off (scene 3.3); A 202.5-207.5 low angle, tilt up the stack; B 207.6-213.6 from the pit, the
 20 main chambers + 12 verniers overhead; C 213.6-219.9 wide, R-7 (29.2 m, ~280 t) beside a V-2 (14 m, 12.8 t).
 The rocket hangs from four support booms that grip the strap-ons near their tops (the booms swing back at lift-off);
 boom geometry and pit size are estimates [E]. Sun for 12:25 UTC: elevation 23.4 deg, azimuth 263 deg.
@@ -42,15 +43,24 @@ def M(nt, op, a, b=None):
         else: nt.links.new(v, n.inputs[k])
     return n.outputs[0]
 
-SUN_EL, SUN_AZ = math.radians(23.4), math.radians(263.0)
+NIGHT = SHOT == 'N'
+SUN_EL, SUN_AZ = (math.radians(23.78), math.radians(226.33)) if NIGHT else (math.radians(23.4), math.radians(263.0))   # N: the Moon (85 % lit; skyfield DE440s)
 w = bpy.data.worlds.new('Sky'); sc.world = w; w.use_nodes = True; wn = w.node_tree
 for n in list(wn.nodes): wn.nodes.remove(n)
-sky = wn.nodes.new('ShaderNodeTexSky'); types = [i.identifier for i in sky.bl_rna.properties['sky_type'].enum_items]
-sky.sky_type = 'MULTIPLE_SCATTERING' if 'MULTIPLE_SCATTERING' in types else 'NISHITA'
-sky.sun_elevation = SUN_EL; sky.sun_rotation = SUN_AZ; sky.sun_intensity = 0.6; sky.aerosol_density = 2.0
-bg = wn.nodes.new('ShaderNodeBackground'); out = wn.nodes.new('ShaderNodeOutputWorld'); wn.links.new(sky.outputs[0], bg.inputs[0]); wn.links.new(bg.outputs[0], out.inputs[0])
+bg = wn.nodes.new('ShaderNodeBackground'); out = wn.nodes.new('ShaderNodeOutputWorld'); wn.links.new(bg.outputs[0], out.inputs[0])
+if NIGHT:                                          # real stars for Tyuratam at launch time (lib3d/sky/sky_pano.py), plus a faint moonlit sky glow
+    env = wn.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(HERE, 'cache', 'r7_pad', 'sky_night.hdr')); env.interpolation = 'Cubic'
+    add_ = wn.nodes.new('ShaderNodeMix'); add_.data_type = 'RGBA'; add_.blend_type = 'ADD'; add_.inputs['Factor'].default_value = 1.0
+    add_.inputs['B'].default_value = (0.0016, 0.0024, 0.0042, 1); wn.links.new(env.outputs[0], add_.inputs['A'])
+    wn.links.new(add_.outputs['Result'], bg.inputs[0]); bg.inputs['Strength'].default_value = arg('--stars', default=12.0)
+else:
+    sky = wn.nodes.new('ShaderNodeTexSky'); types = [i.identifier for i in sky.bl_rna.properties['sky_type'].enum_items]
+    sky.sky_type = 'MULTIPLE_SCATTERING' if 'MULTIPLE_SCATTERING' in types else 'NISHITA'
+    sky.sun_elevation = SUN_EL; sky.sun_rotation = SUN_AZ; sky.sun_intensity = 0.6; sky.aerosol_density = 2.0
+    wn.links.new(sky.outputs[0], bg.inputs[0])
 sun_dir = Vector((math.sin(SUN_AZ) * math.cos(SUN_EL), math.cos(SUN_AZ) * math.cos(SUN_EL), math.sin(SUN_EL)))
-sl = bpy.data.lights.new('Sun', 'SUN'); sl.energy = arg('--sunE', default=4.5); sl.angle = math.radians(0.6); sl.color = (1.0, 0.9, 0.78)
+sl = bpy.data.lights.new('Sun', 'SUN'); sl.energy = arg('--sunE', default=0.07 if NIGHT else 4.5); sl.angle = math.radians(0.6)
+sl.color = (0.75, 0.85, 1.0) if NIGHT else (1.0, 0.9, 0.78)
 so = bpy.data.objects.new('Sun', sl); sc.collection.objects.link(so); so.rotation_euler = (-sun_dir).to_track_quat('-Z', 'Y').to_euler()
 
 def scan_mat(name, folder, size, tint=(1, 1, 1), rough_min=0.0):
@@ -121,11 +131,11 @@ for s in (-1, 1):                                  # deck edge railings along th
 
 # ---------- rocket (8K71 warhead variant), nozzles hanging into the opening
 import r7
-rocket = r7.build(variant='icbm'); rocket.location = (0, 0, 0.6)
+rocket = r7.build(variant='ps' if SHOT == 'N' else 'icbm'); rocket.location = (0, 0, 0.6)
 nm_ = bpy.data.materials.get('R7_Nozzle')             # shot B: bells read as metal, not black discs
 if nm_:
     bs = next(n for n in nm_.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value = (0.34, 0.32, 0.29, 1); bs.inputs['Roughness'].default_value = 0.35
-fl = bpy.data.lights.new('PitBounce', 'AREA'); fl.size = 14; fl.energy = arg('--pitE', default=9000.0); fl.color = (1.0, 0.92, 0.82)
+fl = bpy.data.lights.new('PitBounce', 'AREA'); fl.size = 14; fl.energy = arg('--pitE', default=0.0 if SHOT == 'N' else 9000.0); fl.color = (1.0, 0.92, 0.82)
 flo = bpy.data.objects.new('PitBounce', fl); sc.collection.objects.link(flo); flo.location = (0, -4, -13.5)   # sunlit pit floor bouncing up (faces +Z)
 flo.rotation_euler = (math.pi, 0, 0)
 bpy.context.view_layer.update()
@@ -230,7 +240,7 @@ for i, c in enumerate(CREW):
 # ---------- launch (shot L, scene 3.3): 21 Aug 1957 lift-off. The V-2 and the crew were scale props: gone.
 # Kinematics: thrust at sea level ~398 tf (core 75 + 4 x 81) on ~270 t -> a = g (398/270 - 1) ~ 4.6 m/s^2 [E].
 # Ignition (preliminary) T_IGN, main stage T_MAIN, booms released when the rocket lifts at T_LIFT, swing out ~40 deg.
-T_IGN, T_MAIN, T_LIFT, A_UP = 219.9, 220.9, 221.8, 4.6
+T_IGN, T_MAIN, T_LIFT, A_UP = (316.25, 317.0, 317.75, 4.6) if SHOT == 'N' else (219.9, 220.9, 221.8, 4.6)   # N: 8K71PS ~267 t, same engines [E]
 def rise(T): return 0.0 if T < T_LIFT else 0.5 * A_UP * (T - T_LIFT) ** 2
 def thrust(T):
     if T < T_IGN: return 0.0
@@ -240,7 +250,7 @@ def boom_ang(T): u = min(1.0, max(0.0, (T - T_LIFT + 0.15) / 1.6)); return math.
 TV = []
 def tval(nt, fn):
     n = nt.nodes.new('ShaderNodeValue'); TV.append((n, fn)); return n.outputs[0]
-if SHOT == 'L':
+if SHOT in ('L', 'N'):
     for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2', 'man'))]: o.hide_render = True
     sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 256
     bpy.context.view_layer.update()
@@ -322,6 +332,8 @@ def shot(T):
         u = (T - 207.6) / 6.0; pos = Vector((1.5, -10.5, -14.5)); aim = Vector((0, 0, 0.5)); lens = 22
         d = aim - pos; q = d.to_track_quat('-Z', 'Y') @ __import__('mathutils').Quaternion((0, 0, 1), math.radians(-12 * u))
         return pos, q.to_euler(), lens
+    elif SHOT == 'N':                                 # night, 320 m south-west with the Moon behind the camera; the climb and the lit cloud
+        u = ss((T - 315.9) / 4.4); pos = Vector((-185.0, -262.0, 3.0)); aim = Vector((0, 0, 15.5 + 0.8 * rise(T) + 1.5 * u)); lens = 105
     elif SHOT == 'L':                                 # 600 m north-west, long lens like the newsreel cameras, slow tilt with the climb
         pos = Vector((-430.0, 415.0, 4.0)); aim = Vector((0, -8.0, 26.0 + 0.85 * rise(T))); lens = 135
     else:                                             # wide from the east-south-east, slow pull back: both rockets at one distance
@@ -331,7 +343,7 @@ def shot(T):
 
 for f in FRAMES:
     if os.path.exists(f['out']): continue
-    if SHOT == 'L':
+    if SHOT in ('L', 'N'):
         T = f['T']; rocket.location = (0, 0, 0.6 + rise(T))
         for n_, fn in TV: n_.outputs[0].default_value = fn(T)
         for pv_, ax in PIVOTS: pv_.rotation_quaternion = __import__('mathutils').Quaternion(ax, boom_ang(T))

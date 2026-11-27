@@ -2,6 +2,7 @@
 Local frame (metres): sphere centre at origin, +X = front pole (antenna hemisphere, flight direction), antennas swept
 aft at 35 deg from the axis. Pair 1 (2.4 m) in the XY plane, pair 2 (2.9 m) in the XZ plane.
     import sputnik1; root = sputnik1.build()          # Empty parenting everything; root.scale for illustration only
+    sputnik1.fold(0.0..1.0)                           # antennas: 0 = deployed 35 deg aft, 1 = stowed (folded forward, as under the fairing)
 Estimated parts [E]: root polar angle, hinge blocks, rod diameters, plug positions, rear boss."""
 import bpy, math
 from mathutils import Vector, Matrix
@@ -10,6 +11,8 @@ R_S = 0.29                       # sphere radius (0.580 m diameter)
 SWEEP = math.radians(35.0)       # antenna angle from the axis, swept aft
 ROOT_POLAR = math.radians(52.0)  # [E] root position from the front pole
 PAIRS = [(2.4, 0.0), (2.4, 180.0), (2.9, 90.0), (2.9, 270.0)]   # (length, azimuth deg about +X)
+STOW = math.radians(8.0)         # [E] stowed: folded forward, 8 deg off the axis (spring-deployed after separation, RSW)
+HINGES = []                      # (empty at the hinge, rotation axis, fold angle) per antenna, filled by build()
 
 def _mat(name, col, rough, metal=1.0, aniso=0.0):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -74,8 +77,10 @@ def build(col=None, name='Sputnik1'):
         _cyl(f'{name}_Plug', nrm * (R_S - 0.002), nrm * (R_S + 0.004), rr, shell, col, root, 32)
         _cyl(f'{name}_PlugC', nrm * (R_S + 0.004), nrm * (R_S + 0.0055), rr * 0.45, dark, col, root, 16)
     # antennas: saddle + hinge block on the shell, base tube, then two telescoping sections
+    HINGES.clear()
     for L, az in PAIRS:
         a = math.radians(az); radial = Vector((0, math.cos(a), math.sin(a)))
+        before = set(col.objects)
         root_p = (math.cos(ROOT_POLAR) * Vector((1, 0, 0)) + math.sin(ROOT_POLAR) * radial) * R_S
         d = (-math.cos(SWEEP) * Vector((1, 0, 0)) + math.sin(SWEEP) * radial).normalized()
         nrm = root_p.normalized()
@@ -89,4 +94,15 @@ def build(col=None, name='Sputnik1'):
         _cyl(f'{name}_Rod2', p0 + d * 1.5, root_p + d * L, 0.0032, steel, col, root, 12)
         _cyl(f'{name}_Sleeve', p0 + d * 0.57, p0 + d * 0.63, 0.0068, steel, col, root, 16)
         _cyl(f'{name}_Sleeve2', p0 + d * 1.47, p0 + d * 1.53, 0.0052, steel, col, root, 16)
+        hv = bpy.data.objects.new(f'{name}_HingeAxis', None); col.objects.link(hv); hv.parent = root; hv.location = h0; hv.rotation_mode = 'QUATERNION'
+        for o in set(col.objects) - before:
+            if o is hv or o.name.split('.')[0] in (f'{name}_Saddle', f'{name}_Clevis'): continue      # stay on the shell
+            o.parent = hv; o.location -= h0
+        stow = (math.cos(STOW) * Vector((1, 0, 0)) + math.sin(STOW) * radial).normalized()
+        ax = d.cross(stow).normalized(); HINGES.append((hv, ax, d.angle(stow)))
     return root
+
+def fold(k):
+    """k = 0 deployed (35 deg aft) .. 1 stowed forward; rotates each antenna about its hinge."""
+    from mathutils import Quaternion
+    for hv, ax, ang in HINGES: hv.rotation_quaternion = Quaternion(ax, ang * k)
