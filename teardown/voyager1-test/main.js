@@ -1,6 +1,7 @@
 // Geometry check: the deployed craft from eight angles (t = 0..7), section at t 8, explode at t 9, launch pose at t 10.
+import "../voyager1-shared/profile.js";
 import {runSim} from 'teardown-kit/runtime.js';
-import {createVoyagerStage} from '../voyager1-shared/stage.js';
+import {createVoyagerStage} from '../voyager-shared/stage.js';
 const D2R = Math.PI / 180;
 runSim({duration: 12, fps: 30, hud: {enabled: false}, director: {enabled: false}, theme: 'light'}, async ({canvas}) => {
   const st = createVoyagerStage({canvas});

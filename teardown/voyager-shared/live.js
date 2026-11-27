@@ -1,4 +1,4 @@
-// Voyager 1 as a page you drive: the film's craft and console in real time. TRIỂN KHAI plays the first six hours,
+// A Voyager as a page you drive: the film's craft and console in real time. TRIỂN KHAI plays the first six hours,
 // HÀNH TRÌNH the voyage to today; play pauses, the timeline scrubs (into the forecast up to 2032 too), TỐC ĐỘ sets the
 // pace; seven subsystem buttons isolate a part and fly the camera to it, four views, five display toggles, an orbit
 // you drag and a zoom on the wheel. Left alone it plays the film's script as an auto tour with the operator's cursor;
@@ -7,7 +7,7 @@ import {warmComposer} from 'teardown-kit/warm.js';
 import {createConsole, DISPLAY, PARTS, SEQS, VIEWS} from './console.js';
 import {camAt, camBlend, craftState, displayAt, DURATION, focusAt, makeConsoleFrame, makeCursor, SEQ, seqAt, tauOfM, viewAt, VIEW_FN} from './film.js';
 import {installFonts} from './fonts.js';
-import {M_NOW, mOfU, stateAt} from './mission.js';
+import {M_NOW, mOfU, P, stateAt} from './mission.js';
 import {createVoyagerStage} from './stage.js';
 
 const W = 1600;
@@ -46,7 +46,7 @@ export async function runLive() {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
-  document.title = 'Voyager 1 · Mổ xẻ tàu vũ trụ · Một Chút Vũ Trụ';
+  document.title = `${P.name} · Mổ xẻ tàu vũ trụ · Một Chút Vũ Trụ`;
   const app = document.getElementById('app');
   const canvas = document.createElement('canvas');
   canvas.id = 'gl';

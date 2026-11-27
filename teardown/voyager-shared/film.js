@@ -1,4 +1,4 @@
-// VOYAGER 1, the film: the craft (craft.js) in its studio (stage.js) under the console (console.js). The operator
+// VOYAGER, the film (either craft, from the profile): the craft (craft.js) in its studio (stage.js) under the console (console.js). The operator
 // plays the first hours (the solid motor burns and falls away, the booms swing out, the 13 m Astromast grows), then
 // the voyage from 1977 to today on a log clock that slows at every milestone, and walks the subsystems: the scan
 // platform turning to Jupiter, the RTGs cut open, the magnetometer boom, the exploded set, the dish sending a signal
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {runSim} from 'teardown-kit/runtime.js';
 import {createConsole, DISPLAY, PARTS} from './console.js';
 import {installFonts} from './fonts.js';
-import {EVENTS, M_NOW, mOfU, stateAt, uOfM} from './mission.js';
+import {EVENTS, M_NOW, mOfU, P, stateAt, uOfM} from './mission.js';
 import {createVoyagerStage} from './stage.js';
 
 export const SCRIPT = [
@@ -31,7 +31,7 @@ export const SCRIPT = [
   {t: 31.3, display: 'orbit'},
 ];
 export const DURATION = 34;
-export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'Voyager 1', subtitle: ''}, director: {enabled: false}, watermark: ''};
+export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: P.name, subtitle: ''}, director: {enabled: false}, watermark: ''};
 const D2R = Math.PI / 180;
 const smoother = (x) => {
   const u = Math.min(1, Math.max(0, x));
@@ -45,17 +45,7 @@ const hash = (n) => {
 
 // ------------------------------------------------------------ the two sequences: tau (seconds in) -> m (days since launch)
 const ev = (k) => EVENTS.find((e) => e.key === k).m;
-const KF = [
-  [0, 0.25],
-  [2.6, ev('jupiter')],
-  [5.2, ev('saturn')],
-  [8.2, ev('pbd')],
-  [10.8, ev('shock')],
-  [13.6, ev('helio')],
-  [17.0, ev('lightday')],
-  [19.4, M_NOW],
-  [22, M_NOW],
-].map(([t, m]) => [t, uOfM(m)]);
+const KF = [[0, 0.25], ...P.clock.map(([t, k]) => [t, k === 'now' ? M_NOW : ev(k)])].map(([t, m]) => [t, uOfM(m)]);
 export const SEQ = {
   deploy: {dur: 9, m: (tau) => (Math.min(9, tau) / 9) * (6 / 24)},
   cruise: {

@@ -1,5 +1,5 @@
-// Writes ../voyager1-film/timeline.json from film.js and mission.js, so the score and the review sheets read the
-// film's own times. Bundle and run: see README.md.
+// Writes a film's timeline.json (path in argv[2]) from film.js and mission.js, so the score and the review sheets
+// read the film's own times. Entry: voyagerN-shared/gen.mjs (imports the profile first). See README.md.
 import fs from 'node:fs';
 import {cursorEvents, DURATION, SCRIPT, SEQ} from './film.js';
 import {DEPLOY, EVENTS, M_NOW} from './mission.js';

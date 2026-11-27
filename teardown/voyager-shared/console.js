@@ -1,9 +1,9 @@
-// The Voyager 1 console, laid out at 1600 x 900, in Vietnamese: the V1 badge and the title; 01 the voyage (date,
+// The Voyager console (either craft; the mission text comes from the profile), laid out at 1600 x 900, in Vietnamese: the V1 badge and the title; 01 the voyage (date,
 // phase, a top-down map of the track on a square-root scale); 02 signal and power (distance, light time, RTG watts,
 // speed, data rate, instruments still on, the power curve); 03 the subsystem card; 04 sequence; 05 subsystems;
 // 06 views; 07 display; the mission timeline along the bottom; labels with leaders into the craft; the pointer.
 // update(s) redraws every live part from the frame's state.
-import {EVENTS, INSTR, LIGHT_DAY_AU, M_END, M_NOW, mOfU, powerW, uOfM, craftAU} from './mission.js';
+import {EVENTS, INSTR, LAUNCH, LAUNCH_DATE, LIGHT_DAY_AU, M_END, M_NOW, mOfU, P, powerW, uOfM, craftAU} from './mission.js';
 
 export const C = {ink: '#1f2428', mute: '#86909a', faint: '#cfd6dc', line: '#dfe4e8', panel: 'rgba(250,251,252,.95)', or: '#e3562a', gold: '#c48a1e', blue: '#2f6fa3', green: '#2f9e6b'};
 export const PARTS = ['hga', 'bus', 'rtg', 'sci', 'mag', 'pra', 'record'];
@@ -17,7 +17,6 @@ export const SEQ_LABEL = {deploy: 'TRIỂN KHAI', cruise: 'HÀNH TRÌNH'};
 
 // the subsystem card: what it is, three numbers
 export const CARD = {
-  all: {t: 'Voyager 1', d: 'Phóng 05/09/1977. Ba pin hạt nhân, một chảo ăng-ten, mười khoang máy. Vẫn đang gửi tín hiệu về từ ngoài nhật quyển.', s: [['721,9', 'KG KHÔ'], ['16', 'ĐỘNG CƠ'], ['11', 'THIẾT BỊ']]},
   hga: {t: 'Ăng-ten chảo', d: 'Chảo Cassegrain hướng về Trái Đất. Máy phát X-band chỉ 18 W, yếu hơn bóng đèn tủ lạnh.', s: [['3,66 m', 'ĐƯỜNG KÍNH'], ['8,4 GHz', 'X-BAND'], ['~48 dBi', 'ĐỘ LỢI']]},
   bus: {t: 'Thân 10 khoang', d: 'Mười khoang điện tử quanh bình hydrazine titan: ba máy tính, radio, bộ ghi băng.', s: [['1,78 m', 'NGANG'], ['47 cm', 'CAO'], ['~100 kg', 'HYDRAZINE']]},
   rtg: {t: 'Pin hạt nhân RTG', d: 'Ba MHW-RTG nối đuôi trên cần. Nhiệt Pu-238 qua cặp nhiệt điện SiGe thành điện, không bộ phận chuyển động.', s: [['474 W', 'LÚC PHÓNG'], ['24 viên', 'PU-238 / PIN'], ['87,7 năm', 'BÁN RÃ']]},
@@ -25,6 +24,7 @@ export const CARD = {
   mag: {t: 'Cần từ kế', d: 'Giàn Astromast sợi thuỷ tinh bung từ hộp, đẩy cảm biến xa nhiễu từ của tàu. Vẫn còn đo.', s: [['13 m', 'DÀI'], ['23 cm', 'TIẾT DIỆN'], ['7 + 13 m', 'CẢM BIẾN']]},
   pra: {t: 'Hai ăng-ten roi', d: 'Hai roi 10 m xoè chữ V, nghe sóng plasma và vô tuyến hành tinh. PWS vẫn đang nghe.', s: [['2 × 10 m', 'DÀI'], ['PWS', 'CÒN BẬT'], ['2008', 'PRA TẮT']]},
   record: {t: 'Đĩa vàng', d: 'Đĩa đồng mạ vàng, nắp nhôm khắc cách phát. Lời chào, âm thanh và nhạc của Trái Đất.', s: [['30 cm', 'ĐĨA'], ['115', 'HÌNH ẢNH'], ['55', 'NGÔN NGỮ']]},
+  ...P.card,
 };
 
 const CSS = `
@@ -71,15 +71,15 @@ export function createConsole(app) {
   // ------------------------------------------------------------ header
   add(`<div style="position:absolute;left:0;top:0;width:160px;height:89px;background:${C.or}"></div>`);
   add(`<svg style="position:absolute;left:24px;top:24px" width="44" height="40" viewBox="0 0 44 40"><ellipse cx="22" cy="12" rx="17" ry="5.5" fill="#fff"/><path d="M14 16h16l-2 8H16z" fill="#fff"/><path d="M22 6v-5" stroke="#fff" stroke-width="2"/><path d="M30 20L43 38M14 20L2 28" stroke="#fff" stroke-width="1.6"/></svg>`);
-  add(`<div class="mo" style="position:absolute;left:84px;top:34px;color:#fff;font-size:17px;font-weight:700;letter-spacing:3px">V1</div>`);
+  add(`<div class="mo" style="position:absolute;left:84px;top:34px;color:#fff;font-size:17px;font-weight:700;letter-spacing:3px">${P.badge}</div>`);
   add(`<div class="sm" style="position:absolute;left:182px;top:21px;letter-spacing:2.2px">MỘT CHÚT VŨ TRỤ · MỔ XẺ TÀU VŨ TRỤ</div>`);
-  add(`<div style="position:absolute;left:181px;top:36px;font-size:33px;font-weight:700;letter-spacing:-.6px;line-height:1">Voyager 1 <span style="color:${C.or};font-weight:400">/</span></div>`);
-  add(`<div class="mo" style="position:absolute;left:182px;top:76px;font-size:11.2px;letter-spacing:1.8px;color:#59636c">TÀU THĂM DÒ XA NHẤT CỦA LOÀI NGƯỜI · NASA / JPL</div>`);
+  add(`<div style="position:absolute;left:181px;top:36px;font-size:33px;font-weight:700;letter-spacing:-.6px;line-height:1">${P.name} <span style="color:${C.or};font-weight:400">/</span></div>`);
+  add(`<div class="mo" style="position:absolute;left:182px;top:76px;font-size:11.2px;letter-spacing:1.8px;color:#59636c">${P.header.sub}</div>`);
   add(`<div class="sm" style="position:absolute;left:1046px;top:49px;letter-spacing:2.2px;font-size:9.6px">MÔ HÌNH THEO KÍCH THƯỚC THẬT</div>`);
   add(`<div class="mo" style="position:absolute;left:1316px;top:47px;color:${C.or};font-size:12px;letter-spacing:-1px">//////</div>`);
-  add(`<div style="position:absolute;left:1380px;top:34px;color:${C.or};font-size:39px;font-weight:700;letter-spacing:-.8px;line-height:1">1977</div>`);
+  add(`<div style="position:absolute;left:1380px;top:34px;color:${C.or};font-size:39px;font-weight:700;letter-spacing:-.8px;line-height:1">${P.header.big}</div>`);
   add(`<div style="position:absolute;left:1484px;top:33px;width:1px;height:44px;background:${C.faint}"></div>`);
-  add(`<div class="sm" style="position:absolute;left:1498px;top:34px;line-height:14px;letter-spacing:2px">MỘT<br>NGÀY<br>ÁNH SÁNG</div>`);
+  add(`<div class="sm" style="position:absolute;left:1498px;top:34px;line-height:14px;letter-spacing:2px">${P.header.small}</div>`);
   {
     let h = '';
     for (let r = 0; r < 3; r++) for (let c = 0; c < 12; c++) h += `<path d="M${c * 25.5 + 4} ${r * 25.5}v8M${c * 25.5} ${r * 25.5 + 4}h8" stroke="${C.or}" stroke-width="1.1" opacity=".6"/>`;
@@ -110,8 +110,8 @@ export function createConsole(app) {
   const chart = add(`<svg style="position:absolute;left:42px;top:656px" width="254" height="76"></svg>`);
   // the power curve is fixed; only its marker moves
   const PC = {x0: 22, x1: 250, y0: 62, y1: 6};
-  const yr0 = 1977.68;
-  const yrEnd = 2032;
+  const yr0 = 1970 + LAUNCH / (365.25 * 86400000);
+  const yrEnd = 1970 + (LAUNCH + M_END * 86400000) / (365.25 * 86400000);
   const px = (y) => PC.x0 + ((y - yr0) / (yrEnd - yr0)) * (PC.x1 - PC.x0);
   const py = (w) => PC.y0 - ((w - 150) / (480 - 150)) * (PC.y0 - PC.y1);
   let curve = '';
@@ -223,13 +223,12 @@ export function createConsole(app) {
   }
   let mapBase = '';
   {
-    const orb = [[1, 'TĐ'], [5.2, 'MỘC'], [9.54, 'THỔ'], [19.2, ''], [30.1, 'HẢI V.']];
-    for (const [r, n] of orb) {
+    for (const [r, n] of [1, 5.2, 9.54, 19.2, 30.1].map((r, i) => [r, P.orbitNames[i]])) {
       mapBase += `<circle cx="${MAP.cx}" cy="${MAP.cy}" r="${mr(r).toFixed(1)}" fill="none" stroke="${C.faint}" stroke-width="1"/>`;
       if (n) mapBase += `<text x="${(MAP.cx + mr(r) * 0.71 + 2).toFixed(1)}" y="${(MAP.cy - mr(r) * 0.71 - 2).toFixed(1)}" font-size="6.8" fill="${C.mute}" font-family="JetBrains Mono">${n}</text>`;
     }
-    mapBase += `<circle cx="${MAP.cx}" cy="${MAP.cy}" r="${mr(121).toFixed(1)}" fill="none" stroke="${C.blue}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`;
-    mapBase += `<text x="${MAP.cx + 52}" y="${MAP.cy + mr(121) - 10}" font-size="6.8" fill="${C.blue}" font-family="JetBrains Mono">NHẬT QUYỂN</text>`;
+    mapBase += `<circle cx="${MAP.cx}" cy="${MAP.cy}" r="${mr(P.helioAU).toFixed(1)}" fill="none" stroke="${C.blue}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`;
+    mapBase += `<text x="${MAP.cx + P.helioLabel}" y="${MAP.cy + mr(P.helioAU) - 10}" font-size="6.8" fill="${C.blue}" font-family="JetBrains Mono">NHẬT QUYỂN</text>`;
     mapBase += `<circle cx="${MAP.cx}" cy="${MAP.cy}" r="${mr(LIGHT_DAY_AU).toFixed(1)}" fill="none" stroke="${C.or}" stroke-width=".8" stroke-dasharray="1 3" opacity=".7"/>`;
     mapBase += `<circle cx="${MAP.cx}" cy="${MAP.cy}" r="3.2" fill="${C.gold}"/>`;
     mapBase += `<text x="4" y="184" font-size="6.8" fill="${C.mute}" font-family="JetBrains Mono">NHÌN TỪ BẮC HOÀNG ĐẠO · BÁN KÍNH √r</text>`;
@@ -241,7 +240,7 @@ export function createConsole(app) {
       const x = TL.x + uOfM(e.m) * TL.w;
       h += `<div style="position:absolute;left:${x - 0.5}px;top:814px;width:1px;height:15px;background:${C.mute}"></div>`;
       const row = i % 2 ? 802 : 790;
-      if (i && !['shock', 'lightday'].includes(e.key)) h += `<div class="sm" style="position:absolute;left:${x}px;top:${row}px;transform:translateX(-50%);font-size:7.6px;letter-spacing:.6px">${e.name}</div>`;
+      if (i && !P.tickHide.includes(e.key)) h += `<div class="sm" style="position:absolute;left:${x}px;top:${row}px;transform:translateX(-50%);font-size:7.6px;letter-spacing:.6px">${e.name}</div>`;
     });
     const xn = TL.x + uOfM(M_NOW) * TL.w;
     h += `<div style="position:absolute;left:${xn - 1}px;top:812px;width:2px;height:19px;background:${C.or}"></div><div class="sm" style="position:absolute;left:${xn + 4}px;top:834px;color:${C.or};font-size:7.6px">HÔM NAY</div>`;
@@ -282,7 +281,7 @@ export function createConsole(app) {
         for (let k = 0; k <= i; k++) p += `${k ? 'L' : 'M'}${TRACK[k][1].toFixed(1)} ${TRACK[k][2].toFixed(1)}`;
         p += `L${cxp.toFixed(1)} ${cyp.toFixed(1)}`;
         const [ex, ey] = mxy(x.earth);
-        map.innerHTML = mapBase + `<path d="${p}" fill="none" stroke="${C.or}" stroke-width="1.4"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.4" fill="${C.blue}"/><circle cx="${cxp.toFixed(1)}" cy="${cyp.toFixed(1)}" r="4" fill="${C.or}" stroke="#fff" stroke-width="1.5"/><text x="${(cxp + 7).toFixed(1)}" y="${(cyp + 3).toFixed(1)}" font-size="8" font-weight="700" fill="${C.ink}" font-family="JetBrains Mono">V1 · ${vn(x.rs, 1)} AU</text>`;
+        map.innerHTML = mapBase + `<path d="${p}" fill="none" stroke="${C.or}" stroke-width="1.4"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.4" fill="${C.blue}"/><circle cx="${cxp.toFixed(1)}" cy="${cyp.toFixed(1)}" r="4" fill="${C.or}" stroke="#fff" stroke-width="1.5"/><text x="${(cxp + 7).toFixed(1)}" y="${(cyp + 3).toFixed(1)}" font-size="8" font-weight="700" fill="${C.ink}" font-family="JetBrains Mono">${P.badge} · ${vn(x.rs, 1)} AU</text>`;
       }
       // 02: the readouts
       {
@@ -338,7 +337,7 @@ export function createConsole(app) {
       const k = s.seq === 'deploy' ? Math.min(1, x.hours / 6) : uOfM(x.m);
       tlFill.style.width = `${(k * TL.w).toFixed(1)}px`;
       tlKnob.style.left = `${(TL.x + k * TL.w).toFixed(1)}px`;
-      tlTime.textContent = s.seq === 'deploy' ? `05/09/1977 · T+${vn(x.hours, 1)} GIỜ` : `05/09/1977 → ${x.date}${x.m > M_NOW + 1 ? ' · DỰ BÁO' : ''}`;
+      tlTime.textContent = s.seq === 'deploy' ? `${LAUNCH_DATE} · T+${vn(x.hours, 1)} GIỜ` : `${LAUNCH_DATE} → ${x.date}${x.m > M_NOW + 1 ? ' · DỰ BÁO' : ''}`;
       const sk = s.speedK;
       spFill.style.width = `${(sk * SP.w).toFixed(1)}px`;
       spKnob.style.left = `${(SP.x + sk * SP.w).toFixed(1)}px`;
