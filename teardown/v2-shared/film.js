@@ -124,10 +124,24 @@ const along = (f, y, o) => {
   const [tx, ty, tz] = onAxis(f, y);
   return {tx, ty, tz, sx: 0, sy: 0, ...o};
 };
+// a ground camera while the rocket is low, the rocket-fixed one once it climbs (no jump between them)
+const sstep = (a, b, x) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+const mixCam = (a, b, k) => {
+  const o = {...b};
+  for (const key of ['tx', 'ty', 'tz', 'd', 'el']) o[key] = a[key] + (b[key] - a[key]) * k;
+  let da = ((b.az - a.az + 540) % 360) - 180;
+  o.az = a.az + da * k;
+  return o;
+};
 export const VIEW_FN = {
   hero: (u, f) => along(f, 7.0, {az: 28 + 1.6 * u, el: 5, d: 40}),
-  wide: (u, f) => along(f, 6.0, {az: 40 + 1.2 * u, el: 9, d: 78}),
-  tail: (u, f) => along(f, 1.0, {az: 36 + 2 * u, el: 3, d: 13}),
+  // the pines (to 24 m) stand 28-45 m out: near the ground the wide camera rises over their crowns
+  wide: (u, f) => along(f, 6.0, {az: 40 + 1.2 * u, el: 9 + 15 * (1 - sstep(40, 400, f.h)), d: 78}),
+  // the smoke runs off along +x / -z: from the pad to ~120 m the tail camera stands in the clearing on the other side
+  tail: (u, f) => mixCam(fromGround(f, -19 + 0.5 * u, 2.5, 17, 1.2), along(f, 1.0, {az: 36 + 2 * u, el: 3, d: 13}), sstep(25, 120, f.h)),
   chase: (u, f) => along(f, 6.0, {az: 22 + 2 * u, el: 4, d: 40}),
   // the parts (section is on: the cut faces +z, the cameras stay on that side)
   war: (u, f) => along(f, 12.9, {az: 16 + 2 * u, el: 6, d: 7.5}),

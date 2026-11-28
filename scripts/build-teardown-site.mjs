@@ -46,9 +46,28 @@ const BACK = `
 #td-home{position:fixed;z-index:2147483000;left:max(10px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px 0 10px;border-radius:999px;background:rgba(2,4,10,.78);border:1px solid rgba(200,220,255,.18);color:#e8eef7;font:500 12px/1 'Space Grotesk','Segoe UI',system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:1;transition:opacity .6s}
 #td-home.rest{opacity:.28}#td-home:hover,#td-home:focus-visible{opacity:1;outline:1px solid #ff7d45;outline-offset:2px}
 #td-home svg{width:15px;height:15px;fill:none;stroke:#ff7d45;stroke-width:1.7}
+#td-home.tile{display:block;padding:0;border-radius:0;background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1;transition:background .25s}
+#td-home.tile svg{display:none}
+#td-home.tile .lb{position:absolute;left:41%;bottom:9%;font:700 1em/1 'JetBrains Mono','Space Grotesk',monospace;letter-spacing:.12em;color:rgba(255,255,255,.82)}
+#td-home.tile:hover,#td-home.tile:focus-visible{background:rgba(0,0,0,.14);outline:2px solid #fff;outline-offset:-2px}
+#td-home.tile:hover .lb{color:#fff}
+#td-home .lb::before{content:'‹ '}#td-home:not(.tile) .lb::before{content:''}
 </style>
-<a id="td-home" href="/" aria-label="Về Antrosphere Mổ xẻ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Mổ xẻ</a>
-<script>setTimeout(function(){var a=document.getElementById('td-home');if(a)a.classList.add('rest')},4500)</script>`
+<a id="td-home" href="/" aria-label="Về Antrosphere Mổ xẻ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span class="lb">MỔ XẺ</span></a>
+<script>(function(){
+// on a teardown page the console's orange badge (160 x 89 in its 1600 x 900 layout) is the way home: the link covers it
+// and a small "‹ MỔ XẺ" sits in its empty lower right, so nothing floats over the badge; other pages keep the pill
+var a=document.getElementById('td-home');if(!a)return;
+var tile=null,tries=0;
+function place(){
+  if(!tile)tile=document.querySelector('div[style*="width:160px;height:89px"]');
+  if(!tile){if(++tries<40)return setTimeout(place,250);setTimeout(function(){a.classList.add('rest')},4500);return}
+  var r=tile.getBoundingClientRect(),k=r.width/160;
+  a.className='tile';
+  a.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;font-size:'+(9.5*k)+'px';
+}
+place();addEventListener('resize',function(){tile&&place()});setInterval(function(){tile&&place()},1500);
+})()</script>`
 
 function page(file, meta) {
   let html = readFileSync(file, 'utf8')

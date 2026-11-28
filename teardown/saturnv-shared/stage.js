@@ -4,6 +4,7 @@
 // camera's target, so a close-up of one engine keeps sharp shadows. frame(state, cam) poses the rocket and draws one
 // frame. cam: {tx, ty, tz, az, el, d, sx, sy, roll} (radians, metres), target in the rocket frame.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -120,6 +121,7 @@ export function createSaturnStage({canvas}) {
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
     sun.position.copy(SUN_DIR).multiplyScalar(Math.max(160, e * 2.6)).add(sun.target.position);
+    stabilize(sun);
   };
   aimSun(0, 55, 0, 60);
   scene.add(sun, sun.target);

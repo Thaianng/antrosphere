@@ -27,7 +27,7 @@ const speedK = (v) => (v - SPEED[0]) / (SPEED[1] - SPEED[0]);
 
 const CSS = `
 html,body{background:#e7eaec;overflow:hidden}
-#app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
+#app{position:fixed!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
 #gl{touch-action:none;cursor:grab}
 #gl.drag{cursor:grabbing}
 .bt{pointer-events:auto;cursor:pointer}
@@ -246,13 +246,13 @@ export async function runLive() {
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toLowerCase();
-    const v = {1: 'hero', 2: 'wide', 3: 'earth', 4: 'under'}[key];
+    const v = VIEWS[Number(key) - 1];
     const k = {l: 'labels', s: 'section', e: 'exploded', o: 'orbit'}[key];
-    if (v) ui.btn[v].click();
-    else if (k) ui.btn[k].click();
-    else if (key === ' ') ui.btn.play.click();
-    else if (key === 'q') ui.btn.soi.click();
-    else if (key === 'h') ui.btn.huy.click();
+    if (v) ui.btn[v]?.click();
+    else if (k) ui.btn[k]?.click();
+    else if (key === ' ') ui.btn.play?.click();
+    else if (key === 'q') ui.btn.soi?.click();
+    else if (key === 'h') ui.btn.huy?.click();
     else return;
     e.preventDefault();
   });

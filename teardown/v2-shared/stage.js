@@ -4,6 +4,7 @@
 // the camera frames stay in the rocket's neighbourhood at any altitude. frame(state, cam) draws one frame.
 // cam: {tx, ty, tz, az, el, d, sx, sy} (radians, metres), target in the world frame around the pivot.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -101,6 +102,7 @@ export function createV2Stage({canvas}) {
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
     sun.position.copy(SUN_DIR).multiplyScalar(Math.max(90, e * 3)).add(sun.target.position);
+    stabilize(sun);
   };
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#dfe9f2', '#6b6550', 0.7);

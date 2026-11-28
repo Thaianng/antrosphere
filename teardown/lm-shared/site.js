@@ -287,7 +287,8 @@ export function buildSite() {
   const flakes = (() => {
     const N = 360;
     const g = new THREE.PlaneGeometry(0.07, 0.05);
-    const m = new THREE.MeshStandardMaterial({color: '#d9a640', metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide});
+    // rough enough and slow enough that a glint lasts several frames instead of strobing frame to frame through bloom
+    const m = new THREE.MeshStandardMaterial({color: '#d9a640', metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide});
     const inst = new THREE.InstancedMesh(g, m, N);
     inst.frustumCulled = false;
     const rnd = seeded(101);
@@ -295,7 +296,7 @@ export function buildSite() {
     for (let i = 0; i < N; i++) {
       const a = rnd() * Math.PI * 2;
       const sp = 2 + 16 * rnd() ** 1.5;
-      P.push({a, vr: sp * (0.7 + 0.3 * rnd()), vy: 1 + 9 * rnd() * rnd(), t0: rnd() * 0.5, spin: [rnd() * 20, rnd() * 20, rnd() * 20], silver: rnd() < 0.35, y0: LM.IF + (rnd() - 0.5) * 0.3});
+      P.push({a, vr: sp * (0.7 + 0.3 * rnd()), vy: 1 + 9 * rnd() * rnd(), t0: rnd() * 0.5, spin: [rnd() * 6, rnd() * 6, rnd() * 6], silver: rnd() < 0.35, y0: LM.IF + (rnd() - 0.5) * 0.3});
       inst.setColorAt(i, new THREE.Color(P[i].silver ? '#cfd3d6' : '#d9a640'));
     }
     const o = new THREE.Object3D();

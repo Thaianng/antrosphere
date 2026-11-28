@@ -79,7 +79,7 @@ export function buildSite() {
     pit: std('#4e4a42', 0.95, 0.0, {side: THREE.DoubleSide}),
     rail: std('#3a3a38', 0.5, 0.7),
     sleeper: std('#4a3c2e', 0.9),
-    lamp: std('#fff5dd', 0.4, 0.0, {emissive: new THREE.Color('#fff2d0'), emissiveIntensity: 6}),
+    lamp: new THREE.MeshBasicMaterial({color: new THREE.Color('#fff2d0').multiplyScalar(1.3)}), // self-lit, takes no light
     cable: std('#1d1d1c', 0.7),
     counter: std('#3d3f3c', 0.7, 0.4),
   };
@@ -258,6 +258,21 @@ export function buildSite() {
     root.add(sl);
   }
   const lamps = [];
+  const GLARE = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,246,225,1)');
+    gr.addColorStop(0.12, 'rgba(255,240,210,0.75)');
+    gr.addColorStop(0.4, 'rgba(255,225,180,0.16)');
+    gr.addColorStop(1, 'rgba(255,220,170,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.SpriteMaterial({map: tex, color: new THREE.Color(1.25, 1.2, 1.1), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false});
+  })();
   {
     for (const [x, z] of [[70, 80], [-40, 105], [95, -70], [-120, -95]]) {
       lattice(root, [x, 0, z], [x, 26, z], 1.1, M.truss, 0.07);
@@ -272,6 +287,13 @@ export function buildSite() {
         bank.add(l);
       }
       box(bank, [2.8, 2.0, 0.3], [0, 0, -0.1], M.counter);
+      // the glare as one soft sprite per bank, below the bloom threshold: six lamps a few pixels wide at 100 m fed
+      // bloom an HDR spike whose size jumped with their sub-pixel coverage, frame to frame
+      const glare = new THREE.Sprite(GLARE);
+      glare.scale.set(7, 7, 1);
+      glare.position.set(0, 0, 0.6);
+      glare.userData.noAO = true;
+      bank.add(glare);
       lamps.push({x, z, d});
     }
   }

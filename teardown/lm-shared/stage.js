@@ -5,6 +5,7 @@
 // light (the Sun) with soft VSM shadows, a weak fill from the sunlit ground. The LM turns about PIVOT at the origin;
 // the ground moves. World frame: +x = west (the track), +y up, +z = north.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -223,6 +224,7 @@ export function createLMStage({canvas}) {
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
     sun.position.copy(sunDir).multiplyScalar(Math.max(200, e * 4)).add(sun.target.position);
+    stabilize(sun);
   };
   scene.add(sun, sun.target);
   // the sunlit regolith lights the undersides (the LM's shadowed front is lit by the ground, not by the sky)

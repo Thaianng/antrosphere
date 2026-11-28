@@ -5,6 +5,7 @@
 // pad (an illustration: FACTS 6), the flames. The rocket pivots about PIVOT at the world origin; the ground moves.
 // World frame: +x = down range (azimuth 37 deg, north-east), +y up, +z = azimuth 127 deg.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -197,6 +198,7 @@ export function createR7Stage({canvas}) {
     moon.shadow.camera.updateProjectionMatrix();
     moon.target.position.set(cx, cy, cz);
     moon.position.copy(MOON_DIR).multiplyScalar(Math.max(150, e * 3)).add(moon.target.position);
+    stabilize(moon);
   };
   scene.add(moon, moon.target);
   // a soft cool fill from the camera side (the moonlit sky), never strong enough to fight the Moon's direction
@@ -216,7 +218,9 @@ export function createR7Stage({canvas}) {
   // floodlights on the pad masts aimed at the rocket (illustration)
   const floods = site.lamps.map((L, i) => {
     const s = new THREE.SpotLight('#fff1da', 0, 0, 0.32, 0.6, 2);
-    s.position.set(L.x, 27, L.z);
+    // the source sits 1.5 m in front of the bank, not inside it: at 0.1 m the lamp faces took ~10^6 x the light and
+    // bloomed into a ball on single frames
+    s.position.set(L.x + L.d.x * 1.5, 27 - 0.5, L.z + L.d.z * 1.5);
     s.target.position.set(0, 13 + i * 2, 0);
     ground.add(s, s.target);
     return s;

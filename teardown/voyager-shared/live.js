@@ -26,7 +26,7 @@ const speedK = (v) => (v - SPEED[0]) / (SPEED[1] - SPEED[0]);
 
 const CSS = `
 html,body{background:#e7eaec;overflow:hidden}
-#app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
+#app{position:fixed!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
 #gl{touch-action:none;cursor:grab}
 #gl.drag{cursor:grabbing}
 .bt{pointer-events:auto;cursor:pointer}
@@ -247,11 +247,11 @@ export async function runLive() {
     const key = e.key.toLowerCase();
     const v = {1: 'hero', 2: 'wide', 3: 'earth', 4: 'under'}[key];
     const k = {l: 'labels', s: 'section', e: 'exploded', w: 'waves', o: 'orbit'}[key];
-    if (v) ui.btn[v].click();
-    else if (k) ui.btn[k].click();
-    else if (key === ' ') ui.btn.play.click();
-    else if (key === 'd') ui.btn.deploy.click();
-    else if (key === 'c') ui.btn.cruise.click();
+    if (v) ui.btn[v]?.click();
+    else if (k) ui.btn[k]?.click();
+    else if (key === ' ') ui.btn.play?.click();
+    else if (key === 'd') ui.btn.deploy?.click();
+    else if (key === 'c') ui.btn.cruise?.click();
     else return;
     e.preventDefault();
   });

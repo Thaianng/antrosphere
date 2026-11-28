@@ -97,7 +97,7 @@ export function buildLM(opts = {}) {
       // the upper band of each face: black Inconel mesh over the blanket
       const q = add(G.desc, 'Upper side panel (Inconel mesh, black)', new T.PlaneGeometry(len, 0.34), M.black, [(ax + bx) / 2, IF - 0.17, (az + bz) / 2])
       q.rotation.y = p.rotation.y
-      q.position.addScaledVector(new T.Vector3(Math.sin(p.rotation.y + Math.PI / 2), 0, Math.cos(p.rotation.y + Math.PI / 2)), 0.004)
+      q.position.addScaledVector(new T.Vector3(Math.sin(p.rotation.y), 0, Math.cos(p.rotation.y)), 0.012) // along the face normal (was along the face: coplanar, z-fighting)
     }
     add(G.desc, 'Top deck (Inconel / H-film)', prism(OCT, IF - 0.04, IF), M.black)
     // the base heat shield with the opening for the DPS
@@ -106,8 +106,8 @@ export function buildLM(opts = {}) {
     add(G.desc, 'Base heat shield (titanium, black blanket)', new T.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, D0, 0), M.black)
     // the cross: two pairs of parallel beams (seen in the cut), the end bulkheads
     for (const sx of [-1, 1]) {
-      box(G.desc, 'Main beam (along z)', [sx * W - 0.02, D0, -B], [sx * W + 0.02, IF - 0.04, B], M.silver)
-      box(G.desc, 'Main beam (along x)', [-B, D0, sx * W - 0.02], [B, IF - 0.04, sx * W + 0.02], M.silver)
+      box(G.desc, 'Main beam (along z)', [sx * W - 0.02, D0, -B + 0.02], [sx * W + 0.02, IF - 0.04, B - 0.02], M.silver) // ends 2 cm inside the blanket faces
+      box(G.desc, 'Main beam (along x)', [-B + 0.02, D0, sx * W - 0.02], [B - 0.02, IF - 0.04, sx * W + 0.02], M.silver)
     }
     for (const [x, z] of [[0, B], [0, -B], [B, 0], [-B, 0]]) box(G.desc, 'End bulkhead', [Math.min(x, x) - (x ? 0.015 : W), D0, z - (z ? 0.015 : W)], [x + (x ? 0.015 : W), IF - 0.04, z + (z ? 0.015 : W)], M.steel)
     // the bellows of 25-layer H-film round the nozzle, and the ascent-engine blast deflector on the centre top

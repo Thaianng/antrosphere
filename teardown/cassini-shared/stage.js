@@ -5,6 +5,7 @@
 // ground is DISR's: a dark sandy plain with rounded ice pebbles 3-15 cm. Bloom takes only what runs over 1 (the
 // plume's core, the entry glow). frame(state, cam) poses the craft and draws; cam targets in the craft frame.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -295,6 +296,7 @@ export function createCassiniStage({canvas}) {
       Object.assign(sun.shadow.camera, {left: -ext, right: ext, top: ext, bottom: -ext});
       sun.shadow.camera.updateProjectionMatrix();
     }
+    stabilize(sun);
     gtao.normalMaterial.clippingPlanes = (st.section ?? 0) > 0.001 ? [craft.section] : null;
     camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
     camera.lookAt(cam.tx, cam.ty, cam.tz);

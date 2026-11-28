@@ -4,6 +4,7 @@
 // with the Bahamas banks and cloud). Light: the Sun, the sky, the flame, a soft fill from the camera. The rocket pivots
 // about PIVOT at the world origin; the ground moves. World frame: +x = down range (azimuth 105 deg), +y up.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -185,6 +186,7 @@ export function createMr3Stage({canvas}) {
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
     sun.position.copy(SUN_DIR).multiplyScalar(Math.max(150, e * 3)).add(sun.target.position);
+    stabilize(sun);
   };
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#9fbde0', '#6a5c44', 1.1);

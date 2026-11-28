@@ -130,10 +130,23 @@ const along = (f, y, o, ox = 0) => {
 };
 /** PS-1's height on the rocket axis (it leaves along the axis at ~1.5 m/s) */
 export const psY = (f) => R7.psY + 1.5 * Math.max(0, f.psT - 0.25);
+// a ground camera while the rocket is low, the rocket-fixed one once it climbs (no jump between them)
+const sstep = (a, b, x) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+const mixCam = (a, b, k) => {
+  const o = {...b};
+  for (const key of ['tx', 'ty', 'tz', 'd', 'el']) o[key] = a[key] + (b[key] - a[key]) * k;
+  let da = ((b.az - a.az + 540) % 360) - 180;
+  o.az = a.az + da * k;
+  return o;
+};
 export const VIEW_FN = {
   hero: (u, f) => along(f, 14.5, {az: 26 + 1.2 * u, el: 5, d: 96}),
   wide: (u, f) => along(f, 8.0, {az: 38 + 1.0 * u, el: 10, d: 190}),
-  tail: (u, f) => along(f, 1.2, {az: 34 + 2 * u, el: -6, d: 24}),
+  // on the pad the low tail camera sat in the flame pit's smoke: stand on the ground upwind of it until ~150 m
+  tail: (u, f) => mixCam(fromGround(f, 46 + u, 4, 22, 3), along(f, 1.2, {az: 34 + 2 * u, el: -6, d: 24}), sstep(30, 150, f.h)),
   chase: (u, f) => along(f, 14, {az: -42 + 1.5 * u, el: 6, d: 110}),
   // the parts (section is on: the cut faces +z, the cameras stay on that side)
   ps: (u, f) => along(f, 28.1, {az: 18 + 2 * u, el: 6, d: 7.5}),

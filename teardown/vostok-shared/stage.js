@@ -5,6 +5,7 @@
 // origin; the ground moves. World frame: +x = down range (azimuth 37.5 deg, north-east), +y up, +z = azimuth 127.5 deg.
 // The pad is Site 1 from teardown/r7-shared/site.js (the same pad, Gagarin's Start), its floodlights off by day.
 import * as THREE from 'three';
+import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -174,6 +175,7 @@ export function createVostokStage({canvas}) {
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
     sun.position.copy(SUN_DIR).multiplyScalar(Math.max(150, e * 3)).add(sun.target.position);
+    stabilize(sun);
   };
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#9fbde0', '#6a5c44', 1.1);
