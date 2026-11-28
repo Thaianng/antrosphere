@@ -251,6 +251,7 @@ export function createLMStage({canvas}) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
+  let aoAllowed = true;
   const q = new THREE.Quaternion();
   const frame = (st, cam) => {
     const f = st.flight;
@@ -297,7 +298,7 @@ export function createLMStage({canvas}) {
     du.uPix.value = ((camera.fov * D2R) / size.h) * 1.0;
     aimSun(cam.tx, cam.ty, cam.tz, st.shadowExt ?? 40);
     const sec = (st.section ?? 0) > 0.001;
-    gtao.enabled = st.ao !== false && !sec;
+    gtao.enabled = aoAllowed && st.ao !== false && !sec;
     composer.render();
   };
   const pv = new V3();
@@ -312,7 +313,7 @@ export function createLMStage({canvas}) {
         t.samples = samples;
         t.dispose();
       }
-    if (ao !== undefined) gtao.userData.allowed = ao;
+    if (ao !== undefined) aoAllowed = ao;
     if (shadow !== undefined) {
       sun.shadow.mapSize.set(shadow, shadow);
       sun.shadow.map?.dispose();

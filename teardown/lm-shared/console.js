@@ -11,7 +11,7 @@ export const VIEW_LABEL = {hero: 'CẬN CẢNH', wide: 'TOÀN CẢNH', below: 'D
 export const DISPLAY = ['labels', 'section', 'exploded', 'orbit'];
 export const DISPLAY_LABEL = {labels: 'NHÃN', section: 'CẮT LỚP', exploded: 'TÁCH RỜI', orbit: 'XOAY'};
 export const SEQS = ['land', 'surf', 'lift'];
-export const SEQ_LABEL = {land: 'HẠ CÁNH', surf: 'TRÊN MẶT TRĂNG', lift: 'CẤT CÁNH'};
+export const SEQ_LABEL = {land: 'HẠ CÁNH', surf: 'MẶT TRĂNG', lift: 'CẤT CÁNH'};
 
 const vn = (x, d = 0) => x.toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d});
 const landKg = Math.round(M_LAND);
@@ -169,9 +169,9 @@ export function createConsole(app, opts = {}) {
   CTL = true;
   panel(1313, 346, 258, 78, 'CHUỖI', '04');
   add(`<div style="position:absolute;left:1327px;top:381px;width:230px;height:30px;border-radius:5px;background:#e9edf0"></div>`);
-  btn.land = add(`<div class="bt" style="left:1330px;top:384px;width:66px;height:24px;border:none;background:transparent">${SEQ_LABEL.land}</div>`);
-  btn.surf = add(`<div class="bt" style="left:1396px;top:384px;width:96px;height:24px;border:none;background:transparent">${SEQ_LABEL.surf}</div>`);
-  btn.lift = add(`<div class="bt" style="left:1492px;top:384px;width:62px;height:24px;border:none;background:transparent">${SEQ_LABEL.lift}</div>`);
+  btn.land = add(`<div class="bt" style="left:1330px;top:384px;width:74px;height:24px;border:none;background:transparent">${SEQ_LABEL.land}</div>`);
+  btn.surf = add(`<div class="bt" style="left:1406px;top:384px;width:74px;height:24px;border:none;background:transparent">${SEQ_LABEL.surf}</div>`);
+  btn.lift = add(`<div class="bt" style="left:1482px;top:384px;width:72px;height:24px;border:none;background:transparent">${SEQ_LABEL.lift}</div>`);
   const btnRow = (keys, labels, x0, y, wmax = 232) => {
     let x = x0;
     let yy = y;
