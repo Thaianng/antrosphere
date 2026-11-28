@@ -43,6 +43,13 @@
       "stats": [["25,3 m", "Cao", "Height"], ["29,9 t", "Lúc rời bệ", "At liftoff"], ["05/05/1961", "Phóng", "Launch"]]
     },
     {
+      "slug": "mercury-atlas-6-friendship-7", "src": "ma6-live", "thumb": "ma6", "kind": "rocket", "year": 1962,
+      "name": "Mercury-Atlas 6 · Friendship 7",
+      "vi": "John Glenn bay 3 vòng quanh Trái Đất. Mổ xẻ bình “bóng bay” vỏ thép 0,4 mm, khối đẩy trượt rời ở giây 129, máy duy trì đốt tới quỹ đạo; rồi hoàng hôn, “đom đóm” lúc bình minh, khối hãm giữ lại cháy thành quả cầu lửa.",
+      "en": "John Glenn flies three times round the Earth. Open the steel balloon tank, watch the booster section slide off at 129 s and the sustainer burn to orbit; then the sunsets, the sunrise fireflies, and the kept retropack burning off as a fireball.",
+      "stats": [["29,1 m", "Cao", "Height"], ["≈119 t", "Lúc rời bệ", "At liftoff"], ["20/02/1962", "Phóng", "Launch"]]
+    },
+    {
       "slug": "saturn-v-apollo-11", "src": "saturnv-live", "thumb": "saturnv", "kind": "rocket", "year": 1969,
       "name": "Saturn V · Apollo 11",
       "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",

@@ -409,3 +409,15 @@ A slower early pitch-over (exponent 1.3–1.6 on the boost-phase ramp) moves BEC
 - **AX**: Astronautix LR89-5 http://www.astronautix.com/l/lr89-5.html · LR105-5 http://www.astronautix.com/l/lr105-5.html · Atlas D http://www.astronautix.com/a/atlasd.html
 - **CCSM**: Cape Canaveral Space Force Museum, Launch Complex 14 https://ccspacemuseum.org/facilities/launch-complex-14/
 - Not reached: spacelaunchreport.com; heroicrelics.org (connection refused); the MA-7 postlaunch memorandum on the JSC history portal (link now redirects); the MA-6 press kit on corpora.tika.apache.org (DNS failed). The model script was a scratch file and is not kept in the repo.
+
+### Ghi chú mô hình MA-6 (`ma6-shared/flight.js`, 28/11/2026)
+- Ascent fitted with 3 numbers (thrust scale 0.995, pitch from vertical 79.1° at BECO and 97.3° at SECO) to SECO 161.0 km,
+  7,843 m/s, −0.047°: BECO 63.8 km / 6.6 g (pub. 6.7), SECO 8.1 g (pub. 7.7), orbit 160 × 267 km (pub. 161 × 261), 88.6 min.
+  Max q model 40.8 kPa at T+59 (pub. 47 kPa ≈T+84): the early pitch shape is rough. MÔ HÌNH.
+- Retro: thrust along the capsule axis at −34° (blunt end forward); the scale 1.372 on the 1,000 lbf nominal gives Δv ≈136 m/s
+  (design 137 m/s [S]) and the drogue at the published 4:49:17. Retro point in the model 32.0° N, 129.3° W (off California ✓).
+- The model's splash before the bend: 21.8° N, 70.2° W (published 21°20′ N, 68°40′ W); the entry leg is bent onto the real point.
+- Entry timing in the model is later than the published blackout (model below 85 km at 4:43:20, peak 8.1 g at 4:46:50;
+  published blackout ≈4:38–4:43 [S]): the capsule's drag in the model is approximate [?]. The pack breakup is drawn from 85 km.
+- Sun: declination −11.0°, equation of time −13.9 min (20 Feb). First sunset T+35 min near 7.8° S 44.7° E (Indian Ocean ✓),
+  first sunrise T+1:20 near 7.7° N 146.6° W (Pacific ✓; Glenn's fireflies).
