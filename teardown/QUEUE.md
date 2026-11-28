@@ -1,0 +1,20 @@
+# Hàng đợi trang mổ xẻ (teardown)
+
+Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*.glb`) và xếp theo lịch phim dài (`content-plan/HANG-DOI-PHIM-DAI.md`), để mỗi trang xong trước khi phim của nó cần cảnh. Mỗi tàu: nghiên cứu số liệu thật trước (agent chạy nền) → dựng theo ngữ pháp `voyager-shared` / `titan-shared` → phim 40–60 s + nhạc.
+
+| # | Tàu | Phim dùng | Cần trước | Cơ cấu mở ra | Trạng thái |
+|---|---|---|---|---|---|
+| 1 | Voyager 1, Voyager 2 | HS-01, HS-31 | — | bung cần, RTG, đĩa 3,7 m | xong 28/11 |
+| 2 | Titan IIIE-Centaur + bệ LC-41 | HS-31, CDKG-06 | — | tách tầng, lửa, bệ phóng | xong 28/11 |
+| 3 | Cassini–Huygens | TT-09 Sao Thổ | 15/12 | đốt SOI 96 phút, thả Huygens, chuỗi dù xuống Titan | đang nghiên cứu |
+| 4 | V-2 (A4) | CDKG-01 | 29/12 | bơm tua-bin chạy hơi H2O2, buồng đốt 18 cốc phun, cánh lái graphit | |
+| 5 | R-7 + Sputnik 1 | CDKG-02 | 05/01 | 4 khối đẩy bên tách "chữ thập Korolev", tàu nằm trên tầng lõi | |
+| 6 | Saturn V + Apollo LM | CDKG-04/05 | 02/2027 | (đã có MX-01) LM: tầng hạ/tầng lên tách nhau trên Mặt Trăng | |
+| 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | |
+| 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |
+| 9 | Venera 13 | HS-07 | 22/02 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
+| 10 | Magellan | HS-08 | 01/03 | radar khẩu độ tổng hợp quét bề mặt | |
+| 11 | Hubble | HS-09 | 08/03 | gương 2,4 m, đường đi ánh sáng tới các thiết bị | |
+| 12 | James Webb | HS-10 | 15/03 | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
+
+Sau đó đi tiếp theo hàng đợi phim: Viking, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…
