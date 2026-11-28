@@ -9,6 +9,8 @@ One page per machine you can take apart, plus a film recorded from the same code
 | `voyager1-shared/`, `voyager2-shared/` | one mission each: `profile.js` (launch, milestones, rates, instrument dates, scan aims, film clock, header text; sets `globalThis.VOYAGER`), `traj.json` + `make_traj.py`, `score.py`, `gen.mjs`, `FACTS.md` (sourced numbers) |
 | `voyagerN-live/`, `voyagerN-film/` | entry points: import the profile **first**, then the shared code; `voyagerN-film/timeline.json` is generated |
 | `titan-shared/` | Titan IIIE-Centaur TC-7 (launched Voyager 2): `flight.js` (everything as a function of seconds from SRM ignition: TC-7 event marks, thrust/mass/Isp from the flight data report, a planar point-mass flight integrated at load with pitch steering tuned to the real 167 km parking orbit, propellant left, separations), `rocket.js` (the stack in metres from the station drawing, Voyager 2 on top from `voyager-shared/craft.js`), `stage.js`, `console.js`, `film.js`, `live.js`, `score.py`, `gen.mjs`, `FACTS.md`; `exhaust.js` (ray-marched plumes: white-hot core, shock cells, afterburn sheath; the smoke as instanced puffs, a pure function of the flight clock), `pad.js` (LC-41 at T-0 from `PAD-FACTS.md`: transporter, umbilical masts and hoses, the Umbilical Tower, flame trench east, rails south, MST parked north; `buildPad()` stands alone, reusable for any launch shot) |
+| `cassini-shared/` | Cassini-Huygens: `mission.js` (two clocks: Saturn Orbit Insertion in SCET minutes, rocket equation over ME-A's 96 min burn, tank levels; Huygens in seconds from the pilot mortar, entry and descent integrated at load through a hydrostatic HASI-shaped Titan atmosphere, one ballistic coefficient matching 268 s / ~400 m/s / 12.4 g, chute drag areas fitted to the landing at t0 + 2:27:50), `craft.js` (the orbiter and probe are Antrosphere's own builders from `scripts/crafts/`, plus the articulated engine cover, propellant levels, GPHS stacks, back cover, pilot chute, entry glow, ME-A's plume from `titan-shared/exhaust.js`), `stage.js` (studio blended to Titan's haze, ground with pebbles), `console.js`, `film.js`, `live.js`, `score.py`, `FACTS.md` |
+| `cassini-live/`, `cassini-film/` | entry points |
 | `titan-fxtest/` | lab, not shipped: fixed shots of each plume and of the pad for tuning (t picks the shot) |
 | `titan-live/`, `titan-film/` | entry points (import the Voyager 2 profile first: the craft reads it) |
 | `voyager1-test/` | geometry check: eight angles, section, explode, launch pose |
@@ -26,7 +28,7 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
 ## Commands (from the repo root)
 
     set K=%USERPROFILE%/.claude/skills/teardown
-    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film   # -> teardown-out/dist/*.html
+    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film   # -> teardown-out/dist/*.html
     python teardown/voyagerN-shared/make_traj.py                                   # traj.json from data/probes
     # timeline.json from film.js (N = 1 or 2; same pattern for the capture/score lines below):
     NODE_PATH=$K/node_modules node $K/node_modules/esbuild/bin/esbuild teardown/voyagerN-shared/gen.mjs --bundle --platform=node --format=esm --alias:teardown-kit=$K/sims/kit --external:three* --loader:.woff2=empty --outfile=teardown-out/_gen.mjs && node teardown-out/_gen.mjs teardown/voyagerN-film/timeline.json
@@ -49,3 +51,7 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
   out at 14.0 km/s (report: 14.0-14.8). Whether the boattail leaves with the shroud is not stated; here it stays.
 - Power is a model (Pu-238 decay × thermocouple ageing fitted to ~225 W in 2023, ~4 W/yr); NASA has published no
   2025–26 wattage.
+- Cassini imports `scripts/spacecraft-parts.mjs` and `scripts/crafts/*.mjs` from the Antrosphere side; the kit's
+  build.mjs resolves every `three` import to its own copy so the page carries one three.js. The SOI mass (4,535 kg)
+  and the tank levels are a model; the cover's open/close times are estimates (no published time). Titan's sky colours
+  are illustrative, after DISR imagery.
