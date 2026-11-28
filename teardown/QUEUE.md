@@ -8,7 +8,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 2 | Titan IIIE-Centaur + bệ LC-41 | HS-31, CDKG-06 | — | tách tầng, lửa, bệ phóng | xong 28/11 |
 | 3 | Cassini–Huygens | TT-09 Sao Thổ | 15/12 | đốt SOI 96 phút, thả Huygens, chuỗi dù xuống Titan | xong 28/11 |
 | 4 | V-2 (A4) | CDKG-01 | 29/12 | bơm tua-bin chạy hơi H2O2, buồng đốt 18 cốc phun, cánh lái graphit | xong 28/11 |
-| 5 | R-7 + Sputnik 1 | CDKG-02 | 05/01 | 4 khối đẩy bên tách "chữ thập Korolev", tàu nằm trên tầng lõi | |
+| 5 | R-7 + Sputnik 1 | CDKG-02 | 05/01 | 4 khối đẩy bên tách "chữ thập Korolev", tàu nằm trên tầng lõi | xong 28/11 |
 | 6 | Saturn V + Apollo LM | CDKG-04/05 | 02/2027 | (đã có MX-01) LM: tầng hạ/tầng lên tách nhau trên Mặt Trăng | |
 | 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | |
 | 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |

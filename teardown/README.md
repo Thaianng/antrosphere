@@ -13,6 +13,8 @@ One page per machine you can take apart, plus a film recorded from the same code
 | `cassini-live/`, `cassini-film/` | entry points |
 | `v2-shared/` | V-2 (A-4): `flight.js` (one clock, X = liftoff: igniter X-8, gravity-fed Vorstufe ~3 t, Hauptstufe as the pump spools up, thrust = flow x (300 kN - p Ae), 8-t Vorendstufe for the last 35 m/s, Brennschluss at 1,600 m/s; point mass on a round Earth with Mach-dependent Cd, pitch program fitted to 315 km / 90 km apogee; matches FACTS.md's max-q and record-shot checks), `rocket.js` (Antrosphere's `scripts/crafts/v2.mjs` builder: skin per section, tanks with liquid levels, alcohol duct through the LOX tank, horizontal-shaft turbopump + steam plant, 18-cup chamber, graphite vanes and air rudders on the pitch program, LOX frost, two flames), `site.js` (pine clearing, Brennstand + deflector, umbilical mast), `stage.js` (sky darkening with altitude, the site sliding away, countryside under the arc), `console.js` (trajectory drawn to true scale), `film.js`, `live.js`, `score.py`, `FACTS.md` |
 | `v2-live/`, `v2-film/` | entry points |
+| `r7-shared/` | R-7 8K71PS + Sputnik 1 (PS-1): `flight.js` (clock T from liftoff 22:28:34; launch command T-16, preliminary stage T-15, strap-ons' intermediate stage T-5.5, core to main stage at 0, the SOB fault at T+16 and the M1-1PS steering upset modelled in `steerAt`; separation T+116.4, early cutoff T+295.4 when the kerosene ran out, PS-1 out at T+314.5; point mass on a round rotating Earth -> 226 x 961 km vs the published 228 x 947), `rocket.js` (Antrosphere `scripts/crafts/r7.mjs` + `sputnik.mjs`: sheared-lathe strap-ons, tanks with liquid levels, RD-107/108 with verniers and rudders, LOX frost + vapour, one plume per block, preliminary-stage torches, the Korolev cross, cap and PS-1 release with antennas springing to 35 deg), `site.js` (Gagarin's Start pit, Tulpan support trusses falling back, cable masts, floodlights = illustration), `stage.js` (night sky dome ray-casting the Earth, Moon at az 226 el 24, airglow), `console.js`, `film.js`, `live.js`, `score.py` (Sputnik beeps after release), `FACTS.md` |
+| `r7-live/`, `r7-film/` | entry points |
 | `titan-fxtest/` | lab, not shipped: fixed shots of each plume and of the pad for tuning (t picks the shot) |
 | `titan-live/`, `titan-film/` | entry points (import the Voyager 2 profile first: the craft reads it) |
 | `voyager1-test/` | geometry check: eight angles, section, explode, launch pose |
@@ -30,7 +32,7 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
 ## Commands (from the repo root)
 
     set K=%USERPROFILE%/.claude/skills/teardown
-    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film ./teardown/v2-live ./teardown/v2-film   # -> teardown-out/dist/*.html
+    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film ./teardown/v2-live ./teardown/v2-film ./teardown/r7-live ./teardown/r7-film   # -> teardown-out/dist/*.html
     python teardown/voyagerN-shared/make_traj.py                                   # traj.json from data/probes
     # timeline.json from film.js (N = 1 or 2; same pattern for the capture/score lines below):
     NODE_PATH=$K/node_modules node $K/node_modules/esbuild/bin/esbuild teardown/voyagerN-shared/gen.mjs --bundle --platform=node --format=esm --alias:teardown-kit=$K/sims/kit --external:three* --loader:.woff2=empty --outfile=teardown-out/_gen.mjs && node teardown-out/_gen.mjs teardown/voyagerN-film/timeline.json
@@ -61,4 +63,10 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
   (`plane.applyMatrix4(root.matrixWorld)`); a part cut open is seen from inside, so every cut material is DoubleSide.
 - V-2: `makeSmoke` (titan-shared/exhaust.js) takes `scale`, `radial`, `start` and `density(tau)` for a small rocket on
   a deflector; the Titan's defaults are unchanged.
+- R-7: one NaN pixel blanked whole frames (transparent canvas, the page showing through) -> the vernier flame shader's
+  `pow(1 - a, k)` got a slightly negative base from interpolated UVs. Clamp every pow base, also in small torch shaders.
+  Find such a culprit by hiding meshes with `layers.disableAll()` (update() resets `.visible` each frame) and reading
+  one pixel back.
+- R-7: on a night scene the overlay's ink text vanishes: header on a dark gradient band, callouts in light text with a
+  dark shadow.
 - Name clash: `teardown-out/v2-*` was used by Voyager 2's old renders; the V-2 rocket's review sheets are `a4-*`.

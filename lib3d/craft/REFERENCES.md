@@ -15,6 +15,8 @@ Confidence flags:
 
 ## 1. Sputnik 1 (PS-1, "Prosteishiy Sputnik"), launched 4 Oct 1957
 
+> **Interior and separation details:** see `teardown/r7-shared/FACTS.md` §5. There is a single 2 mm AMg6 pressure shell, plus a 1 mm screen over the front half only. The joint uses 36 M8 studs, and the front half-shell is the smaller one. The fairing question is settled in FACTS.md §0.
+
 ### Dimensions
 
 | Item | Value | Flag | Source / note |
@@ -125,6 +127,8 @@ Sources: https://ww2data.blogspot.com/2019/12/german-explosive-ordnance-rockets-
 ---
 
 ## 3. R-7 8K71PS ("Sputnik" launcher, M1-1PS), 4 Oct 1957
+
+> **Corrected 28/11/2026** from `teardown/r7-shared/FACTS.md` §0–1 (RSW, lpre.de/Energomash, Soviet design histories). For 8K71PS the core (Block A) is **26.0 m** [S] (28.0 is the ICBM core with its radio-control bay), so the nose above it is **≈3.17 m** [D]. That nose is one continuous cone (base Ø ≈2.75, half-angle ≈23–24°): the adapter, with the antennas folded back under 8 latches, plus a **0.80 m jettisoned cap** over the sphere. The 0.80 m and ~3 m figures are therefore both right. Strap-ons are **19.6 m** [S]. The strap-on noses bear on a load belt with 4 ball sockets at the core's **widest** ring (Ø 2.95, z ≈19.5), not on a waist. The core is narrow (Ø ≈2.05) at the bottom and tapers outward up to that belt. LOX is on top in both the core and the strap-ons. Nozzle exits: main **0.720**, vernier **0.310** [S]. Flame pit: 45 × 250 × 100 m [S Roscosmos], against ≈50 m deep and 150 × 100 in a design history [!]. The estimates below are superseded where they differ.
 
 ### Dimensions
 
