@@ -298,6 +298,7 @@ export async function runLive() {
 
   // ------------------------------------------------------------ the frame
   startTour();
+  let prevX = null;
   let last = performance.now();
   const perf = {n: 0, sum: 0, slow: 0, age: 0};
   const frame = (now) => {
@@ -366,7 +367,9 @@ export async function runLive() {
     nc.az = cam.az + wrap(tgt.az - cam.az) * k;
     Object.assign(cam, nc);
     const fk = focus ? ss(focusT, focusT + 0.7, T) : 1 - ss(focusT, focusT + 0.7, T);
-    st.frame(craftState(x, {T, section: eased('section', 0.9), explode: eased('exploded', 0.9), focus: focus || focusPrev, focusK: fk}, focus || view), {...cam, az: cam.az * D2R, el: cam.el * D2R});
+    const gStep = prevX ? Math.hypot((x.x ?? 0) - (prevX.x ?? 0), (x.lat ?? 0) - (prevX.lat ?? 0)) * Math.min(1, 1 / 60 / Math.max(dt, 1e-3)) : 0;
+    prevX = x;
+    st.frame(craftState(x, {T, step: gStep, section: eased('section', 0.9), explode: eased('exploded', 0.9), focus: focus || focusPrev, focusK: fk}, focus || view), {...cam, az: cam.az * D2R, el: cam.el * D2R});
     const display = Object.fromEntries(DISPLAY.map((q) => [q, disp[q].on]));
     frameConsole({mission: x, seq, focus, view, display, labels: eased('labels', 0.5) * ss(1.1, 1.7, since), cursor, paused: AP.on ? false : paused || cOverride !== null, speed: AP.on ? 1 : speed, speedK: speedK(AP.on ? 1 : speed), clock: T});
     if (tourChip.classList.contains('on') !== AP.on || !tourChip.firstChild) {

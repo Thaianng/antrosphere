@@ -244,6 +244,7 @@ export function craftState(x, d, view) {
   return {
     flight: x,
     clock: d.T,
+    groundStep: d.step ?? 0,
     section: d.section,
     explode: d.explode,
     focus: d.focus,
@@ -288,13 +289,17 @@ export function makeFilm() {
       render(t) {
         const {seq, tau} = seqAt(t);
         const x = missionAt(seq, SEQ[seq].m(tau));
+        // how far the ground moves in one output frame (the descent plays time-lapsed): the stage hides craters smaller than that
+        const n = seqAt(t + 1 / 60);
+        const x2 = n.seq === seq ? missionAt(seq, SEQ[seq].m(n.tau)) : x;
+        const step = Math.hypot((x2.x ?? 0) - (x.x ?? 0), (x2.lat ?? 0) - (x.lat ?? 0));
         const disp = displayAt(t);
         const [focus, fAt] = focusAt(t);
         const [pf] = focusAt(fAt - 0.001);
         const fk = focus ? ss(fAt, fAt + 0.7, t) : 1 - ss(fAt, fAt + 0.7, t);
         const cam = camAt(t, x, disp.orbit);
         const [vt0, view] = viewAt(t);
-        st.frame(craftState(x, {T: t, section: easedDisplay('section', t, 0.9), explode: easedDisplay('exploded', t, 0.9), focus: focus || pf, focusK: fk}, focus || view), {...cam, az: cam.az * D2R, el: cam.el * D2R});
+        st.frame(craftState(x, {T: t, step, section: easedDisplay('section', t, 0.9), explode: easedDisplay('exploded', t, 0.9), focus: focus || pf, focusK: fk}, focus || view), {...cam, az: cam.az * D2R, el: cam.el * D2R});
         const lab = easedDisplay('labels', t, 0.5) * ss(vt0 + 1.0, vt0 + 1.6, t) * (CUT_INTO.has(view) ? 1 - ss(vt0 + 3.0, vt0 + 3.4, t) : 1);
         frame({mission: x, seq, focus, view, display: disp, labels: lab, cursor: NO_CURSOR, clock: t});
         return {};

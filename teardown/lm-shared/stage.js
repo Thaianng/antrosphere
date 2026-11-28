@@ -46,7 +46,7 @@ export function lmPoint(f, x, y, z, q = attitude(f)) {
 
 const DOME_VERT = /* glsl */ `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`;
 const DOME_FRAG = /* glsl */ `
-  uniform float uH; uniform vec2 uOff; uniform vec3 uSun; uniform vec3 uEarth; uniform float uSunI; uniform float uStars; uniform float uPix;
+  uniform float uH; uniform vec2 uOff; uniform vec3 uSun; uniform vec3 uEarth; uniform float uSunI; uniform float uStars; uniform float uPix; uniform float uStep;
   varying vec3 vD;
   float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -90,14 +90,20 @@ const DOME_FRAG = /* glsl */ `
       vec2 gr = vec2(0.0);
       float S = 6400.0;
       for (int o = 0; o < 6; o++){
-        float w = clamp((S * 0.18) / (fp * 3.0) - 1.0, 0.0, 1.0);
+        // an octave fades in only once its craters are ~8-16 px in radius: smaller, their sharp rims under the low Sun
+        // alias and shimmer frame to frame while the camera sweeps over them
+        float w = clamp((S * 0.18) / (fp * 8.0) - 1.0, 0.0, 1.0);
+        // and only if a frame moves the ground by less than ~1/4 of a crater diameter: in the time-lapsed descent the small ones
+        // jumped half their size each frame and read as flicker
+        w *= clamp((S * 0.18) / (uStep * 1.2 + 1e-3) - 1.0, 0.0, 1.0);
         if (w > 0.0) gr += w * craters(g, S, float(o) * 7.3);
         S *= 0.26;
       }
       vec3 T1 = normalize(vec3(n0.y, -n0.x, 0.0));
       vec3 T2 = normalize(cross(T1, n0));
       vec3 n = normalize(n0 - gr.x * T1 - gr.y * T2);
-      float alb = 0.085 * (0.8 + 0.4 * fbm(g / 9000.0)) * (0.85 + 0.3 * fbm(g / 700.0 + 5.0));
+      float kFine = clamp(700.0 / (uStep * 1.2 + 1e-3) - 1.0, 0.0, 1.0); // the 700 m mottling fades in the time-lapse too
+      float alb = 0.085 * (0.8 + 0.4 * fbm(g / 9000.0)) * (0.85 + 0.3 * mix(0.5, fbm(g / 700.0 + 5.0), kFine));
       float mu0 = dot(n, uSun);
       float lam = max(mu0, 0.0);
       // a little flattening toward the limb (Lommel-Seeliger), and the ground's own bounce in the shadows
@@ -186,6 +192,7 @@ export function createLMStage({canvas}) {
         uSunI: {value: SUN_I},
         uStars: {value: 0.06},
         uPix: {value: 0.0006},
+        uStep: {value: 0},
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -298,6 +305,7 @@ export function createLMStage({canvas}) {
     du.uOff.value.set(f.x + camera.position.x, (f.lat ?? 0) + camera.position.z);
     du.uSun.value.copy(sunDir);
     du.uPix.value = ((camera.fov * D2R) / size.h) * 1.0;
+    du.uStep.value = st.groundStep ?? 0;
     aimSun(cam.tx, cam.ty, cam.tz, st.shadowExt ?? 40);
     const sec = (st.section ?? 0) > 0.001;
     gtao.enabled = aoAllowed && st.ao !== false && !sec;
