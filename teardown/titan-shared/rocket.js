@@ -6,7 +6,8 @@
 // display state (section, explode, isolate).
 import * as THREE from 'three';
 import {buildCraft} from '../voyager-shared/craft.js';
-import {R} from './flight.js';
+import {plume} from './exhaust.js';
+import {EV, R} from './flight.js';
 
 const V3 = THREE.Vector3;
 const D2R = Math.PI / 180;
@@ -66,52 +67,46 @@ function decal(r, y0, y1, a0, a1, draw, px = 512) {
   });
 }
 
-// ------------------------------------------------------------ exhaust: an open cone with a soft falloff
-const PLUME_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-  #include <clipping_planes_pars_vertex>
-  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-    gl_Position = projectionMatrix * mv;
-    #include <clipping_planes_vertex>
-  }`;
-const PLUME_FRAG = /* glsl */ `uniform vec3 uCore; uniform vec3 uTail; uniform float uK; uniform float uPow;
-  varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-  #include <clipping_planes_pars_fragment>
-  void main(){
-    #include <clipping_planes_fragment>
-    float along = clamp(vUv.y, 0.0, 1.0);
-    float facing = abs(dot(normalize(vN), normalize(vV)));
-    float a = pow(max(along, 1e-4), uPow) * pow(max(facing, 1e-4), 1.4) * uK;
-    vec3 c = mix(uTail, uCore, pow(max(along, 1e-4), 3.0));
-    gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
-  }`;
-function plume(rTop, rBot, len, core, tail, pw = 1.6) {
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: PLUME_VERT,
-    fragmentShader: PLUME_FRAG,
-    uniforms: {uCore: {value: new THREE.Color(core)}, uTail: {value: new THREE.Color(tail)}, uK: {value: 0}, uPow: {value: pw}},
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-  });
-  const g = new THREE.Group();
-  // two shells: a tight bright core inside a wide soft envelope
-  for (const [s, k] of [[1, 1], [0.55, 1.3]]) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop * s, rBot * s, len * (s < 1 ? 0.7 : 1), 40, 1, true), s < 1 ? mat.clone() : mat);
-    m.position.y = (-len * (s < 1 ? 0.7 : 1)) / 2;
-    m.userData.k = k;
-    m.frustumCulled = false;
-    m.renderOrder = 5;
-    g.add(m);
+// ------------------------------------------------------------ nozzle detail
+/** a tube-wall normal map: one brazed tube per period, repeated around the bell */
+const TUBES = (() => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 4;
+  const g = c.getContext('2d');
+  for (let x = 0; x < 32; x++) {
+    const nx = ((x + 0.5) / 32) * 2 - 1;
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx));
+    g.fillStyle = `rgb(${Math.round((nx * 0.5 + 0.5) * 255)},128,${Math.round((nz * 0.5 + 0.5) * 255)})`;
+    g.fillRect(x, 0, 1, 4);
   }
-  g.userData.set = (k, widen = 1) => {
-    g.visible = k > 0.003;
-    g.children.forEach((m) => (m.material.uniforms.uK.value = Math.min(0.95, k * m.userData.k)));
-    g.scale.set(widen, 0.85 + 0.15 * Math.min(1, k) + (widen - 1) * 0.6, widen);
-  };
-  return g;
-}
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  return t;
+})();
+const tubeMap = (n) => {
+  const t = TUBES.clone();
+  t.repeat.set(n, 1);
+  t.needsUpdate = true;
+  return t;
+};
+/** a bell from the throat (rt at yt) to the exit (re at ye): steep out of the throat, nearly straight at the lip */
+const bell = (rt, re, yt, ye, n = 18, k = 1.75) => Array.from({length: n + 1}, (_, i) => {
+  const s = i / n;
+  return [rt + (re - rt) * (1 - (1 - s) ** k), yt + (ye - yt) * s];
+});
+/** chamber -> throat -> bell, as one lathe profile (top first) */
+const chamberBell = ({rc, yc, rt, yt, re, ye, k}) => [[rc, yc], [rc, yc - (yc - yt) * 0.45], [rt * 1.15, yt + (yc - yt) * 0.18], ...bell(rt, re, yt, ye, 20, k)];
+/** a lathe for a profile written top to bottom (nozzles): reversed so the faces point outward */
+const latheDown = (prof, seg) => lathe([...prof].reverse(), seg);
+const inset = (prof, d) => prof.map(([r, y]) => [Math.max(0.01, r - d), y]);
+const ring = (r, y, t, mat) => mesh(new THREE.TorusGeometry(r, t, 8, 64), mat, (m) => {
+  m.rotation.x = Math.PI / 2;
+  m.position.y = y;
+});
 
 // ------------------------------------------------------------ the build
 export function buildRocket() {
@@ -137,6 +132,16 @@ export function buildRocket() {
     a50: std('#e3d79f', 0.3, 0.0, {transparent: true, opacity: 0.85, side: THREE.DoubleSide}),
     lox: std('#86b4e0', 0.25, 0.0, {transparent: true, opacity: 0.88, side: THREE.DoubleSide}),
     lh2: std('#d9ecf7', 0.25, 0.0, {transparent: true, opacity: 0.6, side: THREE.DoubleSide}),
+    // nozzle insides: soot, the throat glowing while it burns (userData.glow names the engine)
+    sootSrm: std('#1c1a19', 0.92, 0.0, {side: THREE.BackSide, emissive: new THREE.Color('#ff6a1e'), emissiveIntensity: 0, userData: {glow: 'srm'}}),
+    sootS1: std('#25211e', 0.9, 0.0, {side: THREE.BackSide, emissive: new THREE.Color('#ff7a30'), emissiveIntensity: 0, userData: {glow: 's1'}}),
+    sootS2: std('#25211e', 0.9, 0.0, {side: THREE.BackSide, emissive: new THREE.Color('#ff7a30'), emissiveIntensity: 0, userData: {glow: 's2'}}),
+    sootCen: std('#30333a', 0.8, 0.2, {side: THREE.BackSide, emissive: new THREE.Color('#9fb4ff'), emissiveIntensity: 0, userData: {glow: 'cen'}}),
+    lr87Bell: std('#6a6257', 0.48, 0.65, {envMapIntensity: 0.6, normalMap: tubeMap(150), normalScale: new THREE.Vector2(0.45, 0.45)}),
+    rl10Bell: std('#a3a8ae', 0.36, 0.85, {envMapIntensity: 0.65, normalMap: tubeMap(180), normalScale: new THREE.Vector2(0.6, 0.6)}),
+    cork: std('#b08d62', 0.95), // the exit closures: cork over a thin shell
+    lr91Ext: std('#3b3835', 0.62, 0.35, {envMapIntensity: 0.5}), // radiation-cooled extension, dark
+    ablShell: std('#3a3734', 0.72, 0.25, {envMapIntensity: 0.5}), // the SRM nozzle's steel shell over the ablative
     cutGrain: std('#7a7369', 0.85, 0.0, {side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}),
   };
   const root = new THREE.Group();
@@ -179,7 +184,18 @@ export function buildRocket() {
     const nz = new THREE.Group();
     nz.position.y = R.srmAftSkirt[0] + 0.25;
     nz.rotation.z = side * R.srmNozzle.cant * D2R;
-    nz.add(mesh(lathe([[0.42, 0.25], [0.48, 0.0], [0.8, -1.0], [1.08, -1.85], [1.25, -2.3]], 48), M.ablative));
+    // an ablative cone in a steel shell: the shell's flange at the motor, two stiffening bands, a rolled lip at the exit;
+    // inside, black char, the throat glowing while the motor burns
+    const cone = Array.from({length: 13}, (_, i) => {
+      const u = i / 12;
+      return [0.48 + (1.25 - 0.48) * u ** 0.86, -2.3 * u];
+    });
+    nz.add(mesh(latheDown([[0.42, 0.25], [0.5, 0.12], ...cone], 72), M.ablShell));
+    nz.add(mesh(latheDown(inset([[0.36, 0.25], [0.4, 0.05], ...cone], 0.07), 72), M.sootSrm));
+    nz.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.22, 48), M.steel, (m) => (m.position.y = 0.36)));
+    nz.add(ring(0.6, 0.25, 0.045, M.dark));
+    for (const y of [-0.85, -1.65]) nz.add(ring(0.48 + (1.25 - 0.48) * (-y / 2.3) ** 0.86 + 0.012, y, 0.028, M.dark));
+    nz.add(ring(1.25, -2.3, 0.05, M.steel));
     g.add(nz);
     // the TVC tank (N2O4 for liquid injection) strapped along the aft segments, toward -z
     const tvc = cyl(R.srmTVC.d / 2, R.srmTVC.from, R.srmTVC.to, M.srmCase, 32, false);
@@ -229,9 +245,10 @@ export function buildRocket() {
   anchor('srmNozzle', srms[0], 0.9, -0.4, 0);
   anchor('srmGrain', srms[0], 0, 11, 0);
   // exhaust
+  // aluminized solid propellant: a near-opaque white-gold core, an orange burning sheath, faint diamonds
   const srmFlames = srms.map((g, i) => {
-    const p = plume(1.15, 3.2, 34, '#fff2d8', '#ff7a2a', 1.3);
-    p.position.set(0, R.srmAftSkirt[0] - 2.1, 0);
+    const p = plume({r0: 1.22, r1: 4.4, len: 44, core: '#fff6e0', mid: '#ffd36e', edge: '#ffa046', diam: 0.3, dense: 2.6, sheath: 1.0, flow: 70, seed: 1 + i, hot: 3.2, warm: 1.45, flat: 0.82, coreW: 1.35});
+    p.position.set(0, R.srmAftSkirt[0] + 0.25 - 2.3, 0);
     p.rotation.z = (i ? -1 : 1) * R.srmNozzle.cant * D2R;
     g.add(p);
     return p;
@@ -267,11 +284,25 @@ export function buildRocket() {
   }
   // engine compartment: skirt, heat shield, two chambers
   s1.add(mesh(new THREE.CylinderGeometry(rc, rc, 0.08, 72), M.dark, (m) => (m.position.y = R.s1Eng[1] - 0.6)));
+  // at T-0 the chambers wear cork-faced closures over their exits (blown off when Stage I lights, T+111 s)
+  const closures = [];
   const lr87 = (x) => {
     const e = new THREE.Group();
     e.position.x = x;
-    e.add(mesh(lathe([[0.18, 2.05], [0.24, 1.75], [0.44, 0.8], [0.57, 0.0]], 40), M.lr87));
-    e.add(cyl(0.28, 2.05, 2.75, M.lr87, 24, false));
+    const cap = mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 40), M.cork);
+    cap.position.y = -0.03;
+    e.add(cap);
+    closures.push(cap);
+    // tube-wall chamber and bell (15:1), a lip ring, the turbine exhaust duct down the side
+    const prof = chamberBell({rc: 0.3, yc: 2.45, rt: 0.19, yt: 1.95, re: 0.57, ye: 0.0, k: 1.7});
+    e.add(mesh(latheDown(prof, 64), M.lr87Bell));
+    e.add(mesh(latheDown(inset(prof, 0.03), 64), M.sootS1));
+    e.add(ring(0.575, 0.0, 0.03, M.lr87));
+    e.add(ring(0.42, 0.75, 0.022, M.lr87));
+    e.add(cyl(0.3, 2.45, 2.75, M.lr87, 24, false));
+    e.add(ring(0.31, 2.45, 0.035, M.steel));
+    e.add(rod(new V3(0.32, 2.45, -0.2), new V3(0.66, 0.6, -0.36), 0.075, M.lr87));
+    e.add(mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.22, 16), M.dark, (m) => m.position.set(0.68, 0.5, -0.37)));
     e.add(mesh(new THREE.BoxGeometry(0.42, 0.5, 0.42), M.dark, (m) => m.position.set(0, 2.55, 0.42)));
     e.add(cyl(0.08, 2.6, R.s1Eng[1] - 0.6, M.steel, 12, false));
     return e;
@@ -298,8 +329,9 @@ export function buildRocket() {
   anchor('s1Eng', s1, 0.62, 1.2, 0.5);
   anchor('s1Ox', s1, 0, 15.5, 0);
   anchor('s1Fuel', s1, 0, 7.0, 0);
-  const s1Flames = [0.62, -0.62].map((x) => {
-    const p = plume(0.5, 1.6, 18, '#ffe9cf', '#ff8a4a', 1.5);
+  // Aerozine-50 / N2O4 high up: translucent, salmon-orange, open
+  const s1Flames = [0.62, -0.62].map((x, i) => {
+    const p = plume({r0: 0.56, r1: 2.6, len: 22, core: '#ffeedd', mid: '#ff9c55', edge: '#d8492e', diam: 0.55, dense: 0.75, hot: 2.6, warm: 1.2, sheath: 0.55, flow: 45, seed: 4 + i});
     p.position.set(x, 0, 0);
     s1.add(p);
     return p;
@@ -311,7 +343,17 @@ export function buildRocket() {
   s2.add(tankDome(R.s2Fuel[0] + 0.6, false, M.skinIn), tankDome(R.s2Ox[0] + 0.05, false, M.skinIn), tankDome(R.s2Ox[1] - 0.7, true, M.skinIn));
   const s2Fuel = liquid(R.s2Fuel[0] + 0.1, R.s2Fuel[1] - 0.1, M.a50, s2);
   const s2Ox = liquid(R.s2Ox[0] + 0.15, R.s2Ox[1] - 0.5, M.n2o4, s2);
-  s2.add(mesh(lathe([[0.25, R.s2Nozzle.top], [0.3, R.s2Nozzle.top - 0.4], [0.62, R.s2Nozzle.bottom + 0.8], [0.8, R.s2Nozzle.bottom]], 40), M.lr87));
+  // LR91: a short tube-wall bell, then the long dark radiation-cooled extension (joint ring between)
+  {
+    const yt = R.s2Nozzle.top - 0.3;
+    const prof = bell(0.22, 0.8, yt, R.s2Nozzle.bottom, 22, 1.8);
+    const j = 8;
+    s2.add(mesh(latheDown([[0.27, R.s2Nozzle.top], [0.25, yt + 0.12], ...prof.slice(0, j + 1)], 64), M.lr87Bell));
+    s2.add(mesh(latheDown(prof.slice(j), 64), M.lr91Ext));
+    s2.add(mesh(latheDown(inset([[0.25, R.s2Nozzle.top], ...prof], 0.03), 64), M.sootS2));
+    s2.add(ring(prof[j][0] + 0.01, prof[j][1], 0.03, M.steel));
+    s2.add(ring(0.8, R.s2Nozzle.bottom, 0.025, M.lr87));
+  }
   s2.add(cyl(0.3, R.s2Nozzle.top, R.s2Aft[1] + 0.2, M.lr87, 24, false));
   s2.add(decal(rc + 0.004, 24.0, 25.4, -0.25, 0.25, (c, w, h) => {
     c.fillStyle = '#16181b';
@@ -334,7 +376,7 @@ export function buildRocket() {
   anchor('s2', s2, 0, 26.5, rc);
   anchor('s2Eng', s2, 0.7, 20.6, 0);
   anchor('s2Ox', s2, 0, 27.2, 0);
-  const s2Flame = plume(0.78, 2.2, 20, '#ffe9cf', '#ff8a4a', 1.5);
+  const s2Flame = plume({r0: 0.78, r1: 3.2, len: 20, core: '#ffe7cf', mid: '#ff9f68', edge: '#d65a3c', diam: 0.35, dense: 0.8, sheath: 0.35, flow: 40, seed: 7});
   s2Flame.position.y = R.s2Nozzle.bottom;
   s2.add(s2Flame);
 
@@ -371,7 +413,13 @@ export function buildRocket() {
   const rl10s = [R.rl10.x, -R.rl10.x].map((x) => {
     const e = new THREE.Group();
     e.position.set(x, R.rl10.top - R.rl10.len, 0);
-    e.add(mesh(lathe([[0.12, R.rl10.len], [0.16, R.rl10.len - 0.35], [0.1, R.rl10.len - 0.55], [0.3, 0.7], [0.5, 0.0]], 40), M.rl10));
+    // the injector and turbopump on top, then the brazed tube bundle bell (one piece, 180 tubes), a hatband ring
+    const prof = chamberBell({rc: 0.15, yc: R.rl10.len - 0.42, rt: 0.08, yt: R.rl10.len - 0.72, re: 0.5, ye: 0.0, k: 1.85});
+    e.add(mesh(latheDown([[0.12, R.rl10.len], [0.16, R.rl10.len - 0.3], ...prof], 64), M.rl10Bell));
+    e.add(mesh(latheDown(inset(prof, 0.02), 64), M.sootCen));
+    e.add(ring(0.5, 0.0, 0.02, M.rl10));
+    e.add(ring(0.38, 0.42, 0.018, M.rl10));
+    e.add(mesh(new THREE.BoxGeometry(0.26, 0.24, 0.2), M.dark, (m) => m.position.set(0.17, R.rl10.len - 0.3, 0)));
     cen.add(e);
     return e;
   });
@@ -385,8 +433,9 @@ export function buildRocket() {
   anchor('cLox', cen, 0, 32.9, 0);
   anchor('cLh2', cen, 0, 35.8, 0);
   anchor('rl10', cen, 0.6, 30.6, 0.3);
-  const cenFlames = [R.rl10.x, -R.rl10.x].map((x) => {
-    const p = plume(0.48, 1.6, 12, '#dfe9ff', '#8fb0ff', 2.0);
+  // hydrogen in vacuum: a faint blue-violet bloom, almost nothing
+  const cenFlames = [R.rl10.x, -R.rl10.x].map((x, i) => {
+    const p = plume({r0: 0.49, r1: 3.0, len: 12, core: '#eef2ff', mid: '#aebfff', edge: '#7584e6', diam: 0.0, dense: 0.45, sheath: 0.15, flow: 30, seed: 9 + i});
     p.position.set(x, R.rl10.top - R.rl10.len, 0);
     cen.add(p);
     return p;
@@ -496,10 +545,10 @@ export function buildRocket() {
     });
     g.userData.mats = [...set.values()];
   }
-  for (const pl of [...srmFlames, ...s1Flames, s2Flame, ...cenFlames]) pl.traverse((o) => o.isMesh && clipMats.push(o.material));
 
   // explode directions (metres at explode = 1)
-  const EXPLODE = {srm: new V3(0, 0, 0), s1: new V3(0, -6, 0), s2: new V3(0, -2, 0), centaur: new V3(0, 3, 0), css: new V3(0, 0, 0), voyager: new V3(0, 9, 0)};
+  // everything moves up (the stack stands on its pad): the same gaps as before, Stage I stays on the launch stand
+  const EXPLODE = {srm: new V3(0, 0, 0), s1: new V3(0, 0, 0), s2: new V3(0, 4, 0), centaur: new V3(0, 9, 0), css: new V3(0, 6, 0), voyager: new V3(0, 15, 0)};
 
   // ------------------------------------------------------------ pose
   const setLiquid = (m, k) => {
@@ -539,7 +588,10 @@ export function buildRocket() {
       g.rotation.z = -side * 32 * D2R * k;
       g.visible = k < 0.999;
     });
-    srmFlames.forEach((p) => p.userData.set(s.burn.srm * 0.9, s.widen ?? 1));
+    const clock = s.clock ?? s.t;
+    srmFlames.forEach((p) => p.userData.set(s.burn.srm, s.widen ?? 1, clock));
+    const glow = {srm: s.burn.srm, s1: s.burn.s1, s2: s.burn.s2, cen: s.burn.cen};
+    for (const m of clipMats) if (m.userData.glow) m.emissiveIntensity = (m.userData.glow === 'cen' ? 0.25 : 0.45) * glow[m.userData.glow];
     // --- tanks draining
     setLiquid(s1Fuel, s.left.s1);
     setLiquid(s1Ox, s.left.s1);
@@ -551,23 +603,29 @@ export function buildRocket() {
     parts.s1.position.set(0, EXPLODE.s1.y * ex - 30 * sk.s1 - 60 * sk.s1 * sk.s1, 0);
     parts.s1.rotation.z = 0.25 * sk.s1;
     parts.s1.visible = sk.s1 < 0.999;
-    s1Flames.forEach((p) => p.userData.set(s.burn.s1 * 0.85, s.widen ?? 1));
+    s1Flames.forEach((p) => p.userData.set(s.burn.s1, s.widen ?? 1, clock));
+    closures.forEach((c, i) => {
+      const k = Math.max(0, s.t - EV.s1Ign);
+      c.visible = k < 3;
+      c.position.set((i ? -1 : 1) * 3 * k, -0.03 - 40 * k * k - 12 * k, 0);
+      c.rotation.z = (i ? -1 : 1) * 2.4 * k;
+    });
     // --- stage II and the ISA, after Titan/Centaur separation
     parts.s2.position.set(0, EXPLODE.s2.y * ex - 40 * sk.titan * sk.titan, 0);
     parts.s2.visible = sk.titan < 0.999;
-    s2Flame.userData.set(s.burn.s2 * 0.7, (s.widen ?? 1) * 1.1);
+    s2Flame.userData.set(s.burn.s2, s.widen ?? 1, clock);
     // --- the shroud: halves swing out on their base hinges to ~60°, then fly off
     const kc = sk.css;
     for (const h of halves) {
       const open = Math.min(1, kc / 0.35);
       h.hinge.rotation.z = -h.side * 62 * D2R * open * open;
-      h.hinge.parent.position.set(h.side * (14 * Math.max(0, kc - 0.35)) + h.side * 2.5 * ex, -18 * Math.max(0, kc - 0.35) ** 2 + 3.5 * ex, 0);
+      h.hinge.parent.position.set(h.side * (14 * Math.max(0, kc - 0.35)) + h.side * 2.5 * ex, -18 * Math.max(0, kc - 0.35) ** 2 + 9.5 * ex, 0);
     }
     parts.css.visible = kc < 0.999;
     // --- Centaur: backs away after spacecraft separation
     parts.centaur.position.set(0, EXPLODE.centaur.y * ex - 9 * sk.sc, 0);
     parts.centaur.visible = sk.sc < 0.999;
-    cenFlames.forEach((p) => p.userData.set(s.burn.cen * 0.8, 1.6));
+    cenFlames.forEach((p) => p.userData.set(s.burn.cen, 1, clock));
     // --- Voyager
     parts.voyager.position.set(0, EXPLODE.voyager.y * ex, 0);
     const cs = {

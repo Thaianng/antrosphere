@@ -18,7 +18,7 @@ const booms = DEPLOY.slice(1).map(([a, b]) => [tOf(a * 3600), tOf(b * 3600)]);
 const tl = {
   duration: DURATION,
   beats: [...new Set(SCRIPT.map((e) => e.t).concat([events.ignition, events.srmSep, events.s1Sep, events.cssSep, events.tcSep, events.mes1, events.meco1, events.mes2, events.scSep, events.pmIgn, events.pmSep]))].sort((a, b) => a - b),
-  clicks: cursorEvents().map((e) => +e.t.toFixed(2)),
+  clicks: [], // no pointer in the film, so no clicks
   burns: {
     srm: [events.ignition, events.srmSep],
     s1: [events.s1Ign, events.s1Off],

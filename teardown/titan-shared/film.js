@@ -6,31 +6,33 @@ import * as THREE from 'three';
 import {runSim} from 'teardown-kit/runtime.js';
 import {installFonts} from '../voyager-shared/fonts.js';
 import {createConsole, DISPLAY, PARTS} from './console.js';
-import {EV, R, stateAt} from './flight.js';
+import {EV, H0, PAD_LIFT, R, stateAt} from './flight.js';
 import {createTitanStage} from './stage.js';
 
 export const SCRIPT = [
-  {t: 0, seq: 'ascent', view: 'hero'},
+  {t: 0, seq: 'ascent', view: 'pad'},
   {t: 0.4, display: 'labels'},
   {t: 0.9, display: 'exploded'},
   {t: 3.0, display: 'exploded'},
-  {t: 4.6, part: 'srm'},
-  {t: 5.4, display: 'section'},
-  {t: 8.3, part: 'srm'},
-  {t: 9.6, part: 's1'},
+  {t: 4.0, display: 'labels'}, // labels off for ignition and the climb
+  {t: 7.6, part: 'srm'},
+  {t: 8.0, display: 'labels'},
+  {t: 8.4, display: 'section'},
+  {t: 11.3, part: 'srm'},
   {t: 12.6, part: 's1'},
-  {t: 14.2, display: 'section'},
-  {t: 15.6, view: 'top'},
-  {t: 19.0, part: 'centaur'},
-  {t: 19.5, display: 'section'},
-  {t: 22.6, part: 'centaur'},
-  {t: 23.0, display: 'section'},
-  {t: 25.4, seq: 'escape', view: 'top'},
-  {t: 30.2, part: 'voyager'},
-  {t: 36.6, part: 'voyager'},
-  {t: 46.0, display: 'orbit'},
+  {t: 15.6, part: 's1'},
+  {t: 17.2, display: 'section'},
+  {t: 18.6, view: 'top'},
+  {t: 22, part: 'centaur'},
+  {t: 22.5, display: 'section'},
+  {t: 25.6, part: 'centaur'},
+  {t: 26, display: 'section'},
+  {t: 28.4, seq: 'escape', view: 'top'},
+  {t: 33.2, part: 'voyager'},
+  {t: 39.6, part: 'voyager'},
+  {t: 49, display: 'orbit'},
 ];
-export const DURATION = 52;
+export const DURATION = 55;
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'Titan IIIE-Centaur', subtitle: ''}, director: {enabled: false}, watermark: ''};
 const D2R = Math.PI / 180;
 const smoother = (x) => {
@@ -54,17 +56,18 @@ const KF_UP = [
   [0, 0],
   [4.2, 0],
   [4.6, 0.4],
-  [8.2, 100],
-  [9.4, EV.srmSep + 4],
-  [10.6, 150],
-  [12.8, 248],
-  [14.0, EV.s1Sep + 4],
-  [15.0, EV.cssSep + 6],
-  [17.4, 440],
-  [18.6, EV.tcSep + 6],
-  [19.6, EV.mes1 + 10],
-  [22.6, EV.meco1],
-  [25.4, 610],
+  [8.0, 7], // liftoff, slowed down: the first 7 s of flight (to ~180 m) take 3.4 s
+  [11.2, 100],
+  [12.4, EV.srmSep + 4],
+  [13.6, 150],
+  [15.8, 248],
+  [17, EV.s1Sep + 4],
+  [18, EV.cssSep + 6],
+  [20.4, 440],
+  [21.6, EV.tcSep + 6],
+  [22.6, EV.mes1 + 10],
+  [25.6, EV.meco1],
+  [28.4, 610],
 ];
 const KF_OUT = [
   [0, 610],
@@ -87,7 +90,7 @@ const KF_OUT = [
   [26.6, 6 * 3600],
 ];
 export const SEQ = {
-  ascent: {dur: 25.4, t: kfMap(KF_UP), from: 0},
+  ascent: {dur: 28.4, t: kfMap(KF_UP), from: 0},
   escape: {dur: 26.6, t: kfMap(KF_OUT), from: 610},
 };
 /** the tau in a sequence that reaches flight time t */
@@ -135,10 +138,27 @@ export const stackSpan = (x, ex = 0) => {
   // Voyager alone: its booms reach ~13 m out, the frame opens to them
   if (!a.centaur) return [R.adapter[1] - 7, R.adapter[1] + 11];
   const bottom = a.s1 ? -1.2 : a.s2 ? R.s2Nozzle.bottom : R.rl10.top - R.rl10.len;
-  const top = a.css ? R.height + 9.5 * ex : a.centaur ? R.adapter[1] + 4.4 + 9 * ex : R.adapter[1] + 4.4;
-  return [bottom - 6 * ex * (a.s1 ? 1 : 0), top];
+  const top = a.css ? R.height + 10.5 * ex : a.centaur ? R.adapter[1] + 4.4 + 15 * ex : R.adapter[1] + 4.4;
+  return [bottom, top];
+};
+/** a camera fixed in the pad frame (P, metres from the launch stand) looking at T in the rocket frame, as an orbit view */
+const fromPad = (P, T, h, roll = 0) => {
+  const dx = P[0] - T[0];
+  const dy = P[1] + PAD_LIFT - h - T[1];
+  const dz = P[2] - T[2];
+  const d = Math.hypot(dx, dy, dz);
+  return {tx: T[0], ty: T[1], tz: T[2], az: Math.atan2(dx, dz) / D2R, el: Math.asin(dy / d) / D2R, d, roll, sx: 0, sy: -24};
 };
 export const VIEW_FN = {
+  // on the ground: the whole stack upright on its launch stand, then the climb, the camera tilting up after it
+  pad: (u, x, ex = 0) => {
+    const h = Math.max(0, x.h - H0);
+    // the camera tilts up after the climb, never quite keeping up: it aims at a point climbing at 80% of the rocket's
+    // height, which in the rocket frame (that climbs with it) slides down by 20% of the height
+    // past 150 m the camera rises with the rocket (a long lens following), so the cut to the next view stays on it
+    const hc = Math.min(h, 150);
+    return fromPad([-98 + 1.0 * u, 3, 142], [0, 25 + 6 * ex - 0.2 * hc, 0], hc, 0);
+  },
   hero: (u, x, ex = 0) => {
     // Voyager on its own: framed upright like the Voyager pages, wide enough for the 13 m boom
     if (!x.attached.centaur) {
@@ -289,7 +309,7 @@ export function makeLabels(st) {
 export function rocketState(x, d) {
   // the plumes spread as the air thins
   const widen = 1 + 1.1 * (1 - Math.exp(-x.h / 9000));
-  return {...x, widen, section: d.section, explode: d.explode, focus: d.focus, focusK: d.focusK};
+  return {...x, widen, clock: d.clock ?? x.t, section: d.section, explode: d.explode, focus: d.focus, focusK: d.focusK};
 }
 export function makeConsoleFrame(ui, st) {
   const labels = makeLabels(st);
@@ -321,6 +341,8 @@ export const camAt = (t, x, ex, orbit = 0) => {
   return o;
 };
 
+// the film shows no pointer: the panels change by themselves (the live page's auto tour still drives its own cursor)
+const NO_CURSOR = {x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0};
 export function makeFilm() {
   return async ({canvas, capture}) => {
     await installFonts();
@@ -328,7 +350,6 @@ export function makeFilm() {
     const resize = () => st.resize(1600, 900, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
     resize();
     const ui = createConsole(document.getElementById('app'));
-    const cursorAt = makeCursor(ui);
     const frame = makeConsoleFrame(ui, st);
     window.TS = st;
     return {
@@ -343,9 +364,9 @@ export function makeFilm() {
         const ex = easedDisplay('exploded', t, 0.9);
         const sec = easedDisplay('section', t, 0.9);
         const cam = camAt(t, x, ex, disp.orbit);
-        st.frame(rocketState(x, {section: sec, explode: ex, focus: focus || pf, focusK: fk}), {...cam, az: cam.az * D2R, el: cam.el * D2R, roll: cam.roll * D2R});
+        st.frame(rocketState(x, {clock: t, section: sec, explode: ex, focus: focus || pf, focusK: fk}), {...cam, az: cam.az * D2R, el: cam.el * D2R, roll: cam.roll * D2R});
         const [vt0, view] = viewAt(t);
-        frame({flight: x, seq, focus, view, display: disp, section: sec, labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t), cursor: cursorAt(t)});
+        frame({flight: x, seq, focus, view, display: disp, section: sec, labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t), cursor: NO_CURSOR});
         return {};
       },
     };

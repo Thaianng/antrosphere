@@ -349,7 +349,7 @@ export async function runLive() {
     nc.az = cam.az + wrap(tgt.az - cam.az) * k;
     Object.assign(cam, nc);
     const fk = focus ? ss(focusT, focusT + 0.7, T) : 1 - ss(focusT, focusT + 0.7, T);
-    st.frame(rocketState(x, {section: eased('section', 0.9), explode: eased('exploded', 0.9), focus: focus || focusPrev, focusK: fk}), {...cam, az: cam.az * D2R, el: cam.el * D2R, roll: cam.roll * D2R});
+    st.frame(rocketState(x, {clock: now / 1000, section: eased('section', 0.9), explode: eased('exploded', 0.9), focus: focus || focusPrev, focusK: fk}), {...cam, az: cam.az * D2R, el: cam.el * D2R, roll: cam.roll * D2R});
     const display = Object.fromEntries(DISPLAY.map((q) => [q, disp[q].on]));
     frameConsole({flight: x, seq, focus, view, display, section: eased('section', 0.9), labels: eased('labels', 0.5) * ss(1.1, 1.7, since), cursor, paused: AP.on ? false : paused || mOverride !== null, speed: AP.on ? 1 : speed, speedK: speedK(AP.on ? 1 : speed)});
     if (tourChip.classList.contains('on') !== AP.on || !tourChip.firstChild) {

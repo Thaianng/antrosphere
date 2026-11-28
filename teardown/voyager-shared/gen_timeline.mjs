@@ -32,7 +32,7 @@ events.now = tOfM(M_NOW - 0.5);
 const tl = {
   duration: DURATION,
   beats: [...new Set(SCRIPT.map((e) => e.t).concat(Object.values(events)))].sort((a, b) => a - b),
-  clicks: cursorEvents().map((e) => +e.t.toFixed(2)),
+  clicks: [], // no pointer in the film, so no clicks
   sep: +hToT(DEPLOY[0][0]).toFixed(2),
   pm: [+hToT(PM_H.ign).toFixed(2), +hToT(PM_H.off).toFixed(2)],
   booms: DEPLOY.slice(1).map(([a]) => +hToT(a).toFixed(2)),

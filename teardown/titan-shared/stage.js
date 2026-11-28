@@ -7,20 +7,26 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {makeSmoke} from './exhaust.js';
+import {EV, H0, PAD_LIFT, R, TAB} from './flight.js';
+import {buildPad} from './pad.js';
 import {buildRocket} from './rocket.js';
 
 const V3 = THREE.Vector3;
-export const COL = {bg: '#e7eaec', top: '#f3f4f4', bottom: '#d9dee2'};
+export const COL = {bg: '#e7eaec', top: '#f3f4f4', bottom: '#d9dee2', sky: '#a7c1d8', haze: '#e6ecef'};
 
 const DOME_VERT = /* glsl */ `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`;
-const DOME_FRAG = /* glsl */ `uniform vec3 uTop; uniform vec3 uBot; varying vec3 vD;
+// uSky 0..1: the studio gradient (0) or, near the ground, a sky: hazy at the horizon, bluer overhead (1)
+const DOME_FRAG = /* glsl */ `uniform vec3 uTop; uniform vec3 uBot; uniform float uSky; varying vec3 vD;
   void main(){ float k = clamp(vD.y * 0.5 + 0.5, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);
+    k = mix(k, pow(clamp(vD.y, 0.0, 1.0), 0.5), uSky);
     // a faint dotted grid on the dome, so the turn reads
     vec2 g = vec2(atan(vD.z, vD.x) * 36.0 / 6.2832, asin(clamp(vD.y, -1.0, 1.0)) * 18.0 / 3.1416);
     vec2 f = abs(fract(g) - 0.5);
     float dot_ = 1.0 - smoothstep(0.02, 0.045, length(f));
     vec3 c = mix(uBot, uTop, k);
-    gl_FragColor = vec4(c - dot_ * 0.035, 1.0); }`;
+    gl_FragColor = vec4(c - dot_ * 0.035 * (1.0 - uSky), 1.0); }`;
 
 export function createTitanStage({canvas}) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
@@ -31,7 +37,9 @@ export function createTitanStage({canvas}) {
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COL.bg);
-  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.2, 2000);
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.2, 6000);
+  // atmospheric haze near the ground only (its range is pushed out of reach in the studio)
+  scene.fog = new THREE.Fog(COL.haze, 1e5, 2e5);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, {type: THREE.HalfFloatType, samples: 8}));
   composer.addPass(new RenderPass(scene, camera));
   const gtao = new GTAOPass(scene, camera, 4, 4);
@@ -39,14 +47,31 @@ export function createTitanStage({canvas}) {
   gtao.blendIntensity = 0.75;
   gtao.updateGtaoMaterial({radius: 0.5, distanceExponent: 1.4, thickness: 0.8, scale: 1.0, samples: 16, distanceFallOff: 1.0, screenSpaceRadius: false});
   gtao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16});
+  // the volumes (plumes, smoke, the dome) must stay out of GTAO's normal pass: as solid shapes they print pale boxes
+  {
+    const hide = gtao._overrideVisibility.bind(gtao);
+    gtao._overrideVisibility = function () {
+      hide();
+      this.scene.traverse((o) => {
+        if (o.userData.noAO && o.visible) {
+          o.visible = false;
+          this._visibilityCache.push(o);
+        }
+      });
+    };
+  }
   composer.addPass(gtao);
+  // bloom takes only what runs over 1 (the flame cores, the hot smoke), so the studio whites stay crisp
+  const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.26, 0.3, 1.7);
+  composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1500, 48, 24),
-    new THREE.ShaderMaterial({vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: {uTop: {value: new THREE.Color(COL.top)}, uBot: {value: new THREE.Color(COL.bottom)}}, side: THREE.BackSide, depthWrite: false, toneMapped: false}),
+    new THREE.ShaderMaterial({vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: {uTop: {value: new THREE.Color(COL.top)}, uBot: {value: new THREE.Color(COL.bottom)}, uSky: {value: 0}}, side: THREE.BackSide, depthWrite: false, toneMapped: false}),
   );
   dome.renderOrder = -10;
+  dome.userData.noAO = true;
   dome.frustumCulled = false;
   scene.add(dome);
 
@@ -84,13 +109,13 @@ export function createTitanStage({canvas}) {
   sun.shadow.blurSamples = 16;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  const aimSun = (cx, cy, cz, ext) => {
-    // the shadow box shrinks to what the camera looks at, from the whole stack down to one engine
-    const e = Math.min(30, Math.max(3, ext));
-    Object.assign(sun.shadow.camera, {left: -e, right: e, top: e, bottom: -e});
+  const aimSun = (cx, cy, cz, ext, cap = 30) => {
+    // the shadow box shrinks to what the camera looks at, from the whole pad down to one engine
+    const e = Math.min(cap, Math.max(3, ext));
+    Object.assign(sun.shadow.camera, {left: -e, right: e, top: e, bottom: -e, far: Math.max(160, e * 6)});
     sun.shadow.camera.updateProjectionMatrix();
     sun.target.position.set(cx, cy, cz);
-    sun.position.copy(SUN_DIR).multiplyScalar(80).add(sun.target.position);
+    sun.position.copy(SUN_DIR).multiplyScalar(Math.max(80, e * 2.6)).add(sun.target.position);
   };
   aimSun(0, 24, 0, 30);
   scene.add(sun, sun.target);
@@ -101,6 +126,36 @@ export function createTitanStage({canvas}) {
 
   const rocket = buildRocket();
   scene.add(rocket.root);
+  // the solid motors' light on the pad, the tower and the cloud (only near the ground)
+  const flameLight = new THREE.PointLight('#ffb468', 0, 0, 2);
+  flameLight.position.set(0, R.srmAftSkirt[0] - 4, 0);
+  rocket.root.add(flameLight);
+
+  // the ground: SLC-41 (pad.js) and the smoke, in the pad frame (launch stand top at y = 0); it sinks under the rocket
+  const ground = new THREE.Group();
+  scene.add(ground);
+  const pad = buildPad();
+  ground.add(pad.root);
+  const altAt = (tau) => {
+    const u = Math.min(TAB.n - 1.0001, Math.max(0, tau / TAB.DT));
+    const i = Math.floor(u);
+    return TAB.h[i] + (TAB.h[i + 1] - TAB.h[i]) * (u - i) - H0;
+  };
+  const NOZZLE = R.srmAftSkirt[0] + 0.25 - 2.3 - PAD_LIFT; // the solid motors' nozzle exits below the stand top
+  const smoke = makeSmoke({
+    path: (tau) => altAt(tau) + NOZZLE - pad.groundY,
+    deck: pad.groundY,
+    trench: pad.trench,
+    burn: (tau) => (tau < EV.srmSep ? 1 : 0),
+    trailEnd: Math.min(EV.srmSep - 1, 110),
+    tint: 0.08, // white to cream: no brown NO2 cast in the 1977 photos
+    oneWay: true, // the trench runs east only
+  });
+    smoke.mesh.userData.noAO = true;
+  ground.add(smoke.mesh);
+  const camLocal = new V3();
+  const SKY = new THREE.Color(COL.sky);
+  const HAZE = new THREE.Color(COL.haze);
 
   const size = {w: 1600, h: 900};
   const resize = (w, h, pr) => {
@@ -115,7 +170,23 @@ export function createTitanStage({canvas}) {
   };
   const frame = (st, cam) => {
     rocket.update(st);
-    aimSun(cam.tx, cam.ty, cam.tz, cam.d * 0.42);
+    const h = Math.max(0, st.h - H0);
+    ground.position.y = PAD_LIFT - h;
+    pad.root.visible = h < 6000;
+    pad.update?.(st);
+    // near the ground: sky, haze, the flame's light; up high: the studio
+    const padK = 1 - THREE.MathUtils.smoothstep(h, 800, 4000);
+    const du = dome.material.uniforms;
+    du.uSky.value = padK;
+    du.uTop.value.set(COL.top).lerp(SKY, padK);
+    du.uBot.value.set(COL.bottom).lerp(HAZE, padK);
+    scene.background.set(COL.bg).lerp(HAZE, padK);
+    scene.fog.near = padK > 0.01 ? 350 / padK : 1e5;
+    scene.fog.far = padK > 0.01 ? 3200 / padK : 2e5;
+    const burn = st.burn?.srm ?? 0;
+    flameLight.intensity = 1800 * burn * padK;
+    flameLight.visible = flameLight.intensity > 1;
+    aimSun(cam.tx, cam.ty, cam.tz, cam.d * 0.42, padK > 0.5 && h < 300 ? 110 : 30);
     // GTAO's normal pass has to cut where the section cuts, or the cut half comes back as a pale ghost
     gtao.normalMaterial.clippingPlanes = (st.section ?? 0) > 0.001 ? [rocket.section] : null;
     camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
@@ -125,6 +196,15 @@ export function createTitanStage({canvas}) {
     if (cam.roll) camera.rotateZ(cam.roll);
     camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0), -(cam.sy ?? 0), size.w, size.h);
     camera.updateMatrixWorld();
+    ground.updateMatrixWorld();
+    camLocal.copy(camera.position);
+    ground.worldToLocal(camLocal);
+    smoke.update(st.t ?? 0, camLocal);
+    const su = smoke.material.uniforms;
+    su.uSun.value.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
+    su.uFlameDir.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+    su.uFlame.value.set(0, h + NOZZLE - 6, 0);
+    su.uFlameK.value = burn * padK;
     composer.render();
   };
   const pv = new V3();
@@ -146,5 +226,5 @@ export function createTitanStage({canvas}) {
       sun.shadow.map = null;
     }
   };
-  return {renderer, scene, camera, rocket, composer, gtao, sun, resize, frame, project, size, setQuality};
+  return {renderer, scene, camera, rocket, pad, smoke, ground, composer, gtao, sun, resize, frame, project, size, setQuality};
 }

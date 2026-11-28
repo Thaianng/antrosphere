@@ -300,6 +300,8 @@ export function makeConsoleFrame(ui, st) {
   };
 }
 
+// the film shows no pointer: the panels change by themselves (the live page's auto tour still drives its own cursor)
+const NO_CURSOR = {x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0};
 export function makeFilm() {
   return async ({canvas, capture}) => {
     await installFonts();
@@ -307,7 +309,6 @@ export function makeFilm() {
     const resize = () => st.resize(1600, 900, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
     resize();
     const ui = createConsole(document.getElementById('app'));
-    const cursorAt = makeCursor(ui);
     const frame = makeConsoleFrame(ui, st);
     window.VS = st;
     return {
@@ -324,7 +325,7 @@ export function makeFilm() {
         const cam = camAt(t, disp.orbit);
         st.frame(craftState(x, {T: t, section: easedDisplay('section', t, 0.9), explode: easedDisplay('exploded', t, 0.9), focus: focus || pf, focusK: fk, wave: easedDisplay('waves', t, 0.6)}), {...cam, az: cam.az * D2R, el: cam.el * D2R});
         const [vt0, view] = viewAt(t);
-        frame({mission: x, seq, focus, view, display: disp, labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t), cursor: cursorAt(t)});
+        frame({mission: x, seq, focus, view, display: disp, labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t), cursor: NO_CURSOR});
         return {};
       },
     };

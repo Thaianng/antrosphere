@@ -253,6 +253,10 @@ export function simulate(steer = STEER, tEnd = T_END, DT = 0.5) {
 }
 
 export const TAB = simulate();
+/** height of the pad above the model's sea level, and where the launch stand's top sits in the rocket frame (the solid
+ * motors' aft skirts stand on it) */
+export const H0 = TAB.h[0];
+export const PAD_LIFT = R.srmAftSkirt[0];
 const lerpTab = (arr, t) => {
   const u = Math.min(TAB.n - 1.0001, Math.max(0, t / TAB.DT));
   const i = Math.floor(u);
