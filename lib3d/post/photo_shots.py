@@ -23,7 +23,11 @@ def ss(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def fade(T, t0, t1, d=0.35): return max(0.0, min(1.0, (T - t0) / d, (t1 - T) / d))
 _cache = {}
 def load(p):
-    if p not in _cache: _cache[p] = ImageOps.exif_transpose(Image.open(p)).convert('RGB')
+    if p not in _cache:
+        im = ImageOps.exif_transpose(Image.open(p))
+        if im.mode in ('I;16', 'I;16B', 'I;16L', 'I'):                 # 16-bit scans: scale to 8 bit (a plain convert clips to white)
+            a = np.asarray(im, dtype=np.float32); im = Image.fromarray((np.clip(a / max(a.max(), 1) * 255, 0, 255)).astype(np.uint8))
+        _cache[p] = im.convert('RGB')
     return _cache[p]
 
 _T = [0.0]
