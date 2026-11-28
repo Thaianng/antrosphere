@@ -85,9 +85,12 @@ if FIELD:
         return HD * d + Vector((0, 0, z))
     def camera(T):
         if SHOT == 'S':                                               # under him, looking up past his boots at the canopy, Sun behind the cloth
-            p = place(T); pos = p + Vector((-HD.y, HD.x, 0)) * 3.0 - HD * 2.0 + Vector((0, 0, -11.0 + 0.25 * T))
-            tg = p + Vector((0, 0, 4.2)); up = HD
-            vd = (tg - pos).normalized(); rt = vd.cross(up).normalized(); cu = rt.cross(vd); return pos, vd, rt, cu, LENS0
+            # three-quarter view from below and to the side: the whole figure hanging under the canopy against the sky,
+            # slow push in (the straight-up view made him a pair of boots at the canopy's rim)
+            p = place(T); k = ss(T / 6.44); side = Vector((-HD.y, HD.x, 0))
+            pos = p + side * (14.0 - 2.5 * k) - HD * 4.0 + Vector((0, 0, -4.5))
+            tg = p + Vector((0, 0, 2.9))
+            vd = (tg - pos).normalized(); rt = vd.cross(Vector((0, 0, 1))).normalized(); cu = rt.cross(vd); return pos, vd, rt, cu, 25.0
         pos = Vector((0, 0, 1.6)); p = place(T)
         if SHOT == 'F1':
             k = ss((T - 11.6) / 4.6); lens = 35.0 + 45.0 * k
