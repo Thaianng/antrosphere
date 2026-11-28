@@ -31,7 +31,9 @@ def vframe(L):
     """a layer from a frame sequence (archive film): 'vid' = printf pattern (1-based), 'vt0' = clip seconds at 'at',
     'vfps' = sequence rate, 'aspect' = display aspect for non-square pixels, 'trim' = px cut from each edge."""
     k = int(round((L['vt0'] + (_T[0] - L['at'])) * L.get('vfps', 24))) + 1
-    im = Image.open(L['vid'] % max(1, k)).convert('RGB'); t = L.get('trim', 0)
+    k = max(1, k)
+    while k > 1 and not os.path.exists(L['vid'] % k): k -= 1                 # past the end: hold the last frame
+    im = Image.open(L['vid'] % k).convert('RGB'); t = L.get('trim', 0)
     if t: im = im.crop((t, t, im.width - t, im.height - t))
     if L.get('aspect'): im = im.resize((int(im.height * L['aspect']), im.height), Image.BICUBIC)
     return im
