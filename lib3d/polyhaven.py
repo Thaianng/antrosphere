@@ -1,4 +1,4 @@
-"""Download Poly Haven CC0 assets for lib3d scenes (textures: Diffuse/Rough/nor_gl jpg; models: gltf + textures).
+"""Download Poly Haven CC0 assets for lib3d scenes (textures: Diffuse/Rough/nor_gl jpg; models: gltf + textures; HDRIs: <id>.hdr).
 
     python lib3d/polyhaven.py --dest videos/CDKG/CDKG-01/assets/dl red_brick_03 roof_slates_02 island_tree_01 [--res 2k]
 
@@ -25,6 +25,8 @@ def main():
         elif info['type'] == 2:    # model
             g = files['gltf'][a.res]['gltf']; fetch(g['url'], os.path.join(d, aid + '.gltf'))
             for rel, f in g.get('include', {}).items(): fetch(f['url'], os.path.join(d, rel))
+        elif info['type'] == 0:    # hdri
+            fetch(files['hdri'][a.res]['hdr']['url'], os.path.join(d, aid + '.hdr'))
         else:
             raise SystemExit(f'{aid}: unsupported type {info["type"]}')
         print(aid, 'ok')
