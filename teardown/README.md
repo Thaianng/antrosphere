@@ -15,6 +15,8 @@ One page per machine you can take apart, plus a film recorded from the same code
 | `v2-live/`, `v2-film/` | entry points |
 | `r7-shared/` | R-7 8K71PS + Sputnik 1 (PS-1): `flight.js` (clock T from liftoff 22:28:34; launch command T-16, preliminary stage T-15, strap-ons' intermediate stage T-5.5, core to main stage at 0, the SOB fault at T+16 and the M1-1PS steering upset modelled in `steerAt`; separation T+116.4, early cutoff T+295.4 when the kerosene ran out, PS-1 out at T+314.5; point mass on a round rotating Earth -> 226 x 961 km vs the published 228 x 947), `rocket.js` (Antrosphere `scripts/crafts/r7.mjs` + `sputnik.mjs`: sheared-lathe strap-ons, tanks with liquid levels, RD-107/108 with verniers and rudders, LOX frost + vapour, one plume per block, preliminary-stage torches, the Korolev cross, cap and PS-1 release with antennas springing to 35 deg), `site.js` (Gagarin's Start pit, Tulpan support trusses falling back, cable masts, floodlights = illustration), `stage.js` (night sky dome ray-casting the Earth, Moon at az 226 el 24, airglow), `console.js`, `film.js`, `live.js`, `score.py` (Sputnik beeps after release), `FACTS.md` |
 | `r7-live/`, `r7-film/` | entry points |
+| `lm-shared/` | Apollo 11 LM-5 "Eagle": `flight.js` (descent from PDI: 13 % for 26 s, P63 at FTP until the demand drops under 57 % (throttle recovery ~337 s), E-guidance to high gate 2,173 m / -38 m/s at 538 s, P64 to the P66 entry at 683 s, P66 a Hermite path through the ALSJ altitude/rate calls, contact light at 754.9 s at -0.52 m/s, 0.64 m/s left drift, 13 deg left yaw; DPS Isp 296 s effective [D] so it lands at 7,327 kg with 349 kg left; ascent 10 s vertical + E-guidance, cutoff when apolune reaches 88.9 km -> 434.3 s, 89 x 18 km, 2,671 kg vs the real 434.9 s, 88.9 x 17.4 km, 2,689 kg), `lm.js` (Antrosphere `scripts/crafts/apollo-lm.mjs`; quarter cut = two clip planes intersected per group (descent at z 0, ascent at z 1.1 so the cabin opens), liquids rebuilt to level, faint vacuum plumes, RCS puffs, probes folding as the pads come down), `site.js` (5 km regolith plate with the Moon's curvature, Little West + West crater + boulder field, flag knocked over at lift-off, PSEP, LRRR, radial dust sheet, foil flakes), `stage.js` (black sky, Sun az 88.8 el 10.65 -> 21.65 with GET, Earth az 272 el 59.4 lit for its phase, the Moon ray-cast with 6 crater octaves), `console.js` (GET + UTC clock, descent/ascent profile, throttle chart with alarm ticks, PROGRAM ALARM banner), `film.js`, `live.js`, `score.py`; facts in `saturnv-shared/FACTS.md` §4–7 |
+| `lm-live/`, `lm-film/` | entry points; render with `teardown-out/_lm.sh [build|beats]` |
 | `titan-fxtest/` | lab, not shipped: fixed shots of each plume and of the pad for tuning (t picks the shot) |
 | `titan-live/`, `titan-film/` | entry points (import the Voyager 2 profile first: the craft reads it) |
 | `voyager1-test/` | geometry check: eight angles, section, explode, launch pose |
@@ -32,7 +34,7 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
 ## Commands (from the repo root)
 
     set K=%USERPROFILE%/.claude/skills/teardown
-    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film ./teardown/v2-live ./teardown/v2-film ./teardown/r7-live ./teardown/r7-film   # -> teardown-out/dist/*.html
+    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film ./teardown/v2-live ./teardown/v2-film ./teardown/r7-live ./teardown/r7-film ./teardown/lm-live ./teardown/lm-film   # -> teardown-out/dist/*.html
     python teardown/voyagerN-shared/make_traj.py                                   # traj.json from data/probes
     # timeline.json from film.js (N = 1 or 2; same pattern for the capture/score lines below):
     NODE_PATH=$K/node_modules node $K/node_modules/esbuild/bin/esbuild teardown/voyagerN-shared/gen.mjs --bundle --platform=node --format=esm --alias:teardown-kit=$K/sims/kit --external:three* --loader:.woff2=empty --outfile=teardown-out/_gen.mjs && node teardown-out/_gen.mjs teardown/voyagerN-film/timeline.json
@@ -70,3 +72,12 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
 - R-7: on a night scene the overlay's ink text vanishes: header on a dark gradient band, callouts in light text with a
   dark shadow.
 - Name clash: `teardown-out/v2-*` was used by Voyager 2's old renders; the V-2 rocket's review sheets are `a4-*`.
+- LM: a normal map on flat PlaneGeometry blanket panels (no tangents) turned the Kapton into fire-like glitter under a
+  low Sun; the foil uses a mottled colour + roughness map instead, metalness 0.45 (a mirror-metal foil reflects the
+  black sky and reads as black).
+- LM: a quarter cut is two clip planes with `material.clipIntersection = true`; the liquid level can't join that set
+  (it would need a union), so liquids are rebuilt as a lathe up to the level each frame. GTAO is switched off while
+  the cut is on (its normal pass can't carry per-group planes).
+- LM: the regolith plate only shows near the landing point (|x| < 3 km, h < 3 km); the film cuts there (P64 view at
+  c = 590 s) so the plate never pops in mid-shot. Vacuum plumes are kept faint on purpose (hypergolic exhaust is
+  nearly invisible in sunlight).
