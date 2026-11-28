@@ -207,6 +207,7 @@ export function makeSmoke(opt) {
   const trench = opt.trench ?? new THREE.Vector3(1, 0, 0);
   const side = new THREE.Vector3(-trench.z, 0, trench.x);
   const deck = opt.deck ?? 0;
+  const SC = opt.scale ?? 1; // size of everything (1 = the Titan's solid motors)
   const geo = new THREE.InstancedBufferGeometry();
   const q = new THREE.PlaneGeometry(1, 1);
   geo.index = q.index;
@@ -245,7 +246,7 @@ export function makeSmoke(opt) {
   const P = [];
   for (let i = 0; i < N; i++) {
     const u = (i + 0.5) / N;
-    const tau = 0.3 + TRAIL_END * u * u;
+    const tau = (opt.start ?? 0) + 0.3 + TRAIL_END * u * u; // opt.start: the clock when the flame first touches down
     P.push({tau, r: [rnd(i, 1), rnd(i, 2), rnd(i, 3), rnd(i, 4), rnd(i, 5), rnd(i, 6)], ground: 0});
   }
   const v = new THREE.Vector3();
@@ -267,21 +268,26 @@ export function makeSmoke(opt) {
       }
       const h0 = opt.path(p.tau); // nozzle exit above the deck when this puff left
       // the jet carries the puff down at ~exhaust speed, the air stops it within a few seconds
-      const fall = 150 * 1.6 * (1 - Math.exp(-age / 1.6));
+      const fall = SC * 150 * 1.6 * (1 - Math.exp(-age / 1.6));
       let y = h0 - fall;
       v.set(0, 0, 0);
-      const spread = (0.6 + 2.2 * Math.sqrt(age)) * (0.6 + 0.8 * b);
-      let r = 3.4 + 2.3 * Math.sqrt(age) + 1.6 * c;
+      const spread = SC * (0.6 + 2.2 * Math.sqrt(age)) * (0.6 + 0.8 * b);
+      let r = SC * (3.4 + 2.3 * Math.sqrt(age) + 1.6 * c);
       let tint = 0;
-      if (y < 1.5) {
-        // it hit the pad: the excess runs out along the trench and rolls up into the ground cloud
-        const over = 1.5 - y;
-        y = 1.5 + 0.8 * Math.sqrt(over) * (0.6 + d) + 0.9 * Math.sqrt(age) * (0.4 + e);
-        const dir = opt.oneWay || a < 0.5 ? 1 : -1;
-        const run = Math.min(over * 0.8, 40 + 60 * (1 - Math.exp(-age / 9))) * (0.5 + 0.7 * f);
-        v.addScaledVector(trench, dir * (6 + run));
-        v.addScaledVector(side, (e - 0.5) * (6 + 1.4 * run * 0.4));
-        r *= 1.4 + 0.025 * Math.min(run, 60);
+      if (y < 1.5 * SC) {
+        // it hit the pad: the excess runs out along the trench (or all round a deflector) and rolls up into the cloud
+        const over = 1.5 * SC - y;
+        y = SC * (1.5 + 0.8 * Math.sqrt(over / SC) * (0.6 + d) + 0.9 * Math.sqrt(age) * (0.4 + e));
+        const run = SC * Math.min((over / SC) * 0.8, 40 + 60 * (1 - Math.exp(-age / 9))) * (0.5 + 0.7 * f);
+        if (opt.radial) {
+          const ang = a * 6.2832;
+          v.set(Math.cos(ang) * (SC * 6 + run), 0, Math.sin(ang) * (SC * 6 + run));
+        } else {
+          const dir = opt.oneWay || a < 0.5 ? 1 : -1;
+          v.addScaledVector(trench, dir * (SC * 6 + run));
+          v.addScaledVector(side, (e - 0.5) * (SC * 6 + 1.4 * run * 0.4));
+        }
+        r *= 1.4 + 0.025 * Math.min(run / SC, 60);
         tint = opt.tint ?? 0.25;
       } else {
         // up the trail: a column that spreads
@@ -294,10 +300,11 @@ export function makeSmoke(opt) {
       y += 0.15 * age * (0.5 + c);
       const life = y < 30 ? 120 : 60;
       const op = Math.min(1, age / 0.4) * Math.max(0, 1 - age / life) * (0.55 + 0.35 * d) * (y < 30 ? 1 : 0.85);
+      const op2 = op * (opt.density ? opt.density(p.tau) : 1); // opt.density(tau): how much smoke the flame made then
       const heat = 0.55 * Math.max(0, 1 - age / 0.6) * (opt.burn ? opt.burn(p.tau) : 1);
       // a puff never dips into the ground: the flat cut would show
       y = Math.max(y, r * 0.92);
-      pos.push([v.x, deck + y, v.z, r, op, f, heat, tint]);
+      pos.push([v.x, deck + y, v.z, r, op2, f, heat, tint]);
     }
     // sort far to near so the over blending stacks right
     for (let i = 0; i < N; i++) {

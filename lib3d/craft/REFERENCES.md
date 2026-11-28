@@ -55,6 +55,8 @@ Sources: https://www.russianspaceweb.com/sputnik_design.html · https://en.wikip
 
 ## 2. V-2 (Aggregat 4 / A-4)
 
+> **Corrected 28/11/2026** from `teardown/v2-shared/FACTS.md` §0 (Perring 1946, NASM): the nose ogive is ~5.2 m long (1.44 m at the instrument joint, full 1.651 only around s 5.0–5.5); warhead base ≈1.12; tail base ring **1.118** [S]; air rudders **0.42 × 0.28** [S]; nozzle gas-side exit **0.735**, recessed ~0.36 above the base plane, with the jet vanes inside the ring. `v2.py` and `scripts/crafts/v2.mjs` use these; the estimates below are superseded where they differ.
+
 ### Overall
 
 | Item | Value | Flag | Source |

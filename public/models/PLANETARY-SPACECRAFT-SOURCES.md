@@ -130,4 +130,6 @@ Deliberate variant: the requested **two-blade** rotors follow the Phase B* test 
 
 Procedural Blender builds from `lib3d/craft/` (`sputnik1.py`, `r7.py`, `v2.py`, `vanguard.py`), each look-dev'd beside a reference photo or period drawing, exported with `lib3d/export_glb.py` (paint and weathering baked into one 4096 px atlas; metres, +Y up). Dimensions, estimated parts and image licences: `lib3d/craft/REFERENCES.md`.
 
+`v2.glb` re-exported 28/11/2026 after the V-2 teardown research (`teardown/v2-shared/FACTS.md`): ogive 5.2 m, tail base Ø1.118 m, nozzle exit recessed to 0.36 m, jet vanes 0.35×0.20 m, air rudders 0.42×0.28 m. The interior (tanks, turbopump, chamber, warhead, guidance) is the browser builder `scripts/crafts/v2.mjs`.
+
 Sources: [NASA History, Sputnik](https://www.nasa.gov/history/sputnik/), [NASA History, Sputnik appendix (V-2 and early rockets)](https://www.nasa.gov/wp-content/uploads/static/history/sputnik/appendix.html), [NASA History, Vanguard TV-3](https://www.nasa.gov/history/60-years-ago-vanguard-fails-to-reach-orbit/).

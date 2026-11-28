@@ -9,9 +9,9 @@ from mathutils import Vector
 
 L_TOT, R_B = 14.036, 0.8255
 Z_TAIL, Z_MID, Z_INS = 4.396, 10.401, 12.026   # joints: tail/mid (nose dist 9.640), mid/instrument (3.420 -> z 10.616)
-Z_OGIVE = L_TOT - 3.42                         # ogive base (warhead + instrument section as one tangent ogive)
+Z_OGIVE = L_TOT - 5.2                          # ogive base: the taper runs back into the tank section (teardown/v2-shared/FACTS.md 0)
 JOINTS = [L_TOT - 9.640, L_TOT - 3.420, L_TOT - 2.010]   # 4.396, 10.616, 12.026
-R_BASE = 0.62                                  # [E] tail base ring radius
+R_BASE = 0.559                                 # tail base ring, 3 ft 8 in (Perring Fig. 21)
 FIN_ROOT, FIN_TIP_R = 3.935, 1.782
 SEG = 160
 
@@ -122,9 +122,9 @@ def build(col=None, name='V2', scheme='olive'):
         j.data.materials.append(seam)
     ring = add(lathe(name + '_TailRing', [(R_BASE - 0.05, -0.02), (R_BASE + 0.012, -0.02), (R_BASE + 0.012, 0.06), (R_BASE - 0.002, 0.08)]))
     ring.data.materials.append(steel)
-    noz = add(lathe(name + '_Nozzle', [(0.37, 0.0), (0.34, 0.25), (0.26, 0.6), (0.20, 0.85)], 64)); noz.data.materials.append(steel)
+    noz = add(lathe(name + '_Nozzle', [(0.3675, 0.36), (0.33, 0.55), (0.26, 0.82), (0.201, 0.98)], 64)); noz.data.materials.append(steel)   # exit 0.735 recessed 0.36 in the ring
     for az in (0, 90, 180, 270):
         add(_fin(f'{name}_Fin{az}', az, paint))
-        add(_box(f'{name}_Rudder{az}', (0.34, 0.06, 0.48), (FIN_TIP_R - 0.14, 0, 0.30), az, paint))   # [E] air rudder at the aft outer corner
-        add(_box(f'{name}_Vane{az}', (0.22, 0.05, 0.30), (0.20, 0, -0.17), az, graphite))            # graphite jet vane in the exhaust
+        add(_box(f'{name}_Rudder{az}', (0.28, 0.05, 0.42), (FIN_TIP_R - 0.16, 0, 0.23), az, paint))   # air rudder 0.42 x 0.28 (Perring Fig. 21)
+        add(_box(f'{name}_Vane{az}', (0.20, 0.05, 0.35), (0.27, 0, 0.17), az, graphite))             # graphite jet vane, inside the tail ring under the exit
     return root

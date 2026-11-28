@@ -11,6 +11,8 @@ One page per machine you can take apart, plus a film recorded from the same code
 | `titan-shared/` | Titan IIIE-Centaur TC-7 (launched Voyager 2): `flight.js` (everything as a function of seconds from SRM ignition: TC-7 event marks, thrust/mass/Isp from the flight data report, a planar point-mass flight integrated at load with pitch steering tuned to the real 167 km parking orbit, propellant left, separations), `rocket.js` (the stack in metres from the station drawing, Voyager 2 on top from `voyager-shared/craft.js`), `stage.js`, `console.js`, `film.js`, `live.js`, `score.py`, `gen.mjs`, `FACTS.md`; `exhaust.js` (ray-marched plumes: white-hot core, shock cells, afterburn sheath; the smoke as instanced puffs, a pure function of the flight clock), `pad.js` (LC-41 at T-0 from `PAD-FACTS.md`: transporter, umbilical masts and hoses, the Umbilical Tower, flame trench east, rails south, MST parked north; `buildPad()` stands alone, reusable for any launch shot) |
 | `cassini-shared/` | Cassini-Huygens: `mission.js` (two clocks: Saturn Orbit Insertion in SCET minutes, rocket equation over ME-A's 96 min burn, tank levels; Huygens in seconds from the pilot mortar, entry and descent integrated at load through a hydrostatic HASI-shaped Titan atmosphere, one ballistic coefficient matching 268 s / ~400 m/s / 12.4 g, chute drag areas fitted to the landing at t0 + 2:27:50), `craft.js` (the orbiter and probe are Antrosphere's own builders from `scripts/crafts/`, plus the articulated engine cover, propellant levels, GPHS stacks, back cover, pilot chute, entry glow, ME-A's plume from `titan-shared/exhaust.js`), `stage.js` (studio blended to Titan's haze, ground with pebbles), `console.js`, `film.js`, `live.js`, `score.py`, `FACTS.md` |
 | `cassini-live/`, `cassini-film/` | entry points |
+| `v2-shared/` | V-2 (A-4): `flight.js` (one clock, X = liftoff: igniter X-8, gravity-fed Vorstufe ~3 t, Hauptstufe as the pump spools up, thrust = flow x (300 kN - p Ae), 8-t Vorendstufe for the last 35 m/s, Brennschluss at 1,600 m/s; point mass on a round Earth with Mach-dependent Cd, pitch program fitted to 315 km / 90 km apogee; matches FACTS.md's max-q and record-shot checks), `rocket.js` (Antrosphere's `scripts/crafts/v2.mjs` builder: skin per section, tanks with liquid levels, alcohol duct through the LOX tank, horizontal-shaft turbopump + steam plant, 18-cup chamber, graphite vanes and air rudders on the pitch program, LOX frost, two flames), `site.js` (pine clearing, Brennstand + deflector, umbilical mast), `stage.js` (sky darkening with altitude, the site sliding away, countryside under the arc), `console.js` (trajectory drawn to true scale), `film.js`, `live.js`, `score.py`, `FACTS.md` |
+| `v2-live/`, `v2-film/` | entry points |
 | `titan-fxtest/` | lab, not shipped: fixed shots of each plume and of the pad for tuning (t picks the shot) |
 | `titan-live/`, `titan-film/` | entry points (import the Voyager 2 profile first: the craft reads it) |
 | `voyager1-test/` | geometry check: eight angles, section, explode, launch pose |
@@ -28,7 +30,7 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
 ## Commands (from the repo root)
 
     set K=%USERPROFILE%/.claude/skills/teardown
-    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film   # -> teardown-out/dist/*.html
+    node $K/sims/build.mjs ./teardown/voyager1-live ./teardown/voyager1-film ./teardown/voyager2-live ./teardown/voyager2-film ./teardown/titan-live ./teardown/titan-film ./teardown/cassini-live ./teardown/cassini-film ./teardown/v2-live ./teardown/v2-film   # -> teardown-out/dist/*.html
     python teardown/voyagerN-shared/make_traj.py                                   # traj.json from data/probes
     # timeline.json from film.js (N = 1 or 2; same pattern for the capture/score lines below):
     NODE_PATH=$K/node_modules node $K/node_modules/esbuild/bin/esbuild teardown/voyagerN-shared/gen.mjs --bundle --platform=node --format=esm --alias:teardown-kit=$K/sims/kit --external:three* --loader:.woff2=empty --outfile=teardown-out/_gen.mjs && node teardown-out/_gen.mjs teardown/voyagerN-film/timeline.json
@@ -55,3 +57,8 @@ If `npx playwright install chromium` is stuck, set `CHROMIUM` to an installed he
   build.mjs resolves every `three` import to its own copy so the page carries one three.js. The SOI mass (4,535 kg)
   and the tank levels are a model; the cover's open/close times are estimates (no published time). Titan's sky colours
   are illustrative, after DISR imagery.
+- V-2: a rocket that pitches over needs its clipping planes (section, liquid levels) carried to world space every frame
+  (`plane.applyMatrix4(root.matrixWorld)`); a part cut open is seen from inside, so every cut material is DoubleSide.
+- V-2: `makeSmoke` (titan-shared/exhaust.js) takes `scale`, `radial`, `start` and `density(tau)` for a small rocket on
+  a deflector; the Titan's defaults are unchanged.
+- Name clash: `teardown-out/v2-*` was used by Voyager 2's old renders; the V-2 rocket's review sheets are `a4-*`.
