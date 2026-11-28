@@ -6,7 +6,7 @@
 import {warmComposer} from 'teardown-kit/warm.js';
 import {installFonts} from '../voyager-shared/fonts.js';
 import {createConsole, DISPLAY, PARTS, SEQS, VIEWS} from './console.js';
-import {camAt, camBlend, displayAt, DURATION, focusAt, makeConsoleFrame, makeCursor, rocketState, SEQ, seqAt, tauOf, viewAt, VIEW_FN} from './film.js';
+import {camAt, camBlend, displayAt, DURATION, focusAt, makeConsoleFrame, rocketState, SEQ, seqAt, tauOf, viewAt, VIEW_FN} from './film.js';
 import {stateAt, tOfU} from './flight.js';
 import {createTitanStage} from './stage.js';
 
@@ -53,7 +53,8 @@ export async function runLive() {
   app.appendChild(canvas);
   const st = createTitanStage({canvas});
   const ui = createConsole(app);
-  const tourCursor = makeCursor(ui);
+  // no fake operator cursor in the auto tour (the page shows the moves; the visitor's own mouse does the clicking)
+  const tourCursor = () => ({x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0});
   const frameConsole = makeConsoleFrame(ui, st);
 
   // ------------------------------------------------------------ quality tiers

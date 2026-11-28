@@ -5,7 +5,7 @@
 // a click, drag, wheel or key hands control over, 25 s of quiet hands it back.
 import {warmComposer} from 'teardown-kit/warm.js';
 import {createConsole, DISPLAY, PARTS, SEQS, VIEWS} from './console.js';
-import {camAt, camBlend, craftState, displayAt, DURATION, focusAt, makeConsoleFrame, makeCursor, missionAt, SEQ, seqAt, tauOf, TITAN_VIEWS, viewAt, VIEW_FN} from './film.js';
+import {camAt, camBlend, craftState, displayAt, DURATION, focusAt, makeConsoleFrame, missionAt, SEQ, seqAt, tauOf, TITAN_VIEWS, viewAt, VIEW_FN} from './film.js';
 import {installFonts} from '../voyager-shared/fonts.js';
 import {HUY} from './mission.js';
 import {createCassiniStage} from './stage.js';
@@ -54,7 +54,8 @@ export async function runLive() {
   app.appendChild(canvas);
   const st = createCassiniStage({canvas});
   const ui = createConsole(app);
-  const tourCursor = makeCursor(ui);
+  // no fake operator cursor in the auto tour (the page shows the moves; the visitor's own mouse does the clicking)
+  const tourCursor = () => ({x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0});
   const frameConsole = makeConsoleFrame(ui, st);
 
   // ------------------------------------------------------------ quality tiers

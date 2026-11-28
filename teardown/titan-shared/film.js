@@ -349,7 +349,7 @@ export function makeFilm() {
     const st = createTitanStage({canvas});
     const resize = () => st.resize(1600, 900, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
     resize();
-    const ui = createConsole(document.getElementById('app'));
+    const ui = createConsole(document.getElementById('app'), {film: true});
     const frame = makeConsoleFrame(ui, st);
     window.TS = st;
     return {

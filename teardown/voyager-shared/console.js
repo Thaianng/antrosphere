@@ -43,6 +43,8 @@ const CSS = `
 .call span{display:block;font:600 8.6px 'JetBrains Mono',monospace;letter-spacing:.8px;color:${C.mute};margin-top:2px}
 .cur{position:absolute;left:0;top:0;z-index:50;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 .ring{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid ${C.or};opacity:0;z-index:49}
+
+.film .ctl{display:none!important}
 `;
 const el = (h) => {
   const d = document.createElement('div');
@@ -51,14 +53,17 @@ const el = (h) => {
 };
 const vn = (x, d = 0) => x.toLocaleString('vi-VN', {minimumFractionDigits: d, maximumFractionDigits: d});
 
-export function createConsole(app) {
+export function createConsole(app, opts = {}) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
   const ui = el(`<div class="ui"></div>`);
   app.appendChild(ui);
+  if (opts.film) ui.classList.add('film');
+  let CTL = false; // controls: hidden in the film (nobody can press them in a video)
   const add = (h) => {
     const n = el(h);
+    if (CTL) n.classList.add('ctl');
     ui.appendChild(n);
     return n;
   };
@@ -139,6 +144,7 @@ export function createConsole(app) {
 
   // ------------------------------------------------------------ 04 sequence, 05 subsystems, 06 views, 07 display
   const btn = {};
+  CTL = true;
   panel(1313, 346, 258, 78, 'CHUỖI', '04');
   add(`<div style="position:absolute;left:1327px;top:381px;width:230px;height:30px;border-radius:5px;background:#e9edf0"></div>`);
   btn.deploy = add(`<div class="bt" style="left:1330px;top:384px;width:112px;height:24px;border:none;background:transparent">${SEQ_LABEL.deploy}</div>`);
@@ -164,20 +170,25 @@ export function createConsole(app) {
   btnRow(DISPLAY, DISPLAY_LABEL, 1327, 738);
 
   // ------------------------------------------------------------ 08 the mission timeline
+  CTL = false;
   panel(392, 752, 860, 108, 'DÒNG THỜI GIAN', '08');
+  CTL = true;
   btn.play = add(`<div class="bt" style="left:407px;top:795px;width:44px;height:44px;border-radius:50%;border:none;background:${C.or};color:#fff;font-size:15px"></div>`);
+  CTL = false;
   const TL = {x: 470, w: 630};
   add(`<div style="position:absolute;left:${TL.x}px;top:820px;width:${TL.w}px;height:3px;background:#e6eaee;border-radius:2px"></div>`);
   const tlFill = add(`<div style="position:absolute;left:${TL.x}px;top:820px;height:3px;background:${C.or};border-radius:2px"></div>`);
   const ticks = add(`<div style="position:absolute;inset:0"></div>`);
   const tlKnob = add(`<div style="position:absolute;top:814px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#fff;border:2px solid ${C.or};box-sizing:border-box;z-index:2"></div>`);
   const tlTime = add(`<div class="mo" style="position:absolute;left:468px;top:840px;font-size:9.6px;color:${C.mute};letter-spacing:.8px"></div>`);
+  CTL = true;
   add(`<div class="sm" style="position:absolute;left:1120px;top:790px">TỐC ĐỘ</div>`);
   const SP = {x: 1122, w: 80};
   add(`<div style="position:absolute;left:${SP.x}px;top:823px;width:${SP.w}px;height:3px;background:#e6eaee;border-radius:2px"></div>`);
   const spFill = add(`<div style="position:absolute;left:${SP.x}px;top:823px;height:3px;background:${C.or};border-radius:2px"></div>`);
   const spKnob = add(`<div style="position:absolute;top:817px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#fff;border:2px solid ${C.or};box-sizing:border-box"></div>`);
   const spVal = add(`<div class="mo" style="position:absolute;left:1208px;top:818px;font-size:10px;font-weight:700"></div>`);
+  CTL = false;
 
   // ------------------------------------------------------------ footer
   add(`<div class="sm" style="position:absolute;left:27px;top:880px;letter-spacing:2px">MÔ HÌNH THỦ TỤC · QUỸ ĐẠO JPL HORIZONS · SỐ LIỆU NASA / JPL / NSSDCA</div>`);
