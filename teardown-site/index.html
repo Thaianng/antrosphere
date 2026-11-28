@@ -347,10 +347,10 @@
             <span class="go">${T.open[k]}${arrow}</span>
           </div>
         </a>`).join('') + `
-        <div class="soon" data-kind="rocket" ${kind !== 'all' && kind !== 'rocket' ? 'hidden' : ''}>
-          <span class="tag">${T.next[k]} · ${k ? 'Rocket' : 'Tên lửa'} · 1967</span>
-          <h3>Saturn V</h3>
-          <p>${k ? 'Five F-1 engines, three stages and the Apollo stack, cut open from the first stage to the escape tower.' : 'Năm động cơ F-1, ba tầng và cả khối Apollo, cắt mở từ tầng 1 tới tháp thoát hiểm.'}</p>
+        <div class="soon" data-kind="probe" ${kind !== 'all' && kind !== 'probe' ? 'hidden' : ''}>
+          <span class="tag">${T.next[k]} · ${KIND1.probe[k]} · 2004</span>
+          <h3>${esc(C.queue[0][0])}</h3>
+          <p>${esc(C.queue[0][1 + k])}</p>
         </div>`;
     }
     function filters() {

@@ -29,6 +29,13 @@
       "stats": [["6,8 m", "Cao", "Height"], ["5.712 kg", "Lúc phóng", "At launch"], ["885 W", "3 pin hạt nhân", "3 RTGs"]]
     },
     {
+      "slug": "saturn-v-apollo-11", "src": "saturnv-live", "thumb": "saturnv", "kind": "rocket", "year": 1969,
+      "name": "Saturn V · Apollo 11",
+      "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",
+      "en": "From pad 39A to the path to the Moon: five F-1s, three stages falling away, the escape tower gone, then Columbia turns round and pulls Eagle out.",
+      "stats": [["110,6 m", "Cao", "Height"], ["2.938 t", "Lúc khởi động", "At ignition"], ["16/07/1969", "Phóng", "Launch"]]
+    },
+    {
       "slug": "titan-iiie-centaur", "src": "titan-live", "thumb": "titan", "kind": "rocket", "year": 1977,
       "name": "Titan IIIE · Centaur",
       "vi": "Tên lửa phóng Voyager 2 từ bệ LC-41: hai tên lửa rắn, hai tầng Titan và tầng Centaur chạy hydro.",
@@ -51,7 +58,6 @@
     }
   ],
   "queue": [
-    ["Saturn V", "Tên lửa lên Mặt Trăng", "The Moon rocket"],
     ["MESSENGER", "Tấm che nắng gốm bên Sao Thủy", "A ceramic sunshade at Mercury"],
     ["BepiColombo", "Ba mô-đun chồng nhau, động cơ ion", "Three stacked modules, ion engines"],
     ["Venera 13", "Vỏ cầu chịu 89 bar trên Sao Kim", "A pressure sphere for 89 bar on Venus"],
