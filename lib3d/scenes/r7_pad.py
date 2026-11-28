@@ -260,7 +260,7 @@ TV = []
 def tval(nt, fn):
     n = nt.nodes.new('ShaderNodeValue'); TV.append((n, fn)); return n.outputs[0]
 if SHOT in ('V', 'W'):
-    for o in [v] + list(v.children_recursive) + ([o for o in sc.objects if o.name.startswith(('man', 'V2Table', 'V2Leg', 'Counterweight', 'CWBolt'))] if SHOT == 'W' else []): o.hide_render = True
+    for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2Table', 'V2Leg', 'Counterweight', 'CWBolt') + (('man',) if SHOT == 'W' else ()))]: o.hide_render = True
 if SHOT in ('L', 'N', 'S', 'VL'):
     for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2', 'man'))]: o.hide_render = True
     sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 256
