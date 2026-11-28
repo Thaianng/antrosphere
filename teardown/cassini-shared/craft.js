@@ -31,7 +31,7 @@ export function buildCraft() {
     parts[k] = g;
     return g;
   };
-  for (const k of ['hga', 'bus', 'eng', 'rtg', 'sci', 'mag', 'huy']) group(k);
+  for (const k of ['hga', 'bus', 'eng', 'rtg', 'sci', 'mag', 'probe']) group(k);
   const anchor = (k, parent, x, y, z) => {
     const o = new THREE.Object3D();
     o.position.set(x, y, z);
@@ -199,7 +199,7 @@ export function buildCraft() {
   parts.eng.add(throatGlow);
 
   // ============================================================ Huygens (Antrosphere) + back cover, pilot chute, glow
-  const huy = parts.huy;
+  const huy = parts.probe;
   const probe = new THREE.Group(); // probe frame: +y back cover, front shield at -y, origin the descent-module centre
   huy.add(probe);
   const spin = new THREE.Group(); // the descent module spins on its vanes
@@ -342,7 +342,7 @@ export function buildCraft() {
   anchor('stabA', stab, 1.3, 10.5, 0);
   anchor('pilotA', pilot, 1.1, 6.5, 0);
 
-  const EXPLODE = {hga: new V3(0, 2.4, 0), bus: new V3(0, 0, 0), eng: new V3(0, -1.9, 0), rtg: new V3(0, -1.0, 0), sci: new V3(0, 0, 1.4), mag: new V3(-1.2, 0, 0), huy: new V3(0, 0, -2.2)};
+  const EXPLODE = {hga: new V3(0, 2.4, 0), bus: new V3(0, 0, 0), eng: new V3(0, -1.9, 0), rtg: new V3(0, -1.0, 0), sci: new V3(0, 0, 1.4), mag: new V3(-1.2, 0, 0), probe: new V3(0, 0, -2.2)};
   const RTG_OUT = [1, 2, 3].map((i) => {
     const r = parts.rtg.getObjectByName(`Cassini_RTG_${i}`);
     return {o: r, base: r.position.clone(), dir: new V3(r.position.x, 0, r.position.z).normalize()};
@@ -421,9 +421,10 @@ export function buildCraft() {
     stab.scale.set(Math.max(0.04, sk), 0.3 + 0.7 * sk, Math.max(0.04, sk));
     // after touchdown the stabiliser, no longer loaded, sags and lies down beside the probe
     const lk = smoothK(p.landS ?? -1, 0, 25);
-    stab.rotation.set(0, 0, 1.45 * lk);
-    stab.position.set(0.6 * lk, -0.3 * lk, 0);
-    if (lk > 0) stab.scale.set(1 + 0.15 * lk, 1 - 0.45 * lk, 1 - 0.55 * lk);
+    // (rotated 90 deg about z, local x is world up: squashing x lays the canopy flat on the ground)
+    stab.rotation.set(0, 0, (Math.PI / 2) * lk);
+    stab.position.set(0, -0.36 * lk, 0);
+    if (lk > 0) stab.scale.set(1 - 0.93 * lk, 1 - 0.5 * lk, 1 + 0.1 * lk);
     // the front shield: released at t0+32 s, it falls away faster than the probe under its chute, tumbling
     const sh = p.shield ?? 0;
     shield.visible = sh < 0.999;

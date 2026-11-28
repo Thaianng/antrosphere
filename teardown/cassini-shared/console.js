@@ -5,8 +5,8 @@
 import {HUY, HUY_LAND_MODEL, HUY_TAB, huygensAt, SOI, soiAt} from './mission.js';
 
 export const C = {ink: '#1f2428', mute: '#86909a', faint: '#cfd6dc', line: '#dfe4e8', panel: 'rgba(250,251,252,.95)', or: '#e3562a', gold: '#c48a1e', blue: '#2f6fa3', green: '#2f9e6b'};
-export const PARTS = ['hga', 'bus', 'eng', 'rtg', 'sci', 'mag', 'huy'];
-export const PART_LABEL = {hga: 'ĂNG-TEN', bus: 'THÂN + BÌNH', eng: 'ĐỘNG CƠ', rtg: 'PIN RTG', sci: 'KHOA HỌC', mag: 'TỪ KẾ', huy: 'HUYGENS'};
+export const PARTS = ['hga', 'bus', 'eng', 'rtg', 'sci', 'mag', 'probe']; // not 'huy': that key is the Huygens sequence's button
+export const PART_LABEL = {hga: 'ĂNG-TEN', bus: 'THÂN + BÌNH', eng: 'ĐỘNG CƠ', rtg: 'PIN RTG', sci: 'KHOA HỌC', mag: 'TỪ KẾ', probe: 'HUYGENS'};
 export const VIEWS = ['hero', 'wide', 'under', 'top'];
 export const VIEW_LABEL = {hero: 'CẬN CẢNH', wide: 'TOÀN THÂN', under: 'TỪ DƯỚI', top: 'TỪ TRÊN'};
 export const DISPLAY = ['labels', 'section', 'exploded', 'orbit'];
@@ -22,7 +22,7 @@ export const CARD = {
   rtg: {t: '3 pin hạt nhân GPHS-RTG', d: 'Mỗi pin 18 khối GPHS chứa 10,9 kg PuO₂. Nhiệt phân rã qua cặp nhiệt điện thành điện, không có bộ phận chuyển động.', s: [['885 W', 'LÚC PHÓNG'], ['633 W', 'NĂM 2017'], ['18 khối', 'MỖI PIN']]},
   sci: {t: 'Bệ cảm biến từ xa', d: 'Máy ảnh góc hẹp và rộng (ISS), phổ kế VIMS, CIRS, UVIS gắn cố định: muốn chụp, cả con tàu phải quay. Bên cạnh là bệ hạt và trường.', s: [['12', 'THIẾT BỊ'], ['453.048', 'ẢNH'], ['cố định', 'KHÔNG BỆ QUAY']]},
   mag: {t: 'Cần từ kế 11 m', d: 'Giàn Astromast sợi thuỷ tinh tam giác đẩy cảm biến xa nhiễu từ của tàu: FGM ở giữa, V/SHM ở đầu. Bung ngày 16/08/1999. Ba ăng-ten RPWS 10 m nghe sóng plasma.', s: [['11 m', 'CẦN'], ['5,5 + 11 m', 'CẢM BIẾN'], ['3 × 10 m', 'RPWS']]},
-  huy: {t: 'Huygens (ESA)', d: 'Khiên nhiệt 2,7 m, nắp sau và module xuống 1,3 m có 36 cánh xoay. Lò xo đẩy ra 0,33 m/s, xoay 7,5 vòng/phút, rồi 20 ngày tới Titan.', s: [['318 kg', 'KHỐI LƯỢNG'], ['2,7 m', 'KHIÊN NHIỆT'], ['2 h 28', 'DƯỚI DÙ']]},
+  probe: {t: 'Huygens (ESA)', d: 'Khiên nhiệt 2,7 m, nắp sau và module xuống 1,3 m có 36 cánh xoay. Lò xo đẩy ra 0,33 m/s, xoay 7,5 vòng/phút, rồi 20 ngày tới Titan.', s: [['318 kg', 'KHỐI LƯỢNG'], ['2,7 m', 'KHIÊN NHIỆT'], ['2 h 28', 'DƯỚI DÙ']]},
 };
 
 const CSS = `
