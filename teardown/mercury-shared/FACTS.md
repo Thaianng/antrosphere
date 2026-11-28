@@ -301,3 +301,12 @@ Launch pad azimuth 105°; roll program **T+2 → T+15 s** turns the Atlas ≈30�
 5. Atlas: **29,06 m**, **5 động cơ**, **≈1,6 MN** lực đẩy, vỏ thép mỏng dưới **1 mm**
 6. **161 × 261 km**, **88 phút 29 giây** một vòng, **3 vòng**, **4 giờ 55 phút**
 7. **Segment 51**: một công tắc hỏng, khối hãm được giữ lại khi trở về
+
+### Ghi chú mô hình MR-3 (`mr3-shared/flight.js`, 28/11/2026)
+- Ascent: point mass, F 346,96 kN at sea level, Isp 215 s, pitch programme T+24 → T+132 fitted by two terms (`FIT`) so the
+  model hits the published cutoff (T+142, 2,252 m/s inertial) and apogee (187,5 km): the pitch ends near **51°** from vertical.
+  MÔ HÌNH, not a published programme.
+- Results of the fit: max q 27,3 kPa at T+75; apogee T+309 (published T+311); entry peak 10,6 g (published 11,0); drogue
+  T+580 (published ~T+578). Ground range stretched ×1,038 to land at the published 487 km.
+- Atmosphere: two-layer exponential (H 9 km below 10 km, 6,6 km above): one layer gave ~8 g at entry.
+- Main canopy release at splash and its lying on the water: shown, timing MÔ HÌNH.

@@ -36,6 +36,13 @@
       "stats": [["38,4 m", "Cao", "Height"], ["287 t", "Lúc rời bệ", "At liftoff"], ["12/04/1961", "Phóng", "Launch"]]
     },
     {
+      "slug": "mercury-redstone-3-freedom-7", "src": "mr3-live", "thumb": "mr3", "kind": "rocket", "year": 1961,
+      "name": "Mercury-Redstone 3 · Freedom 7",
+      "vi": "Người Mỹ đầu tiên bay vào vũ trụ: Redstone kéo dài đẩy Alan Shepard lên 187 km rồi rơi xuống biển cách 487 km. Mổ xẻ tháp thoát hiểm, con tàu Mercury, động cơ A-7; xem ba tên lửa hãm, cú 11 g và hai tầng dù.",
+      "en": "The first American in space: a stretched Redstone throws Alan Shepard to 187 km and down into the sea 487 km out. Open the escape tower, the Mercury capsule and the A-7 engine; watch the three retros, the 11 g fall and the two parachutes.",
+      "stats": [["25,3 m", "Cao", "Height"], ["29,9 t", "Lúc rời bệ", "At liftoff"], ["05/05/1961", "Phóng", "Launch"]]
+    },
+    {
       "slug": "saturn-v-apollo-11", "src": "saturnv-live", "thumb": "saturnv", "kind": "rocket", "year": 1969,
       "name": "Saturn V · Apollo 11",
       "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",

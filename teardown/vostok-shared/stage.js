@@ -70,7 +70,8 @@ const DOME_FRAG = /* glsl */ `
       float up = clamp(e / 1.2, 0.0, 1.0);
       col = mix(uHor, uZen, pow(up, 0.45));
       // the limb from above the air: a bright blue band on the horizon, black above
-      float band = exp(-pow(e / max(0.004, 0.06 * (1.0 - smoothstep(30000.0, 200000.0, H)) + 0.012), 2.0));
+      float bq = e / max(0.004, 0.06 * (1.0 - smoothstep(30000.0, 200000.0, H)) + 0.012);
+      float band = exp(-bq * bq); // not pow(): e < 0 near the horizon gives NaN on D3D
       col = mix(col, vec3(0.42, 0.62, 0.95), band * uSpace * 0.9);
       // the Sun and its glare
       col += vec3(1.0, 0.95, 0.85) * (pow(sd, 900.0) * 30.0 + pow(sd, 60.0) * 0.35 * (1.0 - 0.5 * uSpace) + pow(sd, 6.0) * 0.08 * (1.0 - uSpace));
