@@ -1,0 +1,62 @@
+{
+  "teardowns": [
+    {
+      "slug": "apollo-11-eagle", "src": "lm-live", "thumb": "lm", "kind": "lander", "year": 1969,
+      "name": "Apollo 11 · Eagle",
+      "vi": "Hạ cánh từ PDI tới lúc chạm đất, qua các báo động 1202. Mổ xẻ hai tầng trên Biển Tĩnh Lặng, rồi cất cánh về quỹ đạo.",
+      "en": "Powered descent from PDI to contact light through the 1202 alarms, a cutaway of both stages at Tranquility Base, then lift-off to orbit.",
+      "stats": [["7,0 m", "Cao", "Height"], ["15,1 t", "Lúc tách", "At undocking"], ["20/07/1969", "Hạ cánh", "Landing"]]
+    },
+    {
+      "slug": "voyager-1", "src": "voyager1-live", "thumb": "voyager1", "kind": "probe", "year": 1977,
+      "name": "Voyager 1",
+      "vi": "Vật thể nhân tạo đi xa nhất. Bung cần từ kế 13 m, mở pin hạt nhân và đi theo tàu từ 1977 tới hôm nay.",
+      "en": "The farthest human-made object. Unfold the 13 m magnetometer boom, open the nuclear batteries and follow it from 1977 to today.",
+      "stats": [["05/09/1977", "Phóng", "Launch"], ["721,9 kg", "Khối lượng", "Mass"], ["≈ 470 W", "3 pin hạt nhân", "3 RTGs at launch"]]
+    },
+    {
+      "slug": "voyager-2", "src": "voyager2-live", "thumb": "voyager2", "kind": "probe", "year": 1977,
+      "name": "Voyager 2",
+      "vi": "Tàu duy nhất từng ghé Sao Thiên Vương và Sao Hải Vương. Ra khỏi nhật quyển ở khoảng cách 119 AU.",
+      "en": "The only spacecraft to visit Uranus and Neptune. It left the heliosphere at 119 AU.",
+      "stats": [["20/08/1977", "Phóng", "Launch"], ["721,9 kg", "Khối lượng", "Mass"], ["119 AU", "Nhật quyển, 2018", "Heliopause, 2018"]]
+    },
+    {
+      "slug": "cassini-huygens", "src": "cassini-live", "thumb": "cassini", "kind": "probe", "year": 1997,
+      "name": "Cassini–Huygens",
+      "vi": "Đốt động cơ 96 phút để vào quỹ đạo Sao Thổ, rồi thả Huygens xuống Titan qua chuỗi dù.",
+      "en": "The 96-minute burn into Saturn orbit, then Huygens down to Titan on its parachutes.",
+      "stats": [["6,8 m", "Cao", "Height"], ["5.712 kg", "Lúc phóng", "At launch"], ["885 W", "3 pin hạt nhân", "3 RTGs"]]
+    },
+    {
+      "slug": "titan-iiie-centaur", "src": "titan-live", "thumb": "titan", "kind": "rocket", "year": 1977,
+      "name": "Titan IIIE · Centaur",
+      "vi": "Tên lửa phóng Voyager 2 từ bệ LC-41: hai tên lửa rắn, hai tầng Titan và tầng Centaur chạy hydro.",
+      "en": "The rocket that launched Voyager 2 from LC-41: two solid motors, two Titan stages and a hydrogen Centaur.",
+      "stats": [["48,5 m", "Cao", "Height"], ["TC-7", "Chuyến bay", "Flight"], ["20/08/1977", "Phóng", "Launch"]]
+    },
+    {
+      "slug": "r-7-sputnik", "src": "r7-live", "thumb": "r7", "kind": "rocket", "year": 1957,
+      "name": "R-7 · Sputnik 1",
+      "vi": "Bốn khối bên tách ra thành “chữ thập Korolev” và đưa vệ tinh nhân tạo đầu tiên lên quỹ đạo.",
+      "en": "Four strap-ons fall away in the “Korolev cross” as the first satellite reaches orbit.",
+      "stats": [["29,2 m", "Cao", "Height"], ["267 t", "Lúc rời bệ", "At liftoff"], ["04/10/1957", "Phóng", "Launch"]]
+    },
+    {
+      "slug": "v-2", "src": "v2-live", "thumb": "v2", "kind": "rocket", "year": 1942,
+      "name": "V-2 (A-4)",
+      "vi": "Tên lửa nhiên liệu lỏng lớn đầu tiên: bơm tua-bin chạy hơi H₂O₂, buồng đốt 18 cốc phun, cánh lái bằng graphit.",
+      "en": "The first large liquid rocket: a turbopump driven by peroxide steam, an 18-cup combustion chamber, graphite jet vanes.",
+      "stats": [["14,0 m", "Cao", "Height"], ["12,8 t", "Lúc rời bệ", "At liftoff"], ["25 t", "Lực đẩy", "Thrust"]]
+    }
+  ],
+  "queue": [
+    ["Saturn V", "Tên lửa lên Mặt Trăng", "The Moon rocket"],
+    ["MESSENGER", "Tấm che nắng gốm bên Sao Thủy", "A ceramic sunshade at Mercury"],
+    ["BepiColombo", "Ba mô-đun chồng nhau, động cơ ion", "Three stacked modules, ion engines"],
+    ["Venera 13", "Vỏ cầu chịu 89 bar trên Sao Kim", "A pressure sphere for 89 bar on Venus"],
+    ["Magellan", "Radar quét bề mặt Sao Kim", "Radar mapping of Venus"],
+    ["Hubble", "Đường đi của ánh sáng qua gương 2,4 m", "The light path through the 2.4 m mirror"],
+    ["James Webb", "344 bước bung tấm che nắng và gương", "344 steps to unfold the sunshield and mirror"]
+  ]
+}

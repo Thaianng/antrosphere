@@ -2,6 +2,7 @@ node_modules
 .venv-nebula/
 dist
 dist-lich
+dist-teardown
 .dev.vars
 .wrangler
 atlas-targeted-checks/

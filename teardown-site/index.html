@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Antrosphere Teardown · Mổ xẻ tàu vũ trụ và tên lửa 3D</title>
+  <meta name="description" content="Mở từng lớp tàu thăm dò, tàu đổ bộ và tên lửa thật trong 3D: Voyager, Cassini–Huygens, Apollo 11 Eagle, V-2, R-7, Titan IIIE. Kích thước thật, số liệu từ tài liệu gốc." />
+  <link rel="canonical" href="https://teardown.antrosphere.space/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#02040a" />
+  <meta property="og:title" content="Antrosphere Teardown" />
+  <meta property="og:description" content="Bên trong những cỗ máy đã đi xa nhất: tàu vũ trụ và tên lửa thật, mở ra từng lớp trong 3D." />
+  <meta property="og:image" content="https://teardown.antrosphere.space/thumbs/og.jpg" />
+  <meta property="og:url" content="https://teardown.antrosphere.space/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* Antrosphere's grammar (near-black sky, Space Grotesk 300, mono uppercase labels, glass with a faint hairline),
+       with this side site's own accent: the orange the teardown consoles already use. */
+    :root {
+      --bg: #02040a; --bg-2: #060a13; --fg: #e8eef7; --dim: #8a97ab; --dim-2: #a4b5cb;
+      --faint: rgba(200, 220, 255, 0.14); --line: rgba(200, 220, 255, 0.08);
+      --glass: rgba(8, 14, 26, 0.55);
+      --accent: #ff7d45; --accent-ink: #1b0b03; --accent-soft: rgba(255, 125, 69, 0.12);
+      --atlas: #7fe3ff;
+      --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+      --sans: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+      --ease: cubic-bezier(.19, 1, .22, 1);
+      --gutter: clamp(20px, 6.5vw, 108px);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); overflow-x: clip; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 300 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    a { color: inherit; }
+    :focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    .mono { font-family: var(--mono); }
+    .wrap { padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); max-width: 1640px; margin: 0 auto; }
+    #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .glow { position: fixed; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(10px); }
+    .glow.a { width: 70vw; aspect-ratio: 1; right: -22vw; top: -28vw; background: radial-gradient(closest-side, rgba(255, 125, 69, .08), transparent); }
+    .glow.b { width: 60vw; aspect-ratio: 1; left: -28vw; top: 40vh; background: radial-gradient(closest-side, rgba(137, 112, 221, .08), transparent); }
+    main, header, footer { position: relative; z-index: 1; }
+
+    /* header */
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: max(24px, env(safe-area-inset-top, 0px)); padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 13px; min-height: 44px; text-decoration: none; }
+    .brand svg { width: 34px; height: 34px; flex: none; }
+    .brand b { display: block; font-weight: 500; font-size: 14px; letter-spacing: .2em; }
+    .brand small { display: block; font-size: 13px; letter-spacing: .14em; color: var(--accent); font-weight: 400; }
+    .opts { display: flex; align-items: center; gap: 6px; }
+    .lang button { min-width: 44px; height: 44px; border-radius: 50%; font: 500 11px var(--mono); color: var(--dim); }
+    .lang button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+    .out { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; text-decoration: none; font-size: 14px; color: var(--fg); }
+    .out span { color: var(--atlas); }
+    .out:hover { color: var(--atlas); }
+
+    /* hero */
+    .hero { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 24px; min-height: min(78vh, 820px); padding-block: 48px 40px; }
+    .eyebrow { margin: 0 0 26px; font: 400 10.5px var(--mono); letter-spacing: .17em; text-transform: uppercase; color: var(--dim-2); display: flex; align-items: center; gap: 10px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); flex: none; }
+    h1 { margin: 0; font-weight: 300; font-size: clamp(44px, 6.2vw, 96px); line-height: .98; letter-spacing: -.035em; text-wrap: balance; }
+    h1 .soft { color: var(--accent); }
+    .lead { margin: 30px 0 0; max-width: 34em; font-size: clamp(16px, 1.25vw, 18.5px); color: #c4cedd; line-height: 1.65; }
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 36px; }
+    .btn { display: inline-flex; align-items: center; gap: 22px; min-height: 56px; padding: 0 26px 0 24px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 500; font-size: 16px; text-decoration: none; box-shadow: 0 0 0 1px rgba(255, 170, 130, .6), 0 10px 40px rgba(255, 125, 69, .25); transition: transform .3s var(--ease), box-shadow .3s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(255, 190, 160, .8), 0 14px 50px rgba(255, 125, 69, .35); }
+    .btn svg, .link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--fg); font-size: 15px; border-bottom: 1px solid var(--faint); }
+    .link:hover { border-color: var(--accent); }
+    .hint { margin: 16px 0 0; font-size: 13px; color: var(--dim); }
+    .shot { position: relative; margin-right: calc(-1 * var(--gutter)); align-self: stretch; min-height: 420px; }
+    .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%;
+      -webkit-mask-image: radial-gradient(closest-side ellipse at 52% 50%, #000 58%, transparent 100%); mask-image: radial-gradient(closest-side ellipse at 52% 50%, #000 58%, transparent 100%); opacity: .96; }
+    .subject { position: absolute; left: 6%; bottom: 4%; display: grid; gap: 4px; font: 400 10.5px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--dim-2); }
+    .subject::before { content: ""; width: 64px; height: 1px; background: var(--accent); margin-bottom: 8px; }
+    .subject small { font: 300 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--dim); }
+
+    .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 0; padding-block: 22px 26px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .facts div { min-width: 0; }
+    .facts dt { font: 400 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    .facts dd { margin: 7px 0 0; font: 400 15px var(--mono); color: #d6deea; font-variant-numeric: tabular-nums; }
+
+    /* sections */
+    section { padding-block: 88px 0; }
+    .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 32px; margin-bottom: 30px; }
+    .kicker { margin: 0 0 12px; font: 400 10.5px var(--mono); letter-spacing: .17em; text-transform: uppercase; color: var(--accent); }
+    h2 { margin: 0; font-weight: 300; font-size: clamp(30px, 3.4vw, 48px); line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
+    .sub { margin: 12px 0 0; max-width: 44em; color: var(--dim); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filters button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--faint); color: var(--dim-2); font-size: 14px; transition: border-color .2s, color .2s, background .2s; }
+    .filters button:hover { color: var(--fg); border-color: rgba(200, 220, 255, .3); }
+    .filters button[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); background: var(--accent-soft); }
+    .filters b { font: 400 11px var(--mono); color: var(--dim); margin-left: 6px; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .card { position: relative; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--faint); border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, rgba(10, 16, 30, .72), rgba(6, 10, 19, .72)); text-decoration: none; transition: border-color .3s, transform .45s var(--ease); }
+    .card:hover, .card:focus-visible { border-color: rgba(255, 125, 69, .55); transform: translateY(-3px); }
+    .card .img { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #0b111d; }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s var(--ease); }
+    .card:hover img { transform: scale(1.035); }
+    .card .tag { position: absolute; left: 12px; top: 12px; font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; padding: 5px 9px; border-radius: 6px; background: rgba(2, 4, 10, .72); color: var(--fg); backdrop-filter: blur(6px); }
+    .card .body { display: grid; gap: 12px; align-content: start; padding: 20px 22px 22px; }
+    .card h3 { margin: 0; font-weight: 400; font-size: 23px; letter-spacing: -.01em; }
+    .card p { margin: 0; color: #b5c0cf; font-size: 15px; line-height: 1.55; }
+    .card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+    .card dt { order: 2; font: 400 9.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-top: 4px; }
+    .card dd { margin: 0; font: 400 14px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .card dl div { display: flex; flex-direction: column; min-width: 0; }
+    .card .go { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 14px; color: var(--accent); }
+    .card .go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .3s var(--ease); }
+    .card:hover .go svg { transform: translateX(4px); }
+    .card.feature { grid-column: span 2; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: none; }
+    .card.feature .img { aspect-ratio: auto; min-height: 100%; }
+    .card.feature h3 { font-size: 30px; }
+    .card[hidden] { display: none; }
+
+    /* evolution band */
+    .evo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: center; border: 1px solid var(--faint); border-radius: 22px; padding: clamp(22px, 3vw, 44px); background: linear-gradient(120deg, rgba(255, 125, 69, .06), rgba(8, 14, 26, .5) 45%); text-decoration: none; transition: border-color .3s; }
+    .evo:hover { border-color: rgba(255, 125, 69, .5); }
+    #mini { width: 100%; height: auto; display: block; overflow: visible; }
+    .soon { display: grid; align-content: center; justify-items: start; gap: 12px; padding: 28px; border: 1px dashed rgba(200, 220, 255, .22); border-radius: 18px; color: var(--dim); }
+    .soon h3 { margin: 0; font-weight: 400; font-size: 23px; color: var(--fg); }
+    .soon p { margin: 0; font-size: 15px; }
+    .soon .tag { font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+    .soon[hidden] { display: none; }
+    .evo .n { font: 400 15px var(--mono); }
+    .evo-txt p { color: #b5c0cf; margin: 14px 0 22px; max-width: 32em; }
+    .evo-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 22px; }
+    .evo-stats div { display: flex; flex-direction: column; }
+    .evo-stats dd { margin: 0; font: 400 22px var(--mono); color: var(--fg); order: 1; }
+    .evo-stats dt { order: 2; font: 400 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+    /* how + queue */
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+    .steps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .steps span { font: 400 11px var(--mono); color: var(--accent); letter-spacing: .1em; padding-top: 4px; }
+    .steps b { display: block; font-weight: 400; font-size: 18px; margin-bottom: 4px; }
+    .steps p { margin: 0; color: var(--dim); font-size: 15px; }
+    .queue { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .queue li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+    .queue .i { font: 400 11px var(--mono); color: var(--dim); }
+    .queue b { font-weight: 400; font-size: 18px; }
+    .queue small { display: block; color: var(--dim); font-size: 14px; }
+    .queue .st { font: 400 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+    .queue li:first-child .st { color: var(--accent); }
+
+    footer { margin-top: 110px; border-top: 1px solid var(--line); }
+    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; padding-block: 26px max(30px, env(safe-area-inset-bottom, 0px)); font-size: 13px; color: var(--dim); }
+    .foot nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+    .foot a { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+    .foot a:hover { color: var(--fg); }
+    .foot .src { font: 400 10.5px var(--mono); letter-spacing: .06em; }
+
+    /* reveal: content is visible at rest; motion only adds a lift */
+    .rise { animation: rise 1s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card.feature { grid-column: span 2; }
+      .evo { grid-template-columns: minmax(0, 1fr); }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 28px; }
+      .shot { order: -1; min-height: 0; aspect-ratio: 16 / 11; margin: 0 calc(-1 * var(--gutter)); }
+      .subject { left: var(--gutter); }
+      .two { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+      .out b { display: none; }
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .card.feature { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+      .card.feature .img { aspect-ratio: 16 / 10; }
+      .card.feature h3 { font-size: 24px; }
+      section { padding-top: 64px; }
+      .brand small { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rise { animation: none; }
+      .card, .card img, .btn, .card .go svg { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="glow a" aria-hidden="true"></div><div class="glow b" aria-hidden="true"></div>
+
+  <header class="wrap top">
+    <a class="brand" href="/" aria-label="Antrosphere Teardown">
+      <svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="1.1">
+        <path d="M17 9.5a7.5 7.5 0 0 0 0 15z" stroke="#7fe3ff"/>
+        <path d="M19.4 9.5a7.5 7.5 0 0 1 0 15z" stroke="#ff7d45"/>
+        <ellipse cx="17.6" cy="17" rx="15.5" ry="5" transform="rotate(-28 17.6 17)" stroke="#7fe3ff" stroke-opacity=".55"/>
+        <path d="M18.2 3v28" stroke="#ff7d45" stroke-dasharray="1.6 2.2"/>
+      </svg>
+      <span><b>ANTROSPHERE</b><small data-t="brand">MỔ XẺ</small></span>
+    </a>
+    <div class="opts">
+      <div class="lang" role="group" aria-label="Ngôn ngữ / Language"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div>
+      <a class="out" href="https://antrosphere.space/"><b data-t="atlas">Atlas vũ trụ</b> <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow rise" style="--i:0"><span class="dot" aria-hidden="true"></span><span data-t="eyebrow">Mổ xẻ tàu vũ trụ · mô hình 3D theo kích thước thật</span></p>
+        <h1 class="rise" style="--i:1" data-t="h1" data-html>Bên trong những cỗ máy <span class="soft">đã đi xa nhất.</span></h1>
+        <p class="lead rise" style="--i:2" data-t="lead">Tàu thăm dò, tàu đổ bộ và tên lửa thật, mở ra từng lớp. Xoay, cắt đôi, tách tầng, và nhìn mọi con số chạy theo đúng chuyển động của con tàu, từ tài liệu gốc của NASA, ESA và các phòng thiết kế.</p>
+        <div class="cta rise" style="--i:3">
+          <a class="btn" id="hero-go" href="/apollo-11-eagle/"><span data-t="cta">Mở Apollo 11 · Eagle</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg></a>
+          <a class="link" href="/tien-hoa/"><span data-t="cta2">Cây phả hệ tên lửa</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg></a>
+        </div>
+        <p class="hint rise" style="--i:4" data-t="hint">Mỗi trang tự chạy một vòng tham quan. Chạm vào là bạn cầm lái.</p>
+      </div>
+      <div class="shot rise" style="--i:2" aria-hidden="true">
+        <img src="/thumbs/lm.webp" alt="" width="980" height="612" fetchpriority="high" />
+        <div class="subject"><span>LM-5 / APOLLO 11 · EAGLE</span><small data-t="subject">Biển Tĩnh Lặng, 20/07/1969.</small></div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <dl class="facts">
+        <div><dt data-t="f1">Mô hình 3D</dt><dd id="f-count">7</dd></div>
+        <div><dt data-t="f2">Tên lửa trong cây phả hệ</dt><dd>65</dd></div>
+        <div><dt data-t="f3">Khoảng thời gian</dt><dd>1942 → 2026</dd></div>
+        <div><dt data-t="f4">Nguồn số liệu</dt><dd>NASA · ESA · JPL</dd></div>
+      </dl>
+    </div>
+
+    <section class="wrap" id="bo-suu-tap" aria-labelledby="h-col">
+      <div class="head">
+        <div>
+          <p class="kicker" data-t="k1">Bộ sưu tập</p>
+          <h2 id="h-col" data-t="h2a">Chọn một cỗ máy để mở ra</h2>
+        </div>
+        <div class="filters" role="group" aria-label="Lọc" id="filters"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="wrap" aria-labelledby="h-evo">
+      <a class="evo" href="/tien-hoa/">
+        <div class="evo-txt">
+          <p class="kicker" data-t="k2">Cuộc tiến hóa</p>
+          <h2 id="h-evo" data-t="h2b">Mọi tên lửa đều có tổ tiên</h2>
+          <p data-t="evo">Từ V-2 năm 1942 tới Starship: 65 tên lửa của 8 nền vũ trụ, nối với nhau bằng thứ thật sự được truyền lại, một bản thiết kế, một động cơ hay một ý tưởng. Kèm 9 chu trình động cơ và 12 câu chuyện thừa kế.</p>
+          <dl class="evo-stats">
+            <div><dt data-t="e1">Tên lửa</dt><dd>65</dd></div>
+            <div><dt data-t="e2">Đường thừa kế</dt><dd>57</dd></div>
+            <div><dt data-t="e3">Chu trình động cơ</dt><dd>9</dd></div>
+          </dl>
+          <span class="link"><span data-t="evo-go">Mở cây phả hệ</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg></span>
+        </div>
+        <svg id="mini" viewBox="0 0 640 300" role="img" aria-label="Cây phả hệ thu nhỏ: V-2 sinh ra nhánh Liên Xô, nhánh Mỹ và nhánh Pháp"></svg>
+      </a>
+    </section>
+
+    <section class="wrap two" aria-label="Cách dùng và sắp ra mắt">
+      <div>
+        <p class="kicker" data-t="k3">Cách xem</p>
+        <h2 data-t="h2c">Ba cách để nhìn vào bên trong</h2>
+        <ol class="steps" style="margin-top:28px">
+          <li><span>01</span><div><b data-t="s1">Để nó tự chạy</b><p data-t="s1p">Trang tự đi một vòng: từng bộ phận sáng lên, máy quay đổi góc, các bảng số liệu chạy theo.</p></div></li>
+          <li><span>02</span><div><b data-t="s2">Cầm lái</b><p data-t="s2p">Kéo để xoay, cuộn để phóng to, bấm một bộ phận để tách nó ra. Để yên 25 giây, vòng tham quan chạy tiếp.</p></div></li>
+          <li><span>03</span><div><b data-t="s3">Cắt lớp</b><p data-t="s3p">Bật chế độ cắt để thấy bồn nhiên liệu, bơm tua-bin, buồng lái. Số nào là mô hình tính toán thì trang ghi rõ “MÔ HÌNH”.</p></div></li>
+        </ol>
+      </div>
+      <div>
+        <p class="kicker" data-t="k4">Sắp mổ xẻ</p>
+        <h2 data-t="h2d">Đang trên bàn làm việc</h2>
+        <ol class="queue" id="queue" style="margin-top:28px"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span><span data-t="by">Antrosphere Mổ xẻ, một phần của</span> <a href="https://antrosphere.space/" style="display:inline;color:var(--atlas)">Antrosphere</a>.</span>
+      <nav aria-label="Antrosphere">
+        <a href="https://antrosphere.space/" data-t="l1">Atlas vũ trụ ↗</a>
+        <a href="https://calendar.antrosphere.space/" data-t="l2">Lịch bầu trời ↗</a>
+        <a href="https://www.youtube.com/channel/UCaVx2bTti3LQ-cB1Wu-zS1w" rel="noopener">YouTube ↗</a>
+        <a href="https://antrosphere.space/privacy.html" data-t="l3">Quyền riêng tư</a>
+      </nav>
+      <span class="src" data-t="src">Mô hình dựng lại từ tài liệu gốc · chuyển động vật lý thật · ảnh minh họa có ghi chú</span>
+    </div>
+  </footer>
+
+  <!--CATALOG-->
+  <script>
+  (async () => {
+    const T = {
+      brand: ['MỔ XẺ', 'TEARDOWN'],
+      atlas: ['Atlas vũ trụ', 'Atlas of Space'],
+      eyebrow: ['Mổ xẻ tàu vũ trụ · mô hình 3D theo kích thước thật', 'Spacecraft teardowns · 3D models at true scale'],
+      h1: ['Bên trong những cỗ máy <span class="soft">đã đi xa nhất.</span>', 'Inside the machines <span class="soft">that went the farthest.</span>'],
+      lead: ['Tàu thăm dò, tàu đổ bộ và tên lửa thật, mở ra từng lớp. Xoay, cắt đôi, tách tầng, và nhìn mọi con số chạy theo đúng chuyển động của con tàu, từ tài liệu gốc của NASA, ESA và các phòng thiết kế.',
+             'Real probes, landers and rockets, opened layer by layer. Turn them, cut them in half, separate the stages, and watch every number follow the craft’s own motion, from NASA, ESA and design-bureau documents.'],
+      cta: ['Mở Apollo 11 · Eagle', 'Open Apollo 11 · Eagle'],
+      cta2: ['Cây phả hệ tên lửa', 'The rocket family tree'],
+      hint: ['Mỗi trang tự chạy một vòng tham quan. Chạm vào là bạn cầm lái.', 'Each page runs its own tour. Touch it and you take the controls. The consoles are in Vietnamese.'],
+      subject: ['Biển Tĩnh Lặng, 20/07/1969.', 'Sea of Tranquility, 20 July 1969.'],
+      f1: ['Mô hình 3D', '3D teardowns'], f2: ['Tên lửa trong cây phả hệ', 'Rockets in the family tree'], f3: ['Khoảng thời gian', 'Time span'], f4: ['Nguồn số liệu', 'Data from'],
+      k1: ['Bộ sưu tập', 'The collection'], h2a: ['Chọn một cỗ máy để mở ra', 'Pick a machine to open'],
+      k2: ['Cuộc tiến hóa', 'Evolution'], h2b: ['Mọi tên lửa đều có tổ tiên', 'Every rocket has ancestors'],
+      evo: ['Từ V-2 năm 1942 tới Starship: 65 tên lửa của 8 nền vũ trụ, nối với nhau bằng thứ thật sự được truyền lại, một bản thiết kế, một động cơ hay một ý tưởng. Kèm 9 chu trình động cơ và 12 câu chuyện thừa kế.',
+            'From the V-2 in 1942 to Starship: 65 rockets from 8 space programmes, linked by what was really passed on, a design, an engine or an idea. With 9 engine cycles and 12 inheritance stories. Page in Vietnamese.'],
+      e1: ['Tên lửa', 'Rockets'], e2: ['Đường thừa kế', 'Inheritance links'], e3: ['Chu trình động cơ', 'Engine cycles'], 'evo-go': ['Mở cây phả hệ', 'Open the family tree'],
+      k3: ['Cách xem', 'How to look'], h2c: ['Ba cách để nhìn vào bên trong', 'Three ways to look inside'],
+      s1: ['Để nó tự chạy', 'Let it run'], s1p: ['Trang tự đi một vòng: từng bộ phận sáng lên, máy quay đổi góc, các bảng số liệu chạy theo.', 'The page tours itself: each part lights up, the camera moves, the panels follow.'],
+      s2: ['Cầm lái', 'Take the controls'], s2p: ['Kéo để xoay, cuộn để phóng to, bấm một bộ phận để tách nó ra. Để yên 25 giây, vòng tham quan chạy tiếp.', 'Drag to turn, scroll to zoom, tap a part to pull it out. Leave it for 25 seconds and the tour resumes.'],
+      s3: ['Cắt lớp', 'Cut it open'], s3p: ['Bật chế độ cắt để thấy bồn nhiên liệu, bơm tua-bin, buồng lái. Số nào là mô hình tính toán thì trang ghi rõ “MÔ HÌNH”.', 'Switch on the section view to see tanks, turbopumps, the cabin. Any number that comes from a model rather than a record is marked “MÔ HÌNH” (model).'],
+      k4: ['Sắp mổ xẻ', 'Coming next'], h2d: ['Đang trên bàn làm việc', 'On the workbench'],
+      by: ['Antrosphere Mổ xẻ, một phần của', 'Antrosphere Teardown, part of'],
+      l1: ['Atlas vũ trụ ↗', 'Atlas of Space ↗'], l2: ['Lịch bầu trời ↗', 'Atlas Calendar ↗'], l3: ['Quyền riêng tư', 'Privacy'],
+      src: ['Mô hình dựng lại từ tài liệu gốc · chuyển động vật lý thật · ảnh minh họa có ghi chú', 'Rebuilt from primary documents · real flight physics · illustrations are labelled'],
+      all: ['Tất cả', 'All'], probe: ['Tàu thăm dò', 'Probes'], rocket: ['Tên lửa', 'Rockets'], lander: ['Tàu đổ bộ', 'Landers'],
+      open: ['Mở mô hình 3D', 'Open the 3D model'], next: ['Tiếp theo', 'Next'], later: ['Sau đó', 'Later']
+    };
+    const KIND1 = {probe: ['Tàu thăm dò', 'Probe'], rocket: ['Tên lửa', 'Rocket'], lander: ['Tàu đổ bộ', 'Lander']};
+    const el = document.getElementById('catalog');
+    const C = el ? JSON.parse(el.textContent) : await (await fetch('catalog.json')).json();
+    let lang = 'vi';
+    try { const q = new URLSearchParams(location.search).get('lang'); lang = q || localStorage.getItem('td-lang') || (navigator.language || 'vi').slice(0, 2); } catch {}
+    if (lang !== 'en') lang = 'vi';
+    let kind = 'all';
+    const L = i => (lang === 'vi' ? 0 : 1);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const arrow = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg>';
+
+    function cards() {
+      const k = L();
+      document.getElementById('grid').innerHTML = C.teardowns.map((d, i) => `
+        <a class="card${i === 0 ? ' feature' : ''}" href="/${d.slug}/" data-kind="${d.kind}" ${kind !== 'all' && kind !== d.kind ? 'hidden' : ''}>
+          <div class="img"><img src="/thumbs/${d.thumb}.webp" alt="${esc(d.name)}" width="980" height="612" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" /><span class="tag">${KIND1[d.kind][k]} · ${d.year}</span></div>
+          <div class="body">
+            <h3>${esc(d.name)}</h3>
+            <p>${esc(k ? d.en : d.vi)}</p>
+            <dl>${d.stats.map(s => `<div><dt>${esc(s[1 + k])}</dt><dd>${esc(s[0])}</dd></div>`).join('')}</dl>
+            <span class="go">${T.open[k]}${arrow}</span>
+          </div>
+        </a>`).join('') + `
+        <div class="soon" data-kind="rocket" ${kind !== 'all' && kind !== 'rocket' ? 'hidden' : ''}>
+          <span class="tag">${T.next[k]} · ${k ? 'Rocket' : 'Tên lửa'} · 1967</span>
+          <h3>Saturn V</h3>
+          <p>${k ? 'Five F-1 engines, three stages and the Apollo stack, cut open from the first stage to the escape tower.' : 'Năm động cơ F-1, ba tầng và cả khối Apollo, cắt mở từ tầng 1 tới tháp thoát hiểm.'}</p>
+        </div>`;
+    }
+    function filters() {
+      const k = L(), n = x => x === 'all' ? C.teardowns.length : C.teardowns.filter(d => d.kind === x).length;
+      const box = document.getElementById('filters');
+      box.innerHTML = ['all', 'probe', 'rocket', 'lander'].map(x => `<button data-k="${x}" aria-pressed="${x === kind}">${T[x][k]}<b>${n(x)}</b></button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { kind = b.dataset.k; filters(); document.querySelectorAll('.card, .soon').forEach(c => c.hidden = kind !== 'all' && c.dataset.kind !== kind); });
+    }
+    function queue() {
+      const k = L();
+      document.getElementById('queue').innerHTML = C.queue.map((q, i) => `<li><span class="i">${String(i + 8).padStart(2, '0')}</span><div><b>${esc(q[0])}</b><small>${esc(q[1 + k])}</small></div><span class="st">${i === 0 ? T.next[k] : T.later[k]}</span></li>`).join('');
+    }
+    function apply() {
+      const k = L();
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-t]').forEach(n => { const v = T[n.dataset.t]; if (!v) return; if (n.hasAttribute('data-html')) n.innerHTML = v[k]; else n.textContent = v[k]; });
+      document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+      document.getElementById('f-count').textContent = C.teardowns.length;
+      cards(); filters(); queue();
+    }
+    document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('td-lang', lang); } catch {} apply(); });
+    apply();
+
+    // the mini family tree: a real slice of the big one (V-2 and three of its branches)
+    const M = [['V-2', 1942, 150, []], ['R-1', 1948, 70, [0]], ['R-7', 1957, 70, [1]], ['Soyuz', 1966, 40, [2]], ['Soyuz-2', 2004, 40, [3]],
+      ['Redstone', 1953, 165, [0]], ['Saturn I', 1961, 140, [5]], ['Saturn V', 1967, 165, [6]], ['Thor', 1957, 205, [5]], ['Delta II', 1989, 205, [8, 6]],
+      ['Véronique', 1954, 262, [0]], ['Ariane 1', 1979, 262, [10]], ['PSLV', 1993, 236, [11]], ['Zenit', 1985, 100, []], ['Atlas V', 2002, 125, [13]]];
+    const X = y => 34 + (y - 1940) / (2008 - 1940) * 560;
+    const svg = document.getElementById('mini'); let s = '';
+    for (const y of [1940, 1960, 1980, 2000]) s += `<line x1="${X(y)}" x2="${X(y)}" y1="14" y2="290" stroke="rgba(200,220,255,.07)"/><text x="${X(y) + 4}" y="292" fill="#5d6a7d" font-family="IBM Plex Mono" font-size="10">${y}</text>`;
+    M.forEach(([, y, yy, ps]) => ps.forEach(p => { const [, py, pyy] = M[p]; const x1 = X(py), x2 = X(y), dx = (x2 - x1) * .5; s += `<path d="M${x1},${pyy} C${x1 + dx},${pyy} ${x2 - dx},${yy} ${x2},${yy}" fill="none" stroke="${p === 13 ? '#ff7d45' : 'rgba(200,220,255,.32)'}" stroke-width="1.2" ${p === 13 || (p === 6 && y === 1989) ? 'stroke-dasharray="5 4"' : ''}/>`; }));
+    M.forEach(([n, y, yy], i) => { s += `<circle cx="${X(y)}" cy="${yy}" r="${i === 0 ? 6 : 4.2}" fill="${i === 0 ? '#ff7d45' : '#e8eef7'}"/><text x="${X(y) + 9}" y="${yy + 4}" fill="#c4cedd" font-family="Space Grotesk" font-size="12.5">${n}</text>`; });
+    svg.innerHTML = s;
+  })();
+
+  // a quiet star field, like the atlas sky; still when motion is reduced
+  (() => {
+    const c = document.getElementById('sky'), g = c.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W, H, stars = [];
+    const seed = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(1969);
+    function size() {
+      const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+      const n = Math.round(W * H / 5200); stars = Array.from({length: n}, () => ({x: seed() * W, y: seed() * H, r: seed() ** 3 * 1.3 + .25, a: seed() * .55 + .12, p: seed() * 6.28, s: seed() * .8 + .2}));
+    }
+    function draw(t) {
+      g.clearRect(0, 0, W, H);
+      for (const s of stars) { const a = still ? s.a : s.a * (.65 + .35 * Math.sin(t / 1000 * s.s + s.p)); g.globalAlpha = a; g.fillStyle = '#e2efff'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.283); g.fill(); }
+      if (!still && !document.hidden) requestAnimationFrame(draw);
+    }
+    size(); draw(0); addEventListener('resize', () => { size(); draw(performance.now()); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !still) requestAnimationFrame(draw); });
+  })();
+  </script>
+</body>
+</html>

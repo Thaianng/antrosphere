@@ -27,7 +27,9 @@
     "dev:lich": "node scripts/pack-data.ts && vite -c vite.lich.config.ts",
     "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts",
     "check:planet-graphics": "node scripts/system-presentation.check.ts && node scripts/planet-visuals.check.ts && node scripts/planet-detail-texture.check.ts && node src/moon-visuals.check.ts && node scripts/planet-rings.check.ts && node scripts/solar-detail.check.ts && node scripts/graphics-quality.check.ts && node scripts/planet-weather.check.ts",
-    "test:planet-graphics": "playwright test -c playwright.graphics.config.ts"
+    "test:planet-graphics": "playwright test -c playwright.graphics.config.ts",
+    "build:teardown": "node scripts/build-teardown-site.mjs",
+    "deploy:teardown": "node scripts/build-teardown-site.mjs && npx wrangler deploy -c wrangler.teardown.jsonc"
   },
   "dependencies": {
     "3d-tiles-renderer": "^0.5.4",

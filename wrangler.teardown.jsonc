@@ -1,0 +1,8 @@
+// Cloudflare Workers: the teardown side site (npm run build:teardown). Static only: the hub, one offline page per
+// teardown and the rocket family tree, all prebuilt into dist-teardown/. No Worker code, no API.
+{
+  "name": "antrosphere-teardown",
+  "compatibility_date": "2026-09-21",
+  "assets": { "directory": "./dist-teardown", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
+  "routes": [{ "pattern": "teardown.antrosphere.space", "custom_domain": true }]
+}
