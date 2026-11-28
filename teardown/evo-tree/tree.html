@@ -1,0 +1,712 @@
+<title>Cây phả hệ tên lửa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a horizontal time chart of lanes (nation · family) as the hero, a detail sheet beside it, then the reference sections in one reading column. */
+:root{
+  --bg:#edf0f3; --panel:#ffffff; --ink:#131c24; --muted:#5a6672; --rule:#cfd6dd; --grid:#dde3e8; --edge:#9aa6b1;
+  --accent:#d9480f;
+  --de:#4b5563; --su:#c0392b; --us:#1f5fbf; --com:#0e8587; --eu:#6d45c4; --cn:#b06f12; --jp:#c13d78; --in:#2f7d52;
+  --f-display:"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1217; --panel:#141c23; --ink:#e5ecf1; --muted:#93a1ad; --rule:#2a3540; --grid:#1d2730; --edge:#53616d;
+  --accent:#ff7a3d;
+  --de:#a7b0ba; --su:#f2735f; --us:#5f9df5; --com:#34c2c3; --eu:#a98af0; --cn:#e1a94a; --jp:#ef7aae; --in:#5cc18a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1217; --panel:#141c23; --ink:#e5ecf1; --muted:#93a1ad; --rule:#2a3540; --grid:#1d2730; --edge:#53616d;
+  --accent:#ff7a3d;
+  --de:#a7b0ba; --su:#f2735f; --us:#5f9df5; --com:#34c2c3; --eu:#a98af0; --cn:#e1a94a; --jp:#ef7aae; --in:#5cc18a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 48px}
+.wrap{max-width:1480px;margin:0 auto}
+header{padding-block:32px 18px;display:grid;gap:10px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,4.4vw,52px);line-height:1.05;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1 .y{color:var(--accent)}
+.lede{max-width:70ch;color:var(--muted);margin:0;font-size:16px}
+h2{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:600;font-size:17px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;max-width:72ch}
+.mono{font-family:var(--f-mono)}
+.num{font-variant-numeric:tabular-nums}
+
+/* controls */
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:10px;border-top:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden;background:var(--panel)}
+.seg button{font:500 13px var(--f-body);color:var(--muted);background:none;border:0;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12.5px var(--f-body);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="false"]{color:var(--muted);opacity:.55}
+.chip[aria-pressed="false"] i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+button:focus-visible,.chip:focus-visible,a:focus-visible,input:focus-visible,th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);align-items:center}
+.legend svg{vertical-align:middle;margin-right:5px}
+
+/* chart + sheet */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.chart{position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:10px;display:grid;grid-template-columns:132px minmax(0,1fr);overflow:hidden}
+@media (max-width:600px){.chart{grid-template-columns:86px minmax(0,1fr)}}
+.gutter{border-right:1px solid var(--rule);position:relative}
+.gutter svg{display:block}
+.scroller{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.scroller svg{display:block}
+.note{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
+svg text{font-family:var(--f-body)}
+.lab{font-size:12.5px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+.tick{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.lanetxt{font-size:12px;font-weight:600;fill:var(--ink)}
+.lanesub{font-size:10.5px;fill:var(--muted)}
+.node{cursor:pointer}
+.node circle.dot{stroke:var(--panel);stroke-width:2}
+.node.dim{opacity:.18}
+.node.off{opacity:.07;pointer-events:none}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.4}
+.edge.e{stroke-dasharray:6 4}
+.edge.i{stroke-dasharray:1.5 4;stroke-linecap:round}
+.edge.dim{opacity:.13}
+.edge.hot{stroke-width:2.6}
+.ring{fill:none;stroke:var(--accent);stroke-width:2.2}
+
+.sheet{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 18px 16px;display:grid;gap:12px;position:sticky;top:calc(env(safe-area-inset-top, 0px) + 12px);max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:1000px){.sheet{position:static;max-height:none}}
+.sheet .who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.sheet .who i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sheet h3{font-size:24px;font-weight:700;line-height:1.15}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;font-size:13.5px}
+.facts dt{color:var(--muted);font-size:12px;padding-top:2px;white-space:nowrap}
+.facts dd{margin:0;min-width:0}
+.why{margin:0;font-size:14px;border-left:3px solid var(--c);padding-left:10px}
+.links{display:grid;gap:6px}
+.links h4{margin:0;font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:start;font-size:13px}
+.lk button{font:600 13px var(--f-body);color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.lk button:hover{text-decoration-color:var(--accent)}
+.kind{font:500 10.5px var(--f-mono);border:1px solid var(--rule);border-radius:4px;padding:0 5px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.lk .t{grid-column:2;color:var(--muted)}
+.none{color:var(--muted);font-size:13px;margin:0}
+
+section{margin-top:56px}
+/* table */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tools input{font:14px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:7px 10px;width:min(320px,100%)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
+th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font:600 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+th[aria-sort="ascending"]::after{content:" ↑";color:var(--accent)}
+th[aria-sort="descending"]::after{content:" ↓";color:var(--accent)}
+td.r,th.r{text-align:right}
+td.r{font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--grid)}
+td .nm{font-weight:600}
+td .c{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+
+/* engines */
+.cycles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.cyc{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.cyc .tag{font:500 11px var(--f-mono);color:var(--muted)}
+.cyc p{margin:0;font-size:13.5px}
+.chains{display:grid;gap:10px;margin-top:22px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px}
+.chain .step{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:3px 9px;font-weight:500}
+.chain .step small{color:var(--muted);font-weight:400}
+.chain .arr{color:var(--muted)}
+.chain .cap{flex-basis:100%;font-size:12.5px;color:var(--muted);margin-top:-2px}
+.ctag{font:500 11px var(--f-mono);border-radius:4px;padding:1px 6px;background:var(--grid);color:var(--ink);white-space:nowrap}
+
+/* milestones */
+.miles{display:grid;gap:0;border-left:2px solid var(--rule);margin-left:6px}
+.mile{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:8px 0 8px 16px;position:relative}
+.mile::before{content:"";position:absolute;left:-6px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--accent)}
+.mile .d{font:500 13px var(--f-mono);color:var(--muted)}
+.mile p{margin:0;font-size:14px}
+.myth{margin-top:14px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;font-size:14px;max-width:80ch}
+.myth b{color:var(--accent)}
+
+/* stories */
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;counter-reset:s}
+@media (max-width:420px){.stories{grid-template-columns:minmax(0,1fr)}}
+.story{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.story h3{font-size:16px}
+.story p{margin:0;font-size:14px;color:var(--ink)}
+.story .go{display:flex;flex-wrap:wrap;gap:6px}
+.story .go button{font:500 12px var(--f-body);border:1px solid var(--rule);background:none;color:var(--ink);border-radius:999px;padding:2px 9px;cursor:pointer}
+.story .go button:hover{border-color:var(--accent)}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--muted);display:grid;gap:6px;max-width:90ch}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Một Chút Vũ Trụ · cuộc tiến hóa của tên lửa</div>
+  <h1>Cây phả hệ tên lửa <span class="y">1942 → 2026</span></h1>
+  <p class="lede">65 tên lửa của 8 nền vũ trụ, xếp theo năm bay lần đầu. Mỗi đường nối là một thứ được truyền lại: bản thiết kế, động cơ hoặc một ý tưởng. Gần như mọi nhánh đều mọc từ cùng một gốc là tên lửa V-2 của Đức. Bấm vào một tên lửa để xem tổ tiên và con cháu của nó.</p>
+</header>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Trục dọc">
+    <button id="m-tree" aria-pressed="true">Dòng họ</button>
+    <button id="m-leo" aria-pressed="false">Sức chở lên quỹ đạo thấp</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="bar" style="border-top:0;padding-top:0">
+  <div class="legend">
+    <span><svg width="30" height="8"><path d="M1 4H29" stroke="currentColor" stroke-width="1.8"/></svg>thiết kế / phần cứng truyền thẳng</span>
+    <span><svg width="30" height="8"><path d="M1 4H29" stroke="currentColor" stroke-width="1.8" stroke-dasharray="6 4"/></svg>động cơ truyền lại</span>
+    <span><svg width="30" height="8"><path d="M1 4H29" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 4" stroke-linecap="round"/></svg>ý tưởng, cùng nhánh</span>
+    <span>† chưa đối chiếu lại nguồn</span>
+  </div>
+</div>
+
+<div class="stage">
+  <div>
+    <div class="chart">
+      <div class="gutter"><svg id="gut" aria-hidden="true"></svg></div>
+      <div class="scroller" id="scroller"><svg id="svg" role="img" aria-label="Cây phả hệ tên lửa theo thời gian"></svg></div>
+    </div>
+    <p class="note" id="note"></p>
+  </div>
+  <aside class="sheet" id="sheet" aria-live="polite"></aside>
+</div>
+
+<section id="list">
+  <h2>Danh sách đầy đủ</h2>
+  <p class="sub">Bấm tiêu đề cột để sắp xếp, bấm một dòng để xem trên cây. Khối lượng và lực đẩy tính lúc rời bệ phóng; với các họ nhiều phiên bản, số liệu là của phiên bản ghi trong thẻ chi tiết.</p>
+  <div class="tools"><label class="sr" for="q" hidden>Tìm</label><input id="q" type="search" placeholder="Tìm tên, nước, động cơ…" autocomplete="off"></div>
+  <div class="tablebox"><table id="tbl"><thead><tr>
+    <th data-k="n">Tên lửa</th><th data-k="c">Nước</th><th data-k="y" class="r" aria-sort="ascending">Bay đầu</th>
+    <th data-k="h" class="r">Cao (m)</th><th data-k="m" class="r">Rời bệ (t)</th><th data-k="f" class="r">Lực đẩy (kN)</th><th data-k="leo" class="r">LEO (t)</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="engines">
+  <h2>Động cơ: 9 cách quay một cái bơm</h2>
+  <p class="sub">Một động cơ tên lửa lớn về bản chất là một cái bơm cực mạnh: nó phải đẩy hàng trăm kg nhiên liệu mỗi giây vào buồng đốt có áp suất cao hơn đáy biển sâu. Câu hỏi là lấy năng lượng ở đâu để quay bơm, và lịch sử động cơ là lịch sử của câu trả lời đó.</p>
+  <div class="cycles" id="cycles"></div>
+  <h3 style="margin-top:30px">Những dòng động cơ</h3>
+  <div class="chains" id="chains"></div>
+  <h3 style="margin-top:30px;margin-bottom:10px">Bảng động cơ</h3>
+  <div class="tablebox"><table id="etbl" style="min-width:980px"><thead><tr>
+    <th>Động cơ</th><th>Chu trình</th><th>Nhiên liệu</th><th class="r">Lực đẩy mặt đất / chân không</th><th class="r">Isp (s)</th><th class="r">Áp suất buồng</th><th class="r">Bay đầu</th><th>Tổ tiên → truyền lại gì</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="miles">
+  <h2>Các lần đầu tiên</h2>
+  <p class="sub">Những cột mốc đã được kiểm tra lại với nguồn.</p>
+  <div class="miles" id="milelist"></div>
+  <div class="myth">Hay gặp trên mạng: “NK-33 là động cơ đốt theo tầng đầu tiên”. <b>Sai.</b> NK-33 chỉ được bay từ 21/4/2013 (dưới tên AJ26 trên Antares). Đời trước của nó là NK-15 bay ngày 21/2/1969. Cả hai đều sau S1.5400 (1960–61) và RD-253 (1965).</div>
+</section>
+
+<section id="stories">
+  <h2>12 câu chuyện thừa kế</h2>
+  <p class="sub">Những sợi dây chắc nhất trên cây: chỗ một bản thiết kế, một động cơ hay một cái bồn thật sự được chuyển từ tên lửa này sang tên lửa khác.</p>
+  <div class="stories" id="storylist"></div>
+</section>
+
+<footer>
+  <div>Nguồn: Wikipedia tiếng Anh (bài từng tên lửa và động cơ, đọc ngày 28/11/2026, mỗi hộp thông số dẫn nguồn gốc riêng), lưu trữ Astronautix của M. Wade, Aircraft Engine Historical Society (động cơ Redstone), Sutton & Biblarz <i>Rocket Propulsion Elements</i> (chu trình động cơ), cùng hồ sơ dữ kiện các trang mổ xẻ V-2, R-7 và Titan IIIE của kênh.</div>
+  <div>Dấu † là số liệu từ kiến thức chung, chưa đối chiếu lại nguồn lần này. Nơi các nguồn lệch nhau, trang ghi giá trị được ưu tiên. Ngày tháng theo kiểu ngày/tháng/năm. Trục thời gian dãn rộng giai đoạn 1955–1972 vì đây là lúc nhiều tên lửa ra đời nhất.</div>
+</footer>
+</div>
+
+<script>
+const NAT = {
+  de:{n:'Đức'}, su:{n:'Liên Xô / Nga'}, us:{n:'Mỹ (nhà nước)'}, com:{n:'Tư nhân'},
+  eu:{n:'Pháp / châu Âu'}, cn:{n:'Trung Quốc'}, jp:{n:'Nhật Bản'}, in:{n:'Ấn Độ'}
+};
+const LANES = [
+  ['de','de','Đức','gốc rễ'],
+  ['su1','su','Liên Xô','từ V-2 tới Soyuz'],
+  ['su2','su','Liên Xô / Nga','siêu nặng, mô-đun'],
+  ['us1','us','Mỹ','đội von Braun'],
+  ['us2','us','Mỹ','Atlas'],
+  ['us3','us','Mỹ','Titan'],
+  ['us4','us','Mỹ','Thor – Delta'],
+  ['us5','us','Mỹ','con thoi – SLS'],
+  ['com','com','Tư nhân','SpaceX, Rocket Lab, Blue Origin'],
+  ['eu','eu','Pháp / châu Âu',''],
+  ['cn','cn','Trung Quốc',''],
+  ['jp','jp','Nhật Bản',''],
+  ['in','in','Ấn Độ','']
+];
+// N = [height m, liftoff mass t, liftoff thrust kN, LEO payload t]; uL: LEO is unverified (†) or a design/claimed figure
+const R = [
+ {id:'v2',n:'A-4 / V-2',c:'de',l:'de',r:0,y:1942.75,ff:'3/10/1942 (lần thành công đầu, lên cao 84,5 km)',hd:'14,0 m · Ø 1,65 m',m:'12,5–12,8 t',f:'245 kN (25 tấn lực)',p:'Tầm bắn 320 km. Ngày 20/6/1944 một quả lên 174,6 km: vật thể nhân tạo đầu tiên vào vũ trụ',pr:'75 % ethanol + 25 % nước / oxy lỏng',en:'1 × động cơ A-4 (18 buồng đốt sơ cấp hình chén)',by:'Peenemünde (von Braun; động cơ: Walter Thiel)',why:'Tên lửa nhiên liệu lỏng lớn đầu tiên, tên lửa đầu tiên dùng bơm tua-bin, vật thể đầu tiên vào vũ trụ. Tổ tiên trực tiếp của cả chương trình Liên Xô lẫn Mỹ.',N:[14,12.5,245,null]},
+ {id:'r1',n:'R-1',c:'su',l:'su1',r:0,y:1948.7,ff:'13/9/1948 (bắt đầu bay thử)',hd:'14,65 m · Ø 1,65 m',m:'13,43 t',f:'267 kN',p:'Tầm 270 km, đầu đạn 785 kg',pr:'75 % ethanol / oxy lỏng',en:'1 × RD-100 (bản sao động cơ V-2)',by:'NII-88, Korolev',why:'Công nghiệp Liên Xô học cách tự chế tạo một quả V-2 bằng vật liệu của mình.',N:[14.65,13.43,267,null]},
+ {id:'r2',n:'R-2',c:'su',l:'su1',r:1,y:1949.73,ff:'25/9/1949 (R-2E); R-2: 21/10/1950',hd:'17,65 m · Ø 1,65 m',m:'19,63 t',f:'RD-101 ≈ 404 kN (chân không)',p:'Tầm 576 km',pr:'ethanol nồng độ cao / oxy lỏng',en:'1 × RD-101',by:'OKB-1, Korolev',why:'Bước đầu tiên vượt khỏi V-2: bồn nhiên liệu chịu lực, đầu đạn tách rời. Được cấp phép cho Trung Quốc thành DF-1.',N:[17.65,19.63,null,null]},
+ {id:'r5',n:'R-5',c:'su',l:'su1',r:0,y:1953.2,ff:'15/3/1953 (thành công 2/4/1953)',hd:'20,75 m · Ø 1,65 m',m:'28,9–29,1 t',f:'RD-103M 500 kN (chân không)',p:'Tầm 1.200 km',pr:'92 % ethanol / oxy lỏng',en:'1 × RD-103M',by:'OKB-1',why:'Tên lửa mang đầu đạn hạt nhân đầu tiên của Liên Xô: bắn đầu đạn thật ngày 2/2/1956.',N:[20.75,28.9,null,null]},
+ {id:'r7',n:'R-7',c:'su',l:'su1',r:0,y:1957.37,ff:'15/5/1957 (hỏng ở giây 103); thành công 21/8/1957, bay 6.000 km',hd:'31,07 m · lõi Ø 2,95 m, sải 10,3 m',m:'280 t',f:'≈ 3.900 kN (4 × 83 + 75 tấn lực)',p:'Tầm 8.000–8.800 km, đầu đạn 5,3–5,5 t',pr:'dầu hỏa T-1 / oxy lỏng',en:'4 × RD-107 + 1 × RD-108: 20 buồng đốt chính + 12 buồng lái',by:'OKB-1 Korolev; động cơ OKB-456 Glushko',why:'Tên lửa xuyên lục địa đầu tiên, và tổ tiên của mọi tên lửa Soyuz còn bay hôm nay.',N:[31.07,280,3900,null]},
+ {id:'ps',n:'Sputnik (8K71PS)',c:'su',l:'su1',r:1,y:1957.76,ff:'4/10/1957',hd:'29,167 m · sải ≈ 10,3 m',m:'267,13 t khi rời bệ',f:'≈ 3.900 kN',p:'Vệ tinh PS-1, 83,6 kg †',pr:'dầu hỏa / oxy lỏng',en:'4 × RD-107 (8D74PS) + RD-108 (8D75PS)',by:'OKB-1',why:'Đưa vệ tinh nhân tạo đầu tiên lên quỹ đạo.',N:[29.167,267.13,3900,0.0836],uL:1},
+ {id:'luna',n:'Luna',c:'su',l:'su1',r:2,y:1958.73,ff:'23/9/1958; Luna 1: 2/1/1959 †',hd:'≈ 30,8 m †',m:'277 t',f:'≈ 4 MN †',p:'Tàu thăm dò Luna 361 kg',pr:'dầu hỏa / oxy lỏng',en:'R-7 + Blok E (RD-0105, 49 kN)',by:'OKB-1 + OKB-154 Kosberg †',why:'Con tàu đầu tiên đạt vận tốc thoát. Luna 2 là vật đầu tiên chạm vào Mặt Trăng.',N:[null,277,null,null]},
+ {id:'vostok',n:'Vostok',c:'su',l:'su1',r:0,y:1960.37,ff:'15/5/1960; Vostok 1 (Gagarin): 12/4/1961 †',hd:'≈ 30,8 m † · lõi Ø 2,99 m',m:'280–290 t',f:'≈ 4 MN †',p:'4.725 kg lên quỹ đạo thấp',pr:'dầu hỏa / oxy lỏng',en:'R-7 + Blok E với RD-0109 (54,5 kN, Isp 326 s)',by:'OKB-1 + OKB-154 †',why:'Đưa con người đầu tiên lên quỹ đạo.',N:[null,null,null,4.725]},
+ {id:'molniya',n:'Molniya',c:'su',l:'su1',r:1,y:1960.78,ff:'10/10/1960 (thất bại)',hd:'43,44 m',m:'305 t',f:'≈ 4 MN †',p:'≈ 1,5–1,8 t tới vận tốc thoát †',pr:'dầu hỏa / oxy lỏng',en:'R-7 + Blok I (RD-0108) + Blok L (S1.5400)',by:'OKB-1',why:'Tên lửa liên hành tinh đầu tiên. Tầng Blok L của nó mang động cơ đốt theo tầng đầu tiên trên thế giới.',N:[43.44,305,null,null]},
+ {id:'voskhod',n:'Voskhod',c:'su',l:'su1',r:0,y:1963.87,ff:'16/11/1963',hd:'30,84 m · Ø 2,99 m',m:'298,4 t',f:'≈ 4 MN †',p:'5.900 kg lên quỹ đạo thấp',pr:'dầu hỏa / oxy lỏng',en:'R-7 + Blok I (RD-0107: 294 kN, Isp 330 s)',by:'OKB-1',why:'Phóng Voskhod 1 và Voskhod 2, chuyến đi bộ ngoài không gian đầu tiên.',N:[30.84,298.4,null,5.9]},
+ {id:'soyuz',n:'Soyuz',c:'su',l:'su1',r:1,y:1966.9,ff:'28/11/1966 (Kosmos 133)',hd:'50,7 m · sải 10,3 m',m:'308 t',f:'≈ 4 MN (cộng từ các động cơ)',p:'6.450 kg lên quỹ đạo thấp',pr:'dầu hỏa / oxy lỏng',en:'4 × RD-107 + RD-108 + RD-0110 (Blok I)',by:'OKB-1 / TsKBEM',why:'Tên lửa chở người tiêu chuẩn của Liên Xô và Nga từ 1966 đến nay.',N:[50.7,308,4000,6.45]},
+ {id:'soyuz2',n:'Soyuz-2',c:'su',l:'su1',r:1,y:2004.85,ff:'8/11/2004 (2.1a, bay dưới quỹ đạo từ Plesetsk)',hd:'46,3 m · sải 10,3 m',m:'312 t',f:'4.150 kN (4 × 838,5 + 792,5)',p:'7.430 kg (2.1a) / 8.670 kg (2.1b) lên quỹ đạo thấp từ Baikonur',pr:'dầu hỏa / oxy lỏng',en:'4 × RD-107A + RD-108A + RD-0110 (2.1a) hoặc RD-0124 (2.1b)',by:'TsSKB-Progress †',why:'Bố cục năm 1957, hiện đại hóa. Vẫn là tên lửa chở người duy nhất của Nga.',N:[46.3,312,4150,8.67]},
+ {id:'s21v',n:'Soyuz-2.1v',c:'su',l:'su1',r:2,y:2013.99,ff:'28/12/2013',hd:'≈ 44 m †',m:'≈ 158 t †',f:'NK-33A ≈ 1.510 kN',p:'≈ 2,8 t lên quỹ đạo thấp †',pr:'dầu hỏa / oxy lỏng',en:'1 × NK-33A, không có 4 khối bên',by:'TsSKB-Progress',why:'Bay bằng động cơ làm cho tên lửa Mặt Trăng N1, trễ 40 năm.',N:[null,null,1510,2.8],uL:1},
+ {id:'proton',n:'Proton',c:'su',l:'su2',r:0,y:1965.54,ff:'16/7/1965 (UR-500); Proton-K 10/3/1967; Proton-M 7/4/2001',hd:'53 m · Ø 7,4 m (lõi 4,1 m + 6 bồn ngoài)',m:'693,8 t (3 tầng)',f:'10.470 kN (6 × RD-275); năm 1965 dùng 6 × RD-253',p:'≈ 23,7 t quỹ đạo thấp, 6,3 t GTO (Proton-M)',pr:'UDMH / N₂O₄ (tự bốc cháy khi gặp nhau)',en:'6 × RD-253 / RD-275 ở tầng 1',by:'OKB-52, Chelomei',why:'Thiết kế ban đầu làm tên lửa xuyên lục địa siêu nặng, chưa bao giờ triển khai. Tầng đẩy lớn đầu tiên dùng đốt theo tầng; phóng các khối trạm Salyut và Mir.',N:[53,693.8,10470,23.7]},
+ {id:'n1',n:'N1',c:'su',l:'su2',r:1,y:1969.14,ff:'21/2/1969. Cả 4 lần phóng (1969–1972) đều thất bại',hd:'105,3 m · đáy Ø 17 m',m:'2.750 t',f:'≈ 45.400 kN',p:'95 t lên quỹ đạo thấp (thiết kế, chưa đạt)',pr:'dầu hỏa / oxy lỏng',en:'Khối A: 30 × NK-15, điều khiển bằng hệ KORD',by:'OKB-1 (Korolev, sau đó Mishin)',why:'Tên lửa lên Mặt Trăng của Liên Xô. Động cơ NK-33 làm cho phiên bản sau của nó về sau bay ở Mỹ và trên Soyuz-2.1v.',N:[105.3,2750,45400,95],uL:2},
+ {id:'zenit',n:'Zenit-2',c:'su',l:'su2',r:0,y:1985.28,ff:'13/4/1985 (thất bại); thành công 22/10/1985',hd:'57 m · Ø 3,9 m',m:'444,9 t',f:'8.180 kN (tối đa)',p:'13,74 t lên quỹ đạo thấp',pr:'dầu hỏa / oxy lỏng',en:'1 × RD-171; tầng 2 RD-120 + RD-8',by:'KB Yuzhnoye (Ukraine), Yuzhmash chế tạo',why:'Gốc của hai động cơ RD-180 và RD-191.',N:[57,444.9,8180,13.74]},
+ {id:'energia',n:'Energia',c:'su',l:'su2',r:1,y:1987.37,ff:'15/5/1987 (Polyus không vào được quỹ đạo); 15/11/1988 phóng Buran',hd:'58,765 m · sải 17,65 m',m:'2.400 t',f:'≈ 35.100 kN (4 × RD-170 + 4 × RD-0120)',p:'100 t lên quỹ đạo thấp',pr:'khối bên: dầu hỏa / oxy lỏng; lõi: hydro lỏng / oxy lỏng',en:'4 × RD-170, 4 × RD-0120',by:'NPO Energia †',why:'Tầng lõi hydro đầu tiên của Liên Xô. RD-170 trên nó là động cơ nhiên liệu lỏng mạnh nhất từng bay.',N:[58.765,2400,35100,100]},
+ {id:'angara',n:'Angara',c:'su',l:'su2',r:0,y:2014.52,ff:'9/7/2014 (1.2PP, dưới quỹ đạo); A5: 23/12/2014',hd:'A5: 55,4 m · sải 8,86 m',m:'A5: 759–773 t',f:'A5: 9.610 kN',p:'A5 24,5 t; Angara 1.2 3,8 t lên quỹ đạo thấp',pr:'dầu hỏa / oxy lỏng',en:'Mô-đun URM-1, mỗi chiếc 1 × RD-191 (A5 có 5 mô-đun)',by:'Khrunichev',why:'Họ tên lửa mới hoàn toàn đầu tiên của Nga sau thời Xô viết; thay Proton bằng nhiên liệu không độc.',N:[55.4,759,9610,24.5]},
+ {id:'redstone',n:'Redstone',c:'us',l:'us1',r:0,y:1953.63,ff:'20/8/1953 (động cơ hỏng ở ≈ 80 s)',hd:'21,1 m · Ø 1,78 m',m:'27,76 t',f:'350 kN',p:'Tầm 92–323 km',pr:'75 % ethanol / oxy lỏng',en:'1 × NAA 75-110',by:'ABMA, đội von Braun',why:'“Hậu duệ trực tiếp của V-2”, do chính đội Peenemünde làm. Tên lửa đạn đạo lớn đầu tiên của Mỹ, được chứng nhận chở người cho chương trình Mercury.',N:[21.1,27.76,350,null]},
+ {id:'jupc',n:'Jupiter-C',c:'us',l:'us1',r:1,y:1956.72,ff:'9/1956; Explorer 1: 1/2/1958 (giờ GMT)',hd:'21,2 m · Ø 1,78 m',m:'29,06 t',f:'≈ 370 kN †',p:'≈ 11 kg lên quỹ đạo thấp',pr:'Hydyne / oxy lỏng + tầng trên rắn',en:'Redstone kéo dài + 11 / 3 / 1 tên lửa rắn Baby Sergeant',by:'ABMA + JPL †',why:'Phóng vệ tinh đầu tiên của Mỹ, Explorer 1.',N:[21.2,29.06,null,0.011]},
+ {id:'mr',n:'Mercury-Redstone',c:'us',l:'us1',r:1,y:1960.89,ff:'21/11/1960 (MR-1 tắt máy ngay khi rời bệ); MR-3 chở Alan Shepard: 5/5/1961',hd:'25,41 m · Ø 1,78 m',m:'30 t',f:'350 kN',p:'Bay dưới quỹ đạo với khoang Mercury',pr:'ethanol / oxy lỏng (quay lại ethanol, bỏ Hydyne)',en:'1 × A-7',by:'ABMA / MSFC †',why:'Đưa người Mỹ đầu tiên vào vũ trụ.',N:[25.41,30,350,null]},
+ {id:'saturn1',n:'Saturn I',c:'us',l:'us1',r:0,y:1961.82,ff:'27/10/1961 (SA-1, dưới quỹ đạo)',hd:'55 m · Ø 6,6 m',m:'510 t',f:'6.700 kN (8 × H-1)',p:'9,1 t lên quỹ đạo thấp',pr:'RP-1 / oxy lỏng; tầng S-IV: hydro / oxy lỏng',en:'8 × H-1 + tầng S-IV 6 × RL10',by:'MSFC, von Braun',why:'Tên lửa hạng nặng đầu tiên của Mỹ, với tầng trên chạy hydro cỡ lớn đầu tiên.',N:[55,510,6700,9.1]},
+ {id:'saturnib',n:'Saturn IB',c:'us',l:'us1',r:1,y:1966.15,ff:'26/2/1966 (AS-201)',hd:'43,2 m (không kể tải) · Ø 6,61 m',m:'589,8 t (không kể tải)',f:'7.100 kN',p:'21 t lên quỹ đạo thấp',pr:'RP-1 / oxy lỏng; S-IVB: hydro / oxy lỏng',en:'8 × H-1 + 1 × J-2',by:'MSFC',why:'Apollo 7, các đội bay lên trạm Skylab, chuyến Apollo–Soyuz.',N:[43.2,589.8,7100,21]},
+ {id:'saturnv',n:'Saturn V',c:'us',l:'us1',r:0,y:1967.86,ff:'9/11/1967 (Apollo 4)',hd:'111 m · Ø 10,1 m',m:'2.822–2.965 t',f:'34.500 kN (5 × F-1)',p:'≈ 140 t lên quỹ đạo thấp, ≈ 43,5 t tới Mặt Trăng',pr:'RP-1 / oxy lỏng; tầng trên hydro / oxy lỏng',en:'5 × F-1, 5 × J-2, 1 × J-2',by:'MSFC (von Braun); Boeing, North American, Douglas',why:'Đưa 12 người lên Mặt Trăng.',N:[111,2822,34500,140]},
+ {id:'atlas',n:'Atlas',c:'us',l:'us2',r:0,y:1957.44,ff:'11/6/1957 (Atlas A); Atlas D 14/4/1959',hd:'Atlas D 23,11 m · Ø 3,05 m',m:'117,9 t',f:'1.600 kN (5 buồng đốt); hộp thông số Wikipedia ghi 1.300 kN',p:'Tầm 14.500 km; tự vào được quỹ đạo không cần tầng trên',pr:'RP-1 / oxy lỏng',en:'2 × LR89 (tầng đẩy) + 1 × LR105 (duy trì) + 2 × LR101 (lái)',by:'Convair',why:'Tên lửa xuyên lục địa đầu tiên của Mỹ. Bồn thép mỏng kiểu “bóng bay” phải giữ áp suất kể cả khi rỗng; kiểu “một tầng rưỡi” thả hai động cơ đẩy sau khoảng 2 phút.',N:[23.11,117.9,1600,null]},
+ {id:'agena',n:'Atlas-Agena',c:'us',l:'us2',r:1,y:1960.15,ff:'26/2/1960 (Midas 1)',hd:'36,0 m · Ø 3,0 m',m:'155 t',f:'≈ 1.600 kN',p:'1.000 kg lên quỹ đạo thấp, 390 kg tới Mặt Trăng',pr:'Agena: UDMH / axit nitric',en:'Atlas + Agena (Bell XLR81, 71 kN)',by:'Convair + Lockheed †',why:'Ranger, Mariner 2 (lần đầu bay ngang một hành tinh khác, 1962) và mục tiêu ghép nối của Gemini.',N:[36,155,1600,1.0]},
+ {id:'centaur',n:'Atlas-Centaur',c:'us',l:'us2',r:2,y:1962.35,ff:'8/5/1962 (AC-1, Centaur vỡ); 27/11/1963 AC-2: tầng hydro đầu tiên thành công',hd:'≈ 38 m † · Ø 3,05 m',m:'≈ 148 t †',f:'≈ 1.900 kN †',p:'AC-2 đưa 4.621 kg lên quỹ đạo',pr:'+ hydro lỏng / oxy lỏng',en:'Atlas + Centaur (2 × RL10A-3)',by:'Convair / General Dynamics + Pratt & Whitney',why:'Tầng hydro lỏng đầu tiên; phóng cả 7 tàu đổ bộ Surveyor.',N:[null,null,null,4.621]},
+ {id:'atlasv',n:'Atlas V',c:'us',l:'us2',r:0,y:2002.64,ff:'21/8/2002 (Hot Bird 6)',hd:'đến 58,3 m · Ø 3,81 m',m:'đến 590 t',f:'RD-180 3.827 kN + 0–5 tên lửa rắn',p:'Bản 401: 9.797 kg; bản 551: 18.814 kg lên quỹ đạo thấp',pr:'RP-1 / oxy lỏng; Centaur: hydro / oxy lỏng',en:'1 × RD-180 + 1–2 × RL10',by:'Lockheed Martin → ULA †',why:'Tên lửa chủ lực phóng vệ tinh an ninh quốc gia của Mỹ suốt 24 năm, bằng một động cơ gốc Liên Xô. Ngừng sản xuất năm 2024; 6 chiếc cuối giữ cho Starliner.',N:[58.3,590,3827,18.814]},
+ {id:'titan1',n:'Titan I',c:'us',l:'us3',r:0,y:1959.1,ff:'6/2/1959',hd:'31 m · Ø 3,05 m',m:'105,1 t',f:'1.296 kN (LR87-3, 2 buồng)',p:'Tầm 11.300 km',pr:'RP-1 / oxy lỏng',en:'LR87-3 + LR91-3',by:'Martin; động cơ Aerojet',why:'Phương án xuyên lục địa song song với Atlas. Động cơ của nó chuyển sang Titan II.',N:[31,105.1,1296,null]},
+ {id:'titan2',n:'Titan II',c:'us',l:'us3',r:1,y:1962.2,ff:'16/3/1962 (tên lửa); Gemini 1: 8/4/1964 †',hd:'31,39 m · Ø 3,05 m',m:'154–155 t',f:'1.900 kN',p:'Tầm 16.100 km; bản Gemini 3,6 t lên quỹ đạo thấp',pr:'Aerozine-50 / N₂O₄ (tự bốc cháy, cất trữ được)',en:'LR87-5 + LR91-5',by:'Martin / Aerojet',why:'Phóng cả 10 chuyến Gemini có người.',N:[31.39,154,1900,3.6]},
+ {id:'titan3e',n:'Titan IIIE',c:'us',l:'us3',r:0,y:1974.11,ff:'11/2/1974 (TC-1)',hd:'48,5 m · lõi Ø 3,05 m',m:'≈ 633 t †',f:'2 tên lửa rắn UA1205, ≈ 2 × 5,3 MN †',p:'Helios, Viking, Voyager',pr:'như Titan II + rắn PBAN + hydro / oxy lỏng',en:'LR87-11 + LR91-11 + 2 tên lửa rắn + Centaur D-1T (2 × RL10)',by:'Martin Marietta + General Dynamics',why:'Phóng cả hai tàu Voyager và hai tàu Viking lên Sao Hỏa.',N:[48.5,null,null,null]},
+ {id:'titan4',n:'Titan IV',c:'us',l:'us3',r:1,y:1989.45,ff:'14/6/1989 (IV-A); IV-B 23/2/1997; lần cuối 19/10/2005',hd:'đến 62 m · Ø 3,05 m',m:'943 t',f:'2 × 15.120 kN (SRMU, bản IV-B)',p:'21,68 t lên quỹ đạo thấp',pr:'như trên + rắn HTPB',en:'LR87-AJ-11 + LR91-AJ-11, có thể thêm Centaur',by:'Lockheed Martin †',why:'Phóng tàu Cassini; khép lại dòng Titan dùng nhiên liệu tự bốc cháy.',N:[62,943,30240,21.68]},
+ {id:'thor',n:'Thor',c:'us',l:'us4',r:1,y:1957.07,ff:'25/1/1957 (rơi lại xuống bệ); thành công 20/9/1957',hd:'19,76 m · Ø 2,44 m',m:'49,6 t',f:'670 kN',p:'Tầm 2.400–3.000 km',pr:'RP-1 / oxy lỏng',en:'1 × LR79 (S-3D)',by:'Douglas; động cơ Rocketdyne',why:'Gốc của cả họ Delta, và của tầng 1 tên lửa Nhật thời đầu.',N:[19.76,49.6,670,null]},
+ {id:'vanguard',n:'Vanguard',c:'us',l:'us4',r:0,y:1957.81,ff:'23/10/1957 (TV-2, tầng trên giả); 6/12/1957 TV-3 nổ ở độ cao 1,2 m; 17/3/1958 TV-4 đưa Vanguard 1 lên quỹ đạo',hd:'21,9 m · Ø 1,14 m',m:'10,05 t',f:'≈ 125 kN †',p:'11,3 kg lên quỹ đạo thấp',pr:'tầng 1 dầu hỏa / oxy lỏng; tầng 3 rắn',en:'GE X-405 + Aerojet AJ10-37 + tầng rắn',by:'NRL (Milton Rosen) + Martin',why:'Vanguard 1 là vệ tinh cổ nhất còn trên quỹ đạo †. Tầng 2 dùng động cơ AJ10 của nó gieo mầm cho Delta.',N:[21.9,10.05,null,0.0113]},
+ {id:'delta',n:'Delta',c:'us',l:'us4',r:0,y:1960.36,ff:'13/5/1960',hd:'≈ 28 m † · Ø 2,44 m',m:'≈ 52 t †',f:'≈ 760 kN †',p:'290 kg lên quỹ đạo thấp, 45 kg GTO',pr:'RP-1 / oxy lỏng + tầng trên lưu trữ được',en:'Thor + “Able” cải tiến (AJ10-118, 34 kN) + tầng rắn',by:'Douglas †',why:'Mở đầu một dòng tên lửa kéo dài 64 năm, tới Delta IV Heavy.',N:[null,null,null,0.29]},
+ {id:'delta2',n:'Delta II',c:'us',l:'us4',r:1,y:1989.12,ff:'14/2/1989 †; lần cuối 15/9/2018 (ICESat-2)',hd:'38,9 m · Ø 2,44 m',m:'152–286 t',f:'RS-27A 1.054 kN + 3–9 tên lửa rắn GEM-40',p:'2.776–6.107 kg lên quỹ đạo thấp',pr:'RP-1 / oxy lỏng + rắn; tầng 2 A-50 / N₂O₄',en:'RS-27A + đến 9 × GEM-40 + AJ10-118K',by:'McDonnell Douglas → Boeing → ULA †',why:'Chòm vệ tinh GPS, Mars Pathfinder, hai xe Spirit và Opportunity †.',N:[38.9,286,null,6.107]},
+ {id:'delta4',n:'Delta IV',c:'us',l:'us4',r:0,y:2002.89,ff:'20/11/2002 (Medium); Heavy: 21/12/2004; lần cuối 9/4/2024',hd:'Heavy: 70,7 m · Ø 5,1 m',m:'Heavy: 733 t',f:'Heavy: ≈ 9.420 kN',p:'Heavy: 28,37 t lên quỹ đạo thấp',pr:'tầng 1 hydro / oxy lỏng',en:'Heavy: 3 × RS-68(A) + RL10B-2',by:'Boeing → ULA',why:'RS-68 của nó là động cơ hydro lớn nhất từng bay.',N:[70.7,733,9420,28.37]},
+ {id:'shuttle',n:'Tàu con thoi',c:'us',l:'us5',r:0,y:1981.28,ff:'12/4/1981 (STS-1); lần cuối 21/7/2011',hd:'56 m · bồn ngoài Ø 8,7 m',m:'2.030 t',f:'≈ 30.000–32.000 kN (2 tên lửa rắn + 3 RS-25)',p:'27,5 t lên quỹ đạo thấp (204 km)',pr:'hydro / oxy lỏng + rắn PBAN',en:'3 × RS-25 + 2 × tên lửa rắn 4 đoạn',by:'NASA; Rockwell, Thiokol, Martin Marietta †',why:'Tàu quỹ đạo tái sử dụng đầu tiên. RS-25 là động cơ hydro đốt theo tầng đầu tiên được bay.',N:[56,2030,31000,27.5]},
+ {id:'sls',n:'SLS',c:'us',l:'us5',r:0,y:2022.87,ff:'16/11/2022 (Artemis I); 1/4/2026 Artemis II có người',hd:'98 m · Ø 8,4 m',m:'2.610 t',f:'39.000 kN',p:'95 t lên quỹ đạo thấp',pr:'hydro / oxy lỏng + rắn PBAN',en:'4 × RS-25D (từng bay trên tàu con thoi) + 2 × tên lửa rắn 5 đoạn + tầng ICPS (RL10B-2)',by:'NASA MSFC; Boeing, Northrop Grumman, Aerojet Rocketdyne †',why:'Đưa con người trở lại hướng Mặt Trăng.',N:[98,2610,39000,95]},
+ {id:'f1',n:'Falcon 1',c:'com',l:'com',r:0,y:2006.23,ff:'24/3/2006 (hỏng trước phút đầu); 28/9/2008 lần thứ 4 thành công',hd:'21 m · Ø 1,7 m',m:'28 t',f:'410 kN',p:'180 kg (đã đạt)',pr:'RP-1 / oxy lỏng',en:'1 × Merlin 1A / 1C + Kestrel',by:'SpaceX',why:'Tên lửa nhiên liệu lỏng do tư nhân phát triển đầu tiên lên quỹ đạo.',N:[21,28,410,0.18]},
+ {id:'f9',n:'Falcon 9 v1.0',c:'com',l:'com',r:1,y:2010.42,ff:'4/6/2010',hd:'54,9 m · Ø 3,7 m',m:'333 t',f:'4.900 kN',p:'10,4 t',pr:'RP-1 / oxy lỏng',en:'9 × Merlin 1C xếp lưới 3 × 3',by:'SpaceX',why:'Chở tàu hàng Dragon lên Trạm Vũ trụ Quốc tế (2012).',N:[54.9,333,4900,10.4]},
+ {id:'f91',n:'Falcon 9 v1.1',c:'com',l:'com',r:0,y:2013.74,ff:'29/9/2013',hd:'68,4 m · Ø 3,7 m',m:'506 t',f:'5.900 kN',p:'13,1 t',pr:'RP-1 / oxy lỏng',en:'9 × Merlin 1D xếp Octaweb (8 quanh 1)',by:'SpaceX',why:'Những lần đầu thử hạ cánh tầng đẩy.',N:[68.4,506,5900,13.1]},
+ {id:'ft',n:'Falcon 9 FT',c:'com',l:'com',r:1,y:2015.97,ff:'22/12/2015 (lần đầu hạ cánh tầng đẩy)',hd:'69,8 m',m:'549 t',f:'6.800 kN',p:'22,8 t (bỏ tầng) / 17,5 t (hạ cánh trên sà lan)',pr:'RP-1 / oxy lỏng làm lạnh sâu †',en:'9 × Merlin 1D+',by:'SpaceX',why:'Tầng đẩy quỹ đạo đầu tiên hạ cánh được.',N:[69.8,549,6800,22.8]},
+ {id:'b5',n:'Falcon 9 Block 5',c:'com',l:'com',r:3,y:2018.36,ff:'11/5/2018',hd:'69,8 m',m:'549 t',f:'7.600 kN',p:'≥ 22,8 t bỏ tầng, ≥ 17,4 t tái sử dụng',pr:'RP-1 / oxy lỏng',en:'9 × Merlin 1D (845 kN mỗi chiếc)',by:'SpaceX',why:'Tên lửa bay nhiều lần nhất lịch sử; chở Crew Dragon từ năm 2020.',N:[69.8,549,7600,22.8]},
+ {id:'fh',n:'Falcon Heavy',c:'com',l:'com',r:0,y:2018.1,ff:'6/2/2018',hd:'70,0 m · sải 12,2 m',m:'1.420 t',f:'22.820 kN (27 × Merlin 1D)',p:'63,8 t (bỏ tầng)',pr:'RP-1 / oxy lỏng',en:'3 × 9 Merlin 1D + MVac',by:'SpaceX',why:'Tên lửa mạnh nhất đang hoạt động giai đoạn 2018–2022.',N:[70,1420,22820,63.8]},
+ {id:'starship',n:'Starship',c:'com',l:'com',r:1,y:2023.3,ff:'20/4/2023 (IFT-1). Tháp bắt tầng đẩy 13/10/2024; bản V3 bay 22/5/2026',hd:'Block 1: 121,3 m; Block 3: 124,4 m · Ø 9 m',m:'≈ 5.000 t',f:'Block 1: 73.500 kN; Block 3: 80.800 kN',p:'Block 3: ≈ 100 t tái sử dụng (theo công bố)',pr:'methane / oxy lỏng',en:'Tầng đẩy 33 × Raptor; tàu 3 Raptor + 3 Raptor chân không',by:'SpaceX',why:'Tên lửa lớn và mạnh nhất từng bay.',N:[121.3,5000,73500,100],uL:2},
+ {id:'newglenn',n:'New Glenn',c:'com',l:'com',r:2,y:2025.04,ff:'16/1/2025 (NG-1, mất tầng đẩy); hạ cánh lần đầu 13/11/2025',hd:'98 m · Ø 7 m',m:'—',f:'19.928 kN (7 × BE-4)',p:'45 t lên quỹ đạo thấp',pr:'methane / oxy lỏng; tầng 2 hydro / oxy lỏng',en:'7 × BE-4 + 2 × BE-3U',by:'Blue Origin',why:'Tên lửa quỹ đạo đầu tiên của Blue Origin. Động cơ BE-4 của nó cũng thay RD-180 trên tên lửa Vulcan.',N:[98,null,19928,45]},
+ {id:'electron',n:'Electron',c:'com',l:'com',r:2,y:2017.4,ff:'25/5/2017 (tới vũ trụ, chưa vào quỹ đạo); 21/1/2018 vào quỹ đạo',hd:'18 m · Ø 1,2 m',m:'13,0 t',f:'224,3 kN (9 × Rutherford)',p:'300 kg lên quỹ đạo thấp',pr:'RP-1 / oxy lỏng',en:'9 × Rutherford + 1 × Rutherford chân không',by:'Rocket Lab',why:'Tên lửa quỹ đạo đầu tiên dùng động cơ bơm bằng mô-tơ điện; thân bằng sợi carbon.',N:[18,13,224.3,0.3]},
+ {id:'veronique',n:'Véronique',c:'eu',l:'eu',r:0,y:1954,ff:'1954',hd:'—',m:'—',f:'—',p:'Tên lửa thăm dò khí quyển',pr:'axit nitric / nhiên liệu họ dầu hỏa †',en:'—',by:'Pháp, cùng các kỹ sư Đức',why:'Gốc của ngành tên lửa Pháp.',N:[null,null,null,null]},
+ {id:'diamant',n:'Diamant A',c:'eu',l:'eu',r:0,y:1965.9,ff:'26/11/1965 (vệ tinh Astérix 42 kg), Hammaguir',hd:'18,95 m · Ø 1,34 m',m:'18,4 t',f:'301,6 kN (tầng Emeraude)',p:'150–160 kg lên quỹ đạo thấp',pr:'axit nitric / dầu thông (tầng 1), tầng trên rắn',en:'Emeraude + Topaze + Rubis',by:'Chương trình “Pierres précieuses”',why:'Pháp thành nước thứ 3 tự phóng vệ tinh của mình.',N:[18.95,18.4,301.6,0.16]},
+ {id:'ariane1',n:'Ariane 1',c:'eu',l:'eu',r:1,y:1979.98,ff:'24/12/1979',hd:'50 m · Ø 3,8 m',m:'207–210 t',f:'—',p:'4.850 kg lên quỹ đạo thấp, 1.850 kg GTO',pr:'tầng dưới lưu trữ được †; tầng 3 hydro / oxy lỏng',en:'4 × Viking 2 + Viking 4 + HM7-A',by:'Châu Âu (L3S, mọc ra từ Europa III)',why:'Tên lửa độc lập của châu Âu.',N:[50,210,null,4.85]},
+ {id:'ariane5',n:'Ariane 5',c:'eu',l:'eu',r:0,y:1996.42,ff:'4/6/1996 (chuyến 501 tự hủy ở giây 37 vì lỗi phần mềm); lần cuối 5/7/2023',hd:'46–52 m · Ø 5,4 m',m:'777 t',f:'2 tên lửa rắn P241 tổng 14.160 kN + Vulcain',p:'Bản ECA: 10.865 kg GTO',pr:'hydro / oxy lỏng + rắn',en:'Vulcain / Vulcain 2 + 2 × P241 + HM7B',by:'Châu Âu',why:'Phóng kính thiên văn James Webb †.',N:[52,777,null,null]},
+ {id:'ariane6',n:'Ariane 6',c:'eu',l:'eu',r:1,y:2024.52,ff:'9/7/2024 (A62, lần đốt rời quỹ đạo hỏng một phần); A64: 12/2/2026',hd:'63 m · Ø 5,4 m',m:'A62 530 t, A64 860 t',f:'—',p:'A62 10,35 t / A64 21,65 t lên quỹ đạo thấp',pr:'hydro / oxy lỏng + rắn',en:'Vulcain 2.1 + 2 hoặc 4 × P120C + Vinci',by:'Châu Âu',why:'Tầng trên Vinci khởi động lại được nhiều lần.',N:[63,860,null,21.65]},
+ {id:'df1',n:'Đông Phong 1',c:'cn',l:'cn',r:0,y:1960.85,ff:'11/1960',hd:'≈ 17,7 m † · Ø 1,65 m †',m:'≈ 20 t †',f:'—',p:'Tầm ≈ 590 km †',pr:'ethanol / oxy lỏng †',en:'—',by:'Trung Quốc, từ bản R-2 được cấp phép',why:'Tên lửa đạn đạo đầu tiên của Trung Quốc.',N:[null,null,null,null]},
+ {id:'lm1',n:'Trường Chinh 1',c:'cn',l:'cn',r:1,y:1970.31,ff:'24/4/1970 (vệ tinh Đông Phương Hồng 1)',hd:'29,86 m · Ø 2,25 m',m:'81,57 t',f:'—',p:'≈ 300 kg lên quỹ đạo thấp',pr:'UDMH / AK27S; tầng 3 rắn',en:'YF-2A (4 × YF-1A) + YF-3A',by:'Trung Quốc',why:'Trung Quốc thành nước thứ 5 tự phóng vệ tinh.',N:[29.86,81.57,null,0.3]},
+ {id:'lm2c',n:'Trường Chinh 2C',c:'cn',l:'cn',r:0,y:1982.69,ff:'9/9/1982',hd:'42 m · Ø 3,35 m',m:'233 t',f:'—',p:'3.850 kg lên quỹ đạo thấp',pr:'UDMH / N₂O₄',en:'4 × YF-21C + YF-24E',by:'Trung Quốc',why:'Chủ lực của họ Trường Chinh dùng nhiên liệu tự bốc cháy.',N:[42,233,null,3.85]},
+ {id:'lm5',n:'Trường Chinh 5',c:'cn',l:'cn',r:1,y:2016.84,ff:'3/11/2016',hd:'56,97 m · lõi Ø 5 m',m:'851,8 t',f:'—',p:'14 t GTO; ≈ 25 t lên quỹ đạo thấp (bản 5B)',pr:'lõi hydro / oxy lỏng; khối bên dầu hỏa / oxy lỏng',en:'Lõi 2 × YF-77, 4 khối bên × 2 YF-100, tầng 2 × YF-75D',by:'Trung Quốc',why:'Phóng Thiên Vấn 1, Hằng Nga 5 và 6, các khối trạm Thiên Cung.',N:[56.97,851.8,null,25]},
+ {id:'lambda',n:'Lambda 4S',c:'jp',l:'jp',r:0,y:1970.11,ff:'11/2/1970 (vệ tinh Ohsumi, sau 4 lần thất bại)',hd:'16,5 m †',m:'9,4 t †',f:'—',p:'24 kg †',pr:'hoàn toàn nhiên liệu rắn',en:'—',by:'ISAS',why:'Nhật Bản thành nước thứ 4 tự phóng vệ tinh, với một tên lửa không hề có hệ dẫn đường.',N:[null,null,null,0.024],uL:1},
+ {id:'mu',n:'M-V',c:'jp',l:'jp',r:1,y:1997.12,ff:'12/2/1997 (họ Mu bắt đầu bằng Mu-4S, 25/9/1970)',hd:'30,8 m †',m:'137,5 t',f:'—',p:'1.800 kg (quỹ đạo 200 km, nghiêng 30°)',pr:'hoàn toàn nhiên liệu rắn',en:'—',by:'ISAS',why:'Phóng tàu Hayabusa (9/5/2003).',N:[null,137.5,null,1.8]},
+ {id:'h2',n:'H-II',c:'jp',l:'jp',r:0,y:1994.09,ff:'3/2/1994 lúc 22:20 UTC',hd:'49 m · Ø 4 m',m:'260 t',f:'—',p:'10,06 t lên quỹ đạo thấp, 3,93 t GTO',pr:'hydro / oxy lỏng + rắn',en:'LE-7 + LE-5A + 2 tên lửa rắn',by:'Nhật Bản',why:'Tên lửa lớn đầu tiên hoàn toàn do Nhật làm.',N:[49,260,null,10.06]},
+ {id:'h3',n:'H3',c:'jp',l:'jp',r:1,y:2023.18,ff:'7/3/2023 (tầng 2 hỏng); thành công 17/2/2024',hd:'57–63 m · Ø 5,27 m',m:'271–575 t',f:'2–3 × LE-9 (1.471 kN mỗi chiếc) + 0/2/4 tên lửa rắn',p:'16 t lên quỹ đạo thấp (H3-24)',pr:'hydro / oxy lỏng + rắn',en:'LE-9 (chu trình giãn nở xả bớt) + LE-5B-3',by:'Nhật Bản',why:'Tầng 1 đầu tiên dùng chu trình giãn nở xả bớt (expander bleed).',N:[63,575,null,16]},
+ {id:'slv3',n:'SLV-3',c:'in',l:'in',r:0,y:1979.61,ff:'10/8/1979 (thất bại); 18/7/1980 vệ tinh Rohini RS-1',hd:'22 m · Ø 1 m',m:'17 t',f:'—',p:'≈ 40 kg',pr:'4 tầng nhiên liệu rắn',en:'—',by:'ISRO (A.P.J. Abdul Kalam)',why:'Ấn Độ thành nước thứ 7 tự phóng vệ tinh. Từng bị cho là chép tên lửa Scout của Mỹ; Ấn Độ bác bỏ.',N:[22,17,null,0.04]},
+ {id:'pslv',n:'PSLV',c:'in',l:'in',r:1,y:1993.72,ff:'20/9/1993 (thất bại); thành công năm 1994',hd:'44 m · Ø 2,8 m',m:'Bản XL: 320 t',f:'—',p:'Bản XL: 3,8 t lên quỹ đạo thấp, 1,75 t quỹ đạo đồng bộ Mặt Trời',pr:'rắn + UDMH / N₂O₄',en:'Tầng S139 rắn + 6 khối bên, Vikas, S-7, 2 × L-2-5',by:'ISRO',why:'Phóng Chandrayaan-1 và tàu Sao Hỏa Mangalyaan.',N:[44,320,null,3.8]},
+ {id:'gslv',n:'GSLV',c:'in',l:'in',r:0,y:2001.29,ff:'18/4/2001 (GSLV-D1)',hd:'49 m · Ø 2,8 m',m:'415 t',f:'—',p:'≈ 1,5 t GTO (D1), 2,5 t (Mk II)',pr:'rắn + lưu trữ được + hydro / oxy lỏng',en:'S125/S139 + 4 × L40 Vikas + Vikas + tầng đông lạnh KVD-1 (Nga) / CE-7.5',by:'ISRO',why:'Tầng đông lạnh chạy hydro của Ấn Độ, ban đầu mua của Nga rồi tự làm.',N:[49,415,null,null]},
+ {id:'lvm3',n:'LVM3',c:'in',l:'in',r:1,y:2014.96,ff:'18/12/2014 (dưới quỹ đạo); 5/6/2017 vào quỹ đạo',hd:'43,43 m · Ø 4 m',m:'640 t',f:'2 × S200 = 10.300 kN',p:'10 t lên quỹ đạo thấp, 4,2 t GTO',pr:'rắn + UDMH / N₂O₄ + hydro / oxy lỏng',en:'2 × S200 + L110 (2 × Vikas 2) + CE-20',by:'ISRO',why:'Phóng Chandrayaan-3; tên lửa của chương trình bay có người Gaganyaan.',N:[43.43,640,10300,10]}
+];
+// [parent, child, kind, what passed on]  kind: h = design/hardware, e = engine, i = idea / same branch
+const E = [
+ ['v2','r1','h','Bản sao V-2, làm bằng vật liệu Liên Xô (RD-100 = động cơ V-2 chép lại)'],
+ ['r1','r2','h','Giữ đường kính 1,65 m; bồn chịu lực, đầu đạn tách rời, lực đẩy +50 %'],
+ ['r2','r5','h','Kéo dài thêm; RD-103 là bản phóng to cuối cùng của động cơ V-2'],
+ ['r5','r7','i','Cùng phòng thiết kế nhưng làm mới: dầu hỏa thay cồn, bó động cơ kiểu “packet”. Tua-bin vẫn chạy bằng H₂O₂ như V-2'],
+ ['r2','df1','h','Bản R-2 cấp phép cho Trung Quốc (hiệp định 6/12/1957)'],
+ ['r7','ps','h','Bỏ đầu đạn, hệ điều khiển vô tuyến và khoang thiết bị trên cùng'],
+ ['r7','luna','h','Thêm tầng trên đầu tiên cho R-7 (Blok E)'],
+ ['luna','vostok','h','Blok E nâng cấp với RD-0109'],
+ ['luna','molniya','h','Thay tầng trên bằng Blok I lớn + Blok L khởi động trên quỹ đạo'],
+ ['molniya','voskhod','h','“Một 8K78 bỏ Blok L”'],
+ ['molniya','soyuz','h','“Một 8K78M bỏ Blok L”; RD-0110 thay RD-0107'],
+ ['soyuz','soyuz2','h','Điều khiển số; tầng 3 RD-0124 đốt theo tầng (Isp 326 → 359 s)'],
+ ['soyuz2','s21v','h','Lõi Soyuz-2, bỏ bốn khối bên'],
+ ['n1','s21v','e','Động cơ NK-33 lấy từ kho của chương trình N1'],
+ ['r7','n1','i','Ý tưởng bó động cơ đẩy tới 30 chiếc †'],
+ ['zenit','energia','h','Khối A của Energia là họ hàng gần của tầng 1 Zenit'],
+ ['zenit','angara','e','RD-191: một buồng đốt của dòng RD-170'],
+ ['zenit','atlasv','e','RD-180 = buồng đốt RD-170 + tua-bin cỡ một nửa'],
+ ['v2','redstone','h','Cùng đội Peenemünde; động cơ từ XLR43 của Navaho, vốn là động cơ V-2 làm lại'],
+ ['redstone','jupc','h','Kéo dài bồn, thêm “chậu” tên lửa rắn quay của JPL'],
+ ['jupc','mr','h','Bồn dài của Jupiter-C, khoảng 800 sửa đổi, hệ cảm biến hủy bay'],
+ ['redstone','saturn1','h','Tám bồn đường kính Redstone (70 in) quanh một bồn đường kính Jupiter (105 in), làm mới trên đồ gá cũ'],
+ ['redstone','thor','e','Dòng động cơ Rocketdyne: XLR43 → 75-110 → S-3D'],
+ ['saturn1','saturnib','h','Tầng 1 Saturn I nâng cấp + tầng S-IVB'],
+ ['saturnib','saturnv','h','H-1 phóng to thành F-1; S-IVB thành tầng 3'],
+ ['saturn1','delta2','e','Động cơ H-1 → RS-27 → RS-27A'],
+ ['atlas','agena','h','Atlas + tầng trên Agena khởi động lại được'],
+ ['atlas','centaur','h','Nguyên lý bồn thép “bóng bay” mang sang tầng Centaur'],
+ ['centaur','atlasv','h','Giữ tên Atlas và tầng Centaur'],
+ ['centaur','titan3e','h','Tầng Centaur D-1T (2 × RL10)'],
+ ['titan1','titan2','h','Khung Titan I, đổi sang nhiên liệu cất trữ được để chờ phóng trong hầm'],
+ ['titan2','titan3e','h','Lõi Titan II + hai tên lửa rắn 5 đoạn'],
+ ['titan3e','titan4','h','Kéo dài, tên lửa rắn 7 đoạn rồi SRMU'],
+ ['thor','delta','h','Thor + tầng “Able” cải tiến'],
+ ['vanguard','delta','e','Tầng Able dùng họ động cơ AJ10, từ tầng 2 Vanguard'],
+ ['delta','delta2','h','Bồn kéo dài, động cơ RS-27A, tên lửa rắn vỏ graphite'],
+ ['delta2','delta4','i','Chỉ giữ tên; lõi hydro mới hoàn toàn'],
+ ['delta4','sls','h','Tầng ICPS lấy từ tầng trên Delta IV (RL10B-2) †'],
+ ['shuttle','sls','h','RS-25D đã bay trên tàu con thoi, tên lửa rắn thêm 1 đoạn, đường kính bồn ngoài thành tầng lõi 8,4 m'],
+ ['f1','f9','e','Động cơ Merlin của Falcon 1, nhân 9'],
+ ['f9','f91','h','Kéo dài, 9 × Merlin 1D, bố trí Octaweb'],
+ ['f91','ft','h','Lực đẩy 6.800 kN; lần đầu hạ cánh tầng đẩy'],
+ ['ft','b5','h','Thiết kế để bay lại nhiều lần'],
+ ['ft','fh','h','Ba tầng 1 Falcon 9 ghép cạnh nhau'],
+ ['b5','starship','i','Ý tưởng tái sử dụng tầng đẩy, phóng to †'],
+ ['v2','veronique','i','Phát triển từ V-2, có kỹ sư Đức tham gia'],
+ ['veronique','diamant','i','Ngành tên lửa Pháp đi tiếp tới Diamant'],
+ ['ariane1','ariane5','e','Giữ động cơ tầng trên HM7'],
+ ['ariane5','ariane6','h','Vulcain 2.1 là Vulcain 2 giản hóa'],
+ ['ariane1','pslv','e','Động cơ Viking chuyển giao cho Ấn Độ năm 1974, thành Vikas'],
+ ['pslv','gslv','h','Các tầng PSLV + tầng đông lạnh của Nga'],
+ ['gslv','lvm3','e','Động cơ Vikas (2 × Vikas 2 trên tầng L110)'],
+ ['df1','lm1','i','Nhánh tên lửa Đông Phong (Trường Chinh 1 mọc từ DF-3 / DF-4)'],
+ ['df1','lm2c','i','Nhánh tên lửa Đông Phong (Trường Chinh 2 mọc từ DF-5)'],
+ ['lambda','mu','i','Cùng dòng tên lửa rắn của ISAS †'],
+ ['thor','h2','i','Tầng 1 H-I là Thor cấp phép; H-II thay nó bằng công nghệ Nhật'],
+ ['h2','h3','h','Kế thừa H-IIA/B; LE-9 rẻ hơn LE-7A']
+];
+const KIND = {h:'thiết kế', e:'động cơ', i:'ý tưởng'};
+
+const CYCLES = [
+ ['Nén khí','không có bơm','Khí nén (heli, nitơ) đẩy nhiên liệu từ bồn vào buồng đốt. Bồn phải chịu áp cao hơn buồng đốt nên áp suất buồng thấp, thường dưới 2 MPa. Hợp với tầng trên nhỏ và động cơ lái, như họ AJ10.'],
+ ['Máy tạo khí','chu trình hở','Một lò đốt nhỏ riêng đốt một ít nhiên liệu để quay tua-bin kéo bơm, rồi khí thải tua-bin bị xả ra ngoài: qua ống riêng (Merlin, RS-68, J-2), làm màng mát trong vòi phun (F-1) hoặc qua vòi lái (LR91). Mất vài phần trăm hiệu suất nhưng đơn giản. V-2 và RD-107 quay tua-bin bằng hơi nước từ H₂O₂ phân hủy.'],
+ ['Đốt theo tầng giàu oxy','chu trình kín','Lò sơ cấp đốt toàn bộ oxy với một ít nhiên liệu; khí nóng quay tua-bin rồi vào buồng đốt chính, không bỏ phí gì. Áp suất buồng 15–27 MPa. Dầu hỏa không đóng muội, nhưng oxy nóng ăn mòn kim loại, nên Liên Xô phải làm hợp kim và lớp phủ riêng. S1.5400, RD-253, NK-33, RD-170/180/191, BE-4.'],
+ ['Đốt theo tầng giàu nhiên liệu','chu trình kín','Ngược lại: toàn bộ nhiên liệu với một ít oxy. Hợp với hydro, vì khí hydro nóng hiền với tua-bin; dầu hỏa thì sẽ đóng muội. RS-25, RD-0120, LE-7.'],
+ ['Đốt theo tầng toàn dòng','chu trình kín','Hai lò sơ cấp: một giàu oxy quay bơm oxy, một giàu nhiên liệu quay bơm nhiên liệu. Toàn bộ cả hai dòng đi qua tua-bin rồi gặp nhau trong buồng đốt ở dạng khí, nên tua-bin chạy mát hơn với cùng công suất. RD-270 của Liên Xô (1962–1970) chỉ thử trên bệ; Raptor là động cơ toàn dòng duy nhất từng bay.'],
+ ['Giãn nở (expander)','chu trình kín','Không đốt gì để quay bơm. Hydro lỏng chảy qua vỏ làm mát buồng đốt, sôi, nóng lên và quay tua-bin trước khi vào buồng đốt. Rất tin cậy, dễ khởi động lại, nhưng lượng nhiệt lấy từ thành buồng giới hạn kích thước, nên hợp với tầng trên (RL10, Vinci).'],
+ ['Giãn nở xả bớt','expander bleed','Như chu trình giãn nở, nhưng một phần hydro sau tua-bin bị xả ra ngoài thay vì vào buồng đốt, nên tua-bin chạy được với độ chênh áp lớn và động cơ to hơn. LE-9 trên H3 là động cơ tầng 1 đầu tiên dùng chu trình này.'],
+ ['Bơm điện','không có tua-bin','Mô-tơ điện chạy pin quay bơm. Rutherford dùng hai mô-tơ 37 kW quay 40.000 vòng/phút, pin tầng 1 cho hơn 1 MW. Không có tua-bin, không có khí thải tua-bin; cái giá là khối lượng pin, nên chỉ đáng với động cơ nhỏ.'],
+ ['Nhiên liệu rắn','không có bơm','Nhiên liệu và chất oxy hóa trộn sẵn thành một khối dẻo đúc trong vỏ, chính vỏ là buồng đốt. Hình dạng khối nhiên liệu quyết định lực đẩy theo thời gian. Đã cháy là không tắt được. Lực đẩy rẻ, hiệu suất thấp hơn (Isp ≈ 250–290 s).']
+];
+const CHAINS = [
+ [['Động cơ V-2','1942'],['RD-100','R-1'],['RD-101','R-2'],['RD-103M','R-5'],'Bốn đời động cơ cồn – oxy. Sau đó Liên Xô chuyển hẳn sang dầu hỏa với R-7.'],
+ [['Động cơ V-2','1942'],['XLR43','Navaho'],['75-110','Redstone'],['S-3D','Thor, Jupiter'],['H-1','Saturn I/IB'],['RS-27A','Delta II, đến 2018'],'Từ đây mọc ra mọi động cơ của North American Aviation, sau là Rocketdyne. XLR43 nhẹ bằng nửa và mạnh hơn 34 % so với động cơ V-2.'],
+ [['RD-107','4 buồng, 1 bơm, 1957'],['RD-170','4 buồng, 1 bơm, 1985'],['RD-180','2 buồng, 2000'],['RD-191','1 buồng, 2014'],'Ý tưởng nhiều buồng đốt nhỏ chung một bơm tua-bin quay lại sau 28 năm, rồi chia đôi, chia tư.'],
+ [['NK-15','N1, 1969'],['NK-33','N1F, bị hủy'],['AJ26','Antares, 2013'],'Song song: NK-33A trên Soyuz-2.1v, cũng từ năm 2013.'],
+ [['Viking','Ariane 1–4'],['Vikas','PSLV, GSLV, LVM3'],'Pháp chuyển giao năm 1974, đổi lấy 100 năm-người công sức kỹ sư Ấn Độ.'],
+ [['RL10A-3','Centaur, 1963'],['RL10B-2','Delta IV, ICPS'],['RL10C-1','Atlas V, Vulcan'],'Động cơ hydro đầu tiên từng bay, vẫn còn được sản xuất sau hơn 60 năm.'],
+ [['RS-25','tàu con thoi, 1981'],['RS-25D','SLS, 2022'],'Bốn chuyến SLS đầu tiên dùng lại chính những động cơ đã bay trên tàu con thoi.'],
+ [['Merlin 1A','làm mát bằng vật liệu cháy mòn'],['Merlin 1C','làm mát bằng nhiên liệu †'],['Merlin 1D','845 kN'],'Đầu phun kiểu kim (pintle), lần đầu được dùng trên động cơ hạ cánh của tàu Apollo LM.'],
+ [['Raptor 1','2019'],['Raptor 2','2023'],['Raptor 3','2026'],'Mỗi đời nhẹ hơn và mạnh hơn: 2.080 kg → 1.630 kg → 1.525 kg.'],
+ [['LE-5B','tầng trên'],['LE-9','tầng 1 H3, 2023'],'Chu trình giãn nở xả bớt lần đầu được đưa xuống tầng 1.']
+];
+const ENG = [
+ ['Động cơ A-4 (V-2)','Máy tạo khí, hơi H₂O₂','ethanol-nước / oxy','245 / ≈ 288 kN','≈ 200 / ≈ 226','1,5 MPa','1942','Walter Thiel phóng to từ 1,5 t lên 25 t lực, dùng 18 chén đốt sơ cấp'],
+ ['RD-100','Máy tạo khí, hơi H₂O₂','ethanol / oxy','267 / 304 kN','203 / 237','1,59 MPa','1948','Bản sao động cơ V-2'],
+ ['RD-103M','Máy tạo khí, hơi H₂O₂','ethanol / oxy','— / 500 kN','220 / 248','2,39 MPa','1953','Bản phóng to cuối cùng của động cơ V-2'],
+ ['NAA 75-110 A-7','Máy tạo khí, hơi H₂O₂','ethanol / oxy','347 / 396 kN','235 / 265','2,19 MPa','1953','Từ XLR43 của Navaho; đầu phun phẳng thay 18 chén'],
+ ['RD-107','Máy tạo khí, hơi H₂O₂','dầu hỏa / oxy','814 / 1.000 kN','256 / 313','5,85 MPa','1957','4 buồng chính + 2 buồng lái trên một bơm tua-bin'],
+ ['LR87 (mỗi buồng)','Máy tạo khí','RP-1 hoặc A-50 / N₂O₄','648 → 957 kN','256 → 259 (mặt đất)','4,0 → 5,4 MPa','1959','Khuôn mẫu cho LR91 của tầng 2 Titan'],
+ ['S1.5400','Đốt theo tầng giàu oxy','dầu hỏa / oxy','— / 66,7 kN','— / 340','5,4 MPa','1960','Đội Melnikov ở OKB-1; chu trình do Isaev đề xuất năm 1949'],
+ ['H-1','Máy tạo khí','RP-1 / oxy','≈ 900 kN','255 / 289','4,8 MPa','1961','S-3D nâng cấp → RS-27 / RS-27A'],
+ ['RL10','Giãn nở','hydro / oxy','— / 67 → 110 kN','— / 425 → 465,5','—','1963','Động cơ hydro đầu tiên từng bay'],
+ ['RD-253','Đốt theo tầng giàu oxy','UDMH / N₂O₄','1.470 / 1.630 kN','285 / 316','14,7 MPa','1965','Động cơ tầng đẩy đốt theo tầng đầu tiên → RD-275'],
+ ['J-2','Máy tạo khí','hydro / oxy','486 / 1.033 kN','200 / 421','5,26 MPa','1966','Động cơ hydro đầu tiên của Rocketdyne'],
+ ['F-1','Máy tạo khí','RP-1 / oxy','6.770 / 7.770 kN','263 / 304','7,0 MPa','1967','Động cơ một buồng đốt mạnh nhất từng bay'],
+ ['NK-15','Đốt theo tầng giàu oxy','dầu hỏa / oxy','1.526 / 1.544 kN','297 / 318','7,85 MPa','1969','Từ NK-9 của Kuznetsov'],
+ ['RS-25','Đốt theo tầng giàu nhiên liệu','hydro / oxy','1.860 / 2.279 kN','366 / 452,3','20,64 MPa','1981','Tái sử dụng trên tàu con thoi, rồi trên SLS'],
+ ['RD-170 / RD-171','Đốt theo tầng giàu oxy','dầu hỏa / oxy','7.250 / 7.900 kN','309 / 337','24,52 MPa','1985','4 buồng, 1 bơm tua-bin; động cơ lỏng mạnh nhất từng bay'],
+ ['RD-0120','Đốt theo tầng giàu nhiên liệu †','hydro / oxy','1.526 / 1.961 kN','354 / 455','21,9 MPa','1987','Câu trả lời của Liên Xô cho RS-25 †'],
+ ['Vulcain → 2.1','Máy tạo khí','hydro / oxy','— / 1.140 → 1.324 kN','— / 431 (Vulcain 2)','10,0 → 12,1 MPa','1996','Ba đời trên Ariane 5 và Ariane 6'],
+ ['RD-180','Đốt theo tầng giàu oxy','dầu hỏa / oxy','3.830 / 4.150 kN','311 / 338','26,7 MPa','2000','Buồng đốt RD-170 + tua-bin cỡ một nửa'],
+ ['RS-68','Máy tạo khí','hydro / oxy','2.950 / 3.370 kN','365 / 410','10,26 MPa','2002','Động cơ hydro lớn nhất từng bay'],
+ ['Merlin 1C','Máy tạo khí','RP-1 / oxy','420 / 480 kN','275 / 304,8','6,77 MPa','2008','Từ Merlin 1A (2006)'],
+ ['NK-33 / AJ26','Đốt theo tầng giàu oxy','dầu hỏa / oxy','1.510 / 1.680 kN','297 / 331','14,83 MPa','2013','Làm cho N1F (bị hủy), cất kho, bán sang Mỹ'],
+ ['Merlin 1D','Máy tạo khí','RP-1 / oxy','845 kN','282 / 311','9,7 MPa','2013','Merlin 1C; bản chân không 981 kN, 348 s'],
+ ['RD-191','Đốt theo tầng giàu oxy','dầu hỏa / oxy','1.920 / 2.090 kN','310,7 / 337','25,8 MPa','2014','Một buồng, cùng dòng RD-170'],
+ ['Rutherford','Bơm điện','RP-1 / oxy','24–25 / 24–26 kN','311 / 343','—','2017','Không có tổ tiên; buồng đốt in 3D †'],
+ ['Raptor 1','Đốt theo tầng toàn dòng','methane / oxy','1.814 kN','350 (mặt đất)','25,3 MPa','2019','Ý tưởng có từ RD-270, nhưng không chung phần cứng nào'],
+ ['Raptor 3','Đốt theo tầng toàn dòng','methane / oxy','2.452 / 2.697 kN','—','≈ 35 MPa †','2026','Raptor 2 giản hóa'],
+ ['LE-9','Giãn nở xả bớt','hydro / oxy','1.471 kN (thiết kế)','—','—','2023','LE-5B: chu trình trước đó chỉ dùng ở tầng trên'],
+ ['BE-4','Đốt theo tầng giàu oxy','methane / oxy','2.460 kN','340','13,4 MPa','2024','Thay RD-180 trên Vulcan']
+];
+const MILES = [
+ ['3/10/1942','Động cơ lỏng lớn đầu tiên dùng bơm tua-bin: động cơ A-4 của V-2.'],
+ ['15/5/1957','Lần đầu bó nhiều buồng đốt trên một bơm: RD-107, 4 buồng chính + 2 buồng lái, trên R-7.'],
+ ['1960–1961','Động cơ đốt theo tầng đầu tiên bay: S1.5400 trên tầng Blok L của Molniya. Lần đầu được mang lên ngày 10/10/1960 (tên lửa hỏng trước khi Blok L kịp đốt); lần đốt thành công đầu tiên năm 1961.'],
+ ['27/11/1963','Động cơ hydro đầu tiên bay: RL10A-3 trên Atlas-Centaur AC-2.'],
+ ['16/7/1965','Động cơ tầng đẩy đốt theo tầng đầu tiên: RD-253 trên Proton.'],
+ ['9/11/1967','Động cơ một buồng đốt mạnh nhất từng bay: F-1, 6,77 MN, trên Saturn V.'],
+ ['12/4/1981','Động cơ hydro đốt theo tầng đầu tiên bay: RS-25 trên tàu con thoi.'],
+ ['13/4/1985','Động cơ lỏng mạnh nhất từng bay: RD-170/171 bốn buồng, 7,25 MN.'],
+ ['22/12/2015','Tầng đẩy quỹ đạo đầu tiên hạ cánh được: Falcon 9 Full Thrust.'],
+ ['21/1/2018','Động cơ bơm điện đầu tiên lên quỹ đạo: Rutherford trên Electron.'],
+ ['25/7/2019','Động cơ đốt theo tầng toàn dòng đầu tiên bay: Raptor trên Starhopper. RD-270 của Liên Xô chỉ chạy trên bệ thử.'],
+ ['7/3/2023','Tầng 1 dùng chu trình giãn nở xả bớt đầu tiên: LE-9 trên H3 (thành công đầu tiên 17/2/2024).'],
+ ['13/10/2024','Tầng đẩy đầu tiên được tháp phóng bắt lại: Super Heavy B12 của Starship.']
+];
+const STORIES = [
+ ['V-2 → R-1 → R-2 → R-5 → R-7','R-1 là V-2 chép lại bằng vật liệu Liên Xô. R-2 giữ đường kính 1,65 m nhưng biến bồn thành kết cấu chịu lực và cho đầu đạn tách ra. R-5 kéo dài thêm với RD-103, bản phóng to cuối cùng của động cơ V-2. R-7 rẽ hẳn sang dầu hỏa và bó động cơ, nhưng tua-bin của RD-107 vẫn chạy bằng hơi H₂O₂ phân hủy trên chất xúc tác, đúng như V-2.',['v2','r1','r2','r5','r7']],
+ ['Bó động cơ R-7, sống 69 năm','Tikhonravov đề xuất kiểu “packet” ở NII-4 năm 1947, nhóm Okhotsimsky hoàn thiện năm 1951, OKB-1 biến nó thành một lõi và bốn khối bên năm 1952–53. Mọi tầng đều được đốt ngay trên mặt đất, không cần khởi động giữa trời. Bố cục ấy vẫn bay hôm nay trên Soyuz-2. Luna, Vostok, Molniya, Voskhod và Soyuz đều là cùng một tên lửa với tầng trên khác nhau.',['r7','luna','vostok','molniya','voskhod','soyuz','soyuz2']],
+ ['RD-107: bốn buồng đốt, một cái bơm','Glushko khi đó chưa làm được buồng đốt lớn cháy ổn định †, nên ông cho một bơm tua-bin nuôi bốn buồng đốt 0,43 m và hai buồng lái. Ý tưởng ấy trở lại trong RD-170 (bốn buồng, một bơm), rồi RD-180 (hai buồng) và RD-191 (một buồng).',['r7','zenit','energia']],
+ ['RD-170 → RD-180 trên Atlas V','RD-180 là buồng đốt của RD-170 với tua-bin cỡ một nửa. Nó bay lần đầu trên Atlas III ngày 24/5/2000 và từ 2002 đẩy mọi chiếc Atlas V. Quốc hội Mỹ buộc phải bỏ dần nó, dẫn tới tên lửa Vulcan với BE-4. Một động cơ thiết kế cho Energia và Zenit của Liên Xô đã phóng vệ tinh an ninh quốc gia Mỹ suốt 24 năm.',['zenit','atlasv','newglenn']],
+ ['NK-15 → NK-33 → AJ26, rồi quay về Soyuz','NK-33 là bản cải tiến của NK-15 cho N1F. Dự án bị hủy, động cơ bị cất kho. Giữa thập niên 1990, 36 chiếc được bán cho Aerojet với giá 1,1 triệu USD mỗi chiếc và thành AJ26. Hai chiếc AJ26 đẩy tên lửa Antares từ 21/4/2013. Một chiếc NK-33A cũng thành động cơ duy nhất của Soyuz-2.1v (28/12/2013).',['n1','s21v']],
+ ['V-2 → Redstone → Thor → Delta II','XLR43 của North American là động cơ V-2 làm lại: nhẹ bằng nửa, mạnh hơn 34 %, đầu phun phẳng thay 18 chén đốt. Nâng lên 75.000 lbf, nó thành động cơ của Redstone, “hậu duệ trực tiếp của V-2”. Dòng Rocketdyne đi tiếp tới S-3D (Thor, Jupiter), H-1 (tám chiếc trên mỗi Saturn I/IB) và RS-27A trên Delta II, bay tới năm 2018.',['v2','redstone','thor','saturn1','delta2']],
+ ['Bồn Redstone + bồn Jupiter → Saturn I','Tầng 1 Saturn I gom một bồn oxy đường kính Jupiter và tám bồn đường kính Redstone, làm mới trên chính đồ gá cũ. Tầng S-IVB của Saturn IB về sau thành tầng 3 của Saturn V.',['redstone','saturn1','saturnib','saturnv']],
+ ['Bồn bóng bay Atlas → Centaur → tầng hydro đầu tiên','Bồn thép không gỉ của Atlas phải giữ áp suất kể cả khi rỗng. Centaur mang nguyên lý ấy theo, với vách thép dày 0,014 inch. Động cơ RL10 của Centaur bay chuyến hydro đầu tiên ngày 27/11/1963, và các phiên bản RL10 vẫn được sản xuất hơn 60 năm sau.',['atlas','centaur','atlasv','titan3e']],
+ ['Tầng 2 Vanguard → Able → Delta → Delta II','Tầng 2 Vanguard dùng động cơ Aerojet AJ10-37. Tầng “Able cải tiến” của Delta đầu tiên dùng AJ10-118. Tầng Delta-K của Delta II vẫn dùng AJ10-118K cho tới năm 2018. Bên dưới, tầng 1 Thor dần tiến hóa thành tầng RS-27A của Delta II.',['vanguard','thor','delta','delta2']],
+ ['Tàu con thoi → SLS','SLS Block 1 bay bằng chính những động cơ RS-25D từng bay trên tàu con thoi (bốn chuyến đầu), tên lửa rắn 5 đoạn từ bản 4 đoạn của tàu con thoi, và tầng lõi cùng đường kính 8,4 m với bồn ngoài. Tầng trên ICPS dùng RL10B-2 như Delta IV.',['shuttle','sls','delta4']],
+ ['Viking → Vikas','Năm 1974, hãng SEP của Pháp chuyển giao động cơ Viking (Ariane 1–4) cho ISRO, đổi lấy 100 năm-người công sức kỹ sư Ấn Độ. Vikas bay trên PSLV, GSLV và LVM3 (hai chiếc Vikas 2 trên tầng L110), và sẽ phóng tàu có người Gaganyaan.',['ariane1','pslv','gslv','lvm3']],
+ ['Cả ba cường quốc vũ trụ tiếp theo đều mọc từ V-2','Tên lửa đầu tiên của Trung Quốc là R-2 được cấp phép (hiệp định 6/12/1957; chuyên gia Liên Xô rút về tháng 8/1960; DF-1 phóng tháng 11/1960). Trường Chinh 1 và 2 mọc từ tên lửa DF-3/4 và DF-5. Véronique của Pháp phát triển từ V-2 với kỹ sư Đức, dẫn tới Diamant.',['v2','r2','df1','lm1','lm2c','veronique','diamant']]
+];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const byId = Object.fromEntries(R.map(d => [d.id, d]));
+const fmt = (v, dp) => v == null ? '—' : v.toLocaleString('vi-VN', {maximumFractionDigits: dp ?? (v < 1 ? 3 : v < 10 ? 2 : v < 100 ? 1 : 0)});
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kids = {}, pars = {};
+R.forEach(d => { kids[d.id] = []; pars[d.id] = []; });
+E.forEach(([a, b, k, t]) => { kids[a].push({id: b, k, t}); pars[b].push({id: a, k, t}); });
+
+/* ---------- geometry ---------- */
+// piecewise time scale: 1955–1972 gets the most room (most launchers were born then)
+const SEG = [[1940, 0], [1955, 450], [1972, 1402], [2000, 2242], [2028, 3250]];
+const PADX = 24;
+function xOf(y) { for (let i = 1; i < SEG.length; i++) { const [y0, x0] = SEG[i - 1], [y1, x1] = SEG[i]; if (y <= y1) return PADX + x0 + (y - y0) / (y1 - y0) * (x1 - x0); } return PADX + 3250; }
+const W = xOf(2028) + PADX, ROWH = 26, LPAD = 6, TOP = 30, BOT = 28;
+const lanes = []; let yy = TOP;
+LANES.forEach(([id, c, name, sub]) => {
+  const rows = Math.max(...R.filter(d => d.l === id).map(d => d.r)) + 1;
+  const h = LPAD * 2 + rows * ROWH; lanes.push({id, c, name, sub, top: yy, h}); yy += h;
+});
+const H = yy + BOT;
+const laneById = Object.fromEntries(lanes.map(l => [l.id, l]));
+const LEO_MIN = Math.log10(0.008), LEO_MAX = Math.log10(200);
+const yLeo = v => TOP + 20 + (1 - (Math.log10(v) - LEO_MIN) / (LEO_MAX - LEO_MIN)) * (H - TOP - BOT - 70);
+const posTree = d => [xOf(d.y), laneById[d.l].top + LPAD + d.r * ROWH + ROWH / 2];
+const posLeo = d => [xOf(d.y), d.N[3] != null ? yLeo(d.N[3]) : H - BOT - 14];
+
+/* ---------- state ---------- */
+let mode = 'tree', sel = 'v2', hov = null;
+const on = new Set(Object.keys(NAT));
+const P = {}; R.forEach(d => P[d.id] = posTree(d));
+
+/* ---------- draw ---------- */
+const svg = $('#svg'), gut = $('#gut');
+svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+gut.setAttribute('height', H); gut.setAttribute('width', '100%');
+const gBack = el('g', {}, svg), gEdge = el('g', {}, svg), gNode = el('g', {}, svg);
+const ring = el('circle', {class: 'ring', r: 11}, svg);
+
+function drawBack() {
+  gBack.innerHTML = '';
+  if (mode === 'tree') {
+    lanes.forEach((l, i) => { if (i % 2) el('rect', {x: 0, y: l.top, width: W, height: l.h, fill: 'var(--grid)', opacity: .45}, gBack); });
+  } else {
+    [0.01, 0.1, 1, 10, 100].forEach(v => el('line', {x1: 0, x2: W, y1: yLeo(v), y2: yLeo(v), stroke: 'var(--grid)', 'stroke-width': 1}, gBack));
+    el('line', {x1: 0, x2: W, y1: H - BOT - 30, y2: H - BOT - 30, stroke: 'var(--rule)', 'stroke-dasharray': '3 4'}, gBack);
+  }
+  for (let y = 1940; y <= 2020; y += 10) {
+    const x = xOf(y);
+    el('line', {x1: x, x2: x, y1: TOP - 6, y2: H - BOT + 4, stroke: 'var(--rule)', 'stroke-width': 1}, gBack);
+    const t = el('text', {x: x + 4, y: TOP - 12, class: 'tick'}, gBack); t.textContent = y;
+    const b = el('text', {x: x + 4, y: H - 10, class: 'tick'}, gBack); b.textContent = y;
+  }
+  [1955, 1972].forEach(y => { const x = xOf(y); el('line', {x1: x, x2: x, y1: TOP - 2, y2: H - BOT, stroke: 'var(--rule)', 'stroke-dasharray': '2 5'}, gBack); });
+}
+function drawGutter() {
+  gut.innerHTML = '';
+  if (mode === 'tree') {
+    lanes.forEach((l, i) => {
+      if (i % 2) el('rect', {x: 0, y: l.top, width: '100%', height: l.h, fill: 'var(--grid)', opacity: .45}, gut);
+      el('rect', {x: 0, y: l.top + 8, width: 3, height: l.h - 16, fill: `var(--${l.c})`}, gut);
+      const t = el('text', {x: 12, y: l.top + l.h / 2 - (l.sub ? 2 : -4), class: 'lanetxt'}, gut); t.textContent = l.name;
+      if (l.sub) { const s = el('text', {x: 12, y: l.top + l.h / 2 + 12, class: 'lanesub'}, gut); s.textContent = l.sub.length > 22 ? l.sub.slice(0, 21) + '…' : l.sub; }
+    });
+  } else {
+    const t0 = el('text', {x: 12, y: TOP + 4, class: 'lanetxt'}, gut); t0.textContent = 'Sức chở';
+    const t1 = el('text', {x: 12, y: TOP + 18, class: 'lanesub'}, gut); t1.textContent = 'quỹ đạo thấp, thang log';
+    [[0.01, '10 kg'], [0.1, '100 kg'], [1, '1 t'], [10, '10 t'], [100, '100 t']].forEach(([v, s]) => {
+      const t = el('text', {x: 12, y: yLeo(v) + 4, class: 'tick'}, gut); t.textContent = s;
+      el('line', {x1: '85%', x2: '100%', y1: yLeo(v), y2: yLeo(v), stroke: 'var(--rule)'}, gut);
+    });
+    const n = el('text', {x: 12, y: H - BOT - 10, class: 'lanesub'}, gut); n.textContent = 'tên lửa quân sự,';
+    const n2 = el('text', {x: 12, y: H - BOT + 3, class: 'lanesub'}, gut); n2.textContent = 'chưa có số';
+  }
+}
+const nodeEls = {}, edgeEls = [];
+R.forEach(d => {
+  const g = el('g', {class: 'node', tabindex: 0, role: 'button', 'aria-label': d.n}, gNode);
+  el('circle', {class: 'dot', r: 6.5, fill: `var(--${d.c})`}, g);
+  const t = el('text', {class: 'lab', x: 10, y: 4.5}, g); t.textContent = d.n;
+  const ti = el('title', {}, g); ti.textContent = `${d.n} · ${d.ff}`;
+  g.addEventListener('click', () => select(d.id, false));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(d.id, false); } });
+  g.addEventListener('mouseenter', () => { hov = d.id; style(); });
+  g.addEventListener('mouseleave', () => { hov = null; style(); });
+  nodeEls[d.id] = {g, t};
+});
+E.forEach(([a, b, k]) => edgeEls.push({a, b, k, p: el('path', {class: 'edge ' + k}, gEdge)}));
+
+function place() {
+  R.forEach(d => { const [x, y] = P[d.id]; nodeEls[d.id].g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); });
+  edgeEls.forEach(e => {
+    const [x1, y1] = P[e.a], [x2, y2] = P[e.b];
+    const dx = Math.max(30, (x2 - x1) * .5);
+    e.p.setAttribute('d', `M${x1.toFixed(1)},${y1.toFixed(1)} C${(x1 + dx).toFixed(1)},${y1.toFixed(1)} ${(x2 - dx).toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`);
+  });
+  const [sx, sy] = P[sel]; ring.setAttribute('cx', sx); ring.setAttribute('cy', sy);
+  labels();
+}
+function lineage(id) {
+  const s = new Set([id]);
+  const up = [id], dn = [id];
+  while (up.length) { const x = up.pop(); pars[x].forEach(p => { if (!s.has(p.id)) { s.add(p.id); up.push(p.id); } }); }
+  const d2 = new Set([id]);
+  while (dn.length) { const x = dn.pop(); kids[x].forEach(k => { if (!d2.has(k.id)) { d2.add(k.id); s.add(k.id); dn.push(k.id); } }); }
+  return s;
+}
+function style() {
+  const focus = hov || sel, L = lineage(focus);
+  R.forEach(d => {
+    const g = nodeEls[d.id].g;
+    g.classList.toggle('off', !on.has(d.c));
+    g.classList.toggle('dim', on.has(d.c) && !L.has(d.id));
+  });
+  edgeEls.forEach(e => {
+    const hot = L.has(e.a) && L.has(e.b), vis = on.has(byId[e.a].c) && on.has(byId[e.b].c);
+    e.p.classList.toggle('dim', !hot || !vis);
+    e.p.classList.toggle('hot', hot && vis);
+    e.p.style.stroke = hot && vis ? `var(--${byId[e.b].c})` : '';
+  });
+  labels();
+}
+// hide labels that would collide (matters in the payload view); the focused lineage wins
+function labels() {
+  const focus = hov || sel, L = lineage(focus);
+  const order = [...R].sort((a, b) => (L.has(b.id) - L.has(a.id)) || (b.N[3] ?? 0) - (a.N[3] ?? 0));
+  const boxes = [];
+  order.forEach(d => {
+    const [x, y] = P[d.id], w = d.n.length * 6.9 + 12;
+    const b = [x - 7, y - 9, x + w, y + 9];
+    const hit = boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const show = mode === 'tree' || !hit || d.id === focus;
+    nodeEls[d.id].t.style.display = show ? '' : 'none';
+    if (show) boxes.push(b);
+  });
+}
+let anim = 0;
+function setMode(m) {
+  if (m === mode) return; mode = m;
+  $('#m-tree').setAttribute('aria-pressed', m === 'tree'); $('#m-leo').setAttribute('aria-pressed', m === 'leo');
+  drawBack(); drawGutter(); note();
+  const from = {}; R.forEach(d => from[d.id] = P[d.id].slice());
+  const to = {}; R.forEach(d => to[d.id] = m === 'tree' ? posTree(d) : posLeo(d));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now(), dur = reduce ? 1 : 750; cancelAnimationFrame(anim);
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  (function step(now) {
+    const k = ease(Math.min(1, (now - t0) / dur));
+    R.forEach(d => { P[d.id] = [from[d.id][0] + (to[d.id][0] - from[d.id][0]) * k, from[d.id][1] + (to[d.id][1] - from[d.id][1]) * k]; });
+    place();
+    if (k < 1) anim = requestAnimationFrame(step);
+  })(t0);
+}
+function note() {
+  $('#note').textContent = mode === 'tree'
+    ? 'Mỗi làn là một nước hoặc một dòng họ; vị trí ngang là ngày bay lần đầu. Kéo ngang để xem hết. Trục thời gian dãn rộng giai đoạn 1955–1972 (giữa hai vạch chấm).'
+    : 'Chiều cao là khối lượng tối đa đưa được lên quỹ đạo thấp, thang logarit: mỗi vạch gấp 10 lần vạch dưới. N1 (chưa từng vào quỹ đạo) và Starship (số theo công bố) ghi theo thiết kế. Các tên lửa đạn đạo và tên lửa chưa có số nằm ở dải dưới cùng.';
+}
+
+/* ---------- sheet ---------- */
+function linkList(arr, dir) {
+  if (!arr.length) return `<p class="none">${dir === 'up' ? 'Không có tổ tiên trong danh sách này: một thiết kế mới từ đầu.' : 'Chưa có hậu duệ trong danh sách này.'}</p>`;
+  return arr.map(x => `<div class="lk"><span class="kind">${KIND[x.k]}</span><button data-go="${x.id}">${esc(byId[x.id].n)}</button><span class="t">${esc(x.t)}</span></div>`).join('');
+}
+function sheet() {
+  const d = byId[sel];
+  const s = $('#sheet'); s.style.setProperty('--c', `var(--${d.c})`);
+  s.innerHTML = `
+    <div class="who"><i></i>${esc(NAT[d.c].n)} · ${esc(laneById[d.l].sub || laneById[d.l].name)}</div>
+    <h3>${esc(d.n)}</h3>
+    <p class="why">${esc(d.why)}</p>
+    <dl class="facts">
+      <dt>Bay lần đầu</dt><dd>${esc(d.ff)}</dd>
+      <dt>Kích thước</dt><dd>${esc(d.hd)}</dd>
+      <dt>Rời bệ</dt><dd>${esc(d.m)}</dd>
+      <dt>Lực đẩy</dt><dd>${esc(d.f)}</dd>
+      <dt>Sức chở</dt><dd>${esc(d.p)}</dd>
+      <dt>Nhiên liệu</dt><dd>${esc(d.pr)}</dd>
+      <dt>Động cơ</dt><dd>${esc(d.en)}</dd>
+      <dt>Thiết kế</dt><dd>${esc(d.by)}</dd>
+    </dl>
+    <div class="links"><h4>Thừa hưởng từ</h4>${linkList(pars[d.id], 'up')}</div>
+    <div class="links"><h4>Truyền lại cho</h4>${linkList(kids[d.id], 'down')}</div>`;
+  s.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
+}
+function select(id, scroll) {
+  sel = id; hov = null;
+  if (!on.has(byId[id].c)) { on.add(byId[id].c); chips(); }
+  const [sx, sy] = P[sel]; ring.setAttribute('cx', sx); ring.setAttribute('cy', sy);
+  style(); sheet();
+  if (scroll) {
+    const sc = $('#scroller'), x = P[id][0];
+    if (x < sc.scrollLeft + 40 || x > sc.scrollLeft + sc.clientWidth - 160) sc.scrollTo({left: x - sc.clientWidth / 2, behavior: 'smooth'});
+  }
+}
+
+/* ---------- chips ---------- */
+function chips() {
+  const box = $('#chips'); box.innerHTML = '';
+  Object.entries(NAT).forEach(([k, v]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.style.setProperty('--c', `var(--${k})`);
+    b.setAttribute('aria-pressed', on.has(k)); b.innerHTML = `<i></i>${v.n}`;
+    b.addEventListener('click', () => { on.has(k) ? on.delete(k) : on.add(k); if (!on.size) Object.keys(NAT).forEach(x => on.add(x)); chips(); style(); });
+    box.appendChild(b);
+  });
+}
+
+/* ---------- table ---------- */
+let sortK = 'y', sortDir = 1;
+const tv = d => ({n: d.n, c: NAT[d.c].n, y: d.y, h: d.N[0], m: d.N[1], f: d.N[2], leo: d.N[3]});
+function table() {
+  const q = $('#q').value.trim().toLowerCase();
+  const rows = R.filter(d => !q || (d.n + ' ' + NAT[d.c].n + ' ' + d.en + ' ' + d.by).toLowerCase().includes(q))
+    .sort((a, b) => { const A = tv(a)[sortK], B = tv(b)[sortK]; if (A == null) return 1; if (B == null) return -1; return (A > B ? 1 : A < B ? -1 : 0) * sortDir; });
+  $('#tbl tbody').innerHTML = rows.map(d => `<tr data-id="${d.id}" tabindex="0">
+    <td><span class="c" style="--c:var(--${d.c})"></span><span class="nm">${esc(d.n)}</span></td>
+    <td>${esc(NAT[d.c].n)}</td>
+    <td class="r">${Math.floor(d.y)}</td>
+    <td class="r">${fmt(d.N[0], 1)}</td>
+    <td class="r">${fmt(d.N[1], d.N[1] != null && d.N[1] < 100 ? 1 : 0)}</td>
+    <td class="r">${fmt(d.N[2], 0)}</td>
+    <td class="r">${d.N[3] == null ? '—' : fmt(d.N[3]) + (d.uL === 1 ? ' †' : d.uL === 2 ? ' *' : '')}</td></tr>`).join('');
+  $('#tbl tbody').querySelectorAll('tr').forEach(tr => {
+    const go = () => { select(tr.dataset.id, true); $('.stage').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+    tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+}
+document.querySelectorAll('#tbl th').forEach(th => {
+  th.tabIndex = 0;
+  const act = () => {
+    const k = th.dataset.k; sortDir = sortK === k ? -sortDir : (['n', 'c', 'y'].includes(k) ? 1 : -1); sortK = k;
+    document.querySelectorAll('#tbl th').forEach(x => x.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', sortDir > 0 ? 'ascending' : 'descending'); table();
+  };
+  th.addEventListener('click', act); th.addEventListener('keydown', e => { if (e.key === 'Enter') act(); });
+});
+$('#q').addEventListener('input', table);
+
+/* ---------- engines, milestones, stories ---------- */
+$('#cycles').innerHTML = CYCLES.map(([n, t, p]) => `<div class="cyc"><span class="tag">${esc(t)}</span><h3>${esc(n)}</h3><p>${esc(p)}</p></div>`).join('');
+$('#chains').innerHTML = CHAINS.map(c => {
+  const cap = c[c.length - 1], steps = c.slice(0, -1);
+  return `<div class="chain">${steps.map((s, i) => `${i ? '<span class="arr">→</span>' : ''}<span class="step">${esc(s[0])} <small>${esc(s[1])}</small></span>`).join('')}<span class="cap">${esc(cap)}</span></div>`;
+}).join('');
+$('#etbl tbody').innerHTML = ENG.map(e => `<tr style="cursor:default"><td><span class="nm">${esc(e[0])}</span></td><td><span class="ctag">${esc(e[1])}</span></td><td>${esc(e[2])}</td><td class="r">${esc(e[3])}</td><td class="r">${esc(e[4])}</td><td class="r">${esc(e[5])}</td><td class="r">${esc(e[6])}</td><td>${esc(e[7])}</td></tr>`).join('');
+$('#milelist').innerHTML = MILES.map(([d, t]) => `<div class="mile"><span class="d">${esc(d)}</span><p>${esc(t)}</p></div>`).join('');
+$('#storylist').innerHTML = STORIES.map(([h, p, ids]) => `<article class="story"><h3>${esc(h)}</h3><p>${esc(p)}</p><div class="go">${ids.map(i => `<button data-go="${i}">${esc(byId[i].n)}</button>`).join('')}</div></article>`).join('');
+$('#storylist').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { select(b.dataset.go, true); $('.stage').scrollIntoView({behavior: 'smooth', block: 'start'}); }));
+
+$('#m-tree').addEventListener('click', () => setMode('tree'));
+$('#m-leo').addEventListener('click', () => setMode('leo'));
+
+drawBack(); drawGutter(); note(); chips(); place(); style(); sheet(); table();
+</script>
