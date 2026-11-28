@@ -29,6 +29,13 @@
       "stats": [["6,8 m", "Cao", "Height"], ["5.712 kg", "Lúc phóng", "At launch"], ["885 W", "3 pin hạt nhân", "3 RTGs"]]
     },
     {
+      "slug": "vostok-1-gagarin", "src": "vostok-live", "thumb": "vostok", "kind": "rocket", "year": 1961,
+      "name": "Vostok 1 · Gagarin",
+      "vi": "R-7 thêm tầng 3 đưa Gagarin lên quỹ đạo. Mổ xẻ khoang cầu và ghế phóng, tầng 3 châm lửa trong giàn ống, rồi đường về: hãm, kẹt tách khoang, nhảy dù từ 7 km.",
+      "en": "The R-7 with a third stage puts Gagarin in orbit. Open the sphere and the ejection seat, watch Block E light inside its truss, then the way home: the retro-burn, the stuck separation, the bail-out at 7 km.",
+      "stats": [["38,4 m", "Cao", "Height"], ["287 t", "Lúc rời bệ", "At liftoff"], ["12/04/1961", "Phóng", "Launch"]]
+    },
+    {
       "slug": "saturn-v-apollo-11", "src": "saturnv-live", "thumb": "saturnv", "kind": "rocket", "year": 1969,
       "name": "Saturn V · Apollo 11",
       "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",

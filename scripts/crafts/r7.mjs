@@ -341,7 +341,12 @@ export function buildR7(opts = {}) {
   for (const k of ['lox', 'ker', 'ball', 'vent', 'eng', 'vern', 'rudder', 'tna', 'tie']) anchors['so_' + k] = boosters[0].anchors[k]
 
   // ======================================================================= the nose: adapter (antennas inside) + cap, PS-1
+  // (opts.top === 'none': the 8K72K Vostok-K, whose upper stack scripts/crafts/vostok-k.mjs builds on the core top)
   const N = R7.nose
+  if (opts.top === 'none') {
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+    return { root, groups: G, boosters, engines, tanks, anchors, cap: null, ps: null }
+  }
   {
     const pts = range(N.y0, N.split, 32).map(y => [coreR(y), y])
     add(G.nose, 'Nose adapter (perekhodnoy otsek)', lathe(pts), M.noseSkin)
