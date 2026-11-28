@@ -310,3 +310,102 @@ Launch pad azimuth 105°; roll program **T+2 → T+15 s** turns the Atlas ≈30�
   T+580 (published ~T+578). Ground range stretched ×1,038 to land at the published 487 km.
 - Atmosphere: two-layer exponential (H 9 km below 10 km, 6,6 km above): one layer gave ~8 g at entry.
 - Main canopy release at splash and its lying on the water: shown, timing MÔ HÌNH.
+
+---
+
+## 6. Atlas LV-3B geometry + MA-6 ascent numbers (research 28/11)
+
+**Method.** The only dimensioned primary drawings found are MA6R fig. 4-3/4-11 (outline: 67 ft 4 in, 10 ft, 16 ft, 2 ft 3 in) and **SP45 fig. 5-4** (three-view of the basic Atlas D, near to scale, no dimensions). [E] values were measured in pixels on the 300-dpi SP45 side view, calibrated **vertically** by 67 ft 4 in (cone top → nozzle exits = 1,141 px = **16.95 px/ft**). Its horizontal scale (10-ft cylinder = 164 px = 16.4 px/ft) agrees within 3 %, and the 16-ft fairing span measures 15.8 ft ✓. Treat [E] as ±0.3 m. No Convair station table was found; the only station number found is the **rate-gyro package at Atlas station 991** (SP45).
+
+### 6a. Tank (sustainer section), top → bottom
+| Item | Value | Flag |
+|---|---|---|
+| Construction | welded **stainless sheet 0.048 → 0.015 in = 1.22 → 0.38 mm** thick, monocoque, pressure-stabilised (settles the thickness [?] in §3) | [S] SP45 |
+| Tank length | "approximately **50 ft** (15.2 m)" | [S] SP45 |
+| Forward end | thin **dome** carrying the **LOX boil-off valve**; dome base joins the cone | [S] SP45 |
+| Cone top diameter | "approximately **70 in** = 1.78 m" (drawing ≈66 in) | [S] SP45 · [E] |
+| Cone (frustum) length, 70 in → 120 in | **≈11.7 ft = 3.58 m** (MA6R fig. 4-3 outline gives ≈12.5 ft = 3.8 m); half-angle ≈ atan(25/140) ≈ **10°** | [E] SP45 · [E] MA6R · [D] |
+| Adapter on the cone top | 70-in tank ring → **74.5-in** clamp ring over **4 ft 3 in = 1.30 m**: a slightly *flared* (opening upward) frustum | [S] §3 · [D] |
+| Top dome rise above the cone ring | ≈1.5 ft = 0.45 m (hidden inside the adapter) | [E] |
+| **Constant 10-ft cylinder** | from the cone joint (**3.58 m** below the adapter joint) to the thrust ring (**15.82 m**): **≈40.2 ft = 12.25 m** | [E] |
+| **Intermediate bulkhead** (LOX above, RP-1 below) | "hemispherical diaphragm"; drawn **convex upward into the LOX tank** and flatter than a hemisphere: equator ≈**37.8 ft = 11.5 m**, crown ≈**34.5 ft = 10.5 m** below the adapter joint (rise ≈1.0 m) | [S] shape SP45 · [E] position · [?] true rise |
+| Insulation bulkhead | foam layer + thin steel membrane just under the intermediate bulkhead. **Removed from 109-D** at the Cape after fuel soaked into it (tanking test, 30 Jan 1962) → **do not model it on MA-6** | [S] SP45 |
+| Thrust ring / aft end of cylinder | **≈51.9 ft = 15.8 m** below the adapter joint. Below it the tank ends in a **cone "tapering to a point"** (the sustainer thrust cone, inside the booster section) | [S] SP45 · [E] |
+| Slosh baffles | annular, in both tanks | [S] SP45 |
+| Volume check | LOX: frustum (h 3.58, R 1.52, r 0.84 m) **16.2 m³** + cylinder 7.95 m × 7.31 m² **58.1** − bulkhead dome ≈5.1 → **≈69 m³** (75.8 t LOX needs 66.5 m³). RP-1: 4.29 m × 7.31 **31.4** + dome 5.1 + thrust cone ≈3.7 → **≈40 m³** (33.8 t needs 41.7 m³) ✓ geometry and loads agree | [D] |
+
+### 6b. Booster section, engines, verniers
+| Item | Value | Flag |
+|---|---|---|
+| Booster section length (thrust ring → nozzle exits) | **≈15.4 ft = 4.7 m**; skirt/fairing bottom ≈**12.0 ft = 3.66 m** below the ring | [E] · sum check 3.58 + 12.25 + 4.69 = 20.52 m = 67 ft 4 in ✓ [D] |
+| Nozzles below the skirt | MA6R fig. 4-3/4-11: **2 ft 3 in = 0.69 m** (read as nozzle protrusion below the skirt line); SP45 drawing ≈3.2 ft | [S] · [?] interpretation |
+| Fairing span | **16 ft = 4.88 m** over the two nacelles; outline flares from ≈12.7 ft at the ring to 16 ft about 8 ft below it, then runs straight down | [S] MA6R · [E] |
+| Mid-height joint (heat shield / thrust-structure line) | ≈6.4 ft = 1.95 m below the ring | [E] |
+| **Booster plane** | both LR89 chambers on the vehicle **Y axis**, with the sustainer between them on the centreline | [S] SP45 fig. 5-4 view looking forward |
+| Booster chamber spacing (centre to centre) | **≈9.7 ft = 2.96 m** (each ≈1.48 m off the axis); nacelle width ≈1.7 m | [E] |
+| Separation | booster section latched to the **thrust ring** by a pneumatically released mechanism; it slides aft along **jettison tracks** (guide rails) past the sustainer. A **radiation shield** covers the aft section. The 5 titanium helium spheres go with it | [S] SP45 |
+| **Verniers LR101** | 2, **on the X axis (90° from the booster plane)**, gimballed outside the skin at the **extreme aft end of the cylinder** (thrust-ring level); swing ≈**140° in pitch, 50° in yaw**; 1,000 lbf and 54 lb each | [S] SP45, EH |
+| Gimbal limits | boosters **±5°** pitch/yaw; sustainer **±3°** | [S] SP45 |
+| LR89 (MA-2 boosters) | **154,000 lbf SL each** (SP45); 150–163 klbf in other sources; Pc **580 psia**, ε **8**, MR 2.21 | [S] SP45, EH · [?] exact thrust |
+| LR105 (sustainer) | **57,000 lbf SL** (SP45) / 58,876 (EH); vac ≈81.7 klbf; Pc **696 psia**, ε **25**, MR 2.25 | [S] SP45, EH (Pc and ε from the E/F-era table [?]) |
+| LR89 nozzle exit Ø | **≈1.06 m (42 in)**: C_F(SL) ≈ 1.75 − 8×14.7/580 = 1.55; A_t = 154,000/(580×1.55) = 172 in² (throat Ø 14.8 in); A_e = 8 A_t → exit Ø 41.8 in. Drawing ≈1.2 m (outer bell) | [D] · [E] |
+| LR105 nozzle exit Ø | **≈1.14 m (45 in)**: A_t = 81,700/(696×1.86) = 63 in²; A_e = 25 A_t = 1,578 in² → 44.8 in. Drawing ≈1.2 m | [D] · [E] |
+| Engine lengths | AX: LR89-5 3.40 m, LR105-5 2.70 m (whole engine). AX also gives the LR105 a "3.05 m diameter", which is the vehicle's diameter and is wrong for the engine | [?] AX |
+| LR101 nozzle | small bell, exit ≈0.2–0.25 m; no source | [E] / [?] |
+
+### 6c. Pods and external fairings
+| Item | Value | Flag |
+|---|---|---|
+| Pod azimuth | "attached to the tank skin **90° around the tank from the verniers**" → the pods sit **in the booster plane (Y axis)**, on opposite sides | [S] SP45 |
+| **Upper equipment pod** (+Y side, same side as the raceway) | long narrow fairing from ≈**28.6 ft (8.7 m)** below the adapter joint (tapered nose) down into the booster fairing at the thrust ring: **≈7 m** long, full section from ≈9.7 m; stands **≈1.25 ft = 0.38 m** proud | [E] |
+| **Lower "stub" pod** (−Y side) | from ≈**40 ft (12.2 m)** below the joint down to the ring: **≈3.6 m** long, also ≈0.38 m proud | [E] (MA6R fig. 4-3 stub pod ≈7 ft [E]) |
+| Pod width (around the tank) | not dimensioned; ≈0.5–0.6 m from photos | [E] |
+| **Electrical and plumbing fairing (raceway)** | runs down the +Y side from the tank top (outside the cone) to the upper pod | [S] SP45 fig. 5-4 |
+| LOX-tank pressurisation line fairing | small box fairing just below the cone/cylinder joint, on the same side | [S] SP45 |
+| **LOX line** | external duct alongside the RP-1 tank on the +Y side, from the bulkhead area down to the engines | [S] SP45 fig. 5-4 |
+| Ground-service disconnects, fuel fill/drain | on the aft body near the X axis (umbilical side) | [S] SP45 |
+
+### 6d. Masses (flight model)
+| Item | Value | Flag |
+|---|---|---|
+| Atlas D (ICBM) | gross **264,235 lb**; booster section at burnout **7,040 lb**; sustainer at burnout **7,700 lb** | [S] EH |
+| MA-6 liftoff | AX 117,730 kg, WP ≈120 t. **≈118.7 t** is the value that fits MA6R's 6.7 g at BECO, 1.4 g after BECO and 7.7 g at SECO (below) | [S] / [D] |
+| Propellant | total ≈**242,000 lb ≈ 110 t**; at MR ≈2.25 → **LOX ≈75.8 t (167,000 lb), RP-1 ≈33.8 t (74,500 lb)** | [D] (1,519 lb/s × 129.6 s + 277 lb/s × 171.8 s) |
+| Engine flows | boosters 2 × 154 klbf / 248 s = **563 kg/s**; sustainer ≈**119–121 kg/s**; verniers ≈4 kg/s | [D] |
+| **Mass at BECO** | F_vac ≈ 1.585 + 0.363 + 0.009 MN = 1.957 MN; at 6.7 g → **≈29.8 t (65,700 lb)** | [D] |
+| After staging | 29.8 − 3.19 = **26.6 t** → 372 kN / 26.6 t = **1.43 g** (MA6R: "1.4 g") ✓ | [D] |
+| Tower jettison | ≈0.5 t (escape tower + motor) | [E] |
+| **Mass at SECO** | 372 kN / 7.7 g = **≈4.9 t** (sustainer 3.49 t + spacecraft 2,987 lb = 1.35 t + residuals) ✓ | [D] |
+
+### 6e. MA-6 ascent: published + modelled
+Published: roll **T+2 → T+15 s** (≈30°, 105° → 75°), then the pitch program to BECO. Nominal (fig. 4-4): **BECO 130 s, staging 134 s, start of guidance 156 s, SECO 301 s**. Actual: **BECO 129.6 s**, booster section gone ≈3–4 s later; ground steering began at **155 s** (60 % pitch-up for 10 s, 23 % yaw right for 5 s), ≤10 % after that; sustainer hydraulic pressure dropped from T+192 (ASIS switch 2 tripped at T+265.1, no abort) [S MA6R, SP45]. **Acceleration: 1 → 6.7 g at BECO, 1.4 → 7.7 g at SECO**; the BECO thrust decay took ≈½ s; max q ≈982 lb/ft² = 47 kPa [S MA6R]. Pre-flight NASA release: staging at "about **40 mi (64 km)** altitude, about 115 mi from the pad" [?] (search snippet only; 115 mi = 185 km looks too far).
+
+Model [D]: 2-D point mass, rotating Earth, exponential atmosphere, C_D·A = 0.35 × 7.3 m². Pitch angle from vertical ramps linearly 0 → 79.7° over T+15 → 129.6 s, then linearly to 97.2° at SECO, fitted to hit 161.0 km and γ −0.047° at SECO. This is a **MODEL, not the published programme**:
+
+| Event | T+ s | Alt km | V inertial m/s | V Earth-rel m/s | γ ° | Downrange km | g |
+|---|---|---|---|---|---|---|---|
+| Max q (model 41.6 kPa; published 47 kPa) | ≈66 (WP ≈84) | — | — | — | — | — | — |
+| **BECO** | 129.6 | **≈65** | **≈3,040** | ≈2,670 | ≈20.6 | **≈128** | 6.7 |
+| Tower jettison | 153.4 | **≈88** | ≈3,320 | ≈2,930 | ≈16.3 | ≈198 | ≈1.5 |
+| **SECO** | 301.4 | 161.0 [S] | **≈7,825** (pub. 7,843 [S]) | ≈7,420 | −0.047 [S] | **≈910** | 7.8 (pub. 7.7) |
+
+A slower early pitch-over (exponent 1.3–1.6 on the boost-phase ramp) moves BECO to 69–73 km and 111–119 km downrange, but it undershoots the SECO speed by 110–210 m/s, so the linear ramp fits better. Insertion point [D]: 910 km from LC-14 along azimuth ≈75° → **≈30.3° N, 71.4° W**, ≈640 km WSW of Bermuda (Bermuda tracking began at 00:03:02). The 21°20′ N 68°40′ W splashdown is already in §3a.
+
+### 6f. 109-D finish, LC-14 geometry
+| Item | Value | Flag |
+|---|---|---|
+| 109-D paint/lettering | no source found. Desk and display **models** (JFK Library, NASM) show "UNITED STATES" painted vertically (black or red). That is **not proof for the flight vehicle**: check NASA photo S62-00380 and the OSU Friendship 7 collection before adding any lettering | [?] |
+| **Service tower (gantry)** | **154 ft 8 in = 47.1 m**, 14 movable decks, trapezoidal steel frame; rolls **≈300 ft (91 m)** away before launch | [S] CCSM |
+| **Umbilical mast (Mercury era)** | **84 ft 6 in = 25.8 m above the launch stand** (the 101-ft tower came with the 1963–65 Agena rebuild) | [S] CCSM |
+| Launch stand | **60 × 78 ft (18.3 × 23.8 m)**; approach **ramp 24 ft wide, 92 ft long, rising to 22 ft (6.7 m)** at the stand | [S] CCSM |
+| Flame deflector / bucket | not described. The stand's 22-ft height leaves room for the exhaust trench | [?] |
+| Blockhouse | 750 ft (229 m) from the stand, 60 ft (18 m) diameter (confirms §4b) | [S] CCSM |
+| Mercury pad changes (1959–60) | emergency egress tower, gantry modified for the escape tower, white room | [S] CCSM |
+
+**Sources (§6).**
+- **MA6R** (re-read): NASA-TM-108605 PDF https://ntrs.nasa.gov/api/citations/19930074071/downloads/19930074071.pdf: fig. 4-3, 4-4, 4-11 (pp. 46, 49), Tables 6-I and 6-II, §9 g-levels, §12 pilot report.
+- **SP45**: NASA SP-45, *Mercury Project Summary* (1963), ch. 5 "Launch-vehicle performance", pp. 84–101, fig. 5-4 three-view https://ntrs.nasa.gov/citations/19630012071
+- **EH**: AEHS, *U.S. Manned Rocket Propulsion Evolution* pt. 5 https://enginehistory.org/Rockets/RPE05/RPE05.shtml
+- **AX**: Astronautix LR89-5 http://www.astronautix.com/l/lr89-5.html · LR105-5 http://www.astronautix.com/l/lr105-5.html · Atlas D http://www.astronautix.com/a/atlasd.html
+- **CCSM**: Cape Canaveral Space Force Museum, Launch Complex 14 https://ccspacemuseum.org/facilities/launch-complex-14/
+- Not reached: spacelaunchreport.com; heroicrelics.org (connection refused); the MA-7 postlaunch memorandum on the JSC history portal (link now redirects); the MA-6 press kit on corpora.tika.apache.org (DNS failed). The model script was a scratch file and is not kept in the repo.
