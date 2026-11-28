@@ -10,6 +10,10 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 4 | V-2 (A4) | CDKG-01 | 29/12 | bơm tua-bin chạy hơi H2O2, buồng đốt 18 cốc phun, cánh lái graphit | xong 28/11 |
 | 5 | R-7 + Sputnik 1 | CDKG-02 | 05/01 | 4 khối đẩy bên tách "chữ thập Korolev", tàu nằm trên tầng lõi | xong 28/11 |
 | 6 | Saturn V + Apollo LM | CDKG-04/05 | 02/2027 | (đã có MX-01) LM: tầng hạ/tầng lên tách nhau trên Mặt Trăng | xong 28/11: LM (hạ cánh + mổ xẻ + cất cánh) và Saturn V AS-506 (bệ LC-39A, 3 tầng, bỏ tháp, TLI, quay đầu ghép nối, kéo Eagle ra) |
+| 6a | Vostok-K (8K72K) + Vostok 1 | CDKG-02 | 05/01 | lõi R-7 + tầng 3 Blok E đốt xuyên giàn, tàu Vostok 3KA, ghế phóng, mô-đun không tách khi về | đang nghiên cứu 28/11 |
+| 6b | Mercury-Redstone + Atlas LV-3B | CDKG-03 | 12/01 | tháp thoát hiểm, bình giãn nở "bóng bay" của Atlas, 1½ tầng | |
+| 6c | Titan II GLV + Gemini | CDKG-03 | 12/01 | nhiên liệu tự bốc cháy, ghế phóng thay tháp, hai tàu gặp nhau | |
+| 6d | N1 + LK | CDKG-04 | 02/2027 | 30 động cơ NK-15, hệ KORD, bình cầu, vì sao nổ 4 lần | |
 | 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | |
 | 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |
 | 9 | Venera 13 | HS-07 | 22/02 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
