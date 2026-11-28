@@ -46,6 +46,9 @@ def build(col=None, name='R7', variant='ps'):
     if variant == 'soyuz':                     # Soyuz-2.1a crewed (Soyuz MS): truss, Block I, fairing with grid fins, SAS tower
         _soyuz_top(add, nose_z0, ring, dark, name)
         cone = None
+    elif variant == 'vostok':                  # Vostok-K 8K72K (12 Apr 1961): truss, Block E, adapter, Vostok fairing (~38.4 m)
+        _vostok_top(add, nose_z0, ring, dark, name)
+        cone = None
     elif variant == 'ps':                      # PS-1 fairing: plain cone, blunt tip
         cone = [(R_CORE_HI * (1 - k / 20) + 0.06 * (k / 20), nose_z0 + (H_TOT - 0.08 - nose_z0) * k / 20) for k in range(21)] + [(0.0, H_TOT)]
     else:                                      # 8K71 warhead: long blunted cone + skirt
@@ -135,3 +138,39 @@ def _soyuz_top(add, z0, ring, dark, name):
     for k in range(6):                         # escape-motor nozzles canted out
         a = 2 * math.pi * k / 6; n = add(C.nozzle(f'{name}_SASNoz{k}', 0.0, 0.08, 0.22, dark)); n.location = (0.40 * math.cos(a), 0.40 * math.sin(a), zs1 - 0.95)
     return zt
+
+
+# ---- Vostok-K (8K72K) upper part, REFERENCES.md section 6 [E: truss height + strut count from photos; fairing profile
+#      from the VDNKh replica; core kept at the 8K71PS length, so the total is ~37.9 m against 38.36 m real]
+def _vostok_top(add, z0, ring, dark, name):
+    white = C.weather(C.mat('VKK_White', (0.84, 0.84, 0.82), 0.4, 0.05), scale=1.5, amount=0.14, dark=(0.66, 0.66, 0.64))
+    grey = C.weather(C.mat('VKK_Grey', (0.64, 0.65, 0.63), 0.45, 0.12), scale=1.2, amount=0.18, dark=(0.44, 0.44, 0.43))
+    truss = C.mat('VKK_Truss', (0.12, 0.12, 0.12), 0.5, 0.6)
+    RE, LE, HT = 1.28, 2.84, 1.35                  # Block E radius (2.56 m), length; truss height
+    zt0, zt1 = z0, z0 + HT
+    add(C.lathe(name + '_VTRing0', [(R_CORE_HI - 0.06, zt0), (R_CORE_HI - 0.01, zt0), (R_CORE_HI - 0.01, zt0 + 0.1), (R_CORE_HI - 0.06, zt0 + 0.1)])).data.materials.append(truss)
+    add(C.lathe(name + '_VTRing1', [(RE - 0.05, zt1 - 0.1), (RE, zt1 - 0.1), (RE, zt1), (RE - 0.05, zt1)])).data.materials.append(truss)
+    for k in range(16):                            # open tube lattice: the third stage lights inside it before core cutoff
+        a0 = 2 * math.pi * k / 16; a1 = a0 + math.pi / 16 * (1 if k % 2 else -1)
+        p0 = ((R_CORE_HI - 0.04) * math.cos(a0), (R_CORE_HI - 0.04) * math.sin(a0), zt0 + 0.08); p1 = ((RE - 0.03) * math.cos(a1), (RE - 0.03) * math.sin(a1), zt1 - 0.08)
+        add(C.cyl(f'{name}_VStrut{k}', p0, p1, 0.04, truss, 8))
+    add(C.nozzle(name + '_RD0109', zt0 + 0.12, 0.37, 0.95, bpy.data.materials['R7_Nozzle']))
+    for k in range(4):                             # 4 steering nozzles
+        a = math.radians(45 + 90 * k); n = add(C.nozzle(f'{name}_VSteer{k}', zt0 + 0.45, 0.07, 0.3, bpy.data.materials['R7_Nozzle']))
+        n.location = (0.78 * math.cos(a), 0.78 * math.sin(a), 0)
+    zb0, zb1 = zt1, zt1 + LE
+    add(C.lathe(name + '_BlockE', [(RE, zb0), (RE, zb1)])).data.materials.append(grey)
+    for z in (zb0 + 0.05, zb0 + 1.3, zb1 - 0.05):
+        add(C.lathe(name + '_BERing', [(RE + 0.004, z - 0.04), (RE + 0.014, z - 0.02), (RE + 0.014, z + 0.02), (RE + 0.004, z + 0.04)])).data.materials.append(ring)
+    RF = 1.35; za = zb1 + 0.55; zc = za + 2.9; ztip = zc + 3.7
+    prof = [(RE, zb1), (RF, za), (RF, zc)] + [(RF * math.cos(math.pi / 2 * k / 14) ** 0.9 * (1 - 0.12 * k / 14) + 0.0, zc + (ztip - zc) * math.sin(math.pi / 2 * k / 14)) for k in range(1, 15)]
+    prof[-1] = (0.0, ztip)
+    f = add(C.lathe(name + '_VFairing', prof)); f.data.materials.append(white)
+    add(C.lathe(name + '_VFSeam', [(RF + 0.004, za - 0.03), (RF + 0.012, za), (RF + 0.004, za + 0.03)])).data.materials.append(ring)
+    # round window in the fairing over the ejection hatch (closed by a cover; dark disc)
+    import bmesh
+    from mathutils import Vector
+    zc0 = za + 1.9
+    w = add(C.lathe(name + '_VFWin', [(0.0, 0.0), (0.45, 0.0), (0.48, -0.01)], 64)); w.data.materials.append(dark)
+    w.location = (RF + 0.006, 0, zc0); w.rotation_mode = 'QUATERNION'; w.rotation_quaternion = Vector((1, 0, 0)).to_track_quat('Z', 'Y')
+    return ztip

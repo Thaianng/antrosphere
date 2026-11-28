@@ -2,7 +2,7 @@
 themselves), photo credit, size/date cards in the house style, an optional chapter card and whip-pan smears in/out.
 
 A shot list is a JSON file: [{"t0":..,"t1":.., "layers":[{"img":path,"box":[x,y,w,h] (frame px, optional = fit full),
-"z0":1.0,"z1":1.08,"c0":[0.5,0.5],"c1":[0.5,0.45],"fade":[a,b] (optional)}], "credit":str, "cards":[[t0,t1,big,small,x,y]],
+"z0":1.0,"z1":1.08,"c0":[0.5,0.5],"c1":[0.5,0.45],"fade":[a,b] (optional),"dim":0.4 (optional)}], "credit":str, "cards":[[t0,t1,big,small,x,y]],
 "labels":[[t0,t1,text,x,y,anchor]], "chapter":[t0,t1,"CHƯƠNG 5","Cú lật…"], "whip_in":0.3, "whip_out":0.4}]
 A layer may instead be a frame sequence: {"vid":"dir/n%05d.png","vt0":32.4,"at":415.1,"aspect":1.333,"trim":6} (see vframe).
 
@@ -11,7 +11,7 @@ import os, json, argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 ap = argparse.ArgumentParser(); ap.add_argument('shots'); ap.add_argument('dst'); ap.add_argument('--font', required=True)
-ap.add_argument('--fps', type=int, default=24); ap.add_argument('--res', type=int, nargs=2, default=[1920, 1080])
+ap.add_argument('--fps', type=int, default=24); ap.add_argument('--res', type=int, nargs=2, default=[1920, 1080]); ap.add_argument('--at', type=float, nargs='+', help='only these film times (test stills t<T>.png)')
 a = ap.parse_args(); W, H = a.res; SS = 2
 CYAN = (120, 215, 255)
 def font(px, wt=600):
@@ -51,6 +51,7 @@ def layer(canvas, L, u):
     x0 = cx * iw - vw / 2; y0 = cy * ih - vh / 2
     if fit != 'contain': x0 = min(max(x0, 0), iw - vw); y0 = min(max(y0, 0), ih - vh)
     crop = im.transform((bw, bh), Image.AFFINE, (vw / bw, 0, x0, 0, vh / bh, y0), resample=Image.BICUBIC, fillcolor=None)
+    if L.get('dim'): crop = Image.eval(crop, lambda v, k=L['dim']: int(v * k))   # 'dim': darken this layer (0-1)
     if fit == 'contain':                                        # only the photo itself, not the black padding
         m = Image.new('L', im.size, 255).transform((bw, bh), Image.AFFINE, (vw / bw, 0, x0, 0, vh / bh, y0), resample=Image.BILINEAR, fillcolor=0)
         canvas.paste(crop, (bx, by), m)
@@ -100,8 +101,8 @@ def frame(sh, T):
 os.makedirs(a.dst, exist_ok=True); i = 0
 shots = json.load(open(a.shots, encoding='utf-8'))
 T0 = shots[0]['t0']; N = int(round((shots[-1]['t1'] - T0) * a.fps))
-for i in range(N):
-    T = T0 + i / a.fps; out = os.path.join(a.dst, f'f{i:04d}.png')
+for i, T in (enumerate(a.at) if a.at else ((i, T0 + i / a.fps) for i in range(N))):
+    out = os.path.join(a.dst, f't{T:.2f}.png' if a.at else f'f{i:04d}.png')
     if os.path.exists(out): continue
     sh = next((s for s in shots if s['t0'] <= T < s['t1']), shots[-1]); _T[0] = T
     frame(sh, T).save(out)

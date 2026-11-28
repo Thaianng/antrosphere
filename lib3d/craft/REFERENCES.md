@@ -1,4 +1,4 @@
-# Craft reference sheets: Sputnik 1, V-2, R-7 8K71PS, Vanguard TV-3
+# Craft reference sheets: Sputnik 1, V-2, R-7 8K71PS, Vanguard TV-3, Vostok 3KA, Vostok-K, Sputnik 2, Luna 3, Explorer 1, Sputnik 3
 
 Compiled 2026-11-26 for the procedural Blender models in `lib3d/craft/`.
 All dimensions are in **metres** unless noted. Station "Z" means distance along the
@@ -234,9 +234,294 @@ Sources: https://en.wikipedia.org/wiki/Vanguard_(rocket) · https://en.wikipedia
 
 ---
 
+## 5. Vostok 3KA (Vostok 1, Gagarin), 12 Apr 1961
+
+> Added 2026-11-28 for CDKG-02. Two modules: the spherical **descent module (SA, "Sharik")** and the biconic **instrument module (PA)**, held together by 4 steel straps. Local photos are in `ref/vostok/`. `vostok1_spacecraft_01.jpg` shows the Energia museum hardware: straps, cable duct, gas bottles and louvres all clearly visible. Use it as the master look reference.
+
+### Dimensions
+
+| Item | Value | Flag | Source / note |
+|---|---|---|---|
+| Overall length, without antennas | **4.40** | [S][!] | ru.wikipedia, sovkos.ru (4.4 m). en.wikipedia infobox gives 4.55; that probably includes the TDU nozzle or antenna stubs. Use 4.40. |
+| Max diameter (PA joint ring) | **2.43** | [S] | all sources |
+| Total mass (Vostok 1, 3KA No. 3) | **4,725** kg | [S][!] | Wikipedia 4,730. astronautix lists 3KA s/n 1 at 4,700 and s/n 2 at 4,695. Use about 4.73 t. |
+| With the third stage (Block E) attached | 6.17 t, **7.35** long | [S] | ru.wikipedia |
+| **SA** outer diameter | **2.30** | [S] | all sources |
+| SA pressure hull (Al alloy) | 2.20 | [S] | sovkos.ru: the hermetic sphere is 2.2 m and the heat shield brings it to 2.3 m |
+| SA mass | 2,460 kg | [S] | |
+| SA volume / free volume | 5.2 / 1.6 m³ | [S] | sovkos.ru, Sotheby's (1.6 m³) |
+| Heat shield thickness | **0.03 to 0.18**, varying around the sphere | [S] | Sotheby's lot 1 (3KA-2). It is thickest on the side that leads during re-entry, which is the PA side, because the CG is offset. |
+| Heat shield mass | 837 kg | [S][!] | en.wikipedia. The 1.3 to 1.5 t figure in astronautix and ru.wikipedia is the preliminary-design estimate. |
+| **PA** length | **2.25** | [S] | sovkos.ru, en.wikipedia |
+| PA max diameter | **2.43** (where the two cones meet) | [S] | |
+| PA mass | 2,270 kg | [S] | |
+| PA shape | **Two truncated cones joined base to base**. The forward cone is concave on the SA side and cradles the sphere. The aft cone has a **cylindrical niche for the TDU-1**. | [S] | sovkos.ru |
+| PA join station | The widest ring sits about **0.55 to 0.65** below the PA forward face, so the forward cone is short and steep and the aft cone is long | [E] | Scaled from `vostok1_spacecraft_01.jpg` |
+
+### Profile stations (Z from the TDU nozzle exit, Z=0; spacecraft axis vertical)
+
+| Station | Z | Note | Flag |
+|---|---|---|---|
+| TDU-1 nozzle exit | 0.00 | small bell inside a short conical skirt | [E] |
+| PA aft face (cone tip ring) | about 0.25 | diameter about 0.8 | [E] |
+| PA widest ring (2.43) | about 1.60 | | [E] |
+| PA forward face / SA seat | about 2.20 | SA sits about 0.1 into the concave seat | [D/E] |
+| SA centre | about 3.25 | | [D] |
+| SA top pole | 4.40 | | [S total] |
+
+### SA hatches, windows, Vzor
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Hatch count | **3**: technological (ground-servicing), entry/ejection, parachute | [S] | Sotheby's, sovkos.ru, RGANTD drawing notes |
+| Hatch size | **all three 1.0 m clear opening** ("диаметр в свету 1 м") | [S][!] | sovkos.ru, RGANTD (drawings). The planetarium exhibit with unequal hatches is reportedly not a real SA. The model-kit figure of 3 ft 3.7 in (1.01 m) agrees. Outer lid diameter about 1.1 to 1.15 including the heat-shield lip [E]. |
+| Hatch positions | All three are in the **upper hemisphere** (away from the PA). The technological hatch is on the **cosmonaut's feet side**. The **entry/ejection hatch is directly opposite it**, above the cosmonaut's head and inclined so the seat ejects up and out. The **parachute hatch** is near the top pole, between the two. | [S] layout / [E] angles | astroexperiment.ru via search, sovkos.ru. Each hatch centre is at a polar angle of about 40 to 55° from the top pole [E]. |
+| Removable lids | The entry and parachute lids are **jettisoned** by pyros (before ejection and before chute deployment) | [S] | sovkos.ru |
+| Windows | **3 portholes**: one in the entry-hatch lid (above the head), one in the technological-hatch lid (at the feet, carrying the Vzor), one in the shell itself at the side | [S][!] | Sotheby's, sovkos.ru. astronautix and ru.wikipedia say "two" because they count only the head and feet windows. Window clear diameter about 0.20 to 0.25, with a thick bolted frame ring [E]. |
+| Vzor (optical orientator) | On the **floor port (technological-hatch lid)**. It has a central view field plus a **mirrored annulus with 8 sight ports in a ring**. Outside it reads as a round glazed boss about 0.30 to 0.35 across, slightly proud of the shield. | [S] design / [E] size | astronautix, ru.wikipedia, Patriot museum notes |
+
+### Straps, cable, antennas
+
+- **4 steel straps** (бандажи) hold the SA down onto the PA, each closed by a pyro lock. They separate at retrofire+about 10 s [S: astronautix "four metal bands", ru.wikipedia "металлических лент и пиротехнических замков"]. They run along meridians over the sphere from the PA ring and meet at a fitting near the top. Width is about 0.06 to 0.08 and they stand about 0.02 proud of the shield [E]. In `vostok1_spacecraft_01.jpg` the strap is **dark green**.
+- The **command-radio antennas are mounted on the straps** [S sovkos.ru], so they leave with the PA.
+- **Umbilical / cable bundle (кабель-мачта):** a single cable mast runs from the PA up the side of the SA to a connector plate near the upper hemisphere. It is cut during separation; RSW notes the Vostok 1 cable failed to separate cleanly. In the Energia photo it is a ladder-like duct about 0.15 wide with copper-coloured wrapped cables beside it, running from the PA ring to a round boss about 1.0 m above the equator [E].
+- **Antennas:** 2 long **whips** rise from the top pole fitting (about 1.5 to 2.0 m [E]). Around the top there are several **hooked "paperclip" loop antennas** about 0.4 to 0.6 tall [E; the model-kit article lists 4 loops plus 2 whips on top]. More **rod antennas** (about 1.2 to 1.8 [E]) project radially from the PA forward ring.
+
+### PA (instrument module) details
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Gas bottles | A ring of **spherical bottles** around the forward cone, just under the SA. The en.wikipedia breakdown is **12 nitrogen bottles** (5 + 5 + 2 reserve, 20 kg N₂ at 150 bar), plus O₂ bottles for life support. | [S][!] | en.wikipedia, sovkos.ru. The model-kit article counts **14 spheres**. Use 14 in two staggered rows [E] and check against the photo. |
+| Bottle diameter | about 0.35 to 0.40 | [E] | Scaled from `vostok1_spacecraft_01.jpg` (bottle ≈ 0.16 × the 2.43 ring). Dark green with **two crossed bright metal straps** each. |
+| Attitude jets | **16 cold-gas nozzles**, in 2 independent sets of 8 (auto and manual) | [S][!] | en.wikipedia gives 5 N each; sovkos.ru gives 14.7 N each. They sit in pairs around the PA, at the aft cone rim and the forward ring [E]. |
+| Thermal-control radiator + louvres | The radiating surface on the **aft cone** is covered by **louvre shutters with electric drives** | [S] existence | sovkos.ru. In the Energia hardware they are about 10 to 12 bright trapezoidal shutter panels around the cone [E], with mirror-like aluminium blades. |
+| Solar/IR/star sensors | Sun sensor and IR vertical on the PA forward ring | [S] | sovkos.ru, ru.wikipedia |
+| TDU-1 retro engine | 15.83 kN (≈1,600 kgf), RFNA/amine, 275 kg propellant, Isp 266 s, Δv 155 m/s, about 42 s burn on Vostok 1 | [S] | en.wikipedia, astronautix |
+| TDU nozzle exit | about 0.25 to 0.30, recessed in the niche at the aft tip | [E] | |
+| Colours | PA skin **grey-green / olive** (light khaki in some replicas). Louvres are bright aluminium. Bottles dark green. Cable wraps copper or light brown. | [E] | photos |
+
+### SA appearance
+
+- **Pre-flight:** the heat shield wears a **silvery-grey (aluminium-painted or foil-covered) outer skin** with visible panel or tile seams and rows of small flush bolt heads around the hatches [E, Energia hardware and launch-prep photos]. Polished-chrome museum models (e.g. `vostok_with_block_e_model.jpg`) are **not** accurate.
+- **Post-flight (landing scene):** charred dark brown to black, with streaky ablation, scorched hatch rims and the top partly torn by wind [S RSW photo caption]. See `vostok1_after_landing.jpg`.
+
+### Launch shroud (8K72K payload fairing)
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Max diameter | **2.70** | [S] | RSW vostok_lv |
+| Mass | 0.8 t | [S] | RSW |
+| Split | **2 petals** (longitudinal halves), dropped soon after first-stage (strap-on) separation, at about T+150 s | [S] | RSW |
+| Ejection opening | **One big circular opening** opposite the SA entry/ejection hatch, so the cosmonaut could eject on the pad or early in ascent. Diameter about 1.0 to 1.2 to pass the seat. | [S] / [E] size | RSW. sovkos.ru calls it "люк для аварийного катапультирования". |
+| Other openings | Small round **access/observation windows** for ground work. For dog flights a hatch with a dual window let technicians watch the animals. | [S] existence / [E] count | RSW photo caption |
+| Coverage | The **whole SA and the PA forward part** sit inside the shroud. The PA aft cone sits inside the larger cylindrical **adapter on top of Block E**, so on the pad no bare spacecraft is visible. | [S] adapter / [E] split line | RSW ("a larger cylindrical adapter fits the stage to hold the manned spacecraft and its protective shroud"). |
+| Shape | Cylinder about 2.7 across from the adapter ring up past the sphere, then an **ogive/cone nose** about 2.0 to 2.3 tall with a small blunt tip | [D/E] | The nose tip is about 2.26 above the SA top: 38.36 − (28.75 + 7.35) [D]. Shape traced from `vostok_rocket_vdnkh_vertical.jpg`. |
+| Colour | White / light grey like the rocket | [E] | |
+
+### Reference images (local copies in `ref/vostok/`)
+| File | Licence |
+|---|---|
+| `vostok1_spacecraft_01.jpg`: https://commons.wikimedia.org/wiki/File:Vostok-1_Spacecraft_01.jpg (Energia museum hardware: straps, cable duct, bottles, louvres, TDU) | CC BY 4.0 (Stolbovsky) |
+| `vostok_replica_cc0.jpg`: https://commons.wikimedia.org/wiki/File:Vostok_spacecraft_replica2.jpg (full replica, 3840 px) | CC0 (R. J. Mathar) |
+| `vostok_with_block_e_model.jpg`: https://commons.wikimedia.org/wiki/File:Vostok_spacecraft_with_third_stage_of_launch_vehicle,_scale_model..jpg (scale model on Block E; chrome sphere not accurate) | CC BY-SA 4.0 |
+| `vostok1_after_landing.jpg`: https://commons.wikimedia.org/wiki/File:Vostok_1_after_landing.jpg (charred SA, hatches) | CC BY-SA 2.5 |
+
+Sources: https://en.wikipedia.org/wiki/Vostok_(spacecraft) · https://ru.wikipedia.org/wiki/Восток_(космический_корабль) · https://sovkos.ru/cosmicheskie-apparaty/kosmicheskie-korabli-vostok.html · http://www.astronautix.com/v/vostok.html · https://www.sothebys.com/en/auctions/ecatalogue/2011/vostok-earth39s-first-spaceship-n08781/lot.1.html · https://www.russianspaceweb.com/spacecraft_manned_first.html · https://www.russianspaceweb.com/vostok_lv.html · https://ipmssd.org/wp/2017/12/18/modeling-new-wares-vostok/ (model-kit build, used only for counts) · RGANTD hatch note via https://rgantd.ru/news/news/k-dnyu-kosmonavtiki/ (not fetchable from here; quoted from search)
+
+---
+
+## 6. R-7 Vostok-K (8K72K): upper part
+
+> Below the core top, reuse section 3 (8K71PS) with the changes listed here. Local photos are in `ref/vostok_k/`. The VDNKh replica shows the white livery, the open lattice truss, Block E and the fairing.
+
+### Dimensions
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Overall height incl. fairing | **38.36** | [S][!] | RSW and ru.wikipedia (38.36). Another RSW-quoted source says 41 m. astronautix/en.wikipedia "30.84" is wrong for 8K72K. Use 38.36. |
+| Core Block A length | **28.75** | [S] | RSW, ru.wikipedia ("центральный длиной 28,75 м"). This likely includes the top truss ring [!]. |
+| Core max diameter | 2.95 | [S] | |
+| Strap-ons | 19.8 long, 2.68 dia | [S][!] | RSW. Section 3 says 19.6; the difference is in the nose cap. |
+| Span over air rudders | 10.3 | [S] | |
+| **Block E** length | **2.84** | [S][!] | astronautix stage table. Only one source. |
+| Block E diameter | **2.56** | [S] | astronautix |
+| Block E masses | 7.775 t gross, 1.44 t dry (RSW 1.34 t dry) | [S][!] | |
+| Craft + Block E stack length | 7.35 | [S] | ru.wikipedia. 2.84 + 4.40 = 7.24, so the PA aft cone overlaps the Block E adapter by about 0.1 [D]. |
+| **Interstage truss** | An **open lattice of steel tubes** between the core top ring and the Block E aft ring. It is open because of **hot staging**: the RD-0109 ignites before core cutoff and its exhaust vents out through the lattice. Height about 1.2 to 1.5 [E]. | [S] concept / [E] size | VDNKh replica photo, RSW block_e_nozzle photo |
+| Truss geometry | About 12 to 16 tubes in a Warren (V) pattern between two rings. The bottom ring is about 2.6 to 2.7 (the core tapers above its belt); the top ring matches Block E at 2.56. | [E] | Count from `vostok_rocket_vdnkh_vertical.jpg` |
+
+### Stations (Z=0 = base plane, same as section 3)
+
+| Station | Z | Flag |
+|---|---|---|
+| Core top ring / truss bottom | about 27.4 | [E] |
+| Truss top / Block E aft ring | **28.75** | [S/!] taken as the "core length" |
+| Block E top / adapter ring | 31.59 | [D] 28.75 + 2.84 |
+| SA top (inside the fairing) | about 36.1 | [D] 28.75 + 7.35 |
+| Fairing tip | **38.36** | [S] |
+
+### RD-0109 (Block E engine)
+
+| Item | Value | Flag |
+|---|---|---|
+| Thrust (vac) | 54.5 kN (RSW 54.9) | [S] |
+| Isp (vac) | 323.5 s (astronautix 326) | [S] |
+| Burn time | 365 s (Vostok-K); 430 s rating | [S] |
+| Engine length / envelope diameter | **1.555 / 0.733** | [S] en.wikipedia |
+| Main nozzle exit | about 0.70 | [E] from the 0.733 envelope |
+| Steering | **4 small steering nozzles** fed by turbopump exhaust gas, around the main bell | [S] ru.wikipedia "имеет 4 рулевых сопла" |
+| Placement | Bell hangs from the Block E aft dome **down into the truss**, so the nozzle exit sits inside the lattice about 1.0 below the Block E ring | [E] |
+
+### Colours
+
+- Overall **white / light grey** like the 8K71 (see section 3). The VDNKh replica is gloss white with "СССР / ВОСТОК" lettering, but the 1961 flight vehicle had no large lettering [E].
+- The truss is grey metal tubes. The Block E and fairing are white/light grey. Joint rings are darker grey.
+
+### How it differs from the 8K71PS (Sputnik)
+
+1. **Third stage added:** Block E with the RD-0109, on an open hot-staging truss (8K72 Luna used RD-0105; 8K72K swapped to RD-0109) [S RSW].
+2. **Longer core:** 28.75 vs 26.0 (PS) [S], with a new top bay for the truss and telemetry.
+3. **Man-rated** RD-107/RD-108 variants (8D74K/8D75K), with improved strap-ons and core [S en.wikipedia "modifications … to man-rate them"; designations from general literature, so check them].
+4. **New 2.7 m fairing** with a cylindrical adapter and an ejection opening, in place of the PS cone [S].
+5. Height **38.36 vs 29.17** [S].
+
+### Reference images (local copies in `ref/vostok_k/`)
+| File | Licence |
+|---|---|
+| `vostok_rocket_vdnkh_vertical.jpg`: https://commons.wikimedia.org/wiki/File:Moscow,_view_of_Vostok_rocket_from_Cosmos_pavilion_(10656434986).jpg (truss, Block E, fairing from above) | CC BY 2.0 (Gennady Grachev) |
+| `vostok_8k72k_vdnkh.jpg`: https://commons.wikimedia.org/wiki/File:Mil_Mi-8T_helicopter_and_Vostok_8K72K_at_VDNKh.jpg (full side view for scaling) | CC BY-SA 4.0 (Dmitry Ivanov) |
+| Online only: https://www.russianspaceweb.com/images/rockets/vostok/block_e_nozzle_2.jpg (Block E and RD-0109 in processing) | © RSW, view only |
+
+Sources: https://www.russianspaceweb.com/vostok_lv.html · http://www.astronautix.com/v/vostok8k72k.html · https://ru.wikipedia.org/wiki/Восток_(ракета-носитель) · https://en.wikipedia.org/wiki/Vostok-K · https://en.wikipedia.org/wiki/RD-0109
+
+---
+
+## 7. Sputnik 2 (PS-2), 3 Nov 1957
+
+### Dimensions
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Overall height (satellite under its shroud) | **about 4.0** | [S] | en.wikipedia, Drew Ex Machina ("roughly conical … height of 4 meters") |
+| Base diameter | **about 2.0** | [S][!] | One secondary source says 2 × 1 m. Use 2.0 at the base ring. |
+| Mass | **508.3** kg (orbital mass with Block A: 7.79 t) | [S] | RSW, en.wikipedia |
+| Layout, top to bottom | (1) **solar UV/X-ray spectrophotometer container** (squat cylinder) with the **shroud ejection spring rod** above it; (2) **PS-1-type sphere** (radio transmitters, Tral-D telemetry); (3) **pressurised dog cabin**; (4) **polished conical skirt** and **tubular truss ring** bolted to Block A | [S] order / [E] details | Drew Ex Machina diagram key (shroud, shroud-ejection system, solar instruments, instrument frame, transmitter container, cabin, fan, air scrubber, food trough, cabin window, antenna, Blok A) |
+| Sphere | **0.58** dia, polished, with equatorial joint ring | [S] | "identical to PS-1" (en.wikipedia). See section 1. |
+| Sphere antennas | Swept whips like PS-1, mounted on the sphere | [E] | |
+| Frame | **4 tubular longerons** from the base ring up past the sphere to the instrument container, with ring frames | [E] | `sputnik2_model.jpg`, `sputnik2_replica.jpg` |
+| Dog cabin | Aluminium cylinder with domed ends, **0.80 long × 0.64 dia** | [S] | RSW (derived from the rocket-dog container) |
+| Cabin porthole | One small round window in the **forward bulkhead (end dome)**, about 0.15 to 0.20 glass in a bolted ring about 0.25 [E] | [S] existence | RSW |
+| Cabin orientation | Both 1:1 replicas show the cabin **lying across the axis** (porthole facing sideways) | [!][E] | RSW's "forward bulkhead" wording could mean axial. Follow the replicas. |
+| Conical skirt | Bright **polished** aluminium cone, about 0.8 to 1.0 tall, from about 1.6 at the top to the 2.0 base | [S] polish / [E] size | RSW: "transfer cone was thoroughly polished, extra thermal blankets were added". |
+| Truss ring below skirt | About 0.5 to 0.6 tall, around 20 tubes in a V-lattice between two rings | [E] | `sputnik2_replica.jpg` |
+| Radiation instrument (Vernov, Geiger counters) | **Mounted on Block A**, not inside PS-2, with its own battery and telemetry frequency | [S] | en.wikipedia. Model it as a small box about 0.3 × 0.2 × 0.15 on the core's top bay [E]. |
+| Shroud | New larger cone; **jettisoned after orbit insertion** | [S] | Drew Ex Machina |
+| Separation from Block A | **Stayed attached to the core** | [S][!] | RSW and Wikipedia: designed to stay attached. Drew Ex Machina: was meant to separate but failed. For the film, show it attached. |
+
+### Appearance
+- Sphere and skirt are mirror-polished aluminium. The cabin is bright aluminium with rows of rivets and bolted flanges. Frame tubes are light grey. The instrument container is aluminium with round sensor windows. The shroud is light grey/white, like the R-7.
+- In orbit there is no shroud. All of PS-2 stands in a conical cluster on the bare Block A top. Thermal blankets may hang loose [S: "some thermal insulation may have been torn off"].
+
+### Reference images (local copies in `ref/sputnik2/`)
+| File | Licence |
+|---|---|
+| `sputnik2_replica.jpg`: https://commons.wikimedia.org/wiki/File:Replica_of_Sputnik-2.jpg (cutaway shroud, all units, skirt and truss) | CC BY 4.0 (Stolbovsky) |
+| `sputnik2_model.jpg`: https://commons.wikimedia.org/wiki/File:Sputnik-2_model.jpg (1:1 model, VDNKh Kosmos: frame, ejection spring rod, cabin with dog) | CC BY-SA 4.0 (Stanislav Kozlovskiy) |
+| `sputnik2_polytechnical.jpg`: https://commons.wikimedia.org/wiki/File:Moscow_Polytechnical_Museum,_Sputnik_2_(4927173535).jpg | CC BY-SA 2.0 |
+
+Sources: https://www.russianspaceweb.com/sputnik2.html · https://en.wikipedia.org/wiki/Sputnik_2 · https://www.drewexmachina.com/2017/11/03/sputnik-2-the-first-animal-in-orbit/
+
+---
+
+## 8. Luna 3 (E-2A "Automatic Interplanetary Station"), launched 4 Oct 1959
+
+### Dimensions
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Length (body) | **1.30** | [S] | en.wikipedia |
+| Cylinder diameter | **0.95** | [S] | en.wikipedia ("most of the cylindric section was roughly 95 cm") |
+| Max diameter at flange | **1.20** | [S] | en.wikipedia ("wide flange near the top") |
+| Shape | Cylinder with **hemispherical ends** (0.475 radius). Cylinder portion is about 0.35 long [D] (1.30 − 2 × 0.475). | [S]/[D] | |
+| Mass | **278.5** kg | [S] | |
+| Internal pressure | about 0.22 atm | [S] | |
+| Camera port | A **covered opening in the upper hemisphere** for the twin-lens camera (200 mm and 500 mm lenses). The lid opens for photography. In the 1959 official photo it is a large round port ring (about 0.35 to 0.40 [E]) near the top pole. | [S] / [E] size | |
+| Solar cells | Mounted outside the cylinder. The 1959 photo shows a **polygonal belt of flat framed solar-cell panels** (about 12 facets [E]) around the upper body at the flange. | [S] existence / [E] layout | |
+| Antennas | **4 rod antennas from the top, 2 from the bottom** | [S] | Lengths: top rods about 0.8 to 1.6, bottom about 0.8 [E] |
+| Thermal control | **Shutters (louvres) along the cylinder**, opening above 25 °C | [S] | |
+| Attitude control | Cold-gas jets plus Sun and Moon sensors (photocell on the upper end) | [S] | |
+| Finish | Polished aluminium body; solar panels dark blue-grey cells in light frames | [E] | |
+
+**Warning:** `luna3_memorial_museum_cc0.jpg` (Memorial Museum of Cosmonautics model) has deployed panel wings and two dark blade antennas that do not match the 1959 official photo. Use the 1959 photo (in `luna3_brewbooks.jpg`, top left) and the stamp as the primary look reference.
+
+### Reference images (local copies in `ref/luna3/`)
+| File | Licence |
+|---|---|
+| `luna3_brewbooks.jpg`: https://commons.wikimedia.org/wiki/File:Luna_3_-_Flickr_-_brewbooks.jpg (museum panel with the 1959 official spacecraft photo) | CC BY-SA 2.0 |
+| `luna3_stamp_1959_cpa2367.jpg`: https://commons.wikimedia.org/wiki/File:1959_CPA_2367.jpg (USSR stamp) | Public domain |
+| `luna3_memorial_museum_cc0.jpg`: https://commons.wikimedia.org/wiki/File:Luna-3_(Memorial_Museum_of_Astronautics).JPG (see the warning above) | CC0 |
+
+Sources: https://en.wikipedia.org/wiki/Luna_3 · https://en.wikipedia.org/wiki/Luna_(rocket) (8K72 Luna, Block E with RD-0105, 49 kN). NSSDCA catalogue pages returned errors on 28/11, so they were not used.
+
+---
+
+## 9. Explorer 1 (31 Jan 1958) and Sputnik 3 (Object D, 15 May 1958): size comparison
+
+### Explorer 1 (satellite + spent 4th-stage motor, as flown)
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Overall length | **2.03** (80 in) | [S][!] | MSFC chart `explorer1_characteristics.jpg`, Wikipedia. NASM flight spare: 81 in (2.057). |
+| Diameter | **0.152** (6 in) | [S] | |
+| Mass in orbit | 13.97 kg (30.8 lb); instruments 8.3 kg | [S] | |
+| Instrument section (nose cone + shell) | **about 0.91** (36 in) | [S] | Boehm (NASA): first-generation satellites "6-in. diameters … approximately 36 in. long". Blunt **nose cone** on top. |
+| Fibreglass gap ring | Between the instrument shell and the motor case. It is the **dipole antenna gap** and a thermal insulator, about 0.04 to 0.05 wide, dark | [S] / [E] width | Boehm |
+| 4th-stage motor case | Scaled-down Sergeant, about **1.12** long [D] including the nozzle; flared nozzle exit about 0.10 [E] | [D] | 2.03 − 0.91 |
+| Antennas | 2 fibreglass **slot antennas** in the body (108.03 MHz) + **4 flexible whips** as a turnstile (108.00 MHz), held out by the 750 rpm spin | [S] | Whip length about 0.55 to 0.6 [E]. Roots at the instrument section near the gap ring [E]. |
+| Paint | Instrument section: sandblasted stainless with **longitudinal white stripes** (alternating). Motor case: plain grey metal. | [S][!] | Wikipedia: "sandblasted stainless steel with white stripes". NASA History: "alternate strips of white and dark green". Test articles also had white/green and blue/copper. The MSFC chart shows alternating light/dark **longitudinal** stripes on the instrument section, plus dark rings at the cone joint and gap. |
+
+### Sputnik 3 (Object D)
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Length | **3.57** | [S][!] | Wikipedia. RSW: body 3.16 without fairing; 3.57 is the length "folded with fairing". Use **3.16 for the bare body**. |
+| Base diameter | **1.73 to 1.74** | [S][!] | Wikipedia 1.73, RSW 1.74. RSW also quotes "2.8 m" from one source, which is rejected. |
+| Shape | Truncated **cone**, nearly flat broad aft bulkhead, rounded small nose | [S] cone / [E] nose | |
+| Mass | **1,327** kg (RSW 1,250) | [S][!] | |
+| Shell | Aluminium alloy, polished, with riveted panels and a heavy bolted flange ring at the base | [S] / [E] | |
+| Thermal control | **Belt of 16 louvre blinds** on 4 electric drives over a serpentine radiator | [S] | RSW |
+| Solar panels | **9** experimental panels: 4 on top (nose region), 4 on the sides, 1 on the aft bulkhead. Each is a framed grid of small glass-covered cells. | [S] | RSW |
+| Antennas | Photos show **2 U-shaped loop antennas** near the nose, **4 U-shaped loops** around the base flange, plus a **whip** and a short boom with a mesh-ball sensor at the nose | [E] | `sputnik3_kaluga_1.jpg`. RSW mentions 12 m and 15 m booms planned for antenna reflectors, which are not seen on replicas. |
+
+### Side-by-side (for the comparison shot)
+
+| | Explorer 1 | Sputnik 3 | Ratio |
+|---|---|---|---|
+| Length | 2.03 | 3.57 (3.16 body) | ≈1.6 to 1.8× |
+| Max diameter | 0.152 | 1.73 | ≈11× |
+| Mass | 13.97 kg | 1,327 kg | ≈95× |
+
+### Reference images (local copies in `ref/explorer1/` and `ref/sputnik3/`)
+| File | Licence |
+|---|---|
+| `explorer1/explorer1_characteristics.jpg`: https://commons.wikimedia.org/wiki/File:Explorer_I_Characteristics.jpg (MSFC chart: stripe layout, 80 in × 6 in) | Public domain (NASA) |
+| `explorer1/explorer1_in_gantry.jpg`: https://commons.wikimedia.org/wiki/File:Explorer_1_in_Gantry.jpg | Public domain (NASA) |
+| `explorer1/explorer1_mated_jupiter_c.jpg`: https://commons.wikimedia.org/wiki/File:Explorer_1_Mated_to_Jupiter-C.jpg | Public domain (NASA) |
+| `sputnik3/sputnik3_kaluga_1.jpg`: https://commons.wikimedia.org/wiki/File:Sputnik-3_in_Kaluga_1.jpg (aft bulkhead, loop antennas, solar panels) | CC BY 4.0 (Stolbovsky) |
+| `sputnik3/sputnik3_model.jpg`: https://commons.wikimedia.org/wiki/File:Sputnik-3_(model).jpg (side view) | CC BY-SA 3.0 (shakko) |
+
+Sources: https://en.wikipedia.org/wiki/Explorer_1 · https://www.nasa.gov/history/sputnik/expinfo.html · https://www.nasa.gov/wp-content/uploads/2018/01/explorer_i_boehm_document.pdf · NASM A19620034000 (81 × 6 in, via search) · https://www.russianspaceweb.com/sputnik3.html · https://en.wikipedia.org/wiki/Sputnik_3
+
+---
+
 ## Open items / what to verify visually before final render
 1. Sputnik antenna root polar angle and rod taper: measure off `Sputnik asm.jpg` (the sphere diameter of 0.58 gives the scale).
 2. V-2 tail base diameter, fin planform curve and antenna presence: trace from the Meillerwagen photo (side-on, so the 14.04 length gives the scale).
 3. R-7 strap-on cone break stations, fairing height, and fin size: trace `Sputnik rocket.jpg` (29.17 overall height gives the scale) and cross-check with `R-7_rocket_outline.svg`.
 4. Vanguard paint-band heights: trace from `Vanguard_tv-3_launchpad.jpg` (21.95 overall height gives the scale).
 5. RD-107/108 nozzle exits: no primary number found. Size the nozzles from base-view photos of Soyuz boosters (same engine family).
+6. Vostok PA cone break station, bottle count and louvre count: measure off `ref/vostok/vostok1_spacecraft_01.jpg` (the 2.43 PA ring gives the scale). The sources disagree on 12 N2 bottles vs 14 spheres.
+7. Vostok hatch polar angles and the cable-duct path: compare `vostok_replica_cc0.jpg` with the Energia hardware photo. All three hatches have a 1.0 m clear opening [S].
+8. 8K72K truss height and tube count, plus the fairing ogive/cylinder break: trace `ref/vostok_k/vostok_8k72k_vdnkh.jpg` (38.36 overall gives the scale). Only one source gives the Block E 2.84 × 2.56 figures.
+9. Sputnik 2 cabin orientation (transverse in the replicas vs "forward bulkhead" window in RSW) and skirt/truss heights: trace `ref/sputnik2/sputnik2_replica.jpg` (4.0 × 2.0 gives the scale).
+10. Luna 3 solar belt facet count and antenna lengths: use the 1959 official photo in `ref/luna3/luna3_brewbooks.jpg`, not the museum model.

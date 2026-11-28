@@ -44,7 +44,8 @@ def M(nt, op, a, b=None):
     return n.outputs[0]
 
 NIGHT = SHOT == 'N'
-SUN_EL, SUN_AZ = (math.radians(23.78), math.radians(226.33)) if NIGHT else (math.radians(23.4), math.radians(263.0))   # N: the Moon (85 % lit; skyfield DE440s)
+SUN_EL, SUN_AZ = (math.radians(23.78), math.radians(226.33)) if NIGHT else (math.radians(23.4), math.radians(263.0))
+if SHOT in ('V', 'VL', 'W'): SUN_EL, SUN_AZ = math.radians(46.9), math.radians(142.0)   # 12 Apr 1961 06:07 UTC, Tyuratam (CDKG-02 ch.5)   # N: the Moon (85 % lit; skyfield DE440s)
 w = bpy.data.worlds.new('Sky'); sc.world = w; w.use_nodes = True; wn = w.node_tree
 for n in list(wn.nodes): wn.nodes.remove(n)
 bg = wn.nodes.new('ShaderNodeBackground'); out = wn.nodes.new('ShaderNodeOutputWorld'); wn.links.new(bg.outputs[0], out.inputs[0])
@@ -131,7 +132,7 @@ for s in (-1, 1):                                  # deck edge railings along th
 
 # ---------- rocket (8K71 warhead variant), nozzles hanging into the opening
 import r7
-rocket = r7.build(variant=arg('--variant', default='ps' if SHOT in ('N', 'S') else 'icbm', cast=str)); rocket.location = (0, 0, 0.6)
+rocket = r7.build(variant=arg('--variant', default='ps' if SHOT in ('N', 'S') else ('vostok' if SHOT in ('V', 'VL') else 'icbm'), cast=str)); rocket.location = (0, 0, 0.6)
 nm_ = bpy.data.materials.get('R7_Nozzle')             # shot B: bells read as metal, not black discs
 if nm_:
     bs = next(n for n in nm_.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value = (0.34, 0.32, 0.29, 1); bs.inputs['Roughness'].default_value = 0.35
@@ -156,6 +157,7 @@ def truss(name, a, b_, w0, w1, mat, n=10):
             objs.append(C.cyl(name + 'Rg', pt(t1, c0), pt(t1, c1), 0.04, mat, 6))
     for o in objs: sc.collection.objects.link(o)
     return objs
+CW_MAT = C.weather(C.mat('CWSteel', (0.36, 0.37, 0.35), 0.55, 0.6), scale=2.5, amount=0.35, dark=(0.22, 0.2, 0.17))
 PIVOTS = []                                          # one empty per boom at its hinge: at lift-off the booms swing out
 for k, az in enumerate((0, 90, 180, 270)):
     a = math.radians(az); u = Vector((math.cos(a), math.sin(a), 0))
@@ -170,6 +172,12 @@ for k, az in enumerate((0, 90, 180, 270)):
     cw = slab(f'Counterweight{k}', 0, 1, 0, 1, 0, 1, STEEL); cw.scale = (1, 1, 1)
     cw.location = u * (HOLE + 5.2) - Vector((0.0, 0.0, 0.0)); cw.dimensions = (2.2, 2.2, 1.8); cw.location.z = 0.9
     cw.rotation_euler = (0, 0, a)
+    bv = cw.modifiers.new('bevel', 'BEVEL'); bv.width = 0.07; bv.segments = 3                    # cast-steel block, rounded edges
+    cw.data.materials.clear(); cw.data.materials.append(CW_MAT)
+    for sx in (-1, 1):                                   # tie bolts on the outer face
+        for sz in (-1, 1):
+            off = u * 1.11 + Vector((-u.y, u.x, 0)) * sx * 0.75 + Vector((0, 0, 0.9 + sz * 0.6))
+            bo = C.cyl(f'CWBolt{k}', u * (HOLE + 5.2) + off - u * 0.02, u * (HOLE + 5.2) + off + u * 0.06, 0.07, STEEL, 12); sc.collection.objects.link(bo)
     for s in (-1, 1):                                # hinge brackets
         t = Vector((-u.y, u.x, 0)) * s * 0.9
         br = C.cyl(f'Hinge{k}', hinge + t - u * 0.6 - Vector((0, 0, 0.9)), hinge + t, 0.18, STEEL, 12); sc.collection.objects.link(br)
@@ -240,7 +248,8 @@ for i, c in enumerate(CREW):
 # ---------- launch (shot L, scene 3.3): 21 Aug 1957 lift-off. The V-2 and the crew were scale props: gone.
 # Kinematics: thrust at sea level ~398 tf (core 75 + 4 x 81) on ~270 t -> a = g (398/270 - 1) ~ 4.6 m/s^2 [E].
 # Ignition (preliminary) T_IGN, main stage T_MAIN, booms released when the rocket lifts at T_LIFT, swing out ~40 deg.
-T_IGN, T_MAIN, T_LIFT, A_UP = (316.25, 317.0, 317.75, 4.6) if SHOT == 'N' else (219.9, 220.9, 221.8, 4.6)   # N: 8K71PS ~267 t, same engines [E]
+T_IGN, T_MAIN, T_LIFT, A_UP = (316.25, 317.0, 317.75, 4.6) if SHOT == 'N' else (219.9, 220.9, 221.8, 4.6)
+if SHOT == 'VL': T_IGN, T_MAIN, T_LIFT, A_UP = 359.4, 360.0, 360.8, 4.0     # Vostok-K ~287 t, 'Poyekhali' at lift-off [E]   # N: 8K71PS ~267 t, same engines [E]
 def rise(T): return 0.0 if T < T_LIFT else 0.5 * A_UP * (T - T_LIFT) ** 2
 def thrust(T):
     if T < T_IGN: return 0.0
@@ -250,7 +259,9 @@ def boom_ang(T): u = min(1.0, max(0.0, (T - T_LIFT + 0.15) / 1.6)); return math.
 TV = []
 def tval(nt, fn):
     n = nt.nodes.new('ShaderNodeValue'); TV.append((n, fn)); return n.outputs[0]
-if SHOT in ('L', 'N', 'S'):
+if SHOT in ('V', 'W'):
+    for o in [v] + list(v.children_recursive) + ([o for o in sc.objects if o.name.startswith(('man', 'V2Table', 'V2Leg', 'Counterweight', 'CWBolt'))] if SHOT == 'W' else []): o.hide_render = True
+if SHOT in ('L', 'N', 'S', 'VL'):
     for o in [v] + list(v.children_recursive) + [o for o in sc.objects if o.name.startswith(('V2', 'man'))]: o.hide_render = True
     sc.cycles.volume_bounces = 2; sc.cycles.volume_step_rate = 1.0; sc.cycles.volume_max_steps = 256
     bpy.context.view_layer.update()
@@ -336,6 +347,12 @@ def shot(T):
         u = ss((T - 315.9) / 4.4); pos = Vector((-185.0, -262.0, 3.0)); aim = Vector((0, 0, 15.5 + 0.8 * rise(T) + 1.5 * u)); lens = 105
     elif SHOT == 'L':                                 # 600 m north-west, long lens like the newsreel cameras, slow tilt with the climb
         pos = Vector((-430.0, 415.0, 4.0)); aim = Vector((0, -8.0, 26.0 + 0.85 * rise(T))); lens = 135
+    elif SHOT == 'V':                                 # CDKG-02 5.1: morning of 12 Apr 1961, low from the south-east (sun behind the camera), slow push in
+        u = ss((T - 337.0) / 19.2); pos = Vector((48.0 - 9.0 * u, -78.0 + 14.0 * u, 1.8)); aim = Vector((0, 0, 19.5 + 1.0 * u)); lens = 32
+    elif SHOT == 'W':                                 # CDKG-02 6.2: the ICBM with its 5.5 t warhead: from the foot of the rocket up to the nose cone
+        u = ss((T - 479.4) / 13.3); pos = Vector((10.0 - 2.0 * u, -26.0 + 5.0 * u, 1.6)); aim = Vector((0, 0, 9.0 + 15.0 * u)); lens = 26.0 + 4.0 * u
+    elif SHOT == 'VL':                                # CDKG-02 5.1: lift-off, long lens from the south-east like the 1961 film cameras
+        pos = Vector((330.0, -470.0, 4.0)); aim = Vector((0, -6.0, 21.0 + 0.9 * rise(T))); lens = 175
     elif SHOT == 'S':                                 # scene 6.2: the same pad, R-7 then its descendant Soyuz (two renders, same camera, dissolve)
         u = ss((T - 458.64) / 19.3); pos = Vector((70.0 - 6.0 * u, -100.0 + 8.0 * u, 2.2)); aim = Vector((0, 0, 21.0 + 1.5 * u)); lens = 40
     else:                                             # wide from the east-south-east, slow pull back: both rockets at one distance
@@ -345,7 +362,7 @@ def shot(T):
 
 for f in FRAMES:
     if os.path.exists(f['out']): continue
-    if SHOT in ('L', 'N'):
+    if SHOT in ('L', 'N', 'VL'):
         T = f['T']; rocket.location = (0, 0, 0.6 + rise(T))
         for n_, fn in TV: n_.outputs[0].default_value = fn(T)
         for pv_, ax in PIVOTS: pv_.rotation_quaternion = __import__('mathutils').Quaternion(ax, boom_ang(T))
