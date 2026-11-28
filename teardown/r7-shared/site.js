@@ -74,6 +74,7 @@ export function buildSite() {
     deckSide: std('#4b4d4a', 0.8, 0.45),
     truss: std('#6b6e6a', 0.6, 0.55),
     red: std('#7a3328', 0.65, 0.3),
+    shoe: std('#5f6266', 0.55, 0.6),
     concrete: std('#8e8a80', 0.92, 0.0),
     pit: std('#4e4a42', 0.95, 0.0, {side: THREE.DoubleSide}),
     rail: std('#3a3a38', 0.5, 0.7),
@@ -216,9 +217,8 @@ export function buildSite() {
       const head = [rHead - 6.2, yHead, 0];
       lattice(hinge, [0, 0.3, 0], [head[0] + 0.45, yHead - 0.8, 0], 0.9, M.truss, 0.07);
       // the support sector: a curved shoe on the strap-on's outer face
-      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(soR(18.6) + 0.18, soR(18.6) + 0.22, 0.9, 24, 1, true, 0.6, Math.PI - 1.2), M.red);
+      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(soR(18.6) + 0.18, soR(18.6) + 0.22, 0.9, 24, 1, true, 0.6, Math.PI - 1.2), M.shoe);
       shoe.position.set(soC(18.6) - 6.2, yHead - 0.2, 0);
-      shoe.material = M.red;
       hinge.add(shoe);
       beam(hinge, [head[0] + 0.45, yHead - 0.8, 0], [head[0] + 0.1, yHead - 0.3, 0], 0.12, M.truss, 8);
       // the counterweight on its arm under the deck

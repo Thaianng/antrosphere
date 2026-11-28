@@ -16,7 +16,7 @@ import { buildSputnik, SPUTNIK_MAT } from './sputnik.mjs'
 
 export const R7 = {
   H: 29.167, CORE: 26.0, SO_L: 19.6, BELT: 19.5,
-  nose: { y0: 26.0, split: 28.37, tip: 29.167, r0: 1.375, rSplit: 0.356 },
+  nose: { y0: 26.0, split: 28.37, tip: 29.167, r0: 1.33, rSplit: 0.456 }, // ogive; rSplit = noseR(split)
   psY: 28.45, // PS-1 centre [E]
   core: {
     tail: 0.9, // the tail skirt's lower edge; the bells hang below it
@@ -39,15 +39,19 @@ const D2R = Math.PI / 180
 const lerp = (a, b, u) => a + (b - a) * u
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n)
 
+/** the nose: one ogive (convex, pointed) from the core top to the tip, after the 8K71PS drawings; cut at the cap joint */
+export function noseR(y) {
+  const n = R7.nose
+  const u = Math.min(1, Math.max(0, (y - n.y0) / (n.tip - n.y0)))
+  return n.r0 * (1 - u ** 1.45)
+}
 /** the core's outer radius at height y */
 export function coreR(y) {
   const n = R7.nose
   if (y < 5.45) return 1.025
   if (y < R7.BELT) return lerp(1.025, 1.475, (y - 5.45) / (R7.BELT - 5.45))
-  if (y < 23.8) return lerp(1.475, 1.33, (y - R7.BELT) / (23.8 - R7.BELT))
-  if (y < n.y0) return lerp(1.33, n.r0, (y - 23.8) / (n.y0 - 23.8))
-  if (y < n.split) return lerp(n.r0, n.rSplit, (y - n.y0) / (n.split - n.y0))
-  if (y < n.tip) { const u = (y - n.split) / (n.tip - n.split); return n.rSplit * (1 - u) + 0.035 * Math.sin(Math.min(1, (1 - u) * 12) * Math.PI / 2) * u }
+  if (y < n.y0) return lerp(1.475, n.r0, (y - R7.BELT) / (n.y0 - R7.BELT))
+  if (y < n.tip) return noseR(y)
   return 0
 }
 /** a strap-on's radius at height y (its own nozzle exit plane = the core's) */
@@ -77,6 +81,7 @@ export const MAT = () => {
     seam: std('R-7 joint ring', 0x55595b, 0.5, 0.4),
     steel: std('R-7 steel', 0x5a5e61, 0.45, 0.75),
     bright: std('R-7 machined steel', 0x9a9c9e, 0.32, 0.85),
+    noseSkin: std('R-7 nose fairing (bare grey metal)', 0xa4aaaf, 0.42, 0.65),
     hot: std('R-7 heat-resistant tail skin', 0x8c8f92, 0.3, 0.85),
     alu: std('R-7 aluminium alloy', 0xb7bcc0, 0.42, 0.75),
     bulk: std('R-7 tank bulkhead', 0x9ea4a8, 0.45, 0.7, { side: T.DoubleSide }),
@@ -147,7 +152,7 @@ export function buildR7(opts = {}) {
       add(y >= C.ins.y0 ? G.gyro : G.hull, 'Section joint ring', lathe([[r + 0.002, y - 0.02], [r + 0.009, y - 0.01], [r + 0.009, y + 0.01], [r + 0.002, y + 0.02]], 128), M.seam)
     }
     // the load belt with its four ball sockets (the strap-on noses bear here), anti-roll pins beside them
-    add(G.lox, 'Load belt (silovoy poyas)', lathe([[1.44, R7.BELT - 0.22], [1.505, R7.BELT - 0.16], [1.505, R7.BELT + 0.16], [1.44, R7.BELT + 0.22]], 128), M.steel)
+    add(G.lox, 'Load belt (silovoy poyas)', lathe([[1.40, R7.BELT - 0.22], [1.465, R7.BELT - 0.16], [1.465, R7.BELT + 0.16], [1.40, R7.BELT + 0.22]], 128), M.steel) // inside the skin: the belt is a frame, not a band
     for (let i = 0; i < 4; i++) {
       const g = new T.Group(); g.rotation.y = -i * 90 * D2R; G.lox.add(g)
       add(g, 'Ball socket (sharovaya pyata)', new T.CylinderGeometry(0.17, 0.2, 0.26, 24).rotateZ(Math.PI / 2), M.bright, [1.55, R7.ball.y, 0])
@@ -338,8 +343,8 @@ export function buildR7(opts = {}) {
   // ======================================================================= the nose: adapter (antennas inside) + cap, PS-1
   const N = R7.nose
   {
-    const pts = range(N.y0, N.split, 16).map(y => [coreR(y), y])
-    add(G.nose, 'Nose adapter (perekhodnoy otsek, 46°)', lathe(pts), M.paint)
+    const pts = range(N.y0, N.split, 32).map(y => [coreR(y), y])
+    add(G.nose, 'Nose adapter (perekhodnoy otsek)', lathe(pts), M.noseSkin)
     add(G.nose, 'Nose adapter, inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn)
     add(G.nose, 'Separation fitting (PS-1 seat)', new T.CylinderGeometry(0.1, 0.16, 0.12, 24), M.bright, [0, R7.psY - 0.29 - 0.06, 0])
     add(G.nose, 'Separation spring', new T.CylinderGeometry(0.05, 0.05, 0.22, 12), M.copper, [0, R7.psY - 0.29 - 0.17, 0])
@@ -347,8 +352,8 @@ export function buildR7(opts = {}) {
   }
   const cap = new T.Group(); cap.name = 'Protective cap'; G.nose.add(cap)
   {
-    const pts = range(N.split, N.tip, 14).map(y => [coreR(y), y])
-    add(cap, 'Protective cap (0.80 m, 48°)', lathe(pts, 96), M.paint)
+    const pts = range(N.split, N.tip, 24).map(y => [coreR(y), y])
+    add(cap, 'Protective cap (0.80 m)', lathe(pts, 96), M.noseSkin)
     add(cap, 'Protective cap, inside', lathe(pts.map(([r, y]) => [r - 0.004, y]), 96), M.paintIn)
     add(cap, 'Cap joint ring', lathe([[N.rSplit + 0.002, N.split - 0.02], [N.rSplit + 0.008, N.split], [N.rSplit + 0.002, N.split + 0.02]], 96), M.seam)
   }
