@@ -12,7 +12,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 6 | Saturn V + Apollo LM | CDKG-04/05 | 02/2027 | (đã có MX-01) LM: tầng hạ/tầng lên tách nhau trên Mặt Trăng | xong 28/11: LM (hạ cánh + mổ xẻ + cất cánh) và Saturn V AS-506 (bệ LC-39A, 3 tầng, bỏ tháp, TLI, quay đầu ghép nối, kéo Eagle ra) |
 | 6a | Vostok-K (8K72K) + Vostok 1 | CDKG-02 | 05/01 | lõi R-7 + tầng 3 Blok E đốt xuyên giàn, tàu Vostok 3KA, ghế phóng, mô-đun không tách khi về | xong 28/11 (`vostok-shared/`) |
 | 6b | Mercury-Redstone + Atlas LV-3B | CDKG-03 | 12/01 | tháp thoát hiểm, bình giãn nở "bóng bay" của Atlas, 1½ tầng | xong 28/11: Redstone (`mr3-shared/`, Freedom 7) và Atlas (`ma6-shared/`, Friendship 7) |
-| 6c | Titan II GLV + Gemini | CDKG-03 | 12/01 | nhiên liệu tự bốc cháy, ghế phóng thay tháp, hai tàu gặp nhau | |
+| 6c | Titan II GLV + Gemini | CDKG-03 | 12/01 | nhiên liệu tự bốc cháy, ghế phóng thay tháp, hai tàu gặp nhau | xong 30/11 (`gemini-shared/`: 12/12 tắt máy 1,2 s, lên quỹ đạo khớp SECO, bắn trong lỗ, gặp Gemini 7 tới 30 cm, mổ xẻ) |
 | 6d | N1 + LK | CDKG-04 | 02/2027 | 30 động cơ NK-15, hệ KORD, bình cầu, vì sao nổ 4 lần | xong 30/11 (`n1-shared/`: 4 lần phóng 3L/5L/6L/7L theo KORD từng máy, bệ 110, mổ xẻ, LK) |
 | 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | xong 30/11 (`messenger-shared/`: MOI 18/03/2011, mổ xẻ, nhiệt, va chạm 30/04/2015) |
 | 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |

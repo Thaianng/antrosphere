@@ -1,103 +1,409 @@
 {
-  "teardowns": [
-    {
-      "slug": "n1-lk", "src": "n1-live", "thumb": "n1", "kind": "rocket", "year": 1969,
-      "name": "N1 · LK",
-      "vi": "Tên lửa Mặt Trăng của Liên Xô: 30 động cơ NK-15 do hệ KORD canh, bình cầu lộ trong giàn. Bốn lần phóng 1969–1972, bốn lần nổ, và tàu LK chưa bao giờ tới Mặt Trăng.",
-      "en": "The Soviet Moon rocket: 30 NK-15 engines watched by KORD, spherical tanks in open lattices. Four launches in 1969–1972, four failures, and an LK that never reached the Moon.",
-      "stats": [["105,3 m", "Cao", "Height"], ["≈2.750 t", "Lúc rời bệ", "At liftoff"], ["30", "Động cơ tầng 1", "First-stage engines"]]
-    },
-    {
-      "slug": "messenger", "src": "messenger-live", "thumb": "messenger", "kind": "probe", "year": 2004,
-      "name": "MESSENGER",
-      "vi": "Tàu đầu tiên bay quanh Sao Thủy. Đốt 14 phút để Sao Thủy giữ lại, mổ tấm che nắng gốm, rồi lao xuống mặt đất ở 3,9 km/s ngày 30/04/2015.",
-      "en": "The first Mercury orbiter. A 14-minute burn to be captured, a cutaway behind the ceramic sunshade, then the 3.9 km/s impact on 30 April 2015.",
-      "stats": [["1.107,9 kg", "Lúc phóng", "At launch"], ["~670 N", "LEROS-1b", "Main engine"], ["30/04/2015", "Va chạm", "Impact"]]
-    },
-    {
-      "slug": "apollo-11-eagle", "src": "lm-live", "thumb": "lm", "kind": "lander", "year": 1969,
-      "name": "Apollo 11 · Eagle",
-      "vi": "Hạ cánh từ PDI tới lúc chạm đất, qua các báo động 1202. Mổ xẻ hai tầng trên Biển Tĩnh Lặng, rồi cất cánh về quỹ đạo.",
-      "en": "Powered descent from PDI to contact light through the 1202 alarms, a cutaway of both stages at Tranquility Base, then lift-off to orbit.",
-      "stats": [["7,0 m", "Cao", "Height"], ["15,1 t", "Lúc tách", "At undocking"], ["20/07/1969", "Hạ cánh", "Landing"]]
-    },
-    {
-      "slug": "voyager-1", "src": "voyager1-live", "thumb": "voyager1", "kind": "probe", "year": 1977,
-      "name": "Voyager 1",
-      "vi": "Vật thể nhân tạo đi xa nhất. Bung cần từ kế 13 m, mở pin hạt nhân và đi theo tàu từ 1977 tới hôm nay.",
-      "en": "The farthest human-made object. Unfold the 13 m magnetometer boom, open the nuclear batteries and follow it from 1977 to today.",
-      "stats": [["05/09/1977", "Phóng", "Launch"], ["721,9 kg", "Khối lượng", "Mass"], ["≈ 470 W", "3 pin hạt nhân", "3 RTGs at launch"]]
-    },
-    {
-      "slug": "voyager-2", "src": "voyager2-live", "thumb": "voyager2", "kind": "probe", "year": 1977,
-      "name": "Voyager 2",
-      "vi": "Tàu duy nhất từng ghé Sao Thiên Vương và Sao Hải Vương. Ra khỏi nhật quyển ở khoảng cách 119 AU.",
-      "en": "The only spacecraft to visit Uranus and Neptune. It left the heliosphere at 119 AU.",
-      "stats": [["20/08/1977", "Phóng", "Launch"], ["721,9 kg", "Khối lượng", "Mass"], ["119 AU", "Nhật quyển, 2018", "Heliopause, 2018"]]
-    },
-    {
-      "slug": "cassini-huygens", "src": "cassini-live", "thumb": "cassini", "kind": "probe", "year": 1997,
-      "name": "Cassini–Huygens",
-      "vi": "Đốt động cơ 96 phút để vào quỹ đạo Sao Thổ, rồi thả Huygens xuống Titan qua chuỗi dù.",
-      "en": "The 96-minute burn into Saturn orbit, then Huygens down to Titan on its parachutes.",
-      "stats": [["6,8 m", "Cao", "Height"], ["5.712 kg", "Lúc phóng", "At launch"], ["885 W", "3 pin hạt nhân", "3 RTGs"]]
-    },
-    {
-      "slug": "vostok-1-gagarin", "src": "vostok-live", "thumb": "vostok", "kind": "rocket", "year": 1961,
-      "name": "Vostok 1 · Gagarin",
-      "vi": "R-7 thêm tầng 3 đưa Gagarin lên quỹ đạo. Mổ xẻ khoang cầu và ghế phóng, tầng 3 châm lửa trong giàn ống, rồi đường về: hãm, kẹt tách khoang, nhảy dù từ 7 km.",
-      "en": "The R-7 with a third stage puts Gagarin in orbit. Open the sphere and the ejection seat, watch Block E light inside its truss, then the way home: the retro-burn, the stuck separation, the bail-out at 7 km.",
-      "stats": [["38,4 m", "Cao", "Height"], ["287 t", "Lúc rời bệ", "At liftoff"], ["12/04/1961", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "mercury-redstone-3-freedom-7", "src": "mr3-live", "thumb": "mr3", "kind": "rocket", "year": 1961,
-      "name": "Mercury-Redstone 3 · Freedom 7",
-      "vi": "Người Mỹ đầu tiên bay vào vũ trụ: Redstone kéo dài đẩy Alan Shepard lên 187 km rồi rơi xuống biển cách 487 km. Mổ xẻ tháp thoát hiểm, con tàu Mercury, động cơ A-7; xem ba tên lửa hãm, cú 11 g và hai tầng dù.",
-      "en": "The first American in space: a stretched Redstone throws Alan Shepard to 187 km and down into the sea 487 km out. Open the escape tower, the Mercury capsule and the A-7 engine; watch the three retros, the 11 g fall and the two parachutes.",
-      "stats": [["25,3 m", "Cao", "Height"], ["29,9 t", "Lúc rời bệ", "At liftoff"], ["05/05/1961", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "mercury-atlas-6-friendship-7", "src": "ma6-live", "thumb": "ma6", "kind": "rocket", "year": 1962,
-      "name": "Mercury-Atlas 6 · Friendship 7",
-      "vi": "John Glenn bay 3 vòng quanh Trái Đất. Mổ xẻ bình “bóng bay” vỏ thép 0,4 mm, khối đẩy trượt rời ở giây 129, máy duy trì đốt tới quỹ đạo; rồi hoàng hôn, “đom đóm” lúc bình minh, khối hãm giữ lại cháy thành quả cầu lửa.",
-      "en": "John Glenn flies three times round the Earth. Open the steel balloon tank, watch the booster section slide off at 129 s and the sustainer burn to orbit; then the sunsets, the sunrise fireflies, and the kept retropack burning off as a fireball.",
-      "stats": [["29,1 m", "Cao", "Height"], ["≈119 t", "Lúc rời bệ", "At liftoff"], ["20/02/1962", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "saturn-v-apollo-11", "src": "saturnv-live", "thumb": "saturnv", "kind": "rocket", "year": 1969,
-      "name": "Saturn V · Apollo 11",
-      "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",
-      "en": "From pad 39A to the path to the Moon: five F-1s, three stages falling away, the escape tower gone, then Columbia turns round and pulls Eagle out.",
-      "stats": [["110,6 m", "Cao", "Height"], ["2.938 t", "Lúc khởi động", "At ignition"], ["16/07/1969", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "titan-iiie-centaur", "src": "titan-live", "thumb": "titan", "kind": "rocket", "year": 1977,
-      "name": "Titan IIIE · Centaur",
-      "vi": "Tên lửa phóng Voyager 2 từ bệ LC-41: hai tên lửa rắn, hai tầng Titan và tầng Centaur chạy hydro.",
-      "en": "The rocket that launched Voyager 2 from LC-41: two solid motors, two Titan stages and a hydrogen Centaur.",
-      "stats": [["48,5 m", "Cao", "Height"], ["TC-7", "Chuyến bay", "Flight"], ["20/08/1977", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "r-7-sputnik", "src": "r7-live", "thumb": "r7", "kind": "rocket", "year": 1957,
-      "name": "R-7 · Sputnik 1",
-      "vi": "Bốn khối bên tách ra thành “chữ thập Korolev” và đưa vệ tinh nhân tạo đầu tiên lên quỹ đạo.",
-      "en": "Four strap-ons fall away in the “Korolev cross” as the first satellite reaches orbit.",
-      "stats": [["29,2 m", "Cao", "Height"], ["267 t", "Lúc rời bệ", "At liftoff"], ["04/10/1957", "Phóng", "Launch"]]
-    },
-    {
-      "slug": "v-2", "src": "v2-live", "thumb": "v2", "kind": "rocket", "year": 1942,
-      "name": "V-2 (A-4)",
-      "vi": "Tên lửa nhiên liệu lỏng lớn đầu tiên: bơm tua-bin chạy hơi H₂O₂, buồng đốt 18 cốc phun, cánh lái bằng graphit.",
-      "en": "The first large liquid rocket: a turbopump driven by peroxide steam, an 18-cup combustion chamber, graphite jet vanes.",
-      "stats": [["14,0 m", "Cao", "Height"], ["12,8 t", "Lúc rời bệ", "At liftoff"], ["25 t", "Lực đẩy", "Thrust"]]
-    }
+ "teardowns": [
+  {
+   "slug": "gemini-6a-titan-ii",
+   "src": "gemini-live",
+   "thumb": "gemini",
+   "kind": "rocket",
+   "year": 1965,
+   "name": "Gemini 6A · Titan II",
+   "vi": "Tên lửa đạn đạo chở hai người: nhiên liệu tự bốc cháy, ghế phóng thay tháp thoát hiểm, lần tắt máy trên bệ và lần đầu hai tàu gặp nhau trên quỹ đạo.",
+   "en": "A missile carrying two men: hypergolic propellants, ejection seats instead of an escape tower, the pad shutdown and the first rendezvous in orbit.",
+   "stats": [
+    [
+     "32,8 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "≈155 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "30 cm",
+     "Gần nhất",
+     "Closest"
+    ]
+   ]
+  },
+  {
+   "slug": "n1-lk",
+   "src": "n1-live",
+   "thumb": "n1",
+   "kind": "rocket",
+   "year": 1969,
+   "name": "N1 · LK",
+   "vi": "Tên lửa Mặt Trăng của Liên Xô: 30 động cơ NK-15 do hệ KORD canh, bình cầu lộ trong giàn. Bốn lần phóng 1969–1972, bốn lần nổ, và tàu LK chưa bao giờ tới Mặt Trăng.",
+   "en": "The Soviet Moon rocket: 30 NK-15 engines watched by KORD, spherical tanks in open lattices. Four launches in 1969–1972, four failures, and an LK that never reached the Moon.",
+   "stats": [
+    [
+     "105,3 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "≈2.750 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "30",
+     "Động cơ tầng 1",
+     "First-stage engines"
+    ]
+   ]
+  },
+  {
+   "slug": "messenger",
+   "src": "messenger-live",
+   "thumb": "messenger",
+   "kind": "probe",
+   "year": 2004,
+   "name": "MESSENGER",
+   "vi": "Tàu đầu tiên bay quanh Sao Thủy. Đốt 14 phút để Sao Thủy giữ lại, mổ tấm che nắng gốm, rồi lao xuống mặt đất ở 3,9 km/s ngày 30/04/2015.",
+   "en": "The first Mercury orbiter. A 14-minute burn to be captured, a cutaway behind the ceramic sunshade, then the 3.9 km/s impact on 30 April 2015.",
+   "stats": [
+    [
+     "1.107,9 kg",
+     "Lúc phóng",
+     "At launch"
+    ],
+    [
+     "~670 N",
+     "LEROS-1b",
+     "Main engine"
+    ],
+    [
+     "30/04/2015",
+     "Va chạm",
+     "Impact"
+    ]
+   ]
+  },
+  {
+   "slug": "apollo-11-eagle",
+   "src": "lm-live",
+   "thumb": "lm",
+   "kind": "lander",
+   "year": 1969,
+   "name": "Apollo 11 · Eagle",
+   "vi": "Hạ cánh từ PDI tới lúc chạm đất, qua các báo động 1202. Mổ xẻ hai tầng trên Biển Tĩnh Lặng, rồi cất cánh về quỹ đạo.",
+   "en": "Powered descent from PDI to contact light through the 1202 alarms, a cutaway of both stages at Tranquility Base, then lift-off to orbit.",
+   "stats": [
+    [
+     "7,0 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "15,1 t",
+     "Lúc tách",
+     "At undocking"
+    ],
+    [
+     "20/07/1969",
+     "Hạ cánh",
+     "Landing"
+    ]
+   ]
+  },
+  {
+   "slug": "voyager-1",
+   "src": "voyager1-live",
+   "thumb": "voyager1",
+   "kind": "probe",
+   "year": 1977,
+   "name": "Voyager 1",
+   "vi": "Vật thể nhân tạo đi xa nhất. Bung cần từ kế 13 m, mở pin hạt nhân và đi theo tàu từ 1977 tới hôm nay.",
+   "en": "The farthest human-made object. Unfold the 13 m magnetometer boom, open the nuclear batteries and follow it from 1977 to today.",
+   "stats": [
+    [
+     "05/09/1977",
+     "Phóng",
+     "Launch"
+    ],
+    [
+     "721,9 kg",
+     "Khối lượng",
+     "Mass"
+    ],
+    [
+     "≈ 470 W",
+     "3 pin hạt nhân",
+     "3 RTGs at launch"
+    ]
+   ]
+  },
+  {
+   "slug": "voyager-2",
+   "src": "voyager2-live",
+   "thumb": "voyager2",
+   "kind": "probe",
+   "year": 1977,
+   "name": "Voyager 2",
+   "vi": "Tàu duy nhất từng ghé Sao Thiên Vương và Sao Hải Vương. Ra khỏi nhật quyển ở khoảng cách 119 AU.",
+   "en": "The only spacecraft to visit Uranus and Neptune. It left the heliosphere at 119 AU.",
+   "stats": [
+    [
+     "20/08/1977",
+     "Phóng",
+     "Launch"
+    ],
+    [
+     "721,9 kg",
+     "Khối lượng",
+     "Mass"
+    ],
+    [
+     "119 AU",
+     "Nhật quyển, 2018",
+     "Heliopause, 2018"
+    ]
+   ]
+  },
+  {
+   "slug": "cassini-huygens",
+   "src": "cassini-live",
+   "thumb": "cassini",
+   "kind": "probe",
+   "year": 1997,
+   "name": "Cassini–Huygens",
+   "vi": "Đốt động cơ 96 phút để vào quỹ đạo Sao Thổ, rồi thả Huygens xuống Titan qua chuỗi dù.",
+   "en": "The 96-minute burn into Saturn orbit, then Huygens down to Titan on its parachutes.",
+   "stats": [
+    [
+     "6,8 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "5.712 kg",
+     "Lúc phóng",
+     "At launch"
+    ],
+    [
+     "885 W",
+     "3 pin hạt nhân",
+     "3 RTGs"
+    ]
+   ]
+  },
+  {
+   "slug": "vostok-1-gagarin",
+   "src": "vostok-live",
+   "thumb": "vostok",
+   "kind": "rocket",
+   "year": 1961,
+   "name": "Vostok 1 · Gagarin",
+   "vi": "R-7 thêm tầng 3 đưa Gagarin lên quỹ đạo. Mổ xẻ khoang cầu và ghế phóng, tầng 3 châm lửa trong giàn ống, rồi đường về: hãm, kẹt tách khoang, nhảy dù từ 7 km.",
+   "en": "The R-7 with a third stage puts Gagarin in orbit. Open the sphere and the ejection seat, watch Block E light inside its truss, then the way home: the retro-burn, the stuck separation, the bail-out at 7 km.",
+   "stats": [
+    [
+     "38,4 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "287 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "12/04/1961",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "mercury-redstone-3-freedom-7",
+   "src": "mr3-live",
+   "thumb": "mr3",
+   "kind": "rocket",
+   "year": 1961,
+   "name": "Mercury-Redstone 3 · Freedom 7",
+   "vi": "Người Mỹ đầu tiên bay vào vũ trụ: Redstone kéo dài đẩy Alan Shepard lên 187 km rồi rơi xuống biển cách 487 km. Mổ xẻ tháp thoát hiểm, con tàu Mercury, động cơ A-7; xem ba tên lửa hãm, cú 11 g và hai tầng dù.",
+   "en": "The first American in space: a stretched Redstone throws Alan Shepard to 187 km and down into the sea 487 km out. Open the escape tower, the Mercury capsule and the A-7 engine; watch the three retros, the 11 g fall and the two parachutes.",
+   "stats": [
+    [
+     "25,3 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "29,9 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "05/05/1961",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "mercury-atlas-6-friendship-7",
+   "src": "ma6-live",
+   "thumb": "ma6",
+   "kind": "rocket",
+   "year": 1962,
+   "name": "Mercury-Atlas 6 · Friendship 7",
+   "vi": "John Glenn bay 3 vòng quanh Trái Đất. Mổ xẻ bình “bóng bay” vỏ thép 0,4 mm, khối đẩy trượt rời ở giây 129, máy duy trì đốt tới quỹ đạo; rồi hoàng hôn, “đom đóm” lúc bình minh, khối hãm giữ lại cháy thành quả cầu lửa.",
+   "en": "John Glenn flies three times round the Earth. Open the steel balloon tank, watch the booster section slide off at 129 s and the sustainer burn to orbit; then the sunsets, the sunrise fireflies, and the kept retropack burning off as a fireball.",
+   "stats": [
+    [
+     "29,1 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "≈119 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "20/02/1962",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "saturn-v-apollo-11",
+   "src": "saturnv-live",
+   "thumb": "saturnv",
+   "kind": "rocket",
+   "year": 1969,
+   "name": "Saturn V · Apollo 11",
+   "vi": "Từ bệ LC-39A tới đường bay lên Mặt Trăng: năm F-1, ba tầng tách rời, bỏ tháp thoát hiểm, rồi Columbia quay đầu kéo Eagle ra.",
+   "en": "From pad 39A to the path to the Moon: five F-1s, three stages falling away, the escape tower gone, then Columbia turns round and pulls Eagle out.",
+   "stats": [
+    [
+     "110,6 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "2.938 t",
+     "Lúc khởi động",
+     "At ignition"
+    ],
+    [
+     "16/07/1969",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "titan-iiie-centaur",
+   "src": "titan-live",
+   "thumb": "titan",
+   "kind": "rocket",
+   "year": 1977,
+   "name": "Titan IIIE · Centaur",
+   "vi": "Tên lửa phóng Voyager 2 từ bệ LC-41: hai tên lửa rắn, hai tầng Titan và tầng Centaur chạy hydro.",
+   "en": "The rocket that launched Voyager 2 from LC-41: two solid motors, two Titan stages and a hydrogen Centaur.",
+   "stats": [
+    [
+     "48,5 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "TC-7",
+     "Chuyến bay",
+     "Flight"
+    ],
+    [
+     "20/08/1977",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "r-7-sputnik",
+   "src": "r7-live",
+   "thumb": "r7",
+   "kind": "rocket",
+   "year": 1957,
+   "name": "R-7 · Sputnik 1",
+   "vi": "Bốn khối bên tách ra thành “chữ thập Korolev” và đưa vệ tinh nhân tạo đầu tiên lên quỹ đạo.",
+   "en": "Four strap-ons fall away in the “Korolev cross” as the first satellite reaches orbit.",
+   "stats": [
+    [
+     "29,2 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "267 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "04/10/1957",
+     "Phóng",
+     "Launch"
+    ]
+   ]
+  },
+  {
+   "slug": "v-2",
+   "src": "v2-live",
+   "thumb": "v2",
+   "kind": "rocket",
+   "year": 1942,
+   "name": "V-2 (A-4)",
+   "vi": "Tên lửa nhiên liệu lỏng lớn đầu tiên: bơm tua-bin chạy hơi H₂O₂, buồng đốt 18 cốc phun, cánh lái bằng graphit.",
+   "en": "The first large liquid rocket: a turbopump driven by peroxide steam, an 18-cup combustion chamber, graphite jet vanes.",
+   "stats": [
+    [
+     "14,0 m",
+     "Cao",
+     "Height"
+    ],
+    [
+     "12,8 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "25 t",
+     "Lực đẩy",
+     "Thrust"
+    ]
+   ]
+  }
+ ],
+ "queue": [
+  [
+   "BepiColombo",
+   "Ba mô-đun chồng nhau, động cơ ion",
+   "Three stacked modules, ion engines"
   ],
-  "queue": [
-    ["Titan II · Gemini", "Nhiên liệu tự bốc cháy, ghế phóng, hai tàu gặp nhau", "Hypergolic propellants, ejection seats, a rendezvous"],
-    ["BepiColombo", "Ba mô-đun chồng nhau, động cơ ion", "Three stacked modules, ion engines"],
-    ["Venera 13", "Vỏ cầu chịu 89 bar trên Sao Kim", "A pressure sphere for 89 bar on Venus"],
-    ["Magellan", "Radar quét bề mặt Sao Kim", "Radar mapping of Venus"],
-    ["Hubble", "Đường đi của ánh sáng qua gương 2,4 m", "The light path through the 2.4 m mirror"],
-    ["James Webb", "344 bước bung tấm che nắng và gương", "344 steps to unfold the sunshield and mirror"]
+  [
+   "Venera 13",
+   "Vỏ cầu chịu 89 bar trên Sao Kim",
+   "A pressure sphere for 89 bar on Venus"
+  ],
+  [
+   "Magellan",
+   "Radar quét bề mặt Sao Kim",
+   "Radar mapping of Venus"
+  ],
+  [
+   "Hubble",
+   "Đường đi của ánh sáng qua gương 2,4 m",
+   "The light path through the 2.4 m mirror"
+  ],
+  [
+   "James Webb",
+   "344 bước bung tấm che nắng và gương",
+   "344 steps to unfold the sunshield and mirror"
   ]
+ ]
 }
