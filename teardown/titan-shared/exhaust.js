@@ -279,7 +279,12 @@ export function makeSmoke(opt) {
         const over = 1.5 * SC - y;
         y = SC * (1.5 + 0.8 * Math.sqrt(over / SC) * (0.6 + d) + 0.9 * Math.sqrt(age) * (0.4 + e));
         const run = SC * Math.min((over / SC) * 0.8, 40 + 60 * (1 - Math.exp(-age / 9))) * (0.5 + 0.7 * f);
-        if (opt.radial) {
+        if (opt.dirs) {
+          // several flame channels (N1's pit: three at 120 deg): each puff takes one
+          const dv = opt.dirs[Math.floor(a * opt.dirs.length) % opt.dirs.length];
+          v.addScaledVector(dv, SC * 6 + run);
+          v.add(new THREE.Vector3(-dv.z, 0, dv.x).multiplyScalar((e - 0.5) * (SC * 6 + 1.4 * run * 0.4)));
+        } else if (opt.radial) {
           const ang = a * 6.2832;
           v.set(Math.cos(ang) * (SC * 6 + run), 0, Math.sin(ang) * (SC * 6 + run));
         } else {
@@ -327,3 +332,6 @@ export function makeSmoke(opt) {
   }
   return {mesh, update, material: mat};
 }
+
+/** the billow shaders, for other puff systems (fireballs) */
+export const PUFF_SHADERS = {vert: SMOKE_VERT, frag: SMOKE_FRAG};

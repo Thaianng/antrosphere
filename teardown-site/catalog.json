@@ -1,6 +1,13 @@
 {
   "teardowns": [
     {
+      "slug": "n1-lk", "src": "n1-live", "thumb": "n1", "kind": "rocket", "year": 1969,
+      "name": "N1 · LK",
+      "vi": "Tên lửa Mặt Trăng của Liên Xô: 30 động cơ NK-15 do hệ KORD canh, bình cầu lộ trong giàn. Bốn lần phóng 1969–1972, bốn lần nổ, và tàu LK chưa bao giờ tới Mặt Trăng.",
+      "en": "The Soviet Moon rocket: 30 NK-15 engines watched by KORD, spherical tanks in open lattices. Four launches in 1969–1972, four failures, and an LK that never reached the Moon.",
+      "stats": [["105,3 m", "Cao", "Height"], ["≈2.750 t", "Lúc rời bệ", "At liftoff"], ["30", "Động cơ tầng 1", "First-stage engines"]]
+    },
+    {
       "slug": "messenger", "src": "messenger-live", "thumb": "messenger", "kind": "probe", "year": 2004,
       "name": "MESSENGER",
       "vi": "Tàu đầu tiên bay quanh Sao Thủy. Đốt 14 phút để Sao Thủy giữ lại, mổ tấm che nắng gốm, rồi lao xuống mặt đất ở 3,9 km/s ngày 30/04/2015.",
@@ -87,7 +94,6 @@
   ],
   "queue": [
     ["Titan II · Gemini", "Nhiên liệu tự bốc cháy, ghế phóng, hai tàu gặp nhau", "Hypergolic propellants, ejection seats, a rendezvous"],
-    ["N1 · LK", "30 động cơ NK-15 và hệ KORD", "30 NK-15 engines and the KORD system"],
     ["BepiColombo", "Ba mô-đun chồng nhau, động cơ ion", "Three stacked modules, ion engines"],
     ["Venera 13", "Vỏ cầu chịu 89 bar trên Sao Kim", "A pressure sphere for 89 bar on Venus"],
     ["Magellan", "Radar quét bề mặt Sao Kim", "Radar mapping of Venus"],
