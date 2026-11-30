@@ -14,7 +14,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 6b | Mercury-Redstone + Atlas LV-3B | CDKG-03 | 12/01 | tháp thoát hiểm, bình giãn nở "bóng bay" của Atlas, 1½ tầng | xong 28/11: Redstone (`mr3-shared/`, Freedom 7) và Atlas (`ma6-shared/`, Friendship 7) |
 | 6c | Titan II GLV + Gemini | CDKG-03 | 12/01 | nhiên liệu tự bốc cháy, ghế phóng thay tháp, hai tàu gặp nhau | |
 | 6d | N1 + LK | CDKG-04 | 02/2027 | 30 động cơ NK-15, hệ KORD, bình cầu, vì sao nổ 4 lần | |
-| 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | |
+| 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | xong 30/11 (`messenger-shared/`: MOI 18/03/2011, mổ xẻ, nhiệt, va chạm 30/04/2015) |
 | 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |
 | 9 | Venera 13 | HS-07 | 22/02 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
 | 10 | Magellan | HS-08 | 01/03 | radar khẩu độ tổng hợp quét bề mặt | |

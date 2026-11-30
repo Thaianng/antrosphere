@@ -1,6 +1,13 @@
 {
   "teardowns": [
     {
+      "slug": "messenger", "src": "messenger-live", "thumb": "messenger", "kind": "probe", "year": 2004,
+      "name": "MESSENGER",
+      "vi": "Tàu đầu tiên bay quanh Sao Thủy. Đốt 14 phút để Sao Thủy giữ lại, mổ tấm che nắng gốm, rồi lao xuống mặt đất ở 3,9 km/s ngày 30/04/2015.",
+      "en": "The first Mercury orbiter. A 14-minute burn to be captured, a cutaway behind the ceramic sunshade, then the 3.9 km/s impact on 30 April 2015.",
+      "stats": [["1.107,9 kg", "Lúc phóng", "At launch"], ["~670 N", "LEROS-1b", "Main engine"], ["30/04/2015", "Va chạm", "Impact"]]
+    },
+    {
       "slug": "apollo-11-eagle", "src": "lm-live", "thumb": "lm", "kind": "lander", "year": 1969,
       "name": "Apollo 11 · Eagle",
       "vi": "Hạ cánh từ PDI tới lúc chạm đất, qua các báo động 1202. Mổ xẻ hai tầng trên Biển Tĩnh Lặng, rồi cất cánh về quỹ đạo.",
@@ -79,7 +86,8 @@
     }
   ],
   "queue": [
-    ["MESSENGER", "Tấm che nắng gốm bên Sao Thủy", "A ceramic sunshade at Mercury"],
+    ["Titan II · Gemini", "Nhiên liệu tự bốc cháy, ghế phóng, hai tàu gặp nhau", "Hypergolic propellants, ejection seats, a rendezvous"],
+    ["N1 · LK", "30 động cơ NK-15 và hệ KORD", "30 NK-15 engines and the KORD system"],
     ["BepiColombo", "Ba mô-đun chồng nhau, động cơ ion", "Three stacked modules, ion engines"],
     ["Venera 13", "Vỏ cầu chịu 89 bar trên Sao Kim", "A pressure sphere for 89 bar on Venus"],
     ["Magellan", "Radar quét bề mặt Sao Kim", "Radar mapping of Venus"],
