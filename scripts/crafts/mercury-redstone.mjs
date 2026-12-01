@@ -11,8 +11,8 @@
 // Paint: white with black roll-pattern quadrants on the aft unit and the instrument compartment, "UNITED STATES" down the
 // tank [? from launch photos, FACTS 2]. buildMercuryRedstone() returns named groups; nothing moves by itself.
 import * as T from 'three'
-import { finish, markPivot } from './finish.mjs'
-import { buildMercury, MC, MERCURY_MAT } from './mercury.mjs'
+import { finish, markPivot, markCutaway, metresTex } from './finish.mjs'
+import { buildMercury, MC, MERCURY_MAT, latheDecal, drawText } from './mercury.mjs'
 
 const D2R = Math.PI / 180
 export const MR = {
@@ -44,22 +44,23 @@ function canvasTex(w, h, draw, srgb = true) {
 
 export const REDSTONE_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
-  // quadrant roll pattern: black on two opposite quadrants; `flip` swaps them (aft unit vs instrument compartment)
-  const quads = (flip) => canvasTex(512, 64, (g, w, h) => {
+  // quadrant roll pattern: black on two opposite quadrants; `flip` swaps them (aft unit vs instrument compartment). One
+  // map round the whole section (uv0), 4096 px round so the quadrant edges stay sharp (1.4 mm a pixel)
+  const quads = (flip) => canvasTex(4096, 64, (g, w, h) => {
     for (let i = 0; i < 4; i++) { g.fillStyle = (i + (flip ? 1 : 0)) % 2 ? '#1d1e20' : '#eeeeea'; g.fillRect(i / 4 * w, 0, w / 4, h) }
   })
-  const tank = canvasTex(2048, 1024, (g, w, h) => {
-    g.fillStyle = '#eeeeea'; g.fillRect(0, 0, w, h)
-    g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2
-    for (let j = 1; j < 8; j++) { g.beginPath(); g.moveTo(0, j / 8 * h); g.lineTo(w, j / 8 * h); g.stroke() }
-    g.save(); g.fillStyle = '#15161a'; g.font = 'bold 120px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    // lathe u = 0.25 is +z (phi = 90 deg -> x = r sin, z = r cos: u = 0 is +z). Lettering on the +z side, reading down
-    g.translate(w * 0.0 + 70, h * 0.5); g.rotate(-Math.PI / 2); g.scale(1, -1)
-    g.fillText('U N I T E D   S T A T E S', 0, 0); g.restore()
-    g.save(); g.fillStyle = '#15161a'; g.font = 'bold 120px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.translate(w - 70, h * 0.5); g.rotate(-Math.PI / 2); g.scale(1, -1)
-    g.fillText('U N I T E D   S T A T E S', 0, 0); g.restore()
-  })
+  // the tank: white paint over the welded aluminium, a faint ring seam every 1.34 m (8 over the tank) [E]; the lettering
+  // is a decal (buildMercuryRedstone). A metres texture on uv1: one tile = a quarter round x one ring.
+  const tank = (() => {
+    const t = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#eeeeea'; g.fillRect(0, 0, w, h)
+      let k = 23
+      const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647)
+      for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '150,148,140'},${0.02 + 0.03 * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 20 + rnd() * 160, 60 + rnd() * 400) }
+      g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 1, w, 1)
+    })
+    return metresTex(t, [2 * Math.PI * MR.r / 4, (MR.inst[0] - MR.tail[1]) / 8])
+  })()
   return {
     tank: std('Redstone tank (white)', 0xffffff, 0.45, 0.15, { map: tank }),
     tail: std('Redstone aft unit (roll pattern)', 0xffffff, 0.5, 0.15, { map: quads(false) }),
@@ -98,13 +99,13 @@ export function buildMercuryRedstone(opts = {}) {
   }
   const lathe = (pts, seg = 96) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
   const anchors = {}
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const R = MR.r
 
   // ======================================================================= aft unit: skin, fins, rudders, vanes, engine
   const tail = grp('tail', 'Aft unit')
   add(tail, 'Aft unit skin (roll pattern)', lathe([[R - 0.03, MR.tail[0] + 0.35], [R, MR.tail[0] + 0.4], [R, MR.tail[1]]], 128), M.tail)
-  add(tail, 'Aft unit inside', lathe([[R - 0.02, MR.tail[0] + 0.4], [R - 0.02, MR.tail[1]]], 64), M.inside)
+  markCutaway(add(tail, 'Aft unit inside', lathe([[R - 0.02, MR.tail[0] + 0.4], [R - 0.02, MR.tail[1]]], 64), M.inside))
   const rudders = []
   const vanes = []
   for (let k = 0; k < 4; k++) {
@@ -154,13 +155,20 @@ export function buildMercuryRedstone(opts = {}) {
   // ======================================================================= tanks (alcohol forward, LOX aft) with levels
   const tank = grp('tank', 'Propellant tanks')
   add(tank, 'Tank skin', lathe([[R, MR.tail[1]], [R, MR.inst[0]]], 160), M.tank).rotation.y = Math.PI / 2
-  add(tank, 'Tank inside', lathe([[R - 0.015, MR.tail[1]], [R - 0.015, MR.inst[0]]], 96), M.inside)
+  markCutaway(add(tank, 'Tank inside', lathe([[R - 0.015, MR.tail[1]], [R - 0.015, MR.inst[0]]], 96), M.inside))
+  // UNITED STATES down the tank, reading from the top (MR-3 launch photos: one column below the instrument compartment);
+  // a column on each side (+x, -x) [E: the far side is not in the photos]
+  for (const phi of [Math.PI / 2, -Math.PI / 2]) {
+    tank.add(latheDecal('Lettering UNITED STATES (black paint)', () => R, 7.55, 13.85, phi, 0.6 / R, 0.003, 512, 5376, (g, W, H) => {
+      drawText(g, 'UNITED STATES', W / 2, H / 2, W * 0.74, { color: '#15161a', rot: Math.PI / 2, maxW: H * 0.98, spacing: 40 })
+    }, { roughness: 0.5, metalness: 0.15 }))
+  }
   const dome = (y, up) => lathe(Array.from({ length: 9 }, (_, i) => { const u = i / 8; return [(R - 0.02) * Math.sin(u * Math.PI / 2), y + (up ? 1 : -1) * 0.35 * Math.cos(u * Math.PI / 2)] }), 64)
-  add(tank, 'LOX tank aft bulkhead', dome(MR.lox[0] + 0.35, false), M.dome)
-  add(tank, 'Intermediate bulkhead', dome(MR.lox[1] - 0.2, true), M.dome)
-  add(tank, 'Alcohol tank aft bulkhead', dome(MR.alc[0] + 0.25, false), M.dome)
-  add(tank, 'Alcohol tank forward bulkhead', dome(MR.alc[1] - 0.25, true), M.dome)
-  tube(tank, 'Alcohol line through the LOX tank', [-0.42, MR.lox[0], -0.25], [-0.42, MR.alc[0] + 0.1, -0.25], 0.06, M.pipe, 12)
+  markCutaway(add(tank, 'LOX tank aft bulkhead', dome(MR.lox[0] + 0.35, false), M.dome))
+  markCutaway(add(tank, 'Intermediate bulkhead', dome(MR.lox[1] - 0.2, true), M.dome))
+  markCutaway(add(tank, 'Alcohol tank aft bulkhead', dome(MR.alc[0] + 0.25, false), M.dome))
+  markCutaway(add(tank, 'Alcohol tank forward bulkhead', dome(MR.alc[1] - 0.25, true), M.dome))
+  markCutaway(tube(tank, 'Alcohol line through the LOX tank', [-0.42, MR.lox[0], -0.25], [-0.42, MR.alc[0] + 0.1, -0.25], 0.06, M.pipe, 12))
   const levels = {}
   for (const [k, [a, b], mat] of [['lox', MR.lox, M.lox], ['alc', MR.alc, M.alc]]) {
     const g = new T.Group(); g.name = `${k} level`; tank.add(g)
@@ -174,7 +182,7 @@ export function buildMercuryRedstone(opts = {}) {
   // ======================================================================= instrument compartment + adapter
   const inst = grp('inst', 'Instrument compartment')
   add(inst, 'Instrument compartment skin (roll pattern)', lathe([[R, MR.inst[0] - 0.4], [R, MR.inst[1]]], 128), M.inst)
-  add(inst, 'Instrument compartment inside', lathe([[R - 0.015, MR.inst[0] - 0.4], [R - 0.015, MR.inst[1]]], 64), M.inside)
+  markCutaway(add(inst, 'Instrument compartment inside', lathe([[R - 0.015, MR.inst[0] - 0.4], [R - 0.015, MR.inst[1]]], 64), M.inside))
   add(inst, 'Compartment floor', new T.CylinderGeometry(R - 0.02, R - 0.02, 0.04, 48), M.dome, [0, MR.inst[0] - 0.3, 0])
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2
@@ -195,6 +203,8 @@ export function buildMercuryRedstone(opts = {}) {
   const mercury = buildMercury({ flight: 'MR3', mat: opts.capsuleMat ?? MERCURY_MAT('MR3') })
   const capsule = new T.Group(); capsule.name = 'Spacecraft'; capsule.position.y = MR.sc; root.add(capsule)
   capsule.add(mercury.root)
+  // the spacecraft leaves the adapter at the clamp ring (posigrades)
+  markPivot(capsule, 'spacecraft', [0, MR.adapter[1], 0], [0, 1, 0])
   finish(root, opts.finish)
   return { root, groups: G, mercury, capsule, levels, anchors, vanes, rudders }
 }

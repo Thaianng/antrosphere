@@ -12,8 +12,8 @@
 // Finish: bare stainless, no paint; frost on the LOX tank on the pad (materials.frost fades it) [E]. No lettering: none
 // is sourced for 109-D [?]. buildAtlasMercury() returns named groups; nothing moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
-import { buildMercury, MC, MERCURY_MAT } from './mercury.mjs'
+import { finish, metresTex, markPivot, markCutaway } from './finish.mjs'
+import { buildMercury, MC, MERCURY_MAT, tilePair, tileTextures, OWN_RELIEF, applyOwnRelief } from './mercury.mjs'
 
 export const AT = {
   r: 1.525, // 10 ft
@@ -55,27 +55,96 @@ function canvasTex(w, h, draw, srgb = true) {
   return t
 }
 
+/**
+ * Bare stainless at its real size: the skin rolled into hoops ~0.9 m tall, butt-welded round (a straw-tinted weld bead)
+ * and once along each hoop (staggered hoop to hoop); faint roll grain round the tank, a slight quilting of the thin skin
+ * between the welds. One tile: tw round x 1.8 m (two hoops). Returns {map, normal}.
+ */
+function steelTiles({ seed = 11, tw = 2.4, base = '#c7cacd', hoop = 0.9, seam = 1 } = {}) {
+  const th = hoop * 2
+  const W = 2048, H = Math.round(W * th / tw)
+  let k = seed
+  const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647)
+  const pair = tilePair(W, H, (g, h) => {
+    const pu = W / tw, pv = H / th
+    g.fillStyle = base; g.fillRect(0, 0, W, H)
+    // the two hoops: a slight difference of tone and sheen
+    for (let j = 0; j < 2; j++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '70,74,80'},${0.03 + 0.04 * rnd()})`; g.fillRect(0, j * H / 2, W, H / 2) }
+    // roll grain: long thin streaks round the tank
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '60,64,70'},${0.025 + 0.04 * rnd()})`
+      g.fillRect(rnd() * W, rnd() * H, 80 + rnd() * 600, 1 + rnd() * 1.5)
+    }
+    // handling marks, faint stains
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * W, y = rnd() * H, r = 15 + rnd() * 90
+      const gr = g.createRadialGradient(x, y, 0, x, y, r)
+      gr.addColorStop(0, `rgba(${rnd() < 0.5 ? '120,110,95' : '90,95,105'},${0.04 + 0.05 * rnd()})`); gr.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r)
+    }
+    // quilting: the skin bellies a little between the hoop welds
+    for (let j = 0; j < 2; j++) {
+      const y0 = j * H / 2, gr = h.createLinearGradient(0, y0, 0, y0 + H / 2)
+      gr.addColorStop(0, 'rgb(118,118,118)'); gr.addColorStop(0.5, 'rgb(140,140,140)'); gr.addColorStop(1, 'rgb(118,118,118)')
+      h.fillStyle = gr; h.fillRect(0, y0, W, H / 2)
+    }
+    // circumferential welds (at the tile edge and mid-tile)
+    const bw = 0.012 * pv
+    for (const y of [0, H / 2, H]) {
+      const gr = g.createLinearGradient(0, y - bw * 1.8, 0, y + bw * 1.8)
+      gr.addColorStop(0, 'rgba(190,160,90,0)'); gr.addColorStop(0.3, 'rgba(176,150,96,0.35)'); gr.addColorStop(0.5, 'rgba(110,104,100,0.55)'); gr.addColorStop(0.7, 'rgba(120,130,170,0.3)'); gr.addColorStop(1, 'rgba(120,130,170,0)')
+      g.fillStyle = gr; g.fillRect(0, y - bw * 1.8, W, bw * 3.6)
+      const hg = h.createLinearGradient(0, y - bw / 2, 0, y + bw / 2)
+      hg.addColorStop(0, 'rgb(118,118,118)'); hg.addColorStop(0.5, 'rgb(200,200,200)'); hg.addColorStop(1, 'rgb(118,118,118)')
+      h.fillStyle = hg; h.fillRect(0, y - bw / 2, W, bw)
+      // weld ripples
+      g.fillStyle = 'rgba(70,66,62,0.25)'
+      for (let x = 0; x < W; x += 0.004 * pu) g.fillRect(x, y - bw / 2, 1, bw)
+    }
+    // one longitudinal weld per hoop, staggered
+    for (const [j, u] of [[0, 0.22], [1, 0.71]]) {
+      const x = u * W, y0 = j * H / 2, bwu = 0.01 * pu
+      g.fillStyle = `rgba(150,130,95,${0.35 * seam})`; g.fillRect(x - bwu, y0, bwu * 2, H / 2)
+      g.fillStyle = `rgba(95,95,100,${0.45 * seam})`; g.fillRect(x - bwu / 3, y0, bwu * 0.66, H / 2)
+      h.fillStyle = `rgb(${128 + 57 * seam | 0},${128 + 57 * seam | 0},${128 + 57 * seam | 0})`; h.fillRect(x - bwu / 2, y0, bwu, H / 2)
+    }
+  })
+  return tileTextures(pair, tw, th, 0.0012)
+}
+
 export const ATLAS_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
-  // bare stainless: circumferential welds every ~1 m, faint vertical seams, a slight quilting of the thin skin
   let s = 11
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
-  const steel = canvasTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#c9ccce'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '60,64,70'},${0.03 + 0.05 * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 60, 30 + rnd() * 160) }
-    g.fillStyle = 'rgba(70,72,76,.35)'
-    for (let j = 0; j < 12; j++) g.fillRect(0, (j / 12) * h, w, 3)
-    g.fillStyle = 'rgba(70,72,76,.18)'
-    for (let j = 0; j < 8; j++) g.fillRect((j / 8) * w, 0, 2, h)
-  })
-  const frost = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#eef3f6'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '255,255,255' : '170,185,198'},${0.15 + 0.3 * rnd()})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 6, 0, 7); g.fill() }
-  })
+  // bare stainless (tank, skirt, nacelles) at its real size; frost as a metres texture
+  const tank = steelTiles({ seed: 11 })
+  const skirt = steelTiles({ seed: 29, tw: 2.0, hoop: 0.75, base: '#c9cbcd', seam: 0.3 })
+  // frost: soft white lumps with a faint blue cast, sparkle (1.6 m tile; generic paint relief)
+  const frost = (() => {
+    if (typeof document === 'undefined') return null
+    const N = 1024, c = document.createElement('canvas'); c.width = c.height = N
+    const g = c.getContext('2d')
+    g.fillStyle = '#eef3f6'; g.fillRect(0, 0, N, N)
+    for (let i = 0; i < 1400; i++) {
+      const x = rnd() * N, y = rnd() * N, r = 4 + rnd() * 26
+      for (const dx of [0, -N, N]) for (const dy of [0, -N, N]) {
+        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r)
+        gr.addColorStop(0, rnd() < 0.6 ? 'rgba(255,255,255,0.5)' : 'rgba(190,204,214,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+        g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r)
+      }
+    }
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + 0.5 * rnd()})`; g.fillRect(rnd() * N, rnd() * N, 1, 1) }
+    const t = metresTex(new T.CanvasTexture(c), 1.6)
+    t.colorSpace = T.SRGBColorSpace
+    return t
+  })()
+  const steel = std('Atlas stainless skin', tank.map ? 0xffffff : 0xc9ccce, 0.32, 0.85, { map: tank.map, envMapIntensity: 0.6 })
+  const fairing = std('Booster fairing (stainless)', skirt.map ? 0xffffff : 0xd3d6d8, 0.38, 0.8, { map: skirt.map, envMapIntensity: 0.6 })
+  OWN_RELIEF.set(steel, tank.normal); OWN_RELIEF.set(fairing, skirt.normal)
+  const frostM = std('LOX frost', frost ? 0xffffff : 0xeef3f6, 0.9, 0.0, { map: frost, transparent: true, opacity: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })
+  frostM.userData.kind = 'paint' // a soft orange-peel, not a cloth weave
   return {
-    steel: std('Atlas stainless skin', 0xffffff, 0.32, 0.85, { map: steel, envMapIntensity: 0.6 }),
-    frost: std('LOX frost', 0xffffff, 0.9, 0.0, { map: frost, transparent: true, opacity: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
-    fairing: std('Booster fairing (stainless)', 0xd3d6d8, 0.38, 0.8, { envMapIntensity: 0.6 }),
+    steel, frost: frostM, fairing,
     pod: std('Equipment pod', 0xbfc3c5, 0.4, 0.75),
     shield: std('Booster heat shield (aft)', 0x6c6a66, 0.75, 0.3),
     adapter: std('Spacecraft adapter', 0xd0d3d4, 0.4, 0.6),
@@ -108,7 +177,7 @@ export function buildAtlasMercury(opts = {}) {
   }
   const lathe = (pts, seg = 96) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
   const anchors = {}
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const R = AT.r
   /** a bell nozzle + chamber, exit at y0, pointing down */
   const engine = (g, name, x, z, y0, rE, len, rT) => {
@@ -122,7 +191,7 @@ export function buildAtlasMercury(opts = {}) {
   // ======================================================================= booster section (drops at staging)
   const booster = grp('booster', 'Booster section')
   add(booster, 'Booster skirt', lathe([[R, AT.skirt], [R, AT.ring]], 128), M.fairing)
-  add(booster, 'Booster skirt inside', lathe([[R - 0.02, AT.skirt], [R - 0.02, AT.ring]], 64), M.inside)
+  markCutaway(add(booster, 'Booster skirt inside', lathe([[R - 0.02, AT.skirt], [R - 0.02, AT.ring]], 64), M.inside))
   add(booster, 'Aft heat shield', new T.RingGeometry(0.75, R, 64).rotateX(Math.PI / 2), M.shield, [0, AT.skirt + 0.02, 0])
   for (const sx of [1, -1]) {
     const n = AT.nac
@@ -141,6 +210,8 @@ export function buildAtlasMercury(opts = {}) {
   anchor('boosterEng', booster, AT.boost.x + 0.4, 0.5, 0.45)
   anchor('nacelle', booster, AT.nac.x + AT.nac.r, 1.8, 0)
   anchor('helium', booster, 0.3, AT.ring - 0.55, 0.95)
+  // staging: the booster section slides aft off its tracks from the thrust ring
+  markPivot(booster, 'booster_section', [0, AT.ring, 0], [0, -1, 0])
 
   // ======================================================================= sustainer + verniers (stay with the tank)
   const sustainer = grp('sustainer', 'Sustainer + verniers')
@@ -151,7 +222,7 @@ export function buildAtlasMercury(opts = {}) {
     const vg = new T.Group(); vg.name = 'LR101 vernier'; vg.position.set(0, AT.vern.y, sz * AT.vern.z); sustainer.add(vg)
     add(vg, 'LR101 vernier nozzle', lathe([[0.12, -0.42], [0.08, -0.2], [0.045, -0.05], [0.07, 0.05], [0.0, 0.12]], 24), M.engine)
     add(vg, 'Vernier stub fairing', new T.BoxGeometry(0.32, 0.3, 0.2), M.fairing, [0, 0.12, -sz * 0.1])
-    verniers.push(vg)
+    verniers.push(markPivot(vg, `vernier_${sz > 0 ? 'pz' : 'nz'}`, null, [1, 0, 0]))
   }
   anchor('sustainer', sustainer, 0.35, AT.sus.yExit + 0.6, 0.35)
   anchor('vernier', sustainer, 0, AT.vern.y - 0.2, AT.vern.z + 0.15)
@@ -160,16 +231,15 @@ export function buildAtlasMercury(opts = {}) {
   const tank = grp('tank', 'Balloon tank')
   const skinPts = [[R, AT.ring], [R, AT.cyl1], [AT.rTop, AT.top]]
   const skin = add(tank, 'Tank skin (stainless 0.4-1.2 mm)', lathe(skinPts, 160), M.steel)
-  skin.geometry.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 1) a[i] = v * 1.4 })
-  add(tank, 'Tank inside', lathe(skinPts.map(([r, y]) => [r - 0.015, y]), 96), M.inside)
+  void skin
+  markCutaway(add(tank, 'Tank inside', lathe(skinPts.map(([r, y]) => [r - 0.015, y]), 96), M.inside))
   const frost = add(tank, 'LOX frost', lathe([[R + 0.006, AT.bulk - 0.3], [R + 0.006, AT.cyl1], [AT.rTop + 0.006, AT.top - 0.05]], 128), M.frost)
-  frost.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? 6 : 4) })
   // the intermediate bulkhead, bulging up into the LOX; the forward dome with the boil-off valve
   const dome = (y, rise, r, up = 1) => lathe(Array.from({ length: 11 }, (_, i) => { const u = i / 10; return [r * Math.sin(u * Math.PI / 2), y + up * rise * Math.cos(u * Math.PI / 2)] }), 64)
-  add(tank, 'Intermediate bulkhead', dome(AT.bulk, AT.bulkRise, R - 0.02), M.dome)
-  add(tank, 'Forward dome', dome(AT.top - 0.02, 0.45, AT.rTop - 0.02), M.dome)
+  markCutaway(add(tank, 'Intermediate bulkhead', dome(AT.bulk, AT.bulkRise, R - 0.02), M.dome))
+  markCutaway(add(tank, 'Forward dome', dome(AT.top - 0.02, 0.45, AT.rTop - 0.02), M.dome))
   add(tank, 'LOX boil-off valve', new T.CylinderGeometry(0.07, 0.09, 0.18, 12), M.pipe, [0, AT.top + 0.5, 0])
-  for (const y of [6.5, 12.5, 15]) add(tank, 'Slosh baffle', new T.RingGeometry(R - 0.32, R - 0.002, 64).rotateX(-Math.PI / 2), M.dome, [0, y, 0])
+  for (const y of [6.5, 12.5, 15]) markCutaway(add(tank, 'Slosh baffle', new T.RingGeometry(R - 0.32, R - 0.002, 64).rotateX(-Math.PI / 2), M.dome, [0, y, 0]))
   tube(tank, 'LOX duct (outside the RP-1 tank)', [R + 0.14, AT.bulk + 0.4, -0.45], [R + 0.14, AT.ring - 0.2, -0.45], 0.11, M.pipe, 14)
   tube(tank, 'Cable and plumbing raceway', [AT.rTop + 0.06, AT.top - 0.1, 0.32], [R + 0.06, AT.cyl1, 0.5], 0.06, M.fairing, 6)
   tube(tank, 'Cable and plumbing raceway', [R + 0.06, AT.cyl1, 0.5], [R + 0.06, AT.podLong[1], 0.5], 0.06, M.fairing, 6)
@@ -219,6 +289,9 @@ export function buildAtlasMercury(opts = {}) {
   const mercury = buildMercury({ flight: 'MA6', mat: opts.capsuleMat ?? MERCURY_MAT('MA6') })
   const capsule = new T.Group(); capsule.name = 'Spacecraft'; capsule.position.y = AT.sc; root.add(capsule)
   capsule.add(mercury.root)
+  // the spacecraft leaves the adapter at the clamp ring (posigrades)
+  markPivot(capsule, 'spacecraft', [0, AT.adapter[1], 0], [0, 1, 0])
   finish(root, opts.finish)
+  applyOwnRelief(root)
   return { root, groups: G, mercury, capsule, levels, anchors, booster, verniers, frost, mats: M }
 }
