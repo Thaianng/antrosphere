@@ -59,6 +59,8 @@ const LIST = {
   'starlink-v15': ['starlink.mjs', 'buildStarlink'],
   'starlink-v2mini': ['starlink.mjs', 'buildStarlinkV2Mini'],
   agena: ['agena.mjs', 'buildAgena'],
+  'viking-orbiter': ['viking-orbiter.mjs', 'buildVikingOrbiter'],
+  'viking-stack': ['viking-orbiter.mjs', 'buildVikingStack'],
   shuttle: ['shuttle.mjs', 'buildShuttle'],
   soyuz7ktm: ['soyuz7ktm.mjs', 'buildSoyuz7KTM'],
   'astp-dm': ['astp-dm.mjs', 'buildAstpDM'],
