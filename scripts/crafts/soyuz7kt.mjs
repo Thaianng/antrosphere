@@ -59,7 +59,7 @@ function grime(g, W, H, seed, k = 0.1, n = 3) {
  * puffs up (light in the middle, shadowed at the stitches), panel seams stitched both sides, tape strips across some
  * seams, a low-frequency fade. One tile = tileM metres (2048 px).
  */
-function quiltTex({ base = '#7d7f62', seed = 37, tileM = 3.4, size = 2048, pitch = [0.12, 0.16] } = {}) {
+export function quiltTex({ base = '#7d7f62', seed = 37, tileM = 3.4, size = 2048, pitch = [0.12, 0.16] } = {}) {
   return mtex(size, size, tileM, (g, N) => {
     const r = rngOf(seed * 7919 + 5), px = N / tileM
     const tint = new T.Color(base)
