@@ -1,0 +1,144 @@
+// Export every craft builder in scripts/crafts/ to a GLB (for Unreal and other tools): metres, +Y up (glTF), one node
+// per part named as the builder names it, canvas textures embedded as PNG (Unreal cannot read WebP).
+//   node scripts/export-glb.mjs            all builders  -> out/glb/<name>.glb (gitignored)
+//   node scripts/export-glb.mjs soyuz7kt venera-5vk     only those (names as listed below, or a substring)
+// The builders run in headless Chromium (playwright from the teardown skill) so their canvas textures exist; what glTF
+// cannot carry is dropped or replaced: ShaderMaterials become a plain MeshStandardMaterial (their colour uniform if any),
+// sprites, points and lights are removed, invisible nodes are left out (onlyVisible).
+// Cassini and Huygens are not here: they come from the Antrosphere GLB export (scripts/planetary-spacecraft-*).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SKILL = process.env.TEARDOWN_SKILL || path.join(os.homedir(), '.claude/skills/teardown');
+const req = createRequire(path.join(SKILL, 'node_modules', 'x.js'));
+const esbuild = req('esbuild');
+const {chromium} = req('playwright');
+const OUT = path.join(REPO, 'out', 'glb');
+
+// name -> [module in scripts/crafts, export, args]
+const LIST = {
+  'apollo-lm': ['apollo-lm.mjs', 'buildLM'],
+  apollo1: ['apollo1.mjs', 'buildApollo1'],
+  'atlas-mercury': ['atlas-mercury.mjs', 'buildAtlasMercury'],
+  bepicolombo: ['bepicolombo.mjs', 'buildBepi'],
+  magellan: ['magellan.mjs', 'buildMagellan'],
+  'mercury-redstone': ['mercury-redstone.mjs', 'buildMercuryRedstone'],
+  mercury: ['mercury.mjs', 'buildMercury'],
+  messenger: ['messenger.mjs', 'buildMessenger'],
+  n1: ['n1.mjs', 'buildN1'],
+  r7: ['r7.mjs', 'buildR7'],
+  salyut6: ['salyut6.mjs', 'buildSalyut6'],
+  'saturn-v': ['saturn-v.mjs', 'buildSaturnV'],
+  'solar-orbiter': ['solar-orbiter.mjs', 'buildSolo'],
+  soyuz7kt: ['soyuz7kt.mjs', 'buildSoyuz7KT'],
+  sputnik: ['sputnik.mjs', 'buildSputnik'],
+  gemini: ['titan-gemini.mjs', 'buildGemini'],
+  'titan-gemini': ['titan-gemini.mjs', 'buildTitanGemini'],
+  v2: ['v2.mjs', 'buildV2'],
+  venera13: ['venera13.mjs', 'buildVenera13'],
+  'vostok-k': ['vostok-k.mjs', 'buildVostokK'],
+  vostok: ['vostok.mjs', 'buildVostok'],
+};
+const VENERA = ['3MV', 'V-67', 'V-69', 'V-70', 'V-72', '4V-1', '4V-1b', '4V-1M', '5VK', 'balloon', '4V-2'];
+for (const k of VENERA) LIST[`venera-${k.toLowerCase()}`] = ['venera-landers.mjs', 'BUILDERS', k];
+
+const want = process.argv.slice(2);
+const names = Object.keys(LIST).filter((n) => !want.length || want.some((w) => n === w || n.includes(w)));
+if (!names.length) {
+  console.error(`no builder matches ${want.join(' ')}; known: ${Object.keys(LIST).join(', ')}`);
+  process.exit(1);
+}
+
+// the page's entry: every module the chosen builders need, and window.exportGlb(name)
+const mods = [...new Set(names.map((n) => LIST[n][0]))];
+const entry = `
+import * as THREE from 'three';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+${mods.map((m, i) => `import * as M${i} from './crafts/${m}';`).join('\n')}
+const MODS = {${mods.map((m, i) => `'${m}': M${i}`).join(', ')}};
+const LIST = ${JSON.stringify(Object.fromEntries(names.map((n) => [n, LIST[n]])))};
+function clean(root) {
+  const drop = [];
+  const stats = {shader: 0, dropped: 0};
+  root.traverse((o) => {
+    if (o.isLight || o.isSprite || o.isPoints || o.isCamera) drop.push(o);
+    else if (o.isMesh) {
+      const fix = (m) => {
+        if (!m || !(m.isShaderMaterial || m.isRawShaderMaterial)) return m;
+        stats.shader++;
+        const c = m.uniforms?.uColor?.value ?? m.uniforms?.color?.value ?? m.uniforms?.diffuse?.value;
+        return new THREE.MeshStandardMaterial({name: m.name || 'shader (replaced)', color: c?.isColor ? c : new THREE.Color(0.8, 0.8, 0.8), transparent: m.transparent, opacity: 1, side: m.side});
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+    }
+  });
+  for (const o of drop) o.parent?.remove(o);
+  stats.dropped = drop.length;
+  return stats;
+}
+window.exportGlb = async (name) => {
+  const [mod, fn, arg] = LIST[name];
+  const M = MODS[mod];
+  const out = arg !== undefined ? M[fn][arg]() : M[fn]();
+  const root = out.root ?? out;
+  root.name = name;
+  root.updateMatrixWorld(true);
+  const stats = clean(root);
+  const box = new THREE.Box3().setFromObject(root);
+  let meshes = 0;
+  const mats = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    meshes++;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => mats.add(m));
+  });
+  const scene = new THREE.Scene();
+  scene.add(root);
+  const buf = await new GLTFExporter().parseAsync(scene, {binary: true, onlyVisible: true, embedImages: true, maxTextureSize: 4096});
+  const u8 = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  const size = box.getSize(new THREE.Vector3());
+  return {b64: btoa(s), meshes, materials: mats.size, size: [size.x, size.y, size.z], ...stats};
+};
+`;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
+fs.writeFileSync(path.join(REPO, 'scripts', '.export-glb-entry.mjs'), entry);
+let js;
+try {
+  js = (await esbuild.build({entryPoints: [path.join(REPO, 'scripts', '.export-glb-entry.mjs')], bundle: true, write: false, format: 'iife', logLevel: 'error'})).outputFiles[0].text;
+} finally {
+  fs.rmSync(path.join(REPO, 'scripts', '.export-glb-entry.mjs'), {force: true});
+}
+fs.writeFileSync(path.join(tmp, 'page.html'), `<!doctype html><meta charset="utf-8"><body><script>${js.replace(/<\/script/g, '<\\/script')}</script>`);
+
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM || undefined});
+const page = await browser.newPage();
+const warn = new Set();
+page.on('console', (m) => m.type() !== 'log' && warn.add(m.text().slice(0, 160)));
+page.on('pageerror', (e) => console.error('page error:', e.message));
+await page.goto(`file://${path.join(tmp, 'page.html').replace(/\\/g, '/')}`);
+fs.mkdirSync(OUT, {recursive: true});
+let failed = 0;
+for (const n of names) {
+  try {
+    const r = await page.evaluate((x) => window.exportGlb(x), n);
+    const file = path.join(OUT, `${n}.glb`);
+    fs.writeFileSync(file, Buffer.from(r.b64, 'base64'));
+    const kb = (fs.statSync(file).size / 1024).toFixed(0);
+    console.log(`${n.padEnd(18)} ${kb.padStart(6)} KB  ${String(r.meshes).padStart(4)} meshes ${String(r.materials).padStart(3)} mats  box ${r.size.map((v) => v.toFixed(2)).join(' x ')} m${r.shader ? `  ${r.shader} shader mats replaced` : ''}${r.dropped ? `  ${r.dropped} lights/sprites/points dropped` : ''}`);
+  } catch (e) {
+    failed++;
+    console.error(`${n}: FAILED ${e.message.split('\n')[0]}`);
+  }
+}
+await browser.close();
+fs.rmSync(tmp, {recursive: true, force: true});
+if (warn.size) console.log(`browser warnings:\n  ${[...warn].join('\n  ')}`);
+console.log(`-> ${OUT}`);
+process.exit(failed ? 1 : 0);

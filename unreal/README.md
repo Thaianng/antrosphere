@@ -294,6 +294,13 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   import with every node merged into one static mesh (materials, textures kept; rigged rovers forced static; Draco is
   read). Unreal cannot read WebP: `python py/glb_webp_to_png.py` rewrites those GLBs to `source/glb/` (Perseverance).
   About 10 s a model; skipped when the asset is newer than its GLB.
+- Teardown builders as GLB: `node scripts/export-glb.mjs [name…]` (no names = all 32: the crafts in `scripts/crafts/`,
+  each Venera generation as `venera-<gen>`) → `out/glb/<name>.glb` (gitignored). Built in headless Chromium (playwright
+  from the teardown skill; set `CHROMIUM` to its headless shell), so canvas textures are embedded as PNG. Metres, +Y up
+  (glTF); one node per part, named as in the builder. Shader materials become plain MeshStandardMaterial, lights,
+  sprites and points are dropped, hidden parts left out. Unreal: Interchange glTF import converts metres to cm and
+  Y-up to Z-up by itself (keep the import scale at 1.0); copy the file to `source/glb/` to run it through
+  `build_spacecraft.py`. Cassini and Huygens come from the atlas export instead.
 - In the explorer: **C** flies to the next craft shown at the focused world (all of them when it has none), Shift+C
   the previous; `-Tour=craft:messenger [-Dist=<spans>]` for stills; camera paths take `craft:<id>` foci. The model is
   scaled so its largest box side is the true span; lit by sunlight where the craft is (1/r², eclipses; on the ground
