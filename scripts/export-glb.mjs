@@ -34,6 +34,7 @@ const OUT = path.join(REPO, 'out', 'glb');
 const LIST = {
   'apollo-lm': ['apollo-lm.mjs', 'buildLM'],
   apollo1: ['apollo1.mjs', 'buildApollo1'],
+  'apollo1-csm': ['apollo1.mjs', 'buildApollo1CSM'],
   'atlas-mercury': ['atlas-mercury.mjs', 'buildAtlasMercury'],
   bepicolombo: ['bepicolombo.mjs', 'buildBepi'],
   magellan: ['magellan.mjs', 'buildMagellan'],

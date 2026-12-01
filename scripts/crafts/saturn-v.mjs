@@ -17,7 +17,7 @@
 //  - LES: the boost protective cover over the CM, the lattice tower, the motor with four canted nozzles, the canards.
 // buildSaturnV() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish, markPivot } from './finish.mjs'
+import { finish, markPivot, paintPanelTex, frostTex } from './finish.mjs'
 import { buildLM, LM } from './apollo-lm.mjs'
 
 export const SV = {
@@ -56,6 +56,153 @@ export const SV = {
 const D2R = Math.PI / 180
 const DIAG = [45, 135, 225, 315]
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n)
+const TAU = Math.PI * 2
+
+// ------------------------------------------------------------ shared skin helpers (also used by apollo1.mjs, n1.mjs)
+/**
+ * Press stringers into a geometry built round its local y axis (a lathe or an open cylinder/cone): n stringers round
+ * the full circle, crests ON the nominal radius, the skin between them `depth` lower (so decals and anything lying on
+ * the nominal radius stay outside). kind 'hat': hat-section stringers (narrow flat crest, steep sides), the mesh made
+ * flat-shaded so their edges stay crisp; 'wave': a corrugated skin (smooth normals). The radial segment count must be
+ * a multiple of 8 per stringer (n * 8 round the full circle) so every stringer gets the same samples.
+ */
+export function pressStringers(geo, n, depth, kind = 'hat') {
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z)
+    if (r < 1e-6) continue
+    let a = Math.atan2(x, z); if (a < 0) a += TAU
+    const f = ((a * n / TAU) % 1 + 1) % 1
+    let d // 1 = crest
+    if (kind === 'wave') d = 0.5 - 0.5 * Math.cos(f * TAU)
+    else d = f < 0.3125 ? 0 : f < 0.375 ? (f - 0.3125) / 0.0625 : f <= 0.625 ? 1 : f < 0.6875 ? (0.6875 - f) / 0.0625 : 0
+    const k = (r - depth * Math.min(1, r / (depth * 12)) * (1 - d)) / r
+    p.setX(i, x * k); p.setZ(i, z * k)
+  }
+  let out = geo
+  if (kind === 'hat') { out = geo.toNonIndexed(); out.userData = { ...geo.userData } }
+  out.computeVertexNormals()
+  return out
+}
+/**
+ * One band of skin: an open cone/cylinder between y0 (radius r0) and y1 (r1), optionally with stringers (n, depth,
+ * kind as pressStringers), over the azimuth sector theta0..theta0+theta (CylinderGeometry's angle: from +z toward +x).
+ */
+export function skinGeo(r0, r1, y0, y1, { n = 0, depth = 0.03, kind = 'hat', seg = 128, theta0 = 0, theta = TAU, rows = 1 } = {}) {
+  const segs = n ? Math.max(1, Math.round(n * 8 * theta / TAU)) : Math.max(4, Math.round(seg * theta / TAU))
+  const geo = new T.CylinderGeometry(r1, r0, y1 - y0, segs, rows, true, theta0, theta).translate(0, (y0 + y1) / 2, 0)
+  return n ? pressStringers(geo, n, depth, kind) : geo
+}
+/**
+ * A stage's outer skin as bands (structure: smooth welded tank walls or stringer-stiffened skirts) and painted areas
+ * (paints: [{y0, y1, centres: [azimuth deg from +x toward +z], width deg}], width 360 = a full ring). Every band is
+ * cut at each paint edge and split round the circle, so the black panels are part of the skin (stringers and all) and
+ * their edges stay sharp; edges snap to the stringer grid. mats(band, black) picks the material. Returns the meshes.
+ */
+export function paintedSkin(g, bands, paints, mats) {
+  const out = []
+  for (const b of bands) {
+    const cuts = new Set([b.y0, b.y1])
+    for (const p of paints) for (const y of [p.y0, p.y1]) if (y > b.y0 + 1e-6 && y < b.y1 - 1e-6) cuts.add(y)
+    const ys = [...cuts].sort((a, c) => a - c)
+    const rAt = (y) => b.r0 + (b.r1 - b.r0) * (y - b.y0) / (b.y1 - b.y0)
+    const step = TAU / (b.n ? b.n * 8 : (b.seg ?? 128))
+    for (let i = 0; i + 1 < ys.length; i++) {
+      const ya = ys[i], yb = ys[i + 1], ym = (ya + yb) / 2
+      // black intervals in theta, snapped to the grid
+      let blk = []
+      for (const p of paints) {
+        if (ym < p.y0 || ym > p.y1) continue
+        if (p.width >= 360) { blk = [[0, TAU]]; break }
+        for (const a of p.centres) {
+          let t0 = Math.round(((90 - a - p.width / 2) * D2R) / step) * step
+          t0 = ((t0 % TAU) + TAU) % TAU
+          blk.push([t0, Math.round(p.width * D2R / step) * step])
+        }
+      }
+      const pieces = []
+      if (blk.length && blk[0][1] >= TAU - 1e-9) pieces.push([0, TAU, true])
+      else if (!blk.length) pieces.push([0, TAU, false])
+      else {
+        blk.sort((p, q) => p[0] - q[0])
+        for (let k = 0; k < blk.length; k++) {
+          const [t0, w] = blk[k]
+          pieces.push([t0, w, true])
+          const nxt = k + 1 < blk.length ? blk[k + 1][0] : blk[0][0] + TAU
+          if (nxt - (t0 + w) > 1e-6) pieces.push([t0 + w, nxt - (t0 + w), false])
+        }
+      }
+      for (const [t0, w, black] of pieces) {
+        const geo = skinGeo(rAt(ya), rAt(yb), ya, yb, { n: b.n ?? 0, depth: b.depth ?? 0.03, kind: b.kind ?? 'hat', seg: b.seg ?? 128, theta0: t0, theta: w })
+        const m = new T.Mesh(geo, mats(b, black))
+        m.name = b.name + (black ? ' (black paint)' : '')
+        m.castShadow = m.receiveShadow = true
+        g.add(m)
+        out.push(m)
+      }
+    }
+  }
+  return out
+}
+/**
+ * A fin with real thickness, in its own frame: span along +x from x = 0 (root) to x = span (tip), chord along y (the
+ * vehicle axis), thickness along z. root/tip: [yLeadingEdge, yTrailingEdge] (leading edge up). Section: a wedge
+ * growing from a rounded leading edge to the thickest point at `peak` (chord fraction), then tapering to a trailing
+ * edge `blunt` x the full thickness (1 = a blunt base, as the Saturn V's wedge fins; 0 = sharp, a double wedge).
+ * t0/t1: full thickness at the root/tip. A closed mesh with uv (u along the chord, v along the span).
+ */
+export function finGeo({ span, root, tip, t0, t1, peak = 0.5, blunt = 0, ns = 8, nc = 24, le = 0.008 }) {
+  const pos = [], uv = [], idx = []
+  const half = (c, t) => {
+    const k = c <= peak ? Math.sqrt(Math.max(0, c / Math.max(1e-6, peak))) * 0.35 + 0.65 * (c / Math.max(1e-6, peak)) : blunt + (1 - blunt) * (1 - c) / Math.max(1e-6, 1 - peak)
+    return Math.max(le, (t / 2) * Math.min(1, k))
+  }
+  const at = (i, j) => { const s = i / ns, c = j / nc; const yl = root[0] + (tip[0] - root[0]) * s, yt = root[1] + (tip[1] - root[1]) * s; return [span * s, yl + (yt - yl) * c, half(c, t0 + (t1 - t0) * s)] }
+  // the two faces
+  for (const side of [1, -1]) {
+    const b = pos.length / 3
+    for (let i = 0; i <= ns; i++) for (let j = 0; j <= nc; j++) { const [x, y, h] = at(i, j); pos.push(x, y, side * h); uv.push(j / nc, i / ns) }
+    for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) {
+      const a = b + i * (nc + 1) + j, c = a + nc + 1
+      if (side > 0) idx.push(a, a + 1, c, a + 1, c + 1, c); else idx.push(a, c, a + 1, a + 1, c, c + 1)
+    }
+  }
+  // caps: root and tip (rows of the two faces joined), trailing-edge base
+  const strip = (pa, pb, flip) => {
+    const b = pos.length / 3
+    pa.forEach((p, k) => { pos.push(...p); uv.push(k / (pa.length - 1), 0) })
+    pb.forEach((p, k) => { pos.push(...p); uv.push(k / (pb.length - 1), 1) })
+    const L = pa.length
+    for (let k = 0; k + 1 < L; k++) { const a = b + k, c = b + L + k; if (flip) idx.push(a, c, a + 1, a + 1, c, c + 1); else idx.push(a, a + 1, c, a + 1, c + 1, c) }
+  }
+  for (const [i, flip] of [[0, true], [ns, false]]) {
+    const top = [], bot = []
+    for (let j = 0; j <= nc; j++) { const [x, y, h] = at(i, j); top.push([x, y, h]); bot.push([x, y, -h]) }
+    strip(top, bot, flip)
+  }
+  { const top = [], bot = []
+    for (let i = 0; i <= ns; i++) { const [x, y, h] = at(i, nc); top.push([x, y, h]); bot.push([x, y, -h]) }
+    strip(top, bot, true) }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(idx)
+  // faces and caps meet at hard edges: split normals by smoothing each face set on its own
+  const g2 = geo.toNonIndexed(); g2.computeVertexNormals()
+  // smooth the curved faces again (the non-indexed copy is faceted): average normals of coincident vertices whose
+  // normals are within 35 deg, so the rounded leading edge and the faces read smooth but the base and tip stay sharp
+  const P = g2.attributes.position, N = g2.attributes.normal, key = (i) => `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`
+  const groups = new Map()
+  for (let i = 0; i < P.count; i++) { const k = key(i); let l = groups.get(k); if (!l) groups.set(k, (l = [])); l.push(i) }
+  const nv = new Float32Array(N.count * 3), v = new T.Vector3(), w = new T.Vector3()
+  for (const l of groups.values()) for (const i of l) {
+    v.set(0, 0, 0); w.fromBufferAttribute(N, i)
+    for (const j of l) { const u = new T.Vector3().fromBufferAttribute(N, j); if (u.dot(w) > 0.82) v.add(u) }
+    v.normalize(); nv.set([v.x, v.y, v.z], i * 3)
+  }
+  g2.setAttribute('normal', new T.BufferAttribute(nv, 3))
+  return g2
+}
 /** radius of the S-II/S-IVB interstage cone at height y */
 export const ist2R = (y) => SV.r + (SV.r3 - SV.r) * Math.min(1, Math.max(0, (y - SV.ist2[0]) / (SV.ist2[1] - SV.ist2[0])))
 /** radius of the SLA cone at height y */
@@ -72,12 +219,29 @@ export function outerR(y) {
   return 0.35
 }
 
+let TEX = null
 export const MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
+  // paint at a physical scale (null without a DOM: the flat colour stays). Tank walls are welded (2219 gores, faint
+  // weld lines, no rivets); skirts, intertanks and interstages are riveted skin on stringers (rivet rows on the frames).
+  // made once per page (every build shares them)
+  // one paint map per surface type, shared: the black and grey paints are the same map tinted (seams, rivets and grime
+  // darken with it), which keeps the GLB small
+  const painted = (name, tex, color, roughness, extra = {}, tint = 0xffffff) => std(name, tex ? tint : color, roughness, 0.02, { map: tex, side: T.DoubleSide, ...extra })
+  const {tankW, skirtW, frost} = (TEX ??= (() => {
+    const P = (o) => paintPanelTex({ size: 1024, ...o })
+    const tankW = P({ base: '#eeeee9', panelW: 3.95, panelH: 2.7, seam: 0.22, rivets: false, grime: 0.28, tone: 0.018, seed: 11, tileM: 4 })
+    const skirtW = P({ base: '#ecece6', panelW: 1.25, panelH: 1.55, seam: 0.45, rivets: true, rivetPitch: 0.045, grime: 0.4, streaks: 0.35, tone: 0.025, seed: 13, tileM: 2.5 })
+    const frost = frostTex({ seed: 4, tileM: 1.2, cover: 0.85 })
+    return {tankW, skirtW, frost}
+  })())
   return {
-    white: std('Saturn V white paint', 0xeeeee9, 0.56, 0.02, { side: T.DoubleSide }),
-    black: std('Saturn V black paint (roll pattern)', 0x18191b, 0.6, 0.02, { side: T.DoubleSide }),
-    frost: std('LOX tank frost', 0xf4f7f9, 0.85, 0.0, { side: T.DoubleSide }),
+    white: painted('Saturn V white paint', tankW, 0xeeeee9, 0.56),
+    black: painted('Saturn V black paint (roll pattern)', tankW, 0x18191b, 0.6, {}, 0x1e1f21),
+    whiteSkirt: painted('Saturn V white paint (riveted skirts)', skirtW, 0xeeeee9, 0.58),
+    blackSkirt: painted('Saturn V black paint (riveted skirts)', skirtW, 0x18191b, 0.62, {}, 0x1e1f21),
+    greySkirt: painted('S-IVB aft skirt paint (grey)', skirtW, 0xb4b7b9, 0.55, {}, 0xbcbfc1),
+    frost: std('LOX tank frost', frost ? 0xffffff : 0xf4f7f9, 0.85, 0.0, { map: frost, side: T.DoubleSide, userData: { kind: 'paint' } }),
     wallIn: std('Tank wall inside (2219 aluminium)', 0xa9adb0, 0.5, 0.55, { side: T.DoubleSide }),
     bulk: std('Common bulkhead (honeycomb)', 0xc8a86a, 0.6, 0.2, { side: T.DoubleSide }),
     alu: std('Bare aluminium', 0xb9bdc1, 0.42, 0.75, { side: T.DoubleSide }),
@@ -94,11 +258,11 @@ export const MAT = () => {
     rp1: std('RP-1 kerosene', 0xd8c27a, 0.3, 0.0, { transparent: true, opacity: 0.85, side: T.DoubleSide }),
     lh2: std('Liquid hydrogen', 0xd9ecf7, 0.25, 0.0, { transparent: true, opacity: 0.6, side: T.DoubleSide }),
     solid: std('Solid motor case', 0x6b6f74, 0.5, 0.5),
-    sla: std('SLA panels (white over cork)', 0xece9e1, 0.62, 0.0, { side: T.DoubleSide }),
+    sla: painted('SLA panels (white over cork)', skirtW, 0xece9e1, 0.62, {}, 0xfbf9f2),
     smSkin: std('SM aluminium skin', 0xc9ccd0, 0.3, 0.85, { side: T.DoubleSide }),
     radiator: std('SM radiator panels', 0xe9ebec, 0.45, 0.2),
     cm: std('CM Mylar-wrapped skin', 0xd8dcdf, 0.22, 0.9, { side: T.DoubleSide }),
-    bpc: std('Boost protective cover', 0xf2f2ee, 0.6, 0.0, { side: T.DoubleSide }),
+    bpc: painted('Boost protective cover', tankW, 0xf2f2ee, 0.6),
     tower: std('LES tower truss (white)', 0xe9e9e4, 0.55, 0.1), // white on AS-506 (PAD-FACTS §7)
     les: std('LES motor', 0xeeeee9, 0.5, 0.05),
     rcs: std('RCS quad', 0xc4c7ca, 0.35, 0.8),
@@ -128,14 +292,10 @@ export function buildSaturnV(opts = {}) {
   const anchors = {}
   const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const polar = (r, az) => [Math.cos(az * D2R) * r, Math.sin(az * D2R) * r] // (x, z)
-  /** roll-pattern panels: black sectors centred on the azimuths given (deg, our convention), slightly proud of the
-   * skin; r1 for a cone (AS-506 paint: teardown/saturnv-shared/PAD-FACTS.md §7, read off the rollout photos) */
-  const roll = (g, r, y0, y1, centres, width, r1 = r) => {
-    for (const a of centres) {
-      const th = (90 - a - width / 2) * D2R // CylinderGeometry measures theta from +z toward +x
-      add(g, 'Roll pattern (black)', new T.CylinderGeometry(r1 + 0.012, r + 0.012, y1 - y0, Math.max(8, Math.round(width / 360 * 128)), 1, true, th, width * D2R), M.black, [0, (y0 + y1) / 2, 0])
-    }
-  }
+  /** the outer skin of a stage: bands (smooth welded tank walls, stringer-stiffened skirts) with the roll pattern
+   * painted on (AS-506 paint: teardown/saturnv-shared/PAD-FACTS.md §7, read off the rollout photos). Stringers: hat
+   * sections pressed in below the nominal radius, so the page's decals (at r + 6 mm) stay outside */
+  const skin = (g, bands, paints) => paintedSkin(g, bands, paints, (b, black) => b.mat ? b.mat : b.n ? (black ? M.blackSkirt : M.whiteSkirt) : (black ? M.black : M.white))
   const I_IV = [0, 90, 180, 270] // positions II (north), I (east), IV (south), III (west): between the fins
   /** an ellipsoidal dome: equator radius r at y, apex at yApex (above or below) */
   const domePts = (r, y, yApex, n = 14) => range(0, 1, n).map((u) => { const a = u * Math.PI / 2; return [Math.cos(a) * r, y + (yApex - y) * Math.sin(a)] })
@@ -153,20 +313,25 @@ export function buildSaturnV(opts = {}) {
   const S = SV.sic, R = SV.r
   {
     const g = G.sic
-    add(g, 'S-IC skin', new T.CylinderGeometry(R, R, S.top - S.base, 128, 1, true), M.white, [0, (S.top + S.base) / 2, 0])
+    // the skin: thrust structure (hat stringers), RP-1 tank (welded), intertank (corrugated), LOX tank (welded), forward
+    // skirt (hat stringers); paint: four 45° black panels centred on positions I–IV at the base and again at the top,
+    // a black ring at the top
+    skin(g, [
+      { name: 'S-IC thrust structure skin (stringers)', y0: S.base, y1: S.thrust[1], r0: R, r1: R, n: 144, depth: 0.033 },
+      { name: 'S-IC RP-1 tank wall (outside)', y0: S.thrust[1], y1: S.inter[0], r0: R, r1: R, seg: 192 },
+      { name: 'S-IC intertank (corrugated)', y0: S.inter[0], y1: S.inter[1], r0: R, r1: R, n: 108, depth: 0.034, kind: 'wave' },
+      { name: 'S-IC LOX tank wall (outside)', y0: S.inter[1], y1: S.fwdSkirt[0], r0: R, r1: R, seg: 192 },
+      { name: 'S-IC forward skirt (stringers)', y0: S.fwdSkirt[0], y1: S.top, r0: R, r1: R, n: 144, depth: 0.033 },
+    ], [{ y0: S.base, y1: 11.0, centres: I_IV, width: 45 }, { y0: 32.0, y1: S.top - 1.0, centres: I_IV, width: 45 }, { y0: S.top - 1.0, y1: S.top, width: 360 }])
     // the LOX tank's cylinder frosts on the pad: a frost sleeve the page fades out after liftoff
     const frost = add(g, 'LOX frost', new T.CylinderGeometry(R + 0.008, R + 0.008, S.lox.cyl[1] - S.lox.cyl[0], 128, 1, true), M.frost, [0, (S.lox.cyl[0] + S.lox.cyl[1]) / 2, 0])
     frost.userData.frost = true
-    // paint: four 45° black panels centred on positions I–IV at the base and again at the top, a black ring at the top
-    roll(g, R, S.base, 11.0, I_IV, 45)
-    roll(g, R, 32.0, S.top - 1.0, I_IV, 45)
-    roll(g, R, S.top - 1.0, S.top, [0], 360)
     // heat shield and the thrust structure: a ring and two crossing beam pairs carrying the centre engine
     add(g, 'Base heat shield', new T.CircleGeometry(R - 0.01, 96).rotateX(Math.PI / 2), M.shield, [0, S.heat, 0])
-    ring(g, 'Lower thrust ring (4 hold-down points)', R - 0.25, S.thrust[0] + 0.3, 0.22, M.alu)
+    ring(g, 'Lower thrust ring (4 hold-down points)', R - 0.25, S.thrust[0] + 0.3, 0.19, M.alu) // inside the stringer valleys (R - 0.045)
     for (const az of [0, 90]) {
       const [x, z] = polar(R - 0.3, az)
-      add(g, 'Thrust beam', new T.BoxGeometry(Math.abs(x) * 2 + 0.6, 1.2, Math.abs(z) * 2 + 0.6), M.alu, [0, S.thrust[0] + 0.9, 0]).scale.set(az ? 0.12 : 1, 1, az ? 1 : 0.12)
+      add(g, 'Thrust beam', new T.BoxGeometry(Math.abs(x) * 2 + 0.5, 1.2, Math.abs(z) * 2 + 0.5), M.alu, [0, S.thrust[0] + 0.9, 0]).scale.set(az ? 0.12 : 1, 1, az ? 1 : 0.12)
     }
     for (const az of DIAG) { const [x, z] = polar(S.out, az); tube(g, 'Thrust post', [x * 0.95, S.thrust[0] + 0.2, z * 0.95], [x * 0.7, S.thrust[1], z * 0.7], 0.22, M.alu, 12) }
     // RP-1 tank (aft dome down into the thrust structure), LOX tank above the intertank
@@ -189,13 +354,15 @@ export function buildSaturnV(opts = {}) {
     // engine fairings: a pod over each outboard engine, pointed into the skin at the top, flared at the bottom
     for (const az of DIAG) {
       const [x, z] = polar(S.out + 0.35, az)
-      const prof = [[1.95, S.fairing[0]], [1.85, S.fairing[0] + 0.8], [1.6, 6.6], [1.25, 8.6], [0.75, 10.6], [0.2, S.fairing[1]]]
-      add(g, 'Engine fairing', lathe(prof, 48), M.white, [x, 0, z])
-      // fin: a trapezoid on the fairing's outer side, trailing edge flat at the bottom
+      // the shroud: a short flared skirt round the engine, then a long cone up into the skin; riveted on 40 hat
+      // stringers; a stiffening lip at the bottom edge
+      const prof = [[1.97, S.fairing[0]], [1.98, S.fairing[0] + 0.12], [1.97, S.fairing[0] + 0.5], [1.92, 5.4], [1.82, 6.3], [1.64, 7.4], [1.4, 8.5], [1.12, 9.5], [0.84, 10.4], [0.55, 11.25], [0.22, S.fairing[1]]]
+      add(g, 'Engine fairing (stringer-stiffened shroud)', pressStringers(lathe(prof, 320), 40, 0.028), M.whiteSkirt, [x, 0, z])
+      ring(g, 'Engine fairing lip', 1.97, S.fairing[0] + 0.03, 0.035, M.whiteSkirt).position.set(x, S.fairing[0] + 0.03, z)
+      // fin: wedge section (sharp leading edge, thick blunt base), swept leading edge, trailing edge flat at the bottom;
+      // its root buried in the fairing's outer side
       const fr = Math.hypot(x, z) + 1.4
-      const sh = new T.Shape()
-      sh.moveTo(fr, S.fin.root[0]); sh.lineTo(fr, S.fin.root[1]); sh.lineTo(S.fin.rTip, S.fin.tip[1]); sh.lineTo(S.fin.rTip, S.fin.tip[0]); sh.closePath()
-      const fin = add(g, 'Fin (≈7 m²)', new T.ExtrudeGeometry(sh, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 }).translate(0, 0, -0.12), M.white)
+      const fin = add(g, 'Fin (≈7 m², wedge section)', finGeo({ span: S.fin.rTip - fr, root: [S.fin.root[1], S.fin.root[0]], tip: [S.fin.tip[1], S.fin.tip[0]], t0: 0.42, t1: 0.13, peak: 1, blunt: 1, ns: 10, nc: 20, le: 0.012 }).translate(fr, 0, 0), M.whiteSkirt)
       fin.rotation.y = -az * D2R
       // two retrorockets in the fairing's nose, firing forward through it (8 in all)
       for (const s of [-1, 1]) {
@@ -251,12 +418,8 @@ export function buildSaturnV(opts = {}) {
   {
     const g = G.ring
     const [y0, y1] = SV.ring
-    // corrugated skin (stringers outside)
-    const geo = new T.CylinderGeometry(R, R, y1 - y0, 360, 1, true)
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + (Math.cos(a * 120) > 0 ? 0.0025 : -0.0025); p.setX(i, x * k); p.setZ(i, z * k) }
-    geo.computeVertexNormals()
-    add(g, 'S-IC/S-II interstage (corrugated)', geo, M.white, [0, (y0 + y1) / 2, 0])
+    // skin on external hat stringers
+    skin(g, [{ name: 'S-IC/S-II interstage (stringers)', y0, y1, r0: R, r1: R, n: 180, depth: 0.04 }], [])
     ring(g, 'Separation plane (aft)', R + 0.02, y0 + 0.05, 0.05, M.dark)
     ring(g, 'Separation plane (forward)', R + 0.02, y1 - 0.05, 0.05, M.dark)
     // four S-II ullage motors on the outside, nozzles 10° out just above the first plane
@@ -278,7 +441,12 @@ export function buildSaturnV(opts = {}) {
   const S2 = SV.sii
   {
     const g = G.sii
-    add(g, 'S-II skin', new T.CylinderGeometry(R, R, S2.top - S2.base, 128, 1, true), M.white, [0, (S2.top + S2.base) / 2, 0])
+    // aft skirt and forward skirt on hat stringers; between them the LH2 tank wall (insulated, smooth)
+    skin(g, [
+      { name: 'S-II aft skirt (stringers)', y0: S2.base, y1: S2.lox.c, r0: R, r1: R, n: 180, depth: 0.024 },
+      { name: 'S-II LH2 tank wall (outside, insulated)', y0: S2.lox.c, y1: S2.lh2.cyl[1], r0: R, r1: R, seg: 192 },
+      { name: 'S-II forward skirt (stringers)', y0: S2.lh2.cyl[1], y1: S2.top, r0: R, r1: R, n: 180, depth: 0.024 },
+    ], [])
     // the LOX ellipsoid: lower half the aft bulkhead, upper half the common bulkhead
     const L = S2.lox
     const ell = (y0, y1, n = 20) => range(0, 1, n).map((u) => { const a = -Math.PI / 2 + u * Math.PI; return [Math.cos(a) * L.a, L.c + Math.sin(a) * L.b] }).filter(([, y]) => y >= y0 - 1e-6 && y <= y1 + 1e-6)
@@ -300,10 +468,8 @@ export function buildSaturnV(opts = {}) {
     add(g, 'Systems tunnel', new T.CylinderGeometry(0.28, 0.28, S2.top - S2.base - 0.6, 16, 1, false, 0, Math.PI), M.white, [R * Math.cos(160 * D2R), (S2.top + S2.base) / 2, R * Math.sin(160 * D2R)]).rotation.y = -160 * D2R + Math.PI / 2
     // the conical S-II/S-IVB interstage with the four retrorockets (stays with the S-II)
     const [i0, i1] = SV.ist2
-    const cone = new T.CylinderGeometry(SV.r3, R, i1 - i0, 240, 1, true)
-    { const p = cone.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + (Math.cos(a * 96) > 0 ? 0.003 : -0.003); p.setX(i, x * k); p.setZ(i, z * k) } cone.computeVertexNormals() }
-    add(g, 'S-II/S-IVB interstage (corrugated)', cone, M.white, [0, (i0 + i1) / 2, 0])
-    roll(g, R + 0.02, i0, i1, [90, 270], 90, SV.r3 + 0.02) // black quadrants on positions I and III [UNCERTAIN clocking]
+    // on hat stringers; black quadrants on positions I and III [UNCERTAIN clocking]
+    skin(g, [{ name: 'S-II/S-IVB interstage (stringers)', y0: i0, y1: i1, r0: R, r1: SV.r3, n: 144, depth: 0.035 }], [{ y0: i0, y1: i1, centres: [90, 270], width: 90 }])
     for (const az of DIAG) {
       const yc = (66.91 + 69.81) / 2, rr = ist2R(yc) + 0.08
       const [x, z] = polar(rr, az)
@@ -346,9 +512,14 @@ export function buildSaturnV(opts = {}) {
   const S4 = SV.sivb, R3 = SV.r3
   {
     const g = G.sivb
-    add(g, 'S-IVB skin', new T.CylinderGeometry(R3, R3, S4.fwd[1] - S4.aft[0], 96, 1, true), M.white, [0, (S4.aft[0] + S4.fwd[1]) / 2, 0])
-    add(g, 'S-IVB aft skirt (grey)', new T.CylinderGeometry(R3 + 0.006, R3 + 0.006, S4.aft[1] - S4.aft[0], 96, 1, true), M.alu, [0, (S4.aft[0] + S4.aft[1]) / 2, 0])
-    roll(g, R3, 83.3, SV.iu[1], [0], 360) // the black band under the SLA (S-IVB forward skirt top + IU)
+    // aft skirt (grey, hat stringers), the tank wall (welded), the forward skirt (hat stringers), the IU (honeycomb
+    // ring, smooth); the black band under the SLA (forward skirt top + IU)
+    skin(g, [
+      { name: 'S-IVB aft skirt (grey, stringers)', y0: S4.aft[0], y1: S4.aft[1], r0: R3, r1: R3, n: 108, depth: 0.03, mat: M.greySkirt },
+      { name: 'S-IVB tank wall (outside)', y0: S4.aft[1], y1: S4.fwd[0], r0: R3, r1: R3, seg: 160 },
+      { name: 'S-IVB forward skirt (stringers)', y0: S4.fwd[0], y1: S4.fwd[1], r0: R3, r1: R3, n: 108, depth: 0.03 },
+      { name: 'Instrument Unit (IU)', y0: SV.iu[0], y1: SV.iu[1], r0: R3, r1: R3, seg: 160 },
+    ], [{ y0: 83.3, y1: SV.iu[1], width: 360 }])
     const ri = R3 - 0.1
     // LOX: the lens between the aft dome and the common bulkhead
     const aft = domePts(ri, S4.tank[0], S4.aftApex).reverse()
@@ -380,7 +551,6 @@ export function buildSaturnV(opts = {}) {
       solids.sivbUllage.push(u)
     }
     // Instrument Unit: a 0.92 m ring, equipment on its inside wall
-    add(g, 'Instrument Unit (IU)', new T.CylinderGeometry(R3, R3, SV.iu[1] - SV.iu[0], 96, 1, true), M.white, [0, (SV.iu[0] + SV.iu[1]) / 2, 0])
     ring(g, 'IU/S-IVB joint', R3 + 0.01, SV.iu[0], 0.03, M.dark)
     for (let i = 0; i < 18; i++) {
       const a = i / 18 * 360 + 5

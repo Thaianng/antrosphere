@@ -13,7 +13,8 @@
 // Engine azimuths are measured from +x toward +z: outer engine k at 15(k-1)+7.5 deg, fins (planes I-IV) at 0/90/180/270
 // beside engines 24, 6, 12, 18. buildN1() returns named groups and the moving parts; nothing moves by itself.
 import * as T from 'three'
-import { finish, markPivot } from './finish.mjs'
+import { finish, markPivot, paintPanelTex } from './finish.mjs'
+import { pressStringers } from './saturn-v.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const N1 = {
@@ -56,13 +57,79 @@ export const engPos = (n) => {
 }
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n)
 
+/**
+ * Grime over the white paint, one unique map round a whole shell (u round, v up; canvas top = the shell's top): a dirty
+ * band at the bottom, runs from the frames and the joints down the skin, darker runs under each line fairing and
+ * soot/exhaust staining at the top lip (the lattice above it). k: overall amount. Alpha texture on uv0, no DOM -> null.
+ */
+function grimeTex({ seed = 1, k = 1, frames = 4, lines = 0, base = 0.5, top = 0.4, W = 2048, H = 1024 } = {}) {
+  if (typeof document === 'undefined') return null
+  let q = seed * 7919 + 17
+  const r = () => ((q = (q * 16807) % 2147483647) / 2147483647)
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  const g = c.getContext('2d')
+  const run = (x, y0, L, w, a, col = '40,36,30') => {
+    const gr = g.createLinearGradient(0, y0, 0, y0 + L)
+    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.3, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`)
+    g.fillStyle = gr
+    for (const dx of [-W, 0, W]) g.fillRect(x + dx, y0, w, L)
+  }
+  // bottom: soot and pad dirt, blotchy, fading up
+  { const gr = g.createLinearGradient(0, H, 0, H * (1 - 0.18 * base * 2))
+    gr.addColorStop(0, `rgba(38,34,30,${0.55 * base * k})`); gr.addColorStop(1, 'rgba(38,34,30,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, W, H) }
+  for (let i = 0; i < 160 * base; i++) { const x = r() * W, L = H * (0.05 + 0.2 * r()); run(x, H - L, 2 + r() * 10, L, 0.1 * k * r(), '30,28,26') }
+  // top lip: soot from the lattice and the stage above, streaking down
+  if (top > 0) {
+    const gr = g.createLinearGradient(0, 0, 0, H * 0.08)
+    gr.addColorStop(0, `rgba(30,28,26,${0.45 * top * k})`); gr.addColorStop(1, 'rgba(30,28,26,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.08)
+    for (let i = 0; i < 260 * top; i++) run(r() * W, 0, H * (0.04 + 0.22 * r() ** 2), 1 + r() * 4, 0.16 * top * k * (0.3 + r()), '30,28,26')
+  }
+  // runs from the frame lines (rivet rows) down the skin
+  for (let f = 1; f <= frames; f++) {
+    const y = H * (1 - f / (frames + 1))
+    for (let i = 0; i < 90; i++) run(r() * W, y, H * (0.02 + 0.12 * r() ** 2), 1 + r() * 3, 0.1 * k * r())
+    g.fillStyle = `rgba(60,56,50,${0.07 * k})`; g.fillRect(0, y - 1, W, 2)
+  }
+  // under each propellant-line fairing: a darker wet-looking run either side
+  for (let l = 0; l < lines; l++) {
+    const x = ((l + 0.5) / lines) * W
+    for (const sgn of [-1, 1]) for (let i = 0; i < 6; i++) run(x + sgn * (W / lines) * (0.03 + 0.04 * r()), H * r() * 0.6, H * (0.1 + 0.35 * r()), 2 + r() * 5, 0.12 * k * r())
+  }
+  // speckle
+  for (let i = 0; i < 4000 * k; i++) { g.fillStyle = `rgba(50,46,40,${0.08 * r()})`; g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2) }
+  const t = new T.CanvasTexture(c)
+  t.colorSpace = T.SRGBColorSpace
+  t.wrapS = T.RepeatWrapping
+  t.anisotropy = 8
+  return t
+}
+let TEX = null
 export const MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
+  // riveted D16 shells: panels between the longitudinal stringers and the ring frames (rivet rows on both), made once;
+  // one map shared by the three blocks (their own materials, for the livery)
+  const X = (TEX ??= (() => {
+    const P = (o) => paintPanelTex({ size: 1024, rivets: true, rivetPitch: 0.04, stagger: false, ...o })
+    return {
+      A: P({ base: '#ecebe6', panelW: 1.25, panelH: 2.2, seam: 0.5, grime: 0.45, streaks: 0.45, tone: 0.018, seed: 41, tileM: 2.5 }),
+      F: P({ base: '#efeeea', panelW: 1.2, panelH: 1.5, seam: 0.45, grime: 0.25, streaks: 0.2, tone: 0.02, seed: 44, tileM: 2.4 }),
+      gA: grimeTex({ seed: 1, k: 1.35, frames: 7, lines: 12, base: 0.8, top: 0.5 }),
+      gB: grimeTex({ seed: 2, k: 1.2, frames: 5, lines: 8, base: 0.25, top: 0.55 }),
+      gV: grimeTex({ seed: 3, k: 1.1, frames: 4, lines: 4, base: 0.2, top: 0.45 }),
+    }
+  })())
+  const paint = (name, tex, color, rough) => std(name, tex ? 0xffffff : color, rough, 0.02, { map: tex, side: T.DoubleSide })
+  const grime = (name, tex) => std(name, 0xffffff, 0.8, 0.0, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.FrontSide, userData: { kind: null } })
   return {
-    white: std('N1 white paint', 0xecebe6, 0.58, 0.02, { side: T.DoubleSide }),
-    whiteB: std('N1 white paint (Block B)', 0xecebe6, 0.58, 0.02, { side: T.DoubleSide }),
-    whiteV: std('N1 white paint (Block V)', 0xecebe6, 0.58, 0.02, { side: T.DoubleSide }),
-    fairing: std('L3 fairing white', 0xefeeea, 0.55, 0.02, { side: T.DoubleSide }),
+    white: paint('N1 white paint', X.A, 0xecebe6, 0.58),
+    whiteB: paint('N1 white paint (Block B)', X.A, 0xecebe6, 0.58),
+    whiteV: paint('N1 white paint (Block V)', X.A, 0xecebe6, 0.58),
+    fairing: paint('L3 fairing white', X.F, 0xefeeea, 0.55),
+    grimeA: grime('Grime and soot streaks (Block A)', X.gA),
+    grimeB: grime('Grime and soot streaks (Block B)', X.gB),
+    grimeV: grime('Grime and soot streaks (Block V)', X.gV),
     lattice: std('Lattice interstage (steel truss)', 0x4b4f53, 0.5, 0.55),
     wallIn: std('Tank wall (AMg6)', 0xa8acaf, 0.5, 0.6, { side: T.DoubleSide }),
     frame: std('Shell frames inside', 0x8e9398, 0.55, 0.5, { side: T.DoubleSide }),
@@ -147,8 +214,10 @@ export function buildN1(opts = {}) {
     ring(g, name + ' upper ring', r1, y1 - 0.12, 0.16, M.lattice, 128)
   }
   /** a conical shell with internal ring frames */
-  const shell = (g, name, y0, y1, r0, r1, mat, frames = 0) => {
+  const shell = (g, name, y0, y1, r0, r1, mat, frames = 0, grime = null) => {
     add(g, name, new T.CylinderGeometry(r1, r0, y1 - y0, 160, 1, true), mat, [0, (y0 + y1) / 2, 0])
+    // the grime: a second skin 4 mm out, alpha only (no grime map without a DOM: left out)
+    if (grime?.map) { const o = add(g, name + ' grime', new T.CylinderGeometry(r1 + 0.004, r0 + 0.004, y1 - y0, 160, 1, true), grime, [0, (y0 + y1) / 2, 0]); o.castShadow = false }
     for (const y of range(y0, y1, frames + 1).slice(1, -1)) ring(g, name + ' frame', r0 + (r1 - r0) * (y - y0) / (y1 - y0) - 0.085, y, 0.08, M.frame, 128)
   }
   /** a propellant-line fairing down the outside of a cone: half-round, from (y0, r(y0)) to (y1, r(y1)) at azimuth az */
@@ -183,10 +252,11 @@ export function buildN1(opts = {}) {
   {
     const g = G.blockA
     // 7L skirt: a short cylinder 15.8 m; 3L-6L: a cone flaring to 16.87 m (setLivery switches)
-    const sk7 = add(g, 'Base skirt (7L, cylindrical 15.8 m)', new T.CylinderGeometry(A.rSkirt, A.rSkirt, A.skirt, 160, 1, true), M.white, [0, A.skirt / 2, 0])
-    const sk3 = add(g, 'Base skirt (3L-6L, conical 16.87 m)', new T.CylinderGeometry(A.rSkirt, A.rSkirt3L, A.skirt, 160, 1, true), M.white, [0, A.skirt / 2, 0])
+    // the aft compartment skirt, riveted on 240 hat stringers (pressed in below the nominal radius)
+    const sk7 = add(g, 'Base skirt (7L, cylindrical 15.8 m)', pressStringers(new T.CylinderGeometry(A.rSkirt, A.rSkirt, A.skirt, 1920, 1, true), 240, 0.035), M.white, [0, A.skirt / 2, 0])
+    const sk3 = add(g, 'Base skirt (3L-6L, conical 16.87 m)', pressStringers(new T.CylinderGeometry(A.rSkirt, A.rSkirt3L, A.skirt, 1920, 1, true), 240, 0.035), M.white, [0, A.skirt / 2, 0])
     sk3.visible = false
-    shell(g, 'Block A shell (D16 duralumin)', A.skirt, A.shell, A.rSkirt, A.rTop, M.white, 6)
+    shell(g, 'Block A shell (D16 duralumin)', A.skirt, A.shell, A.rSkirt, A.rTop, M.white, 6, M.grimeA)
     add(g, 'Base heat shield', new T.RingGeometry(0.2, A.rSkirt - 0.02, 160).rotateX(Math.PI / 2), M.base, [0, N1.base, 0])
     // the load ring the rocket stands on (24 hold points on the launch table) [S]
     ring(g, 'Base reference ring', A.rSkirt - 0.25, N1.base + 0.2, 0.2, M.frame, 160)
@@ -251,7 +321,7 @@ export function buildN1(opts = {}) {
   const B = N1.B
   {
     const g = G.blockB
-    shell(g, 'Block B shell', B.base, B.shell, B.r0, B.rAt(B.shell), M.whiteB, 4)
+    shell(g, 'Block B shell', B.base, B.shell, B.r0, B.rAt(B.shell), M.whiteB, 4, M.grimeB)
     add(g, 'Block B aft bulkhead', new T.RingGeometry(0.3, B.r0 - 0.02, 128).rotateX(Math.PI / 2), M.base, [0, B.base + 0.1, 0])
     sphereTank(g, 'Block B LOX sphere (8.4 m)', 'bLox', B.lox.c, B.lox.r, M.lox)
     sphereTank(g, 'Block B kerosene sphere (6.66 m)', 'bKer', B.ker.c, B.ker.r, M.ker)
@@ -271,7 +341,7 @@ export function buildN1(opts = {}) {
   const V = N1.V
   {
     const g = G.blockV
-    shell(g, 'Block V shell', V.base, V.top, V.r0, V.r1, M.whiteV, 3)
+    shell(g, 'Block V shell', V.base, V.top, V.r0, V.r1, M.whiteV, 3, M.grimeV)
     add(g, 'Block V aft bulkhead', new T.RingGeometry(0.25, V.r0 - 0.02, 96).rotateX(Math.PI / 2), M.base, [0, V.base + 0.1, 0])
     sphereTank(g, 'Block V LOX sphere (6.06 m)', 'vLox', V.lox.c, V.lox.r, M.lox)
     sphereTank(g, 'Block V kerosene sphere (4.88 m)', 'vKer', V.ker.c, V.ker.r, M.ker)
@@ -431,27 +501,55 @@ export function buildN1(opts = {}) {
   // ---- main fairing (22 t) + escape tower (SAS) [S]
   {
     const g = G.fairing
-    add(g, 'L3 fairing (5.92 m)', new T.CylinderGeometry(L.rF, L.rF, L.cyl - L.base, 128, 1, true), M.fairing, [0, (L.base + L.cyl) / 2, 0])
-    add(g, 'Fairing cone', new T.CylinderGeometry(L.rCone, L.rF, L.cone - L.cyl, 128, 1, true), M.fairing, [0, (L.cyl + L.cone) / 2, 0])
-    for (const y of [L.base + 0.15, 70.0, 76.0, L.cyl]) ring(g, 'Fairing joint', L.rF + 0.01, y, 0.04, M.frame, 128)
-    add(g, 'SAS adapter', new T.CylinderGeometry(0.6, L.rCone, 1.2, 48, 1, true), M.fairing, [0, L.cone + 0.6, 0])
-    add(g, 'SAS motor stack', new T.CylinderGeometry(0.58, 0.6, L.sas[1] - L.sas[0] - 1.2, 48), M.fairing, [0, (L.sas[0] + 1.2 + L.sas[1]) / 2, 0])
+    // the main fairing in two halves [E: the split is not published; drawn as two shells], each hinged at its base on
+    // the outside (a node per half, origin on the hinge); the SAS on its own node at the cone's top
+    for (let h = 0; h < 2; h++) {
+      const th0 = h * Math.PI, thc = th0 + Math.PI / 2 // CylinderGeometry angle (from +z toward +x)
+      const hx = Math.sin(thc) * L.rF, hz = Math.cos(thc) * L.rF
+      const half = new T.Group(); half.name = `L3 fairing half ${h + 1}`; half.position.set(hx, L.base, hz); g.add(half)
+      markPivot(half, `fairing_half_${h + 1}`)
+      const at = (x, y, z) => [x - hx, y - L.base, z - hz]
+      add(half, 'L3 fairing (5.92 m)', new T.CylinderGeometry(L.rF, L.rF, L.cyl - L.base, 64, 1, true, th0 + 0.002, Math.PI - 0.004), M.fairing, at(0, (L.base + L.cyl) / 2, 0))
+      add(half, 'Fairing cone', new T.CylinderGeometry(L.rCone, L.rF, L.cone - L.cyl, 64, 1, true, th0 + 0.002, Math.PI - 0.004), M.fairing, at(0, (L.cyl + L.cone) / 2, 0))
+      for (const y of [L.base + 0.15, 70.0, 76.0, L.cyl]) {
+        const t = add(half, 'Fairing joint', new T.TorusGeometry(L.rF + 0.01, 0.04, 8, 64, Math.PI - 0.004), M.frame, at(0, y, 0))
+        // the arc runs from +x toward +y; laid flat it covers CylinderGeometry angles -pi/2..pi/2, turned onto th0..th0+pi
+        t.rotation.set(Math.PI / 2, 0, 0)
+        t.rotateOnWorldAxis(Y, th0 + Math.PI / 2 + 0.002)
+      }
+      // the separation rails along the two split lines (the half's edges)
+      for (const e of [th0 + 0.002, th0 + Math.PI - 0.002]) {
+        const ex = Math.sin(e) * (L.rF + 0.03), ez = Math.cos(e) * (L.rF + 0.03)
+        add(half, 'Fairing separation rail', new T.BoxGeometry(0.07, L.cyl - L.base, 0.07), M.frame, at(ex, (L.base + L.cyl) / 2, ez))
+      }
+      // grid fins on the fairing (stabilise the escape) [S Soyuz-type], two per half
+      for (let k = 0; k < 4; k++) {
+        const az = 45 + 90 * k
+        const th = (((90 - az) * D2R) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)
+        if (th < th0 || th >= th0 + Math.PI) continue
+        const [x, z] = polar(L.rF + 0.45, az)
+        const f = add(half, 'Fairing grid fin', new T.BoxGeometry(0.9, 1.4, 0.12), M.lattice, at(x, 80.5, z))
+        f.rotation.y = -az * D2R
+      }
+    }
+    const sas = new T.Group(); sas.name = 'SAS (escape tower)'; sas.position.set(0, L.cone, 0); g.add(sas)
+    markPivot(sas, 'SAS')
+    const sa = (x, y, z) => [x, y - L.cone, z]
+    add(sas, 'SAS adapter', new T.CylinderGeometry(0.6, L.rCone, 1.2, 48, 1, true), M.fairing, sa(0, L.cone + 0.6, 0))
+    add(sas, 'SAS motor stack', new T.CylinderGeometry(0.58, 0.6, L.sas[1] - L.sas[0] - 1.2, 48), M.fairing, sa(0, (L.sas[0] + 1.2 + L.sas[1]) / 2, 0))
     for (const y of [95.4, 99.6]) for (let k = 0; k < 6; k++) {
       const [x, z] = polar(0.6, 30 + 60 * k)
-      add(g, 'SAS nozzle', new T.CylinderGeometry(0.1, 0.16, 0.35, 12), M.bell, [x, y, z]).rotation.set(0, 0, 0)
+      add(sas, 'SAS nozzle', new T.CylinderGeometry(0.1, 0.16, 0.35, 12), M.bell, sa(x, y, z))
     }
-    add(g, 'SAS nose', new T.ConeGeometry(0.58, L.tip - L.sas[1], 48), M.fairing, [0, (L.sas[1] + L.tip) / 2, 0])
-    // grid fins on the fairing (stabilise the escape) [S Soyuz-type]
-    for (let k = 0; k < 4; k++) {
-      const [x, z] = polar(L.rF + 0.45, 45 + 90 * k)
-      const f = add(g, 'Fairing grid fin', new T.BoxGeometry(0.9, 1.4, 0.12), M.lattice, [x, 80.5, z])
-      f.rotation.y = -(45 + 90 * k) * D2R
-    }
+    add(sas, 'SAS nose', new T.ConeGeometry(0.58, L.tip - L.sas[1], 48), M.fairing, sa(0, (L.sas[1] + L.tip) / 2, 0))
     anchor('fairing', g, polar(L.rF, 80)[0], 80, polar(L.rF, 80)[1]); anchor('sas', g, 0.6, 98, 0)
   }
 
   /** livery: '7L' all white, cylindrical skirt; '3L' A and B grey, V half grey; '5L'/'6L' white, conical skirt */
-  const GREY = new T.Color(0x8f918d), WHITE = new T.Color(0xecebe6)
+  // with a painted map the colour is a tint over it: white = no tint, grey = the grey/white ratio
+  const tinted = !!M.white.map
+  const WHITE = tinted ? new T.Color(1, 1, 1) : new T.Color(0xecebe6)
+  const GREY = tinted ? (() => { const a = new T.Color(0x8f918d), b = new T.Color(0xecebe6); return new T.Color(a.r / b.r, a.g / b.g, a.b / b.b) })() : new T.Color(0x8f918d)
   const setLivery = (fl) => {
     M.white.color.copy(fl === '3L' ? GREY : WHITE)
     M.whiteB.color.copy(fl === '3L' ? GREY : WHITE)
@@ -466,6 +564,14 @@ export function buildN1(opts = {}) {
     for (const l of legs) l.userData.strut.rotation.z = (1 - k) * 52 * D2R
   }
   setLegs(0)
+  // separation planes (the GLB node of each separating piece gets its origin there; nothing moves here): Block A
+  // leaves with the A/B lattice at the lattice's top, Block B with the B/V lattice, the L3 pieces at their joints
+  markPivot(G.blockA, 'stage_block_A', [0, A.top, 0]); markPivot(G.latticeAB, 'stage_lattice_AB', [0, A.top, 0])
+  markPivot(G.blockB, 'stage_block_B', [0, B.top, 0]); markPivot(G.latticeBV, 'stage_lattice_BV', [0, B.top, 0])
+  markPivot(G.blockV, 'stage_block_V', [0, V.top, 0]); markPivot(G.blokG, 'stage_blok_G', [0, L.G[1], 0])
+  markPivot(G.blokD, 'stage_blok_D', [0, L.D[0], 0]); markPivot(G.adapter, 'stage_adapter', [0, L.D[0], 0])
+  markPivot(G.lk, 'stage_LK', [0, L.lk, 0]); markPivot(G.lok, 'stage_LOK', [0, L.lok[0], 0])
+  markPivot(G.fairing, 'stage_fairing', [0, L.base, 0])
   finish(root, opts.finish)
   return { root, groups: G, engines, tanks, legs, anchors, setLivery, setLegs, mat: M }
 }
