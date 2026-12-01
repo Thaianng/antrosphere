@@ -12,7 +12,7 @@ export const GENS = [
   {
     id: '3MV', years: '1962–1965', flights: '2MV ×3, 3MV ×6 (Zond 1, Venera 2, Venera 3…)', model: '3MV',
     name: '2MV / 3MV — quả cầu 0,9 m làm để nổi trên biển',
-    spec: [['Kích thước', 'cầu Ø 0,9 m'], ['Khối lượng', '≈ 300 kg (285–370 kg tuỳ chiếc)'], ['Thiết kế chịu', '1,5–5 atm, 57–77 °C'], ['Làm mát', 'bằng amoniac; có pin mặt trời'], ['Dù', '3 tầng']],
+    spec: [['Kích thước', 'cầu Ø 0,9 m'], ['Khối lượng', '≈ 300 kg (285–370 kg tuỳ chiếc)'], ['Thiết kế chịu', '1,5–5 atm, 57–77 °C'], ['Làm mát', 'bằng amoniac'], ['Nguồn điện', 'pin hoá học (pin mặt trời chỉ ở thân tàu mẹ)'], ['Dù', '3 tầng']],
     broke: 'Người ta còn nghĩ Sao Kim có thể có biển: khoang được làm để nổi, có công tắc thuỷ ngân đo sóng. Ba chiếc đầu kẹt ở quỹ đạo vì tầng Blok L. Zond 1 nứt kính cảm biến → rò khí → máy phát phóng điện. Venera 2 và 3 quá nóng vì 40 phần tử tản nhiệt hỏng. Venera 3 rơi xuống Sao Kim ngày 1/3/1966 — vật thể đầu tiên chạm tới một hành tinh khác — nhưng đã chết từ trước.',
     fix: 'Lavochkin tiếp quản: xây buồng thử nhiệt–chân không (1/1967), dùng chính chảo ăng-ten lớn làm bộ tản nhiệt. Một máy ly tâm 500 g phá nát phần trong của một khoang thử — các khoang đời đầu có lẽ không bao giờ có cơ hội.',
   },
@@ -68,7 +68,7 @@ export const GENS = [
   {
     id: '4V-2', years: '1983', flights: 'Venera 15, Venera 16', model: '4V-2',
     name: '4V-2 — chỗ của tàu đổ bộ thành radar',
-    spec: [['Thay tàu đổ bộ', 'radar khẩu độ tổng hợp Polyus-V'], ['Khối lượng', '5.250 / 5.300 kg'], ['Quỹ đạo', 'gần cực, ~1.000 × 65.000 km, 24 giờ'], ['Kết quả', 'bản đồ từ 30° Bắc tới cực, độ phân giải 1–2 km'], ['Ăng-ten radar', '6,0 × 1,4 m (MÔ HÌNH)']],
+    spec: [['Thay tàu đổ bộ', 'radar khẩu độ tổng hợp Polyus-V'], ['Khối lượng', '5.250 / 5.300 kg'], ['Quỹ đạo', 'gần cực, ~1.000 × 65.000 km, 24 giờ'], ['Kết quả', 'bản đồ từ 30° Bắc tới cực, độ phân giải 1–2 km'], ['Ăng-ten radar', 'hình trụ parabol 6 × 1,4 m (NSSDC; kết cấu MÔ HÌNH)']],
     broke: 'Không có gì hỏng: cả hai vào quỹ đạo tháng 10/1983 và vẽ bản đồ vùng bắc Sao Kim xuyên qua mây.',
     fix: 'Lần phóng tiếp theo (Vega) quay lại với tàu đổ bộ — cộng thêm một khinh khí cầu.',
   },
@@ -144,7 +144,7 @@ export const STORIES = [
   ['Nhiệt giết những tàu đầu tiên, chưa phải Sao Kim', 'Venera 1 hỏng cửa chắn nhiệt và cảm biến Mặt Trời quá nóng. 2MV đưa cảm biến vào trong vòm thạch anh. Venera 2 và 3 vẫn quá nóng — Lavochkin xây buồng thử nhiệt–chân không và biến chảo ăng-ten thành bộ tản nhiệt.'],
   ['Tên lửa mới là kẻ thù lớn hơn', '10 trên 29 lần phóng không rời được quỹ đạo Trái Đất: một bộ biến áp không chịu được chân không, một tầng bị lật, một van không mở, một bơm chưa được làm lạnh, một bộ hẹn giờ hỏng.'],
   ['Một ô kính nứt làm mất Zond 1', 'Kính cảm biến nứt, thân tàu rò khí, máy phát bật lên trong khí loãng và phóng điện. Kỹ sư điều khiển phần còn lại bằng máy phát của chính tàu đổ bộ.'],
-  ['Thiết kế cho một thế giới nước', 'Các khoang 1962–65 chỉ chịu 1,5–5 atm và ≤ 77 °C, có pin mặt trời, phao nổi và công tắc đo sóng. Khi biết mặt đất nóng ~400 °C thì đã quá muộn để làm lại Venera 3.'],
+  ['Thiết kế cho một thế giới nước', 'Các khoang 1962–65 chỉ chịu 1,5–5 atm và ≤ 77 °C, chạy pin hoá học, có phao nổi và công tắc đo sóng. Khi biết mặt đất nóng ~400 °C thì đã quá muộn để làm lại Venera 3.'],
   ['Venera 4: tiếng nói đầu tiên từ trong khí quyển hành tinh khác', 'Dự kiến ~10 atm; treo dưới dù 55 m² 93 phút; thấy CO₂ chứ không phải nitơ; im lặng ở ~25 km.'],
   ['Máy đo độ cao "nói dối" (mà vẫn đúng)', 'Một bản tin duy nhất: "26 km". Thật ra là 26 + 30 km — loại máy này không phân biệt được bội số 30 km. Lời tuyên bố "chạm đất" bị rút lại sau Mariner 5.'],
   ['V-69: rơi nhanh để xuống sâu', 'Dù cắt từ 2,2 + 55 m² xuống 1,9 + 12 m² để kịp xuống thật sâu trước khi vỏ 25 atm vỡ. Vỡ ở ~27 atm, ~18 km — bên trong mới 28 °C: bị ép, không phải bị nấu.'],

@@ -10,6 +10,8 @@ Scope: every Soviet launch aimed at Venus 1961–1984 (29), plus one excluded te
 | Key | Source |
 | --- | --- |
 | [SID] | A. Siddiqi, *Beyond Earth: A Chronicle of Deep Space Exploration 1958–2016*, NASA SP-2018-4041 (PDF downloaded and text-extracted this session; every Soviet Venus entry read): https://www.nasa.gov/wp-content/uploads/2018/09/beyond-earth-tagged.pdf . **Primary source for the launch table** (dates, UT times, spacecraft numbers, failure causes). |
+| [TASS66] | TASS/Pravda, 6 Mar 1966, on Venera 3 (NASA translation TT F-10,099 / NTRS 19660022598): https://ntrs.nasa.gov/api/citations/19660022598/downloads/19660022598.pdf — descent capsule powered by **chemical batteries**; solar panels on the **orbital compartment** (bus) |
+| [NSSDC-15] | NASA PDS/NSSDC spacecraft description of Venera 15/16 (fetch, 01/12/2026): "a 5 m long cylinder with a 6 m diameter, 1.4 m tall parabolic dish antenna for the synthetic aperture radar at one end … A 1 meter diameter parabolic dish antenna for the radio altimeter was also located at this end"; "The electrical axis of the synthetic aperture radar deviated from the spacecraft axis by 10 degrees": https://search-pdsppi.igpp.ucla.edu/mission/VENERA_15_AND_16/V16 |
 | [ML-OKB1] | Don P. Mitchell, "Inventing the Interplanetary Probe" (1VA, 2MV, 3MV, Zond 1, Venera 2/3; read in full): http://mentallandscape.com/V_OKB1.htm |
 | [ML-L1] | Mitchell, "Plumbing the Atmosphere of Venus" (Venera 4–8; read in full): http://mentallandscape.com/V_Lavochkin1.htm |
 | [ML-L2] | Mitchell, "First Pictures of the Surface of Venus" (4V bus, Venera 9/10; read in full): http://mentallandscape.com/V_Lavochkin2.htm |
@@ -28,7 +30,7 @@ Scope: every Soviet launch aimed at Venus 1961–1984 (29), plus one excluded te
 | --- | --- | --- | --- | --- | --- |
 | 1 | **1VA** (OKB-1) | 1961 ×2 | no lander; whole craft to impact + pennant globe | — | Blok L failure; Venera 1 lost contact (thermal) |
 | 2 | **2MV-1 / 2MV-2** | 1962 ×3 | 0.9 m sphere, 350–370 kg, 3-stage chute, ammonia cooling, floats | ~1.5–5 atm, 57–77 °C (3MV, likely same family) [S ML-OKB1] | all 3 stranded by Blok L |
-| 3 | **3MV-1A / 3MV-1 / 3MV-3 / 3MV-4** | 1964 ×3, 1965 ×3 | 0.9 m sphere, 285–337 kg, solar cells, gamma & wave-motion sensors | 1.5–5 atm, 57–77 °C | Zond 1 & Venera 2/3 died en route (leak, overheating); Venera 3 capsule hit Venus dead |
+| 3 | **3MV-1A / 3MV-1 / 3MV-3 / 3MV-4** | 1964 ×3, 1965 ×3 | 0.9 m sphere, 285–337 kg, chemical batteries (solar panels on the bus only [!]), gamma & wave-motion sensors | 1.5–5 atm, 57–77 °C | Zond 1 & Venera 2/3 died en route (leak, overheating); Venera 3 capsule hit Venus dead |
 | 4 | **V-67** (1V, Lavochkin) | 1967 ×2 | Ø 1.03 m two-compartment capsule, 383 kg, 2.2 + 55 m² chutes | **10 atm expected / ~18–25 atm hull** [!] | Venera 4: first data from inside Venus's air; silent at ~23–28 km |
 | 5 | **V-69** (2V) | 1969 ×2 | same shell, strengthened, 405–410 kg, 1.9 + 12 m² chutes | **25 atm**, 450 g | Venera 5/6 crushed at ~27 atm, ~18–22 km |
 | 6 | **V-70** (3V) | 1970 ×2 | Ti spherical hull, egg-shaped, ~490–500 kg, single 2.8 m² reefed chute | **180 atm** | Venera 7: first soft landing, 23 min faint signal |
@@ -91,9 +93,11 @@ Axes for every sheet (MODEL, as in the sibling files): capsule origin at its geo
 | Mass | **[!]** 2MV-1: 350 kg / 370 kg [SID]; 3MV-1: 285 kg [SID] / 290 kg [SID, Zond 1]; Venera 3: **310 kg** [SID] / **337 kg** [ML-OKB1]. Use "≈ 300 kg" | [S] |
 | Design environment | "modest pressures of **1.5–5 atm** and temperatures of **57–77 °C**"; designed to **float** and sense wave motion (mercury-level switch) | [S ML-OKB1] |
 | Hull / heat shield | "pressurized lander covered by thermal coating" | [S SID]; material MODEL (dark ablative coat) |
-| Cooling | **ammonia-based** (Venus); solar cells on the capsule | [S SID, ML-OKB1] |
+| Cooling | **ammonia-based** (Venus) | [S SID, ML-OKB1] |
+| Power | **[!]** descent capsule on **chemical batteries** — the only power on descent; the solar panels were on the bus's two wings [S TASS66, SID]. Mitchell alone mentions capsule "solar cells" with no layout [ML-OKB1]; not modelled (no source places them). Earlier rows of this file said "solar cells on the capsule" [S] — withdrawn | [!] |
 | Parachute | **three-stage** system designed for Venus | [S ML-OKB1, SID] |
-| Electronics | batteries, **two 32-cm (≈ 940 MHz) transmitters**, timer, two crystal oscillators | [S ML-OKB1] |
+| Electronics | chemical batteries, **two 32-cm (≈ 940 MHz) transmitters**, timer, two crystal oscillators | [S ML-OKB1, TASS66] |
+| Model notes | one heat-protective coating over the whole sphere (dark: colour MODEL; no source splits it into a dark lower and a white upper half); hull aluminium alloy MODEL (titanium spheres start with V-70); top hatch boss and the two stub antennas MODEL; pennant globe **70 mm** across; 3-stage chute pack inside under the hatch | MODEL |
 | Science (Venera 3 set) | T/p/density sensors (Mikhnevich), gas analysis + conductivity + acidity (Florensky), airglow photometer 0.001–10,000 lux + mercury level (Lebedinsky & Krasnopolsky), gamma counter (Avdyushin) | [S ML-OKB1] |
 | Data rate | **not found** | — |
 | Sterilised | yes, before launch | [S SID, ML-OKB1] |
@@ -115,7 +119,7 @@ Axes for every sheet (MODEL, as in the sibling files): capsule origin at its geo
 | Parachutes | lid off at **0.6 atm** → **2.2 m² drogue**, then **55 m² main**; fabric survives ~400 °C | [S ML-L1], [S\* V7F/LAV-4] |
 | Antennas | central **helical antenna, 922 MHz**, circularly polarised, pear-shaped pattern to the **zenith**; two **radar-altimeter antennas** that spring out over the sides with the main chute | [S ML-L1] |
 | Radio | **1 bit/s**, two transmitters | [S ML-L1] |
-| Battery | "100 minutes of battery life" [ML-L1]; NiCd **84 Ah** [RUW-4 E] | [S]/[E] |
+| Battery | "100 minutes of battery life" [ML-L1] (type not given for the capsule). **[!]** the NiCd **84 Ah** battery of [RUW-4 E] belonged to the **bus** (orbital compartment), not the capsule — do not label the capsule's battery NiCd | [S]/[!] |
 | Science | 2 Pt-wire thermometers (210–730 K, 270–600 K), β-ray densitometer, aneroid barometer **0.13–6.9 atm** [ML-L1] (7.3 atm [SID, RUW-4]) [!], FMCW radar altimeter (770 MHz, one message at 26 ± 1.3 km, ambiguity ~30 km), G-8 + G-10 gas analysers (11 cells) | [S ML-L1, SID] |
 | Bus | V-67: 1,106 kg; **~3.5 m** high; 2 panels **2.4 m²**; **2.3 m** HGA (rigid core + umbrella mesh); held the capsule with **heavy straps** + pyros | [S SID, ML-L1], [S\* V7F/LAV-4] |
 
@@ -149,7 +153,7 @@ Summary for the evolution page [S\* V7F unless tagged]: egg-shaped, inner **tita
 | Antennas | main **conical spiral** antenna, funnel-shaped pattern (Earth low on the horizon for a dayside site); **ejectable flat-disc secondary antenna** on a cable, spirals on both faces, a **gravity switch** picks the upward face | [S ML-L1] |
 | Landing aid | shock-absorbing damper | [S ML-L1] |
 | Science | 4 thermometers, 3 aneroid + 1 capacitance barometer, **pulse radar altimeter** (35 readings, 45.5 → 0.9 km), **2 CdS photometers** (IOV-72, 1–10,000 lux), **ammonia analyser** (IAV-72), **GS-4 gamma spectrometer**, DOU-1M accelerometer | [S ML-L1, SID] |
-| Colour cues | small **red and blue** cylinders (photometer, ammonia analyser) around the rim; second red photometer cylinder 180° away | [S ML-L1] |
+| Sensor layout | small cylinders (photometer, ammonia analyser) emerging from the pressure hull round the rim; second photometer 180° away; the single radar-altimeter antenna next on the rim. Mitchell calls them "red and blue" in a photo of a display model — **flight finish not documented**; the 3D model draws bare metal housings with a glass window on each photometer (MODEL) | [S ML-L1]; colours [!] |
 | Touchdown speed | **8.3 m/s** | [E RUW-8] |
 | Bus | 1,184 kg whole craft [S SID]; same 3MV-lineage bus | [S] |
 
@@ -196,7 +200,7 @@ Summary [S\* V13F]: SA 1,643.72 kg; lander 750 [LAV] / 760 kg [ML]; **toothed (s
 | Mass | 5,250 kg (V15), 5,300 kg (V16) | [S SID] |
 | Instruments | Polyus-V SAR, Omega-V radiometer, radio occultation, East-German FS-1/4 IR spectrometer, particle detectors | [S SID] |
 | Orbit / product | near-polar (87.5°), ~1,000 × 65,000 km, 24 h; mapped **30° N → pole** at **1–2 km** | [S SID] |
-| Antenna size | Wikipedia quotes NSSDC as "0.6 m diameter, 1.4 m tall parabolic dish" for the SAR (garbled; the Polyus-V antenna is a long parabolic-cylinder [E]) + **1 m dish** radio altimeter; body "5 m long cylinder" | [E ENW-15]; **MODEL 6.0 × 1.4 m SAR reflector** |
+| Antenna size | NSSDC: "a **6 m** diameter, **1.4 m** tall parabolic dish antenna for the synthetic aperture radar at one end" + a **1 m** radio-altimeter dish at the same end; SAR electrical axis **10°** off the spacecraft axis [E NSSDC-15]. Wikipedia prints "0.6 m" (typo) [E ENW-15]. Read as a **6 × 1.4 m parabolic-cylinder** reflector [E]; focal length, ribs, back beams, line feed and supports **MODEL** | [E NSSDC-15] |
 | For the page | show as a branch ("the lander slot became a radar") — **no descent vehicle** | — |
 
 ### 2.10 5VK (Vega 1/2, 1984) — lander + balloon, then Halley
@@ -207,6 +211,7 @@ Summary [S\* V13F]: SA 1,643.72 kg; lander 750 [LAV] / 760 kg [ML]; **toothed (s
 | Lander | **750 kg**, "a continuation of the highly successful design used since Venera-9" | [S ML-VEGA] |
 | Aerodynamic changes | **damping blades underneath** (anti-spin) and a **sleeve just below the aerobrake** to calm turbulence from external instruments | [S ML-VEGA] |
 | No cameras | night-side landing → cameras and solar spectrometers removed; ISAV-S spectrometer sits where the cameras were | [S ML-VEGA] |
+| ISAV-S pipe | spectrometer and electronics (units S, E) inside the hull where the camera was; the **85 cm** pipe the gas flows through (unit K) is outside, "**extending down to the landing ring**" — the long bar on the 3D model; its run round the axis MODEL | [S ML-VEGA] |
 | Entry / descent | **210 g**; supersonic + subsonic chutes, ~10 min in the clouds, main chute released, free fall; ~1 h total | [S ML-VEGA] |
 | Science | T/p (0–2, 0–20, 2–110 atm), ISAV-S UV spectrometer (85 cm external tube), ISAV-A, LSA, Malakhit-M, Sigma-3, IFP aerosol XRF, VM-4 hygrometer, BDRP-AM25 soil XRF + drill, GS-15STsV gamma, PrOP-V | [S ML-VEGA, SID] |
 | Aerostat stowage | **toroidal compartment on the sphere's cap, around the lander's helical antenna**; helium bottles; **35 m²** chute for filling | [S ML-VEGA] |
@@ -285,7 +290,7 @@ Venera 7: 5° S 351° E. Venera 8: 10.7° S 335.25° E. Venera 9: 31.01° N 291.
 1. **Heat killed the first probes, not Venus (1961–66).** Venera 1's motorised thermal shutters failed and its unpressurised Sun sensor overheated; the 2MV moved all trackers inside the pressurised hull behind a quartz dome and swapped the shutters for radiator domes [S SID, ML-OKB1]. Venera 2 and 3 still overheated (40 radiator elements) — so Lavochkin built a thermal-vacuum chamber and turned the big dish into the radiator [S SID, ML-L1].
 2. **The rocket was the bigger enemy.** 10 of 29 Venus launches never left Earth orbit or never reached it: a transformer not rated for vacuum, a tumbling stage, a valve that never opened, an uncooled turbopump, a bad timer [S SID; D count].
 3. **A cracked window lost Zond 1.** A sensor's glass cover cracked, the bus leaked, and the radios switched on in thin gas and arced out. Controllers flew the mission on the lander's own transmitters — and made the first Soviet deep-space course corrections [S SID, ML-OKB1].
-4. **Designed for a water world.** The 1962–65 capsules were built for 1.5–5 atm and ≤77 °C, with solar cells, ammonia cooling, a float and a wave-motion switch. Keldysh learned the surface was ~400 °C "too late to rebuild" Venera 3 [S ML-OKB1]. A 500 g centrifuge later wrecked a capsule's insides — the early capsules probably never had a chance [S ML-L1].
+4. **Designed for a water world.** The 1962–65 capsules were built for 1.5–5 atm and ≤77 °C, on chemical batteries, with ammonia cooling, a float and a wave-motion switch. Keldysh learned the surface was ~400 °C "too late to rebuild" Venera 3 [S ML-OKB1]. A 500 g centrifuge later wrecked a capsule's insides — the early capsules probably never had a chance [S ML-L1].
 5. **Venera 4: the first voice from inside another planet's air.** Expected ~10 atm; hung under a 55 m² chute for 93 min, found ~90–95 % CO₂ instead of nitrogen, and fell silent ~25 km up at ~18–22 atm [!] [S ML-L1, SID, RSW-7].
 6. **The altimeter that lied (correctly).** One message, "26 km", was really 26 + 30 km — integer ambiguity. The "landing" claim was withdrawn after Mariner 5 and radar [S ML-L1, SID].
 7. **V-69: fall faster, go deeper.** Scientists now knew 75–100 atm at the surface, so Venera 5/6 never aimed to land: chutes cut from 2.2 + 55 m² to 1.9 + 12 m² to reach as deep as possible before the 25 atm hull gave out. They broke at ~27 atm, ~18 km — inside temperature had only risen 13 → 28 °C: crushed, not cooked [S ML-L1, SID, V7F/LAV-5].
@@ -332,7 +337,7 @@ Venera 7: 5° S 351° E. Venera 8: 10.7° S 335.25° E. Venera 9: 31.01° N 291.
 - **Venera 14** [SID] "3 March" vs arrival 5 Mar 1982.
 - **Vega 1 surface time** 56 min [SID] vs "about 20 minutes" [ML-VEGA]; Vega T/p and sites differ between [SID] and [ML-VEGA]; balloon Ø 3.4 vs 3.54 m; [SID] says "two each" balloons — every other source (incl. ML-VEGA) has **one balloon per craft**.
 - **4V design pressure** is "10 MPa" [V13F/LAV-910]; do not call it "100 atm" without "≈".
-- **Not found**: Venera 8 chute area; any 3MV/2MV data rate; Vega lander chute areas and data rate; Venera 11/12/14 entry g; V-67/V-69 exact external dimensions beyond Ø ~1 m; Polyus-V antenna dimensions (MODEL).
+- **Not found**: Venera 8 chute area; any 3MV/2MV data rate; Vega lander chute areas and data rate; Venera 11/12/14 entry g; V-67/V-69 exact external dimensions beyond Ø ~1 m; Polyus-V antenna structure (size from NSSDC [E]; shape details MODEL).
 - **"First landing" wording**: Venera 3 = first to reach (impact, no data); Venera 7 = first soft landing + surface data; Venera 9 = first surface images. Keep these three distinct.
 - Lavochkin pages were **not reachable this session**; all Lavochkin numbers are [S\*] via the sibling files. Re-verify on laspace.ru before publishing Venera 4 design pressure and Venera 8 chute data.
 - If a world map of tracking stations appears, any depiction of Vietnam must show and label **Hoàng Sa** and **Trường Sa**.

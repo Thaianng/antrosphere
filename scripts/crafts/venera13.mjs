@@ -11,7 +11,7 @@
 // The entry sphere: 2.4 m, two hemispheres split horizontally (MODEL), dark shutters. The bus: a 1.1 m cylinder,
 // 2.8 m long with a toroidal instrument ring, two 1.25 x 2.1 m wings, the 1.6 m dish, the KTDU-425A at the bottom.
 import * as T from 'three'
-import { finish, paintPanelTex, markPivot } from './finish.mjs'
+import { finish, paintPanelTex, markPivot, markCutaway } from './finish.mjs'
 
 export const V13 = {
   ring: { R: 0.5, r: 0.1, y: 0.12 }, // MODEL: 1.2 m outside, the most that fits in the 2.4 m sphere with the 2.1 m plate
@@ -51,19 +51,6 @@ function perforated() {
   }, false, [8, 1])
   return { col, alpha }
 }
-/** the insulated sphere's thin titanium skin: light grey panels with rivet lines */
-function skinMap() {
-  return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#b7b9b6'; g.fillRect(0, 0, w, h)
-    const r = rng(9)
-    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,60,60'},${0.03 + 0.05 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 40, 2 + r() * 6) }
-    g.strokeStyle = 'rgba(60,62,64,.6)'; g.lineWidth = 2
-    for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo((i * w) / 8, 0); g.lineTo((i * w) / 8, h); g.stroke() }
-    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, (i * h) / 4); g.lineTo(w, (i * h) / 4); g.stroke() }
-    g.fillStyle = 'rgba(50,52,54,.8)'
-    for (let i = 1; i < 8; i++) for (let y = 4; y < h; y += 10) g.fillRect((i * w) / 8 - 5, y, 2, 2)
-  }, true, [1, 1])
-}
 /** the entry sphere: an ablative dark finish below, white-grey paint above with dark shutters */
 function entryMap() {
   return canvasTex(1024, 512, (g, w, h) => {
@@ -94,9 +81,11 @@ export const V13_MAT = () => {
     ringInner: std('Landing ring inner wall', 0x7b7f84, 0.5, 0.7, { side: T.DoubleSide }),
     teeth: std('Sawtooth crown', 0xb9bdc2, 0.35, 0.85, { side: T.DoubleSide }),
     strut: std('Strut (titanium)', 0x9ea3a8, 0.4, 0.85),
-    skin: std('Sphere skin (thin titanium over insulation)', 0xffffff, 0.45, 0.6, { map: skinMap() }),
+    // the thin titanium skin over the 12 cm insulation: matte light-grey sheet in gores (8 round x 4 high, ~0.4 m),
+    // flush fastener rows along the joints (museum hardware); relief as paint (soft orange-peel), never crumpled foil
+    skin: ((t) => std('Sphere skin (thin titanium over insulation)', t ? 0xffffff : 0xbfc1bf, 0.62, 0.3, { map: t, userData: { kind: 'paint' } }))(paintPanelTex({ base: '#bfc1bf', panelW: 0.41, panelH: 0.41, seam: 0.4, rivets: true, rivetPitch: 0.04, grime: 0.12, streaks: 0, tone: 0.02, stagger: false, seed: 31, tileM: 0.82 })),
     ti: std('Titanium pressure hull', 0x8d9298, 0.35, 0.9, { side: T.DoubleSide }),
-    foam: std('Insulation (KG-25 foam + PTKV-260)', 0xd8cfb8, 0.95, 0.0, { side: T.DoubleSide }),
+    foam: std('Insulation (KG-25 foam + PTKV-260)', 0xd8cfb8, 0.95, 0.0, { side: T.DoubleSide, userData: { kind: 'paint' } }),
     inner: std('Inner lining (fibreglass + foil)', 0xc9b77a, 0.6, 0.4, { side: T.DoubleSide }),
     salt: std('Lithium nitrate heat sink', 0xe8ecef, 0.3, 0.0),
     box: std('Electronics', 0x3c4046, 0.55, 0.4),
@@ -115,7 +104,11 @@ export const V13_MAT = () => {
     entryIn: std('Entry sphere inside', 0x8e8a80, 0.8, 0.2, { side: T.DoubleSide }),
     shutter: std('Thermal shutter', 0x2a2c30, 0.4, 0.6),
     busPaint: ((t) => std('Bus (light grey paint)', t ? 0xffffff : 0xc7cac6, 0.55, 0.25, { side: T.DoubleSide, map: t }))(paintPanelTex({ base: '#c7cac6', panelW: 0.5, panelH: 0.5, seam: 0.35, rivetPitch: 0.035, grime: 0.2, streaks: 0, seed: 13, tileM: 1.0 })),
-    busTorus: std('Instrument ring (pressurised)', 0xb2b6b2, 0.5, 0.4),
+    // the propellant tank block and its lower dome are welded tanks (two circumferential welds, two long ones), not
+    // riveted panels; the N2 bottles are plain painted spheres
+    busTank: ((t) => std('Bus tank block (light grey paint, welded)', t ? 0xffffff : 0xc7cac6, 0.55, 0.25, { side: T.DoubleSide, map: t }))(paintPanelTex({ base: '#c7cac6', panelW: 1.73, panelH: 0.84, seam: 0.3, rivets: false, grime: 0.15, streaks: 0, tone: 0.015, stagger: false, seed: 17, tileM: 1.73 })),
+    bottle: std('N2 bottle (light grey paint)', 0xc7cac6, 0.5, 0.25),
+    busTorus: std('Instrument ring (pressurised, painted)', 0xb2b6b2, 0.5, 0.4, { userData: { kind: 'paint' } }),
     mli: std('Bus MLI (dark)', 0x2b2d31, 0.85, 0.05, { side: T.DoubleSide }),
     cells: std('Solar cells', 0xffffff, 0.3, 0.5, { map: cellMap() }),
     panelBack: std('Panel back', 0x8a8e92, 0.5, 0.6, { side: T.DoubleSide }),
@@ -181,15 +174,16 @@ export function buildVenera13(opts = {}) {
     const sph = new T.Group(); sph.name = 'Pressure sphere'; sph.position.set(0, cy, 0); g.add(sph)
     P.sphere = sph
     add(sph, 'Sphere skin (titanium over 12 cm insulation)', new T.SphereGeometry(rOut, 64, 32), M.skin)
-    add(sph, 'Insulation (12 cm)', new T.SphereGeometry(rOut - 0.01, 48, 24), M.foam)
-    add(sph, 'Titanium pressure hull (0.80 m)', new T.SphereGeometry(rTi, 48, 24), M.ti)
-    add(sph, 'Inner lining', new T.SphereGeometry(rTi - 0.012, 40, 20), M.inner)
+    // everything under the skin is cutaway-only (seen in the section views)
+    markCutaway(add(sph, 'Insulation (12 cm)', new T.SphereGeometry(rOut - 0.01, 48, 24), M.foam))
+    markCutaway(add(sph, 'Titanium pressure hull (0.80 m)', new T.SphereGeometry(rTi, 48, 24), M.ti))
+    markCutaway(add(sph, 'Inner lining', new T.SphereGeometry(rTi - 0.012, 40, 20), M.inner))
     // inside: decks of electronics, the heat-sink tank, the fan
-    add(sph, 'Instrument deck', new T.CylinderGeometry(rTi * 0.92, rTi * 0.92, 0.02, 32), M.box, [0, 0.0, 0])
+    markCutaway(add(sph, 'Instrument deck', new T.CylinderGeometry(rTi * 0.92, rTi * 0.92, 0.02, 32), M.box, [0, 0.0, 0]))
     for (const [x, yy, z, w, h, d, m] of [[0.12, 0.12, 0.1, 0.2, 0.18, 0.18, M.box], [-0.14, 0.12, 0.05, 0.18, 0.2, 0.2, M.boxG], [0.02, 0.12, -0.18, 0.26, 0.16, 0.14, M.box], [0.1, -0.14, -0.08, 0.22, 0.2, 0.2, M.boxG], [-0.12, -0.14, 0.1, 0.2, 0.18, 0.2, M.box]])
-      add(sph, 'Electronics unit', new T.BoxGeometry(w, h, d), m, [x, yy, z])
-    add(sph, 'Heat sink: lithium nitrate trihydrate (melts at 30 °C)', new T.CylinderGeometry(0.12, 0.12, 0.16, 24), M.salt, [0, 0.26, 0])
-    add(sph, 'Circulating fan', new T.CylinderGeometry(0.06, 0.06, 0.04, 16), M.box, [0, -0.26, 0])
+      markCutaway(add(sph, 'Electronics unit', new T.BoxGeometry(w, h, d), m, [x, yy, z]))
+    markCutaway(add(sph, 'Heat sink: lithium nitrate trihydrate (melts at 30 °C)', new T.CylinderGeometry(0.12, 0.12, 0.16, 24), M.salt, [0, 0.26, 0]))
+    markCutaway(add(sph, 'Circulating fan', new T.CylinderGeometry(0.06, 0.06, 0.04, 16), M.box, [0, -0.26, 0]))
     anchor('hull', sph, rOut * 0.7, 0.2, rOut * 0.6)
     anchor('inside', sph, 0.1, 0.05, 0.2)
     anchor('heatsink', sph, 0, 0.32, 0.1)
@@ -199,8 +193,8 @@ export function buildVenera13(opts = {}) {
       const cx = s * (rOut * Math.cos(Math.asin((cy - V13.camY) / rOut)) + 0.02)
       add(g, 'Camera mount', new T.BoxGeometry(0.12, 0.14, 0.16), M.skin, [cx - s * 0.04, V13.camY, 0])
       add(g, 'Quartz pressure window (10 mm)', new T.CylinderGeometry(0.045, 0.045, 0.1, 24), M.quartz, [cx + s * 0.04, V13.camY, 0])
-      add(g, 'Periscope', new T.CylinderGeometry(0.02, 0.02, 0.3, 10).rotateZ(Math.PI / 2), M.lens, [cx - s * 0.18, V13.camY, 0])
-      const cap = new T.Group(); cap.name = `Lens cap ${s > 0 ? 1 : 2}`; cap.position.set(cx + s * 0.04, V13.camY, 0); g.add(cap)
+      markCutaway(add(g, 'Periscope', new T.CylinderGeometry(0.02, 0.02, 0.3, 10).rotateZ(Math.PI / 2), M.lens, [cx - s * 0.18, V13.camY, 0]))
+      const cap = new T.Group(); cap.name = `Lens cap ${s > 0 ? 1 : 2}`; cap.position.set(cx + s * 0.04, V13.camY, 0); g.add(cap); markPivot(cap, `lens_cap_${s > 0 ? 1 : 2}`)
       add(cap, 'Lens cap (pyro-ejected)', new T.CylinderGeometry(0.06, 0.06, 0.12, 24, 1, true), M.cap)
       add(cap, 'Lens cap top', new T.CircleGeometry(0.06, 24).rotateX(-Math.PI / 2), M.cap, [0, 0.06, 0])
       P.caps.push({ g: cap, s, home: cap.position.clone() })
@@ -222,7 +216,9 @@ export function buildVenera13(opts = {}) {
     // the cylinder on top: parachute container + the meter-band helical antenna wound on it
     const { r: cr, y0, y1 } = V13.cyl
     add(g, 'Parachute container / antenna cylinder', new T.CylinderGeometry(cr, cr, y1 - y0, 48, 1, true), M.cyl, [0, (y0 + y1) / 2, 0])
-    add(g, 'Cylinder lid', new T.CircleGeometry(cr, 48).rotateX(-Math.PI / 2), M.cyl, [0, y1, 0])
+    // the lid the pilot chute pulls off (pivot at the lid plane)
+    const lid = new T.Group(); lid.name = 'Parachute lid'; lid.position.set(0, y1, 0); g.add(lid); markPivot(lid, 'parachute_lid')
+    add(lid, 'Cylinder lid', new T.CircleGeometry(cr, 48).rotateX(-Math.PI / 2), M.cyl)
     {
       const pts = []
       const turns = 5
@@ -237,12 +233,12 @@ export function buildVenera13(opts = {}) {
     const dr = new T.Group(); dr.name = 'GZU VB02 drill'; dr.position.set(0, y + 0.15, R - 0.08); g.add(dr)
     add(dr, 'Drill housing', new T.BoxGeometry(0.18, 0.3, 0.16), M.drill, [0, 0.12, 0])
     add(dr, 'Sample transfer tube', new T.CylinderGeometry(0.015, 0.015, 0.6, 8), M.pipe, [0, 0.5, -0.25]).rotation.x = 0.5
-    const head = new T.Group(); head.position.set(0, -0.02, 0.09); dr.add(head)
+    const head = new T.Group(); head.name = 'Drill head'; head.position.set(0, -0.02, 0.09); dr.add(head); markPivot(head, 'drill_head')
     add(head, 'Drill head (telescoping)', new T.CylinderGeometry(0.025, 0.018, 0.2, 12), M.drill, [0, -0.1, 0])
     P.drill = head
     anchor('drill', dr, 0.09, 0.1, 0.1)
     // PrOP-V penetrometer: a spring arm on -z that swings down to the ground (MODEL ~0.6 m)
-    const arm = new T.Group(); arm.name = 'PrOP-V arm'; arm.position.set(0, y + 0.12, -(R + r * 0.3)); g.add(arm)
+    const arm = new T.Group(); arm.name = 'PrOP-V arm'; arm.position.set(0, y + 0.12, -(R + r * 0.3)); g.add(arm); markPivot(arm, 'propv_arm', null, [1, 0, 0])
     add(arm, 'PrOP-V hinge', new T.CylinderGeometry(0.03, 0.03, 0.1, 10).rotateZ(Math.PI / 2), M.drill)
     tube(arm, 'PrOP-V arm (MODEL 0.6 m)', [0, 0, 0], [0, 0, -0.6], 0.015, M.strut, 6)
     add(arm, 'PrOP-V stamp (vane)', new T.BoxGeometry(0.08, 0.005, 0.08), M.drill, [0, -0.01, -0.6])
@@ -284,7 +280,7 @@ export function buildVenera13(opts = {}) {
   {
     const g = G.chute
     const mk = (name, area, len) => {
-      const cg = new T.Group(); cg.name = name; g.add(cg)
+      const cg = new T.Group(); cg.name = name; g.add(cg); markPivot(cg, name.startsWith('Brake') ? 'brake_chute' : 'withdrawal_chute')
       const Rc = Math.sqrt(area / Math.PI)
       add(cg, `${name} canopy`, new T.SphereGeometry(Rc, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), M.chute, [0, len, 0])
       const pts = []
@@ -301,13 +297,15 @@ export function buildVenera13(opts = {}) {
     const g = G.bus
     const { r, len, wingW, wingL, hga } = V13.bus
     const y0 = -len // the bus hangs below the entry sphere's adapter at y = 0 (stack frame)
-    add(g, 'Bus: propellant tank block', new T.CylinderGeometry(r, r, len * 0.6, 40), M.busPaint, [0, y0 + len * 0.55, 0])
+    add(g, 'Bus: propellant tank block', new T.CylinderGeometry(r, r, len * 0.6, 40), M.busTank, [0, y0 + len * 0.55, 0])
     add(g, 'Toroidal instrument compartment', new T.TorusGeometry(r + 0.18, 0.2, 16, 48).rotateX(Math.PI / 2), M.busTorus, [0, y0 + len * 0.35, 0])
     add(g, 'Bus MLI band', new T.CylinderGeometry(r + 0.01, r + 0.01, len * 0.25, 40, 1, true), M.mli, [0, y0 + len * 0.72, 0])
-    add(g, 'Adapter to the entry sphere', new T.CylinderGeometry(0.6, r + 0.05, 0.3, 32, 1, true), M.busPaint, [0, -0.15, 0])
+    // the adapter cone: from the tank block's top up to where the entry sphere's surface is 0.6 m off the axis
+    const yTank = y0 + len * 0.85, yAd = V13.entry.cy - Math.sqrt(V13.entry.R ** 2 - 0.36)
+    add(g, 'Adapter to the entry sphere', new T.CylinderGeometry(0.6, r + 0.01, yAd - yTank, 32, 1, true), M.busPaint, [0, (yAd + yTank) / 2, 0])
     // KTDU-425A on the lower dome
     add(g, 'KTDU-425A nozzle', new T.CylinderGeometry(0.12, 0.3, 0.5, 32, 1, true), M.nozzle, [0, y0 - 0.05, 0])
-    add(g, 'Lower dome', new T.SphereGeometry(r, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.busPaint, [0, y0 + len * 0.25, 0])
+    add(g, 'Lower dome', new T.SphereGeometry(r, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.busTank, [0, y0 + len * 0.25, 0])
     const exit = new T.Object3D(); exit.position.set(0, y0 - 0.3, 0); g.add(exit); P.busExit = exit
     anchor('engine', g, 0.2, y0 - 0.1, 0.2)
     // two wings (cells on +z face), relay helices on their backs, micro-thrusters at the tips
@@ -331,8 +329,15 @@ export function buildVenera13(opts = {}) {
     anchor('hga', dg, 0, R * 0.8, -0.6)
     for (const a of [0.8, 2.2]) add(g, 'Astro-sensor', new T.BoxGeometry(0.12, 0.16, 0.12), M.blue, [Math.cos(a) * (r + 0.05), y0 + len * 0.82, Math.sin(a) * (r + 0.05)])
     // the three N2 bottles hang under the toroidal compartment
-    for (const a of [3.6, 4.4, 5.2]) add(g, 'N₂ tank (350 atm)', new T.SphereGeometry(0.14, 20, 10), M.busPaint, [Math.cos(a) * (r + 0.18), y0 + len * 0.35 - 0.33, Math.sin(a) * (r + 0.18)])
+    for (const a of [3.6, 4.4, 5.2]) add(g, 'N₂ tank (350 atm)', new T.SphereGeometry(0.14, 20, 10), M.bottle, [Math.cos(a) * (r + 0.18), y0 + len * 0.35 - 0.33, Math.sin(a) * (r + 0.18)])
   }
+
+  // separation planes for the export: the hemispheres split at the entry sphere's equator, the SA leaves the bus at the
+  // adapter's top ring, the lander drops out of the lower hemisphere from its own ground plane
+  markPivot(G.entryTop, 'entry_upper_hemisphere', [0, V13.entry.cy, 0])
+  markPivot(G.entryBot, 'entry_lower_hemisphere', [0, V13.entry.cy, 0])
+  markPivot(G.bus, 'bus_separation', [0, V13.entry.cy - Math.sqrt(V13.entry.R ** 2 - 0.36), 0])
+  markPivot(G.lander, 'lander_release', [0, 0, 0])
 
   // ------------------------------------------------------------ controls
   const setCaps = (k = 0) => {
@@ -347,7 +352,8 @@ export function buildVenera13(opts = {}) {
     }
   }
   const setDrill = (k = 0) => { P.drill.position.y = -0.02 - 0.17 * Math.min(1, Math.max(0, k)) }
-  const setArm = (k = 0) => { P.arm.rotation.x = -(1 - Math.min(1, Math.max(0, k))) * 1.45 + 0.08 * k }
+  // stowed (k = 0): the arm stands up against the lander; deployed (k = 1): swung down flat onto the ground outward
+  const setArm = (k = 0) => { P.arm.rotation.x = (1 - Math.min(1, Math.max(0, k))) * 1.45 + 0.08 * k }
   const setChart = (k = 0) => { P.chart.visible = k > 0.01 }
   const setEntry = (open = 0) => {
     // open: 0 closed round the lander, 1 apart (the upper half pulled up and away, the lower dropped)
