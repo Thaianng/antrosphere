@@ -11,7 +11,7 @@
 //    tail with its two vernier fairings and the triangular air rudder, RD-107, the ball head and the nose vent.
 // buildR7() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, paintPanelTex, markPivot } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildSputnik, SPUTNIK_MAT } from './sputnik.mjs'
 
@@ -77,7 +77,8 @@ function shear(geo, c) {
 export const MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   return {
-    paint: std('R-7 light grey paint', 0xd6d6cf, 0.55, 0.08),
+    // welded AMg6 sheet in ~1.3 x 2 m panels, rivet rows at the frames, light exhaust/handling grime [E, photos]
+    paint: ((t) => std('R-7 light grey paint', t ? 0xffffff : 0xd6d6cf, 0.55, 0.08, { map: t }))(paintPanelTex({ base: '#d6d6cf', panelW: 1.3, panelH: 2.0, seam: 0.45, rivetPitch: 0.045, grime: 0.3, streaks: 0.3, seed: 7, tileM: 2.6, size: 2048 })),
     paintIn: std('R-7 tank wall inside (AMg6)', 0xa9aeb1, 0.5, 0.6, { side: T.BackSide }),
     seam: std('R-7 joint ring', 0x55595b, 0.5, 0.4),
     steel: std('R-7 steel', 0x5a5e61, 0.45, 0.75),
@@ -285,6 +286,7 @@ export function buildR7(opts = {}) {
     const yaw = new T.Group(); yaw.name = `Strap-on ${['B', 'V', 'G', 'D'][b]}`; yaw.rotation.y = -az * D2R; G.side.add(yaw)
     // the pivot sits at the ball head: separation turns the block about it, then lets go
     const pivot = new T.Group(); pivot.position.set(R7.ball.r, R7.ball.y, 0); yaw.add(pivot)
+    markPivot(pivot, `strapon_${['B', 'V', 'G', 'D'][b]}_ball_head`)
     const body = new T.Group(); body.position.set(-R7.ball.r, -R7.ball.y, 0); pivot.add(body)
     const c = soC
     const sl = (pts, seg = SEG) => shear(lathe(pts, seg), c)
@@ -330,6 +332,7 @@ export function buildR7(opts = {}) {
     // the triangular air rudder on the outboard side, hinged on a radial axis
     const rd = R7.rudder
     const rg = new T.Group(); rg.position.set(cx + 1.34, (rd.y0 + rd.y1) * 0.4, 0); body.add(rg)
+    markPivot(rg, `strapon_${['B', 'V', 'G', 'D'][b]}_air_rudder`)
     const tri = new T.Shape([new T.Vector2(0, rd.y0), new T.Vector2(rd.span, rd.y0), new T.Vector2(rd.span, rd.y0 + 0.25), new T.Vector2(0, rd.y1)].map(v => new T.Vector2(v.x, v.y - (rd.y0 + rd.y1) * 0.4)))
     add(rg, 'Air rudder (electric drive)', new T.ExtrudeGeometry(tri, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 }).translate(0, 0, -0.03), M.paint)
     { const x0 = c(1.4) + soR(1.4) - 0.03, x1 = cx + 1.345; add(body, 'Rudder drive', new T.BoxGeometry(x1 - x0, 0.3, 0.2), M.grey, [(x0 + x1) / 2, 1.4, 0]) }

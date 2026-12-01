@@ -10,7 +10,7 @@
 // the forward equipment module (1.7 x 1.0 x 1.3 m, louvers on two sides, the star-scanner barrel); the 3.7 m Voyager-
 // spare dish, white; the LGA on struts above its centre. Two 2.5 x 2.5 m arrays on arms, 10 m tip to tip.
 import * as T from 'three'
-import { finish, blanketTex } from './finish.mjs'
+import { finish, blanketTex, markPivot } from './finish.mjs'
 
 export const MGN = {
   srm: { r: 0.62, y0: 0.0, y1: 2.0 },
@@ -254,7 +254,7 @@ export function buildMagellan(opts = {}) {
     P.panels = [1, -1].map((side) => {
       const g = new T.Group(); g.name = side > 0 ? 'Array +x' : 'Array -x'; g.position.set(side * MGN.bus.R, y, 0); root.add(g)
       tube(g, 'Array arm', [0, 0, 0], [side * armR, 0, 0], 0.035, M.truss)
-      const rot = new T.Group(); rot.name = 'Array drive'; rot.position.set(side * armR, 0, 0); g.add(rot)
+      const rot = new T.Group(); rot.name = 'Array drive'; rot.position.set(side * armR, 0, 0); g.add(rot); markPivot(rot, `array_${side > 0 ? '+x' : '-x'}`)
       add(rot, 'Array drive housing', new T.CylinderGeometry(0.07, 0.07, 0.16, 16).rotateZ(Math.PI / 2), M.quartz, [0, 0, 0])
       // the panel: cells on +z (facing the Sun in the default attitude), mirrors on -z
       add(rot, 'Solar array 2.5 x 2.5 m', new T.PlaneGeometry(s, s), M.cells, [side * (0.08 + s / 2), 0, 0.012])

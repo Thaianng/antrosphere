@@ -11,7 +11,7 @@
 // large RO, the Kristall furnace, the central control post with two seats, the intermediate chamber in the AO.
 // Colours [E, photos]: light grey-green blankets with darker ribs; arrays dark blue with grey backs; bare docking units.
 import * as T from 'three'
-import { finish, blanketTex } from './finish.mjs'
+import { finish, blanketTex, markPivot } from './finish.mjs'
 
 export const S6 = {
   dockA: { y0: 0, y1: 0.7, r: 0.675 },
@@ -223,7 +223,7 @@ export function buildSalyut6(opts = {}) {
       // the antennas at the tips [S MHH]
       add(spin, 'Tip antenna mast', new T.CylinderGeometry(0.02, 0.02, 0.5, 8), M.white, [W.W / 2 - 0.1, 0.5 + W.L + 0.25, 0])
       add(spin, 'Tip antenna dish', new T.CylinderGeometry(0.16, 0.05, 0.08, 20), M.white, [W.W / 2 - 0.1, 0.5 + W.L + 0.52, 0])
-      wings.push(spin)
+      wings.push(markPivot(spin, `array_${name}`))
       anchor(az === 90 ? 'wingTop' : az === 0 ? 'wingX' : 'wingNX', G.hull, ...base.clone().addScaledVector(dir, 3.5).add(new T.Vector3(0, W.y + 0.6, 0)).toArray())
     }
   }
@@ -247,6 +247,7 @@ export function buildSalyut6(opts = {}) {
   }
 
   const setWings = (deg) => { for (const w of wings) w.rotation.y = deg * D2R }
+  markPivot(bstLid, 'BST-1M_cover')
   const setBst = (open) => { bstLid.rotation.x = open * 1.9 }
   finish(root, opts.finish)
   return { root, groups: G, wings, anchors, mat: M, setWings, setBst, hullR }

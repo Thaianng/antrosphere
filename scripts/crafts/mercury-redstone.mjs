@@ -11,7 +11,7 @@
 // Paint: white with black roll-pattern quadrants on the aft unit and the instrument compartment, "UNITED STATES" down the
 // tank [? from launch photos, FACTS 2]. buildMercuryRedstone() returns named groups; nothing moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 import { buildMercury, MC, MERCURY_MAT } from './mercury.mjs'
 
 const D2R = Math.PI / 180
@@ -118,9 +118,9 @@ export function buildMercuryRedstone(opts = {}) {
     // the air rudder: the aft corner of the fin tip, hinged
     const rg = new T.Group(); rg.name = 'Air rudder'; rg.position.set(R - 0.02 + f.span - 0.35, MR.tail[0], 0); fg.add(rg)
     add(rg, 'Air rudder', new T.BoxGeometry(0.34, 0.6, 0.05), M.black, [0.17, 0.3, 0])
-    rudders.push(rg)
+    rudders.push(markPivot(rg, `air_rudder_${k}`))
     // the graphite jet vane in the exhaust, under this fin
-    const vg = new T.Group(); vg.name = 'Jet vane'; vg.position.set(0.36, MR.yExit - 0.05, 0); fg.add(vg)
+    const vg = new T.Group(); vg.name = 'Jet vane'; vg.position.set(0.36, MR.yExit - 0.05, 0); fg.add(vg); markPivot(vg, `jet_vane_${k}`)
     add(vg, 'Graphite jet vane', new T.BoxGeometry(0.22, 0.36, 0.04), M.vane, [0.0, -0.18, 0])
     add(vg, 'Vane shaft', new T.CylinderGeometry(0.022, 0.022, 0.08, 10), M.pipe, [0.0, 0.03, 0])
     tube(fg, 'Vane actuator arm', [0.36, MR.yExit, 0], [R - 0.05, MR.yExit + 0.25, 0], 0.025, M.pipe, 6)

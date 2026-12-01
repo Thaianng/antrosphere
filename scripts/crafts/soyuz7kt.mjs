@@ -10,7 +10,7 @@
 // Colours [E, photos]: BO and SA in khaki screen-vacuum insulation, the SA's heat shield dark, the PAO's radiator
 // white with ribbed tubes, the skirt light grey.
 import * as T from 'three'
-import { finish, blanketTex } from './finish.mjs'
+import { finish, blanketTex, markPivot } from './finish.mjs'
 
 export const SZ = {
   pao: { y0: 0, y1: 2.26, r: 1.075, rSkirt: 1.36 },
@@ -60,7 +60,8 @@ export const SZ_MAT = () => {
     glass: std('Window glass', 0x1d2a33, 0.08, 0.2, { emissive: 0x05090c }),
     lamp: std('Floodlight lens', 0xfff6dc, 0.1, 0.0, { emissive: 0x000000 }),
     hatch: std('Hatch cover (grey paint)', 0x8d8f86, 0.6, 0.1),
-    cabin: std('Cabin lining (light grey cloth)', 0xc9c6bb, 0.85, 0.0, { side: T.DoubleSide }),
+    // quilted cloth panels with stitched seams (blanketTex without tape) [E, cabin photos]
+    cabin: ((t) => std('Cabin lining (light grey cloth)', t ? 0xffffff : 0xc9c6bb, 0.85, 0.0, { side: T.DoubleSide, map: t }))(typeof document !== 'undefined' ? blanketTex({ base: '#c9c6bb', seed: 41, tileM: 0.25, seam: 0.8, tape: false }) : null),
     seat: std('Kazbek couch (grey)', 0x6b6d70, 0.7, 0.1),
     suit: std('Sokol suit (white cloth)', 0xe8e6de, 0.85, 0.0),
     battery: std('Battery case (green paint)', 0x4d5e46, 0.6, 0.1),
@@ -251,7 +252,7 @@ export function buildSoyuz7KT(opts = {}) {
   }
 
   // ===================================================================== the probe (telescopes; head with latches)
-  const probe = new T.Group(); probe.name = 'Probe (extends)'; G.probe.add(probe)
+  const probe = new T.Group(); probe.name = 'Probe (extends)'; G.probe.add(probe); markPivot(probe, 'docking_probe_extend')
   {
     add(G.probe, 'Probe base (inside the collar)', new T.CylinderGeometry(0.2, 0.22, 0.1, 32), M.steel, [0, SZ.collar.y1 + 0.05, 0])
     add(probe, 'Probe rod', new T.CylinderGeometry(0.05, 0.07, SZ.probe.y1 - SZ.probe.y0 - 0.06, 16), M.steel, [0, (SZ.probe.y1 - SZ.probe.y0 - 0.06) / 2 + 0.08, 0])

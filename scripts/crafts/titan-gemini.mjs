@@ -15,7 +15,7 @@
 // Paint on GLV-6 is not sourced [? FACTS 1e]: white stages, a dark aft skirt and dark interstage band here [E].
 // buildTitanGemini() / buildGemini() return named groups; nothing moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 
 export const TG = {
   H: 32.8, r: 1.525,
@@ -238,6 +238,7 @@ export function buildGemini(opts = {}) {
     pivot.position.set(xh, yh, Math.sqrt(Math.max(0, rh * rh - xh * xh)) - 0.035)
     pivot.rotation.set(0, Math.atan2(xh, pivot.position.z), 0)
     cabin.add(pivot)
+    markPivot(pivot, `hatch_${sx > 0 ? 'right' : 'left'}`)
     const h = new T.Group(); h.rotation.x = -slope; pivot.add(h)
     const sh = new T.Shape()
     sh.moveTo(-0.27, -0.62); sh.lineTo(0.27, -0.62); sh.lineTo(0.2, 0.55); sh.quadraticCurveTo(0, 0.66, -0.2, 0.55); sh.lineTo(-0.27, -0.62)

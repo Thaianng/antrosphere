@@ -12,7 +12,7 @@
 // ESTIMATES (drawn, labelled on the page): where each feedthrough sits on the shield, the instruments' boxes inside,
 // the tank layout, which shield corners carry the cut-outs (both on the +x side here), the arrays' z position.
 import * as T from 'three'
-import { finish, blanketTex } from './finish.mjs'
+import { finish, blanketTex, markPivot } from './finish.mjs'
 
 export const SOLO = {
   bus: { w: 1.97, h: 2.6, d: 2.2 },
@@ -236,7 +236,7 @@ export function buildSolo(opts = {}) {
       const hinge = new T.Group(); hinge.name = `Door ${label} hinge`; hinge.position.set(x, y + r * 1.75, front.z1 + 0.006); fr.add(hinge)
       add(hinge, `Door ${label}`, new T.BoxGeometry(r * 3.4, r * 3.5, 0.006), M.door, [0, -r * 1.75, 0.003], 500)
       add(hinge, 'Door hinge', new T.CylinderGeometry(0.008, 0.008, r * 3.2, 8).rotateZ(Math.PI / 2), M.ti, [0, 0, 0.004])
-      P.doors[key] = hinge
+      P.doors[key] = markPivot(hinge, `door_${label}`)
       anchor(`ft_${key}`, fr, x, y, front.z1 + 0.02)
     }
   }
@@ -331,6 +331,7 @@ export function buildSolo(opts = {}) {
     const { root: r0, yoke, panels, pl, pw, z } = SOLO.wing
     P.wings = [1, -1].map((s) => {
       const hinge = new T.Group(); hinge.name = `Wing ${s > 0 ? '+Y' : '-Y'}`; hinge.position.set(s * r0, 0, z); g.add(hinge)
+      markPivot(hinge, `wing_${s > 0 ? '+Y' : '-Y'}`)
       add(hinge, 'Array drive', new T.CylinderGeometry(0.08, 0.08, 0.14, 16).rotateZ(Math.PI / 2), M.alu, [s * 0.07, 0, 0])
       for (const sy of [-1, 1]) tube(hinge, 'Yoke strut', [s * 0.1, 0, 0], [s * yoke, sy * pw * 0.4, 0], 0.022, M.cfrp, 8)
       tube(hinge, 'Yoke cross bar', [s * yoke, -pw * 0.42, 0], [s * yoke, pw * 0.42, 0], 0.02, M.cfrp, 8)
@@ -377,13 +378,13 @@ export function buildSolo(opts = {}) {
     const root = new T.Group(); root.name = 'Boom root (tripod)'; root.position.set(x0, y0, z0); g.add(root)
     for (const [a, b] of [[0.15, 0.1], [-0.15, 0.1], [0, -0.16]]) tube(root, 'Boom tripod leg', [a, b, 0.25], [0, 0, -0.05], 0.015, M.ti, 6)
     // inboard + outboard segments (a hinge between): deployed along -z with a slight rise toward +y
-    const inb = new T.Group(); inb.name = 'Boom inboard'; inb.position.set(0, 0, -0.05); root.add(inb)
+    const inb = new T.Group(); inb.name = 'Boom inboard'; inb.position.set(0, 0, -0.05); root.add(inb); markPivot(inb, 'boom_inboard')
     const dir = new T.Vector3(0.0, 0.1, -1).normalize()
     const quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, -1), dir)
     inb.quaternion.copy(quat)
     const h = SOLO.boom.len / 2
     tube(inb, 'Boom inboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.025, M.cfrp, 10)
-    const out = new T.Group(); out.name = 'Boom outboard'; out.position.set(0, 0, -h); inb.add(out)
+    const out = new T.Group(); out.name = 'Boom outboard'; out.position.set(0, 0, -h); inb.add(out); markPivot(out, 'boom_outboard')
     add(out, 'Boom hinge', new T.SphereGeometry(0.045, 12, 8), M.alu)
     tube(out, 'Boom outboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.022, M.cfrp, 10)
     // sensors at their stations along the boom (distances from the root, m) [S order; E stations]

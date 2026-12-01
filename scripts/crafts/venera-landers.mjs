@@ -9,7 +9,7 @@
 // 9/10 four halogen lamps + a cup anemometer, no drill; 11/12 drill, PrOP-V, Groza, no lamps, no crowns; 13/14 as built;
 // Vega no cameras, blades under the brake, a sleeve, the ISAV-S tube.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, paintPanelTex } from './finish.mjs'
 import { V13, V13_MAT, buildVenera13 } from './venera13.mjs'
 
 const D2R = Math.PI / 180
@@ -21,8 +21,10 @@ export const VL_MAT = () => {
     ablative: std('Ablative heat shield (charred textolite)', 0x4a3b30, 0.85, 0.05),
     ablativeDark: std('Ablative heat shield, thicker (V-69)', 0x34291f, 0.88, 0.05),
     coat: std('Upper shell (white thermal coating)', 0xdedbd2, 0.6, 0.1),
-    coatGrey: std('Insulation shell (glass honeycomb, grey paint)', 0xc4c3bd, 0.62, 0.15),
-    lowerShell: std('Lower insulation (fibreglass-plastic)', 0x6d6255, 0.75, 0.1),
+    // painted glass-honeycomb tiles bonded edge to edge, no rivets [E]; relief as paint, not foil
+    coatGrey: ((t) => std('Insulation shell (glass honeycomb, grey paint)', t ? 0xffffff : 0xc4c3bd, 0.62, 0.15, { map: t, userData: { kind: 'paint' } }))(paintPanelTex({ base: '#c4c3bd', panelW: 0.35, panelH: 0.35, seam: 0.25, rivets: false, grime: 0.35, streaks: 0, stagger: false, seed: 23, tileM: 0.7 })),
+    // moulded fibreglass-plastic: a resin laminate in a few big gores, the glass weave as relief (kind cloth) [E]
+    lowerShell: ((t) => std('Lower insulation (fibreglass-plastic)', t ? 0xffffff : 0x6d6255, 0.75, 0.1, { map: t, userData: { kind: 'cloth' } }))(paintPanelTex({ base: '#6d6255', panelW: 0.6, panelH: 0.6, seam: 0.2, rivets: false, grime: 0.5, streaks: 0, tone: 0.05, seed: 29, tileM: 1.2 })),
     alu: std('AMg-6 pressure hull (aluminium-magnesium)', 0xa7abb0, 0.4, 0.85),
     tiShell: std('Titanium pressure sphere (VT-6)', 0x8d9298, 0.35, 0.9),
     band: std('Joint band (steel)', 0x9a9ea3, 0.4, 0.85),

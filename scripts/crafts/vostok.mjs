@@ -12,7 +12,7 @@
 //    four steel straps over the sphere (pyro-locks; the command-radio whips ride on two of them), the cable mast.
 // buildVostok() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, blanketTex } from './finish.mjs'
 
 export const VK = {
   H: 4.40, rSA: 1.15, rHull: 1.10, C: 3.25, // sphere centre (4.40 - 1.15)
@@ -68,7 +68,7 @@ export const VOSTOK_MAT = () => {
     sphere: std('Vostok SA skin (silvery grey)', 0xffffff, 0.42, 0.55, { map: sphereMap }),
     shield: std('Vostok SA heat shield (asbestos-phenolic, cut)', 0x5a4230, 0.85, 0.0, { side: T.BackSide }),
     hull: std('Vostok SA pressure hull (AMg)', 0xa5aaad, 0.45, 0.6),
-    cabin: std('Vostok SA cabin lining', 0xc9cdbf, 0.8, 0.0, { side: T.BackSide }),
+    cabin: ((t) => std('Vostok SA cabin lining', t ? 0xffffff : 0xc9cdbf, 0.8, 0.0, { side: T.BackSide, map: t }))(typeof document !== 'undefined' ? blanketTex({ base: '#c9cdbf', seed: 43, tileM: 0.25, seam: 0.8, tape: false }) : null),
     louvre: std('Vostok PA radiator louvres', 0xffffff, 0.3, 0.8, { map: louvreMap }),
     khaki: std('Vostok PA forward cone (khaki enamel)', 0x6d6a52, 0.6, 0.2),
     paIn: std('Vostok PA inside', 0x8d9184, 0.7, 0.3, { side: T.BackSide }),

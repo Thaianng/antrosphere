@@ -17,7 +17,7 @@
 //  - LES: the boost protective cover over the CM, the lattice tower, the motor with four canted nozzles, the canards.
 // buildSaturnV() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 import { buildLM, LM } from './apollo-lm.mjs'
 
 export const SV = {
@@ -417,6 +417,7 @@ export function buildSaturnV(opts = {}) {
       const m = add(body, 'SLA upper panel (aluminium honeycomb, cork)', lathe([[slaR(A.hinge), A.hinge], [A.rTop, A.top]], 32, phi0, Math.PI / 2 - 0.004), M.sla)
       m.userData.panel = q
       hinge.userData.az = az
+      markPivot(hinge, `SLA_panel_${az}`)
       panels.push(hinge)
     }
     anchor('sla', g, slaR(90) * 0.72, 90, slaR(90) * 0.7)
@@ -531,6 +532,10 @@ export function buildSaturnV(opts = {}) {
     anchor('lesTower', g, 0.8, 102.0, 0.8)
     anchor('bpc', g, 1.0, 99.6, 1.2)
   }
+  // separation planes (the GLB node of each separating stage gets its origin there; nothing moves here)
+  markPivot(G.sic, 'stage_S-IC_top', [0, SV.sic.top, 0]); markPivot(G.ring, 'stage_interstage_S-IC_S-II', [0, SV.ring[0], 0])
+  markPivot(G.sii, 'stage_S-II', [0, SV.ring[1], 0]); markPivot(G.sivb, 'stage_S-IVB', [0, SV.ist2[1], 0])
+  markPivot(G.csm, 'stage_CSM', [0, SV.sm.base, 0]); markPivot(G.les, 'stage_LES', [0, SV.les.base, 0]); markPivot(G.lm, 'stage_LM', [0, SV.lmBase, 0])
   finish(root, opts.finish)
   return { root, groups: G, engines, tanks, solids, panels, anchors, lm }
 }

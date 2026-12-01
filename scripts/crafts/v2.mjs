@@ -5,7 +5,7 @@
 // teardown/v2-shared/FACTS.md (stations, tank sizes, the 18-cup chamber, the horizontal-shaft turbopump).
 // buildV2() returns named groups so the teardown page can cut, ghost and pose them; nothing here moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, fibreTex, markPivot } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const V2 = {
@@ -44,7 +44,7 @@ export const MAT = () => {
     steel: std('V-2 mild steel', 0x55585a, 0.45, 0.75),
     bright: std('V-2 machined steel', 0x9a9c9e, 0.32, 0.85),
     alu: std('V-2 aluminium alloy tank', 0xb7bcc0, 0.42, 0.75),
-    wool: std('V-2 glass-wool insulation', 0xd8c58a, 0.95, 0),
+    wool: ((t) => std('V-2 glass-wool insulation', t ? 0xffffff : 0xd8c58a, 0.95, 0, { map: t }))(fibreTex({ base: '#d8c58a', seed: 3, tileM: 0.4 })),
     graphite: std('V-2 graphite jet vane', 0x1b1b1c, 0.78, 0.1),
     copper: std('V-2 copper / brass fitting', 0xa8693a, 0.4, 0.8),
     black: std('V-2 black enamel equipment', 0x1c1e20, 0.55, 0.2),
@@ -118,7 +118,7 @@ export function buildV2(opts = {}) {
     const piv = new T.Group(); piv.name = 'Air rudder hinge'; piv.rotation.y = -az * D2R; G.vane.add(piv)
     const arm = new T.Group(); arm.position.set(V2.FIN_TIP_R - 0.16, 0.44, 0); piv.add(arm)
     add(arm, 'Air rudder (Luftruder, 0.42 x 0.28)', new T.BoxGeometry(0.28, 0.42, 0.05).translate(0, -0.21, 0), M.paint)
-    rudders.push(arm)
+    rudders.push(markPivot(arm, `air_rudder_${az}`))
     // graphite jet vane in the exhaust, on the fin's azimuth, its shaft through the base ring
     const vp = new T.Group(); vp.rotation.y = -az * D2R; G.vane.add(vp)
     // the vane block on the tail ring, its shaft radial, the graphite blade (0.35 chord x 0.20 span) in the jet

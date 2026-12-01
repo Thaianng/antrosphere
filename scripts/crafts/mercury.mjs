@@ -226,7 +226,7 @@ export function buildMercury(opts = {}) {
       const q = [hp[0].clone().addScaledVector(tz, -w0), hp[0].clone().addScaledVector(tz, w0), hp[1].clone().addScaledVector(tz, w1), hp[1].clone().addScaledVector(tz, -w1)].map((p) => p.addScaledVector(n, 0.004))
       shape.setAttribute('position', new T.Float32BufferAttribute([...q[0].toArray(), ...q[1].toArray(), ...q[2].toArray(), ...q[0].toArray(), ...q[2].toArray(), ...q[3].toArray()], 3))
       shape.computeVertexNormals()
-      add(hatch, 'Hatch cover (shingles)', shape, new T.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.6, metalness: 0.45, side: T.DoubleSide }))
+      add(hatch, 'Hatch cover (shingles)', shape, new T.MeshStandardMaterial({ name: 'Hatch cover (Rene 41 shingles, dark)', color: 0x2b2d30, roughness: 0.6, metalness: 0.45, side: T.DoubleSide }))
       for (let i = 0; i < 4; i++) tube(hatch, 'Hatch seam', q[i], q[(i + 1) % 4], 0.006, M.dark, 4)
     }
     anchor('hatch', shell, hp[0].x, (hy0 + hy1) / 2, -mercuryR((hy0 + hy1) / 2) - 0.02)
@@ -248,7 +248,7 @@ export function buildMercury(opts = {}) {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute([...q[0].toArray(), ...q[1].toArray(), ...q[2].toArray(), ...q[0].toArray(), ...q[2].toArray(), ...q[3].toArray()], 3))
       geo.computeVertexNormals()
-      add(shell, 'Trapezoidal window (outer pane)', geo, new T.MeshStandardMaterial({ color: 0x0d1218, roughness: 0.05, metalness: 0.3, side: T.DoubleSide }))
+      add(shell, 'Trapezoidal window (outer pane)', geo, new T.MeshStandardMaterial({ name: 'Window glass (outer pane)', color: 0x0d1218, roughness: 0.05, metalness: 0.3, side: T.DoubleSide }))
       for (let i = 0; i < 4; i++) tube(shell, 'Window frame (titanium)', q[i].clone().addScaledVector(n, 0.004), q[(i + 1) % 4].clone().addScaledVector(n, 0.004), 0.016, M.frame, 6)
       anchor('window', shell, ...onCone((y0 + y1) / 2, 0, 0.05).toArray())
     }
@@ -278,7 +278,7 @@ export function buildMercury(opts = {}) {
   const canister = grp('canister', 'Antenna canister')
   {
     add(canister, 'Antenna canister (Rene 41)', lathe([[MC.rCyl - 0.03, MC.yCyl], [MC.rCan0, MC.yRing], [MC.rCan1, MC.yCan - 0.2], [MC.rCan1 + 0.002, MC.yCan - 0.2], [MC.rCan1, MC.yCan], [0.06, MC.yCan + 0.01], [0, MC.yCan + 0.01]], 64), M.canister)
-    add(canister, 'Dielectric ring (antennas)', lathe([[MC.rCan1 + 0.003, MC.yCan - 0.2], [MC.rCan1 + 0.003, MC.yCan - 0.01]], 64), new T.MeshStandardMaterial({ color: 0xcfc7b0, roughness: 0.7 }))
+    add(canister, 'Dielectric ring (antennas)', lathe([[MC.rCan1 + 0.003, MC.yCan - 0.2], [MC.rCan1 + 0.003, MC.yCan - 0.01]], 64), new T.MeshStandardMaterial({ name: 'Dielectric ring (antenna window)', color: 0xcfc7b0, roughness: 0.7 }))
     add(canister, 'Stub antenna', new T.CylinderGeometry(0.012, 0.012, 0.22, 8), M.dark, [0, MC.yCan + 0.11, 0])
     add(canister, 'Drogue mortar mounting plate', new T.CylinderGeometry(MC.rCan0 - 0.004, MC.rCan0 - 0.004, 0.012, 32), M.dark, [0, MC.yRing + 0.006, 0])
     add(canister, 'Drogue (6 ft ribbon) in its mortar tube', new T.CylinderGeometry(0.09, 0.09, 0.36, 16), M.bag, [0, MC.yRing + 0.192, 0])
@@ -355,9 +355,9 @@ export function buildMercury(opts = {}) {
     // the dials and the periscope screen sit in the panel's face (children of the panel: its -y face looks at the pilot)
     const onPanel = (name, geo, mat, x, z) => { const m = new T.Mesh(geo, mat); m.name = name; m.position.set(x, -0.026, z); panel.add(m); return m }
     for (const x of [-0.11, -0.03, 0.05, 0.13]) for (const z of [-0.24, -0.15, 0.15, 0.24]) onPanel('Dial', new T.CylinderGeometry(0.03, 0.03, 0.012, 16), M.dial, x, z)
-    onPanel('Periscope screen', new T.CylinderGeometry(0.07, 0.07, 0.012, 24), new T.MeshStandardMaterial({ color: 0x24465c, roughness: 0.2, metalness: 0.1, emissive: 0x0c2230 }), 0.0, 0)
+    onPanel('Periscope screen', new T.CylinderGeometry(0.07, 0.07, 0.012, 24), new T.MeshStandardMaterial({ name: 'Periscope screen (emissive display, dim blue)', color: 0x24465c, roughness: 0.2, metalness: 0.1, emissive: 0x0c2230 }), 0.0, 0)
     tube(cabin, '3-axis hand controller', P(0.02, 0.4, -0.27), P(0.06, 0.58, -0.27), 0.018, M.dark, 8)
-    tube(cabin, 'Abort handle', P(0.02, 0.4, 0.27), P(0.06, 0.58, 0.27), 0.018, new T.MeshStandardMaterial({ color: 0xc4361f, roughness: 0.5 }), 8)
+    tube(cabin, 'Abort handle', P(0.02, 0.4, 0.27), P(0.06, 0.58, 0.27), 0.018, new T.MeshStandardMaterial({ name: 'Abort handle (red paint)', color: 0xc4361f, roughness: 0.5 }), 8)
     // equipment round the couch
     for (const [x, y, z, w, h, d] of [[-0.5, 0.25, 0.42, 0.18, 0.3, 0.16], [-0.5, 0.25, -0.42, 0.18, 0.3, 0.16], [0.2, 0.03, 0.5, 0.36, 0.2, 0.14], [0.2, 0.03, -0.5, 0.36, 0.2, 0.14], [-0.23, 0.9, 0.345, 0.14, 0.16, 0.14]]) add(cabin, 'Equipment package', new T.BoxGeometry(w, h, d), M.box, P(x, y, z).toArray())
     anchor('astronaut', cabin, 0.12, yb + 0.3, 0.17)

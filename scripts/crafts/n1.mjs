@@ -13,7 +13,7 @@
 // Engine azimuths are measured from +x toward +z: outer engine k at 15(k-1)+7.5 deg, fins (planes I-IV) at 0/90/180/270
 // beside engines 24, 6, 12, 18. buildN1() returns named groups and the moving parts; nothing moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const N1 = {
@@ -345,7 +345,7 @@ export function buildN1(opts = {}) {
     add(lk, 'LPU frame', new T.CylinderGeometry(0.95, 1.0, 0.25, 8, 1), M.alu, [0, 0.95, 0])
     for (let k = 0; k < 4; k++) {
       const az = 45 + 90 * k
-      const leg = new T.Group(); leg.name = 'LK leg'; leg.position.set(...((p) => [p[0], 1.05, p[1]])(polar(0.95, az))); leg.rotation.y = -az * D2R; lk.add(leg)
+      const leg = new T.Group(); leg.name = 'LK leg'; leg.position.set(...((p) => [p[0], 1.05, p[1]])(polar(0.95, az))); leg.rotation.y = -az * D2R; lk.add(leg); markPivot(leg, `LK_leg_${az}`)
       const strut = new T.Group(); leg.add(strut)
       add(strut, 'Leg strut', tubeGeo([0, 0, 0], [1.0, -1.0, 0], 0.07, 10), M.alu)
       add(strut, 'Leg brace', tubeGeo([0, -0.5, 0], [0.75, -0.75, 0], 0.045, 8), M.alu)

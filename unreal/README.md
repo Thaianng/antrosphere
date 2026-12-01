@@ -301,6 +301,10 @@ The web atlas's 127 space craft (ground observatories left for the Cesium work),
   sprites and points are dropped, hidden parts left out. Unreal: Interchange glTF import converts metres to cm and
   Y-up to Z-up by itself (keep the import scale at 1.0); copy the file to `source/glb/` to run it through
   `build_spacecraft.py`. Cassini and Huygens come from the atlas export instead.
+  For filming: nodes `pivot_<name>` have their origin on the hinge / separation plane (rotate or move that node to
+  open a hatch, deploy an array, drop a stage); every propellant/cutaway-only mesh sits under a node whose name starts
+  `_cutaway` (hide them all to film the outside). Colour/normal/roughness maps ride on UV channel 1 (TEXCOORD_1) laid
+  out in real metres (integer repeats round every closed lathe/cylinder, so no seam); keep that channel in the material.
 - In the explorer: **C** flies to the next craft shown at the focused world (all of them when it has none), Shift+C
   the previous; `-Tour=craft:messenger [-Dist=<spans>]` for stills; camera paths take `craft:<id>` foci. The model is
   scaled so its largest box side is the true span; lit by sunlight where the craft is (1/r², eclipses; on the ground

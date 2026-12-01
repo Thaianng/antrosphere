@@ -11,7 +11,7 @@
 // face, P1-P2 through the shade; MDIS on its pivot, MLA, MASCS, XRS, GRS, NS on the instrument deck; the 3.6 m MAG boom
 // out of the back; the front and back phased-array + fanbeam assemblies. Positions marked [E] are drawn from photos.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 
 export const MSGR = {
   bus: [1.42, 1.85, 1.27],
@@ -273,6 +273,7 @@ export function buildMessenger(opts = {}) {
       add(turn, 'Panel substrate edge', new T.BoxGeometry(radial, h, 0.022), M.deckLight, [sx * (boom + radial / 2), 0, pz]).scale.set(1, 1, 1)
       // the edge frame
       for (const y of [-h / 2, h / 2]) add(turn, 'Panel frame', new T.BoxGeometry(radial, 0.02, 0.03), M.ti, [sx * (boom + radial / 2), y, pz])
+      markPivot(w, `solar_wing_${sx > 0 ? '+X' : '-X'}`)
       wings.push({ w, turn, sx })
     }
     anchor('panel', wings[1].turn, MSGR.panel.boom + 1.2, 0.5, 0.03)
@@ -361,7 +362,7 @@ export function buildMessenger(opts = {}) {
     const g = G.sci
     const yd = -hy - 0.015
     // MDIS: a pivot (rotation about x) carrying the WAC and the NAC (mounted upside down to it)
-    mdisPivot = new T.Group(); mdisPivot.name = 'MDIS pivot'; mdisPivot.position.set(0.3, yd - 0.12, 0.28); g.add(mdisPivot)
+    mdisPivot = new T.Group(); mdisPivot.name = 'MDIS pivot'; mdisPivot.position.set(0.3, yd - 0.12, 0.28); g.add(mdisPivot); markPivot(mdisPivot, 'MDIS')
     add(g, 'MDIS pivot bracket', new T.BoxGeometry(0.26, 0.12, 0.06), M.deckLight, [0.3, yd - 0.06, 0.28])
     add(mdisPivot, 'MDIS pivot motor', new T.CylinderGeometry(0.05, 0.05, 0.3, 20).rotateZ(Math.PI / 2), M.thr)
     const wac = add(mdisPivot, 'MDIS wide-angle camera (WAC)', new T.BoxGeometry(0.1, 0.18, 0.11), M.black, [-0.07, -0.1, 0])

@@ -21,7 +21,7 @@
 //    its 9-tank cluster and 8 fins, S-IVB 6.60 m, IU, SLA 8.53 m] [S]/[D].
 // buildApollo1() returns named groups, the moving pieces and anchors; nothing moves by itself.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 
 const D2R = Math.PI / 180
 export const A1 = {
@@ -454,6 +454,7 @@ export function buildApollo1(opts = {}) {
     const uniHinge = new T.Group()
     uniHinge.position.set(-H.w / 2, 0, 0)
     uni.add(uniHinge)
+    markPivot(uniHinge, 'unified_hatch')
     add(uniHinge, 'Unified hatch', new T.BoxGeometry(H.w, H.h, 0.12), M.newHatch, [H.w / 2, 0, 0])
     add(uniHinge, 'Unified hatch window', new T.PlaneGeometry(0.2, 0.2), M.window, [H.w / 2, 0.1, 0.062])
     add(uniHinge, 'Counterbalance cylinder', new T.CylinderGeometry(0.03, 0.03, 0.5, 10), M.pipe, [0.08, 0, -0.08])

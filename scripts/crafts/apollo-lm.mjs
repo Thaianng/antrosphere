@@ -12,7 +12,7 @@
 //    docking tunnel and drogue, rendezvous radar, S-band steerable dish, VHF antennas.
 // Several sizes are [E] fits to the published envelope (FACTS §4); they are flagged where they are set.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, markPivot } from './finish.mjs'
 
 export const LM = {
   H: 6.985, // gear deployed [S]
@@ -158,7 +158,7 @@ export function buildLM(opts = {}) {
     pts.push([0.0, gimbal + 0.12], [0.24, gimbal + 0.12], [0.24, gimbal - 0.05], [rC, gimbal - 0.08], [rC, throat + 0.12])
     for (const u of range(0, 1, 6)) pts.push([rC + (rT - rC) * Math.sin(u * Math.PI / 2), throat + 0.12 - 0.12 * u])
     for (const u of range(0, 1, 24)) pts.push([rT + (rE - rT) * Math.pow(u, 0.62), throat - (throat - exit) * u])
-    dpsBell = new T.Group(); dpsBell.name = 'DPS (gimbal ±6°)'; dpsBell.position.set(0, gimbal, 0); G.dps.add(dpsBell)
+    dpsBell = new T.Group(); dpsBell.name = 'DPS (gimbal ±6°)'; dpsBell.position.set(0, gimbal, 0); G.dps.add(dpsBell); markPivot(dpsBell, 'DPS_gimbal')
     const geo = lathe(pts.map(([r, y]) => [r, y - gimbal]), 64)
     add(dpsBell, 'Descent engine (DPS): chamber and columbium extension', geo, M.nozzle)
     add(dpsBell, 'DPS nozzle, inside', lathe(pts.map(([r, y]) => [Math.max(0, r - 0.01), y - gimbal]), 64), M.nozzleIn)
@@ -195,7 +195,7 @@ export function buildLM(opts = {}) {
       add(g, 'Footpad (Ø 0.94 m)', lathe([[0, 0], [0.38, 0.0], [0.47, 0.07], [0.47, 0.12], [0.18, P.h], [0, P.h]], 40), M.silver, at(P.at, 0))
       // contact probe (none on the ladder leg)
       if (name !== 'forward') {
-        const pg = new T.Group(); pg.name = 'Contact probe pivot'; pg.position.set(...at(P.at + 0.32, 0.06)); g.add(pg)
+        const pg = new T.Group(); pg.name = 'Contact probe pivot'; pg.position.set(...at(P.at + 0.32, 0.06)); g.add(pg); markPivot(pg, `contact_probe_${name}`)
         tube(pg, 'Lunar surface sensing probe (1.71 m)', [0, 0, 0], [0, -LM.probe, 0], 0.012, M.silver, 6)
         pg.userData.out = [ux, uz]
         probes.push(pg)

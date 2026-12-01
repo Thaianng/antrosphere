@@ -11,7 +11,7 @@
 // The entry sphere: 2.4 m, two hemispheres split horizontally (MODEL), dark shutters. The bus: a 1.1 m cylinder,
 // 2.8 m long with a toroidal instrument ring, two 1.25 x 2.1 m wings, the 1.6 m dish, the KTDU-425A at the bottom.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, paintPanelTex, markPivot } from './finish.mjs'
 
 export const V13 = {
   ring: { R: 0.5, r: 0.1, y: 0.12 }, // MODEL: 1.2 m outside, the most that fits in the 2.4 m sphere with the 2.1 m plate
@@ -114,7 +114,7 @@ export const V13_MAT = () => {
     entry: std('Entry sphere', 0xffffff, 0.7, 0.1, { map: entryMap(), side: T.DoubleSide }),
     entryIn: std('Entry sphere inside', 0x8e8a80, 0.8, 0.2, { side: T.DoubleSide }),
     shutter: std('Thermal shutter', 0x2a2c30, 0.4, 0.6),
-    busPaint: std('Bus (light grey paint)', 0xc7cac6, 0.55, 0.25, { side: T.DoubleSide }),
+    busPaint: ((t) => std('Bus (light grey paint)', t ? 0xffffff : 0xc7cac6, 0.55, 0.25, { side: T.DoubleSide, map: t }))(paintPanelTex({ base: '#c7cac6', panelW: 0.5, panelH: 0.5, seam: 0.35, rivetPitch: 0.035, grime: 0.2, streaks: 0, seed: 13, tileM: 1.0 })),
     busTorus: std('Instrument ring (pressurised)', 0xb2b6b2, 0.5, 0.4),
     mli: std('Bus MLI (dark)', 0x2b2d31, 0.85, 0.05, { side: T.DoubleSide }),
     cells: std('Solar cells', 0xffffff, 0.3, 0.5, { map: cellMap() }),
@@ -312,7 +312,7 @@ export function buildVenera13(opts = {}) {
     anchor('engine', g, 0.2, y0 - 0.1, 0.2)
     // two wings (cells on +z face), relay helices on their backs, micro-thrusters at the tips
     P.wings = [1, -1].map((s) => {
-      const w = new T.Group(); w.name = 'Solar wing'; w.position.set(s * (r + 0.2), y0 + len * 0.55, 0); g.add(w)
+      const w = new T.Group(); w.name = 'Solar wing'; w.position.set(s * (r + 0.2), y0 + len * 0.55, 0); g.add(w); markPivot(w, `solar_wing_${s > 0 ? '+x' : '-x'}`)
       tube(w, 'Wing boom', [0, 0, 0], [s * 0.3, 0, 0], 0.025, M.strut, 8)
       add(w, 'Solar panel 1.25 × 2.1 m', new T.PlaneGeometry(wingL, wingW), M.cells, [s * (0.3 + wingL / 2), 0, 0.01])
       add(w, 'Panel back', new T.PlaneGeometry(wingL, wingW).rotateY(Math.PI), M.panelBack, [s * (0.3 + wingL / 2), 0, -0.01])

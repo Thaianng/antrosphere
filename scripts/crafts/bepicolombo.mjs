@@ -16,7 +16,7 @@
 //   tall, upper band 70 % cells / 30 % OSR, lower band OSR, the 0.8 m flat helical-array HGA (despun) on top, four
 //   15 m wires and two 5 m masts stowed (the page deploys them).
 import * as T from 'three'
-import { finish, blanketTex, foilTex } from './finish.mjs'
+import { finish, blanketTex, foilTex, markPivot } from './finish.mjs'
 
 export const BEPI = {
   mtm: { w: 3.2, d: 3.1, y0: -1.51, y1: -0.07, bay: 0.63, cone: [0.833, 0.655], wingLen: 15.0, panels: 5, panelH: 1.72, yoke: 1.0, wingY: -0.78 },
@@ -260,6 +260,7 @@ export function buildBepi(opts = {}) {
     const pl = (wingLen - w / 2 - yoke) / panels
     P.mtmWings = [1, -1].map((s) => {
       const hinge = new T.Group(); hinge.name = `MTM wing ${s > 0 ? '+X' : '-X'}`; hinge.position.set(s * w / 2, wingY, 0); g.add(hinge)
+      markPivot(hinge, `MTM_wing_${s > 0 ? '+X' : '-X'}`)
       add(hinge, 'Solar array drive', new T.CylinderGeometry(0.09, 0.09, 0.16, 16), M.alu, [s * 0.08, 0, 0]).rotation.z = Math.PI / 2
       // the yoke: two struts in a V
       for (const sy of [-1, 1]) tube(hinge, 'Yoke strut', [s * 0.12, 0, 0], [s * yoke, sy * panelH * 0.38, 0], 0.025, M.cfrp, 8)
@@ -339,7 +340,7 @@ export function buildBepi(opts = {}) {
     P.hga = { base: hgaBase, el: hgaEl }
     anchor('hga', hgaEl, 0, 0.3, R)
     // MGA horn on its 2 m boom, stowed against the +z face (corner +z/top/-x)
-    const mga = new T.Group(); mga.name = 'MGA boom'; mga.position.set(-w / 2 + 0.1, y1 - 0.05, d / 2 + 0.08); g.add(mga)
+    const mga = new T.Group(); mga.name = 'MGA boom'; mga.position.set(-w / 2 + 0.1, y1 - 0.05, d / 2 + 0.08); g.add(mga); markPivot(mga, 'MGA_boom')
     tube(mga, 'MGA boom (2.0 m)', [0, 0, 0], [BEPI.mpo.mgaBoom, 0, 0], 0.03, M.cfrp, 8)
     // the hinge bracket that holds the boom to the +z panel, and the horn's mount at the boom's end
     add(mga, 'MGA boom hinge', new T.BoxGeometry(0.1, 0.1, 0.1), M.alu, [0, 0, -0.04])
@@ -357,7 +358,7 @@ export function buildBepi(opts = {}) {
     const tilt = (BEPI.mpo.wingTilt * Math.PI) / 180
     const wingAxis = new T.Group(); wingAxis.name = 'MPO wing axis (24 deg)'; wingAxis.position.set(0.5, cy + 0.25, d / 2); wingAxis.rotation.x = tilt; g.add(wingAxis)
     add(wingAxis, 'MPO solar array drive', new T.CylinderGeometry(0.08, 0.08, 0.18, 16), M.alu, [0, 0, 0.09]).rotation.x = Math.PI / 2
-    const wing = new T.Group(); wing.name = 'MPO wing'; wingAxis.add(wing)
+    const wing = new T.Group(); wing.name = 'MPO wing'; wingAxis.add(wing); markPivot(wing, 'MPO_wing')
     const { panels, panelL, panelW } = BEPI.mpo
     const boom = 0.75
     tube(wing, 'MPO wing boom', [0, 0, 0.1], [0, 0, boom], 0.035, M.cfrp, 8)
