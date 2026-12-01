@@ -339,7 +339,7 @@
       const k = L();
       document.getElementById('grid').innerHTML = C.teardowns.map((d, i) => `
         <a class="card${i === 0 ? ' feature' : ''}" href="/${d.slug}/" data-kind="${d.kind}" ${kind !== 'all' && kind !== d.kind ? 'hidden' : ''}>
-          <div class="img"><img src="/thumbs/${d.thumb}.webp" alt="${esc(d.name)}" width="980" height="612" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" /><span class="tag">${KIND1[d.kind][k]} · ${d.year}</span></div>
+          <div class="img"><img src="/thumbs/${d.thumb}.webp" alt="${esc(d.name)}" width="980" height="612" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" /><span class="tag">${(KIND1[d.kind] ?? KIND1.probe)[k]} · ${d.year}</span></div>
           <div class="body">
             <h3>${esc(d.name)}</h3>
             <p>${esc(k ? d.en : d.vi)}</p>
