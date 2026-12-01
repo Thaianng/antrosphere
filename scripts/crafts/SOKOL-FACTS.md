@@ -30,3 +30,6 @@ Tags: **S** = sourced (key), **D** = derived, **E** = estimate or read off photo
 | liner | moulded Kazbek liner (back, seat, leg troughs, head cup) on the 0.5 × 1.4 m couch board, grey cloth | E/M |
 | harness | two shoulder straps and a lap belt to a buckle | E |
 | pivots | pivot_visor, pivot_shoulder_L/R and pivot_elbow_L/R (axis x) | M |
+
+## Cloth (12/2026 revision)
+- Unpressurised in the couch the Sokol hangs loose: creases round the limbs bunched at knees, elbows and waist, long slack folds, the cloth flat where it lies on the liner [E photos of seated crews]. Fold sizes (≈45 mm pitch, 6–10 mm deep) and the slimmer limb radii (thigh 80→68 mm, shin 62→52, upper arm 58→52, forearm 50→43) are MODEL.

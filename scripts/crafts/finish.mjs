@@ -12,7 +12,7 @@
 //     gets an even texel density. A piece that closes on itself (u = 0 and u = 1 at the same point: every full
 //     lathe/cylinder/sphere/torus) gets an INTEGER number of tiles around, so no vertical seam can show.
 //  4. Surface relief by material kind (foil, cloth, paint, brushed), from the material's name (kindOf) or
-//     material.userData.kind: a 1024 px procedural normal map + roughness map on uv1.
+//     material.userData.kind: a 1024 px procedural normal map + roughness map on uv1 (userData.relief scales its strength).
 //
 // ---------------------------------------------------------------- tiles: how big one texture repeat is
 //  - A material with no uv1 colour map tiles at the kind's own size TILE[kind] (paint 0.8 m, foil 0.6 m, brushed 0.5 m,
@@ -398,7 +398,7 @@ function prepMaterial(m, opts) {
     const ku = Math.max(1, Math.round(Uu / tile)), kv = Math.max(1, Math.round(Uv / tile))
     const maps = colour && RELIEF.has(colour) ? bakedMaps(colour, kind, ku, kv) : genericMaps(kind, ku, kv)
     m.normalMap = maps.normal
-    const s = STRENGTH[kind] * (opts.strength ?? 1) * (colour && RELIEF.has(colour) ? RELIEF.get(colour).strength ?? 1 : 1)
+    const s = STRENGTH[kind] * (opts.strength ?? 1) * (colour && RELIEF.has(colour) ? RELIEF.get(colour).strength ?? 1 : 1) * (m.userData?.relief ?? 1)
     m.normalScale = new T.Vector2(s, s)
     // a roughness map the builder drew (blanket gloss, scuffs) wins over the generic one
     if (!m.roughnessMap) m.roughnessMap = maps.rough
@@ -816,7 +816,7 @@ export function blanketTex({ base = '#e7e4dc', seed = 3, tileM = 1.4, size = 102
   return metresTex(texOf(c, true), tileM)
 }
 /** aluminised/gold Kapton: crumpled foil, bright and dark facets in long creases. tileM metres per repeat */
-export function foilTex({ base = '#c99b3d', seed = 5, tileM = 1.8, size = 1024 } = {}) {
+export function foilTex({ base = '#c99b3d', seed = 5, tileM = 1.8, size = 1024, facets = 520, contrast = 1 } = {}) {
   if (!hasDOM()) return null
   const r = rngOf(seed * 104729 + 7)
   const c = document.createElement('canvas')
@@ -825,10 +825,10 @@ export function foilTex({ base = '#c99b3d', seed = 5, tileM = 1.8, size = 1024 }
   g.fillStyle = base
   g.fillRect(0, 0, size, size)
   // facets: many overlapping long polygons in lighter/darker tones
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < facets; i++) {
     const x = r() * size, y = r() * size
     const a = r() * Math.PI, L = 20 + r() * 140, W = 4 + r() * 22
-    const k = 0.82 + 0.36 * r()
+    const k = 1 + contrast * (0.36 * r() - 0.18)
     g.fillStyle = shade(base, k).replace('rgb', 'rgba').replace(')', `,${0.1 + 0.16 * r()})`)
     g.beginPath()
     g.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L)

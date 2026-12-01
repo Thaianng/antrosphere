@@ -38,9 +38,9 @@ const hasDOM = () => typeof document !== 'undefined'
 const lathe = (pts, seg = 96) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
 const polar = (r, az, y = 0) => new T.Vector3(Math.cos(az * D2R) * r, y, Math.sin(az * D2R) * r)
 
-/** Inconel-over-MLI cover: crinkled silver foil with seams and the dark fastener tabs along them [E NASM photo] */
+/** Inconel-over-MLI cover: a smooth silver skin (faint facets, low relief) with seams and the dark fastener tabs along them [E NASM photo] */
 function coverTex() {
-  const t = foilTex({ base: '#c4c8cc', seed: 17, tileM: 1.4, size: 1024 })
+  const t = foilTex({ base: '#c4c8cc', seed: 17, tileM: 1.4, size: 1024, facets: 300, contrast: 0.45 })
   if (!t) return t
   const g = t.image.getContext('2d'), N = t.image.width, px = N / 1.4
   let s = 11
@@ -65,7 +65,7 @@ export const DM_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   const cov = coverTex()
   return {
-    cover: std('DM insulation cover (Inconel over MLI)', cov ? 0xffffff : 0xc4c8cc, 0.42, 0.85, { map: cov, side: T.DoubleSide, userData: { kind: 'foil' } }),
+    cover: std('DM insulation cover (Inconel over MLI)', cov ? 0xffffff : 0xc4c8cc, 0.42, 0.85, { map: cov, side: T.DoubleSide, userData: { kind: 'foil', relief: 0.33 } }), // smooth Inconel skin, not crumpled foil
     frame: std('DM cover framework (aluminium)', 0xaeb3b7, 0.4, 0.8, { userData: { kind: 'brushed' } }),
     vessel: std('DM pressure vessel (welded aluminium)', 0xb6bbbf, 0.4, 0.8, { side: T.DoubleSide, userData: { kind: 'brushed' } }),
     ring: std('DM docking ring (machined aluminium)', 0xc9cdd1, 0.32, 0.85, { side: T.DoubleSide, userData: { kind: 'brushed' } }),
