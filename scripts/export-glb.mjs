@@ -58,6 +58,7 @@ const LIST = {
   'voskhod2-stowed': ['voskhod2.mjs', 'buildVoskhod2Stowed'],
   'starlink-v15': ['starlink.mjs', 'buildStarlink'],
   'starlink-v2mini': ['starlink.mjs', 'buildStarlinkV2Mini'],
+  agena: ['agena.mjs', 'buildAgena'],
 };
 const VENERA = ['3MV', 'V-67', 'V-69', 'V-70', 'V-72', '4V-1', '4V-1b', '4V-1M', '5VK', 'balloon', '4V-2'];
 for (const k of VENERA) LIST[`venera-${k.toLowerCase()}`] = ['venera-landers.mjs', 'BUILDERS', k];
