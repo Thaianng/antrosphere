@@ -10,7 +10,7 @@
 // the forward equipment module (1.7 x 1.0 x 1.3 m, louvers on two sides, the star-scanner barrel); the 3.7 m Voyager-
 // spare dish, white; the LGA on struts above its centre. Two 2.5 x 2.5 m arrays on arms, 10 m tip to tip.
 import * as T from 'three'
-import { finish, blanketTex, markPivot } from './finish.mjs'
+import { finish, blanketTex, metresTex, markPivot, markCutaway } from './finish.mjs'
 
 export const MGN = {
   srm: { r: 0.62, y0: 0.0, y1: 2.0 },
@@ -48,24 +48,29 @@ function quartzMap() {
     for (let y = 32; y < h; y += 64) for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y); g.stroke() }
   }, true, [2, 2])
 }
-/** the arrays: dark blue cells with light mirror strips (≈35 % of the front) */
+/** the arrays: dark blue cells (2 x 2 cm) with light mirror strips (≈35 % of the front: a 8.75 cm strip every 25 cm);
+ *  one 1024 px tile = 0.5 m, a metres texture on uv1 (the panel frame is its own mesh) */
 function arrayMap() {
-  return canvasTex(512, 512, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#16233f'; g.fillRect(0, 0, w, h)
-    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = (x + y) % 16 ? '#1d2e55' : '#1a2a4c'; g.fillRect(x + 1, y + 1, 6, 6) }
-    for (let i = 0; i < 6; i++) { const x = 20 + i * 84; g.fillStyle = '#c9d2dc'; g.fillRect(x, 0, 30, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 4, 0, 4, h) }
-    g.strokeStyle = '#9aa4ad'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4)
-  }, true, [1, 1])
+    const c = w / 25 // 2 cm cells
+    for (let y = 0; y < h; y += c) for (let x = 0; x < w; x += c) { g.fillStyle = (Math.round(x / c) + Math.round(y / c)) % 2 ? '#1d2e55' : '#1a2a4c'; g.fillRect(x + 2, y + 2, c - 4, c - 4) }
+    for (let i = 0; i < 2; i++) { const x = i * (w / 2) + 10; g.fillStyle = '#c9d2dc'; g.fillRect(x, 0, w * 0.175, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 12, 0, 10, h) }
+  }, true), 0.5)
 }
+/** thermal-control louvers: polished blades ~9 cm apart in a frame; one 1024 px tile = 0.45 m */
 function louverMap() {
-  return canvasTex(256, 256, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#5c636b'; g.fillRect(0, 0, w, h)
-    for (let y = 8; y < h; y += 24) { const gr = g.createLinearGradient(0, y, 0, y + 18); gr.addColorStop(0, '#f2f5f8'); gr.addColorStop(1, '#8d969f'); g.fillStyle = gr; g.fillRect(8, y, w - 16, 18) }
-  }, true, [1, 1])
+    const n = 5, p = h / n
+    for (let i = 0; i < n; i++) { const y = i * p + p * 0.12; const gr = g.createLinearGradient(0, y, 0, y + p * 0.76); gr.addColorStop(0, '#f2f5f8'); gr.addColorStop(1, '#8d969f'); g.fillStyle = gr; g.fillRect(0, y, w, p * 0.76) }
+    g.fillStyle = 'rgba(40,44,48,.8)'; g.fillRect(w / 2 - 6, 0, 12, h) // the blade shaft bearing line
+  }, true), 0.45)
 }
 
 export const MGN_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
+  const kind = (m, k) => { m.userData.kind = k; return m } // relief kind for finish() (cells: a faint orange-peel, not cloth)
   return {
     white: std('White paint (GSFC inorganic)', 0xeeece6, 0.55, 0.05, { side: T.DoubleSide }),
     dishBack: std('Dish back (graphite-epoxy)', 0xd9d6cf, 0.6, 0.1, { side: T.DoubleSide }),
@@ -74,7 +79,7 @@ export const MGN_MAT = () => {
     alu: std('Aluminium', 0xb8bcc0, 0.35, 0.85, { side: T.DoubleSide }),
     truss: std('Graphite-epoxy truss (white)', 0xe7e5df, 0.5, 0.1),
     ti: std('Titanium fittings', 0x8f949a, 0.35, 0.85),
-    cells: std('Solar array front', 0xffffff, 0.3, 0.55, { map: arrayMap(), side: T.FrontSide }),
+    cells: kind(std('Solar array front', 0xffffff, 0.3, 0.55, { map: arrayMap(), side: T.FrontSide }), 'paint'),
     mirror: std('Solar array back (mirrors)', 0xdfe6ec, 0.08, 1.0, { side: T.FrontSide }),
     black: std('Black hardware', 0x26282c, 0.55, 0.3),
     nozzle: std('Nozzle', 0x55524e, 0.45, 0.8, { side: T.DoubleSide }),
@@ -148,7 +153,7 @@ export function buildMagellan(opts = {}) {
       if (i === 0) anchor('rem', rem, 0, 0, 0)
     }
     // hydrazine sphere in the bus's middle (titanium, ≈0.71 m)
-    add(G.core, 'Hydrazine tank (titanium)', new T.SphereGeometry(0.355, 32, 16), M.ti, [0, (MGN.bus.y0 + MGN.bus.y1) / 2 + 0.05, 0])
+    markCutaway(add(G.core, 'Hydrazine tank (titanium)', new T.SphereGeometry(0.355, 32, 16), M.ti, [0, (MGN.bus.y0 + MGN.bus.y1) / 2 + 0.05, 0]))
     anchor('tank', G.core, 0.1, (MGN.bus.y0 + MGN.bus.y1) / 2 + 0.3, 0.2)
   }
 
@@ -169,12 +174,12 @@ export function buildMagellan(opts = {}) {
         m.lookAt(fx * 3, y0 + h / 2, fz * 3)
       }
     }
-    // MGA: a cone horn on the top side (Mariner 9 spare)
-    const mga = add(g, 'Medium-gain antenna (cone, Mariner 9 spare)', new T.ConeGeometry(0.16, 0.42, 24, 1, true), M.white, [0.72, y1 + 0.26, 0.42])
+    // MGA: a cone horn on the top deck beside the FEM (Mariner 9 spare); it stood inside the FEM box before
+    const mga = add(g, 'Medium-gain antenna (cone, Mariner 9 spare)', new T.ConeGeometry(0.16, 0.42, 24, 1, true), M.white, [0.55, y1 + 0.24, 0.74])
     mga.rotation.z = Math.PI
     mga.rotation.x = -0.25
-    add(g, 'MGA mount', new T.CylinderGeometry(0.03, 0.05, 0.08, 16), M.alu, [0.72, y1 + 0.04, 0.41])
-    anchor('mga', g, 0.72, y1 + 0.35, 0.42)
+    add(g, 'MGA mount', new T.CylinderGeometry(0.03, 0.05, 0.08, 16), M.alu, [0.55, y1 + 0.04, 0.73])
+    anchor('mga', g, 0.55, y1 + 0.35, 0.74)
     anchor('bus', g, R, y0 + h / 2, 0.2)
   }
 
@@ -193,11 +198,11 @@ export function buildMagellan(opts = {}) {
     add(g, 'Star scanner optics', new T.CircleGeometry(0.075, 24), M.lens, [0.45, y0 + h * 0.62, d / 2 + 0.43])
     anchor('star', g, 0.45, y0 + h * 0.62, d / 2 + 0.4)
     // radar electronics shown through the cut: a rack inside the FEM
-    add(g, 'Radar electronics (Hughes, 154 kg)', new T.BoxGeometry(1.5, 0.9, 0.3), M.black, [0, y0 + h / 2, -0.15])
+    markCutaway(add(g, 'Radar electronics (Hughes, 154 kg)', new T.BoxGeometry(1.5, 0.9, 0.3), M.black, [0, y0 + h / 2, -0.15]))
     // the three wheels sit on a mounting plate bolted to the FEM floor
-    add(g, 'Wheel mounting plate', new T.BoxGeometry(1.5, 0.03, 0.42), M.alu, [0, y0 + 0.185, 0.22])
-    for (let i = 0; i < 3; i++) add(g, 'Reaction wheel', new T.CylinderGeometry(0.18, 0.18, 0.1, 28), M.alu, [-0.5 + i * 0.5, y0 + 0.25, 0.22])
-    for (const sx of [-0.7, 0.7]) add(g, 'Wheel plate leg', new T.BoxGeometry(0.04, 0.17, 0.04), M.alu, [sx, y0 + 0.085, 0.22])
+    markCutaway(add(g, 'Wheel mounting plate', new T.BoxGeometry(1.5, 0.03, 0.42), M.alu, [0, y0 + 0.185, 0.22]))
+    for (let i = 0; i < 3; i++) markCutaway(add(g, 'Reaction wheel', new T.CylinderGeometry(0.18, 0.18, 0.1, 28), M.alu, [-0.5 + i * 0.5, y0 + 0.25, 0.22]))
+    for (const sx of [-0.7, 0.7]) markCutaway(add(g, 'Wheel plate leg', new T.BoxGeometry(0.04, 0.17, 0.04), M.alu, [sx, y0 + 0.085, 0.22]))
     anchor('fem', g, w / 2, y0 + h * 0.4, d / 2)
     anchor('radar', g, 0.2, y0 + h / 2, -0.1)
   }
@@ -274,6 +279,8 @@ export function buildMagellan(opts = {}) {
   }
   /** the Star 48B: 1 attached, then 0..-1 drifting away down (k < 0 = metres below) */
   const setSrm = (attached = true, drop = 0) => { G.srm.visible = attached || drop > 0; G.srm.position.y = -drop }
+  // the Star 48B and its support truss come away at the truss's upper fittings under the propulsion module
+  markPivot(G.srm, 'SRM_separation', [0, MGN.prop.y0, 0], [0, -1, 0])
   setPanels(0)
   setSrm(true)
   finish(root, opts.finish)

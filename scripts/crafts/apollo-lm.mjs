@@ -12,7 +12,7 @@
 //    docking tunnel and drogue, rendezvous radar, S-band steerable dish, VHF antennas.
 // Several sizes are [E] fits to the published envelope (FACTS §4); they are flagged where they are set.
 import * as T from 'three'
-import { finish, markPivot } from './finish.mjs'
+import { finish, markPivot, markCutaway, kaptonTex, paintPanelTex } from './finish.mjs'
 
 export const LM = {
   H: 6.985, // gear deployed [S]
@@ -36,12 +36,27 @@ const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) *
 
 export const LM_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
+  // textured: a metres texture (finish.mjs) at its physical size, white tint; flat colour without a DOM (fitcheck)
+  const tex = (name, tx, color, roughness, metalness, kind, extra = {}) => {
+    const m = std(name, tx ? 0xffffff : color, roughness, metalness, { map: tx, ...extra })
+    if (kind) m.userData.kind = kind
+    return m
+  }
+  // the blankets as flown (LM-5 photos): amber Kapton crumpled in long soft wrinkles, about 1 m of blanket per repeat
+  const amber = kaptonTex({ base: '#c8902e', seed: 3, tileM: 1.7, wrinkles: 0.6 })
+  const amberDark = kaptonTex({ base: '#a8741c', seed: 4, tileM: 1.7, wrinkles: 0.6 })
+  const hBlack = kaptonTex({ base: '#1c1b1a', seed: 6, tileM: 1.5, wrinkles: 0.8 })
+  const hSilver = kaptonTex({ base: '#b4b7ba', seed: 7, tileM: 1.5, wrinkles: 0.8 })
+  // ascent stage: the grey panels are riveted aluminium sheet in a 0.5 x 0.7 m grid; the black panels black-painted
+  const grey = paintPanelTex({ base: '#c4c1b6', panelW: 0.5, panelH: 0.7, seam: 0.6, rivetPitch: 0.04, grime: 0.12, streaks: 0.1, tone: 0.05, seed: 11, tileM: 2.0 })
+  const blackP = paintPanelTex({ base: '#2a2b2e', panelW: 0.45, panelH: 0.6, seam: 0.8, rivetPitch: 0.04, grime: 0.15, streaks: 0.1, tone: 0.06, seed: 12, tileM: 1.8 })
   return {
-    foil: std('LM amber Kapton blanket (aluminised inside)', 0xd29a2c, 0.34, 0.9),
-    foilDark: std('LM amber Kapton, shaded fold', 0xa8741c, 0.42, 0.85),
-    black: std('LM Inconel / H-film, black', 0x1c1c1e, 0.5, 0.55),
-    skin: std('LM ascent stage aluminium sheet', 0xa8a497, 0.5, 0.5),
-    skinDark: std('LM ascent stage black panels', 0x26272a, 0.55, 0.35),
+    foil: tex('LM amber Kapton blanket (aluminised inside)', amber, 0xd29a2c, 0.34, 0.9, 'foil'),
+    foilDark: tex('LM amber Kapton, shaded fold', amberDark, 0xa8741c, 0.42, 0.85, 'foil'),
+    black: tex('LM Inconel / H-film, black', hBlack, 0x1c1c1e, 0.5, 0.55, 'foil'),
+    hSilver: tex('LM H-film, silver side out', hSilver, 0xb4b7ba, 0.3, 0.85, 'foil'),
+    skin: tex('LM ascent stage aluminium sheet', grey, 0xb4b1a6, 0.45, 0.3, 'paint'),
+    skinDark: tex('LM ascent stage black panels', blackP, 0x26272a, 0.55, 0.35, 'paint'),
     silver: std('LM struts, aluminium', 0xc6c9cc, 0.3, 0.9),
     steel: std('LM fittings, steel', 0x6b6f73, 0.45, 0.75),
     ti: std('LM titanium tank', 0x8f959a, 0.38, 0.85),
@@ -88,17 +103,44 @@ export function buildLM(opts = {}) {
     return new T.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0)
   }
   {
-    // the blanket over the sides: each face a quad, the four arm ends and the four diagonal quadrant faces
-    for (let i = 0; i < 8; i++) {
+    // the blanket over the sides: each face a quad, the four arm ends and the four diagonal quadrant faces. The blanket
+    // billows: each face is a fine grid pushed out (up to ~5 cm) by smooth noise that dies away at its edges, so
+    // the corners still meet; the creases themselves are in the Kapton texture.
+    const billow = (w, h, amp, seed) => {
+      const geo = new T.PlaneGeometry(w, h, Math.max(4, Math.round(w / 0.06)), Math.max(4, Math.round(h / 0.06)))
+      const pos = geo.attributes.position
+      const n = (x, y) => Math.sin(x * 3.1 + seed) * Math.sin(y * 2.6 + seed * 1.3) + 0.45 * Math.sin((x + 0.7 * y) * 6.3 + seed * 2.1) + 0.25 * Math.sin((x - 1.6 * y) * 11.7 + seed * 0.7)
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i)
+        const sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t) }
+        const ex = sm((w / 2 - Math.abs(x)) / 0.22), ey = sm((h / 2 - Math.abs(y)) / 0.22)
+        pos.setZ(i, amp * Math.max(0, ex) * Math.max(0, ey) * Math.max(0.1, 0.55 + 0.45 * n(x, y)))
+      }
+      geo.computeVertexNormals()
+      return geo
+    }
+    const sideFace = (name, i, y0, y1, mat, out = 0, seed = i) => {
       const [ax, az] = OCT[i], [bx, bz] = OCT[(i + 1) % 8]
       const len = Math.hypot(bx - ax, bz - az)
+      const ry = Math.atan2(bx - ax, bz - az) - Math.PI / 2
+      const p = add(G.desc, name, billow(len, y1 - y0, /Inconel/.test(name) ? 0.008 : 0.035, seed * 1.7 + 0.3), mat, [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2])
+      p.rotation.y = ry
+      if (out) p.position.addScaledVector(new T.Vector3(Math.sin(ry), 0, Math.cos(ry)), out)
+      return p
+    }
+    for (let i = 0; i < 8; i++) {
       const diag = i % 2 === 0 // faces 0,2,4,6 are the diagonal quadrant faces
-      const p = add(G.desc, diag ? 'Quadrant blanket (amber Kapton)' : 'Beam-end blanket (amber Kapton)', new T.PlaneGeometry(len, IF - D0, 8, 6), M.foil, [(ax + bx) / 2, (IF + D0) / 2, (az + bz) / 2])
-      p.rotation.y = Math.atan2(bx - ax, bz - az) - Math.PI / 2
-      // the upper band of each face: black Inconel mesh over the blanket
-      const q = add(G.desc, 'Upper side panel (Inconel mesh, black)', new T.PlaneGeometry(len, 0.34), M.black, [(ax + bx) / 2, IF - 0.17, (az + bz) / 2])
-      q.rotation.y = p.rotation.y
-      q.position.addScaledVector(new T.Vector3(Math.sin(p.rotation.y), 0, Math.cos(p.rotation.y)), 0.012) // along the face normal (was along the face: coplanar, z-fighting)
+      if (diag) {
+        // quadrant faces: amber Kapton, a silver H-film skirt along the bottom (LM-5 photos)
+        sideFace('Quadrant blanket (amber Kapton)', i, D0 + 0.26, IF - 0.34, M.foil)
+        sideFace('Quadrant skirt (H-film, silver)', i, D0, D0 + 0.26, M.hSilver)
+      } else {
+        // beam ends (behind each leg): black H-film over the upper part round the outrigger fittings, amber below
+        sideFace('Beam-end blanket (amber Kapton)', i, D0, IF - 0.95, M.foil)
+        sideFace('Beam-end blanket (H-film, black)', i, IF - 0.95, IF - 0.34, M.black)
+      }
+      // the upper band of each face: black Inconel mesh panels (stiffer: they hardly billow)
+      sideFace('Upper side panel (Inconel mesh, black)', i, IF - 0.34, IF, M.black, 0, i + 11)
     }
     add(G.desc, 'Top deck (Inconel / H-film)', prism(OCT, IF - 0.04, IF), M.black)
     // the base heat shield with the opening for the DPS
@@ -107,10 +149,10 @@ export function buildLM(opts = {}) {
     add(G.desc, 'Base heat shield (titanium, black blanket)', new T.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, D0, 0), M.black)
     // the cross: two pairs of parallel beams (seen in the cut), the end bulkheads
     for (const sx of [-1, 1]) {
-      box(G.desc, 'Main beam (along z)', [sx * W - 0.02, D0, -B + 0.02], [sx * W + 0.02, IF - 0.04, B - 0.02], M.silver) // ends 2 cm inside the blanket faces
-      box(G.desc, 'Main beam (along x)', [-B + 0.02, D0, sx * W - 0.02], [B - 0.02, IF - 0.04, sx * W + 0.02], M.silver)
+      markCutaway(box(G.desc, 'Main beam (along z)', [sx * W - 0.02, D0, -B + 0.02], [sx * W + 0.02, IF - 0.04, B - 0.02], M.silver)) // ends 2 cm inside the blanket faces
+      markCutaway(box(G.desc, 'Main beam (along x)', [-B + 0.02, D0, sx * W - 0.02], [B - 0.02, IF - 0.04, sx * W + 0.02], M.silver))
     }
-    for (const [x, z] of [[0, B], [0, -B], [B, 0], [-B, 0]]) box(G.desc, 'End bulkhead', [Math.min(x, x) - (x ? 0.015 : W), D0, z - (z ? 0.015 : W)], [x + (x ? 0.015 : W), IF - 0.04, z + (z ? 0.015 : W)], M.steel)
+    for (const [x, z] of [[0, B], [0, -B], [B, 0], [-B, 0]]) { const cx = x - Math.sign(x) * 0.02, cz = z - Math.sign(z) * 0.02; markCutaway(box(G.desc, 'End bulkhead', [cx - (x ? 0.015 : W), D0, cz - (z ? 0.015 : W)], [cx + (x ? 0.015 : W), IF - 0.04, cz + (z ? 0.015 : W)], M.steel)) } // 2 cm inside the blanket (it poked 1.5 cm through)
     // the bellows of 25-layer H-film round the nozzle, and the ascent-engine blast deflector on the centre top
     add(G.dps, 'Nozzle bellows (H-film)', lathe([[0.86, D0 + 0.02], [0.8, D0 - 0.04], [0.74, D0 - 0.02]], 48), M.black)
     add(G.desc, 'APS blast deflector (titanium, Teflon coated)', new T.CylinderGeometry(0.62, 0.66, 0.05, 48), M.steel, [0, IF + 0.025, 0])
@@ -134,7 +176,7 @@ export function buildLM(opts = {}) {
     for (const [x, z, kind] of [[0, at, 'ox'], [0, -at, 'ox'], [at, 0, 'fu'], [-at, 0, 'fu']]) {
       const ox = kind === 'ox'
       add(G.tanks, ox ? 'DPS oxidizer tank (N2O4)' : 'DPS fuel tank (Aerozine 50)', lathe(outer, 48), M.ti, [x, 0, z])
-      add(G.tanks, 'Tank wall, inside', lathe(inner, 48), M.tankIn, [x, 0, z])
+      markCutaway(add(G.tanks, 'Tank wall, inside', lathe(inner, 48), M.tankIn, [x, 0, z]))
       const liq = add(G.tanks, ox ? 'N2O4 (oxidizer)' : 'Aerozine 50 (fuel)', lathe(inner.map(([a, b]) => [a - 0.006, b]), 48), ox ? M.oxid : M.fuel, [x, 0, z])
       liq.userData.profile = inner
       tanks[kind].push(liq)
@@ -200,6 +242,8 @@ export function buildLM(opts = {}) {
         pg.userData.out = [ux, uz]
         probes.push(pg)
       }
+      // the leg folds about the primary strut's upper fitting on the outrigger (axis: across the leg)
+      markPivot(g, `landing_gear_${name}`, at(B + 0.32, IF - 0.25), [wx, 0, wz])
       legs.push(g)
       anchor('pad_' + name, g, ...at(P.at, 0.2))
     }
@@ -221,15 +265,17 @@ export function buildLM(opts = {}) {
   // the quadrant bays: MESA (quad IV, forward, viewer's left), S-band erectable (quad I), EASEP (quad II)
   {
     const quad = (sx, sz) => [sx * (W + B) / 2 * 0.98, sz * (W + B) / 2 * 0.98] // centre of a diagonal face
+    // each bay is closed by a blanketed cover laid over the face (a thin pad, the same Kapton as the blanket round it,
+    // a darker fold for the stowage doors), not a box standing proud of it
     const face = (g, name, [x, z], sx, sz, w, h, y, mat) => {
-      const m = add(g, name, new T.BoxGeometry(w, h, 0.08), mat, [x + sx * 0.04, y, z + sz * 0.04])
+      const m = add(g, name, new T.BoxGeometry(w, h, 0.035), mat, [x + sx * 0.035, y, z + sz * 0.035])
       m.rotation.y = Math.atan2(sx, sz); return m
     }
     const [mx, mz] = quad(-1, 1)
     face(G.bays, 'MESA (TV camera, sample boxes, tools)', [mx, mz], -1, 1, 1.0, 1.1, 2.3, M.foilDark)
     anchor('mesa', G.bays, mx - 0.1, 2.4, mz + 0.1)
     const [sx_, sz_] = quad(1, 1)
-    face(G.bays, 'S-band erectable antenna stowage', [sx_, sz_], 1, 1, 0.8, 0.9, 2.4, M.foil)
+    face(G.bays, 'S-band erectable antenna stowage', [sx_, sz_], 1, 1, 0.8, 0.9, 2.4, M.foilDark)
     const [ex, ez] = quad(1, -1)
     face(G.bays, 'EASEP bay (seismometer, laser reflector)', [ex, ez], 1, -1, 0.95, 1.0, 2.35, M.foilDark)
     anchor('easep', G.bays, ex + 0.1, 2.4, ez - 0.1)
@@ -258,6 +304,12 @@ export function buildLM(opts = {}) {
     }
     { const h = Math.sqrt(c.r * c.r - 0.55 * 0.55) + 0.004, dw = add(G.asc, 'Docking window', new T.PlaneGeometry(0.18, 0.28), M.glass, [-0.55, c.y + h, c.z0 + 0.25])
       dw.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.55, h, 0).normalize()) }
+    // black panels where the forward RCS quads' plumes sweep the cabin cylinder (LM-5 photos): curved patches on the skin
+    for (const sx of [-1, 1]) {
+      const dx = sx * Math.sin(45 * D2R) * LM.rcs.r, dy = LM.rcs.y - c.y
+      const th = Math.atan2(dx, -dy)
+      add(G.asc, 'Cabin side panel by the RCS quad (black)', new T.CylinderGeometry(c.r + 0.006, c.r + 0.006, 0.86, 12, 1, true, th - 0.42, 0.84).rotateX(Math.PI / 2), M.skinDark, [0, c.y, (c.z0 + c.z1) / 2 - 0.05])
+    }
     // cabin floor, the two crew stations' panels, the APS cover inside
     box(G.cabin, 'Cabin floor', [-1.0, c.y - c.r + 0.25, c.z0], [1.0, c.y - c.r + 0.3, c.z1], M.panel)
     box(G.cabin, 'Main display panels (CDR, LMP)', [-0.95, c.y - 0.05, c.z1 - 0.18], [0.95, c.y + 0.55, c.z1 - 0.06], M.panel)
@@ -310,7 +362,7 @@ export function buildLM(opts = {}) {
     for (const [s, kind] of [[-1, 'ox'], [1, 'fu']]) {
       const ox = kind === 'ox'
       add(G.aps, ox ? 'APS oxidizer tank (1.02 m³)' : 'APS fuel tank (1.02 m³)', new T.SphereGeometry(t.r, 32, 20), M.ti, [s * t.x, t.y, t.z])
-      add(G.aps, 'Tank wall, inside', new T.SphereGeometry(t.r - 0.012, 32, 20), M.tankIn, [s * t.x, t.y, t.z])
+      markCutaway(add(G.aps, 'Tank wall, inside', new T.SphereGeometry(t.r - 0.012, 32, 20), M.tankIn, [s * t.x, t.y, t.z]))
       const prof = range(0, 1, 20).map((u) => [(t.r - 0.02) * Math.sin(u * Math.PI), t.y - (t.r - 0.02) * Math.cos(u * Math.PI)])
       const liq = add(G.aps, ox ? 'N2O4 (APS)' : 'Aerozine 50 (APS)', lathe(prof, 32), ox ? M.oxid : M.fuel, [s * t.x, 0, t.z])
       liq.userData.profile = prof
@@ -340,6 +392,10 @@ export function buildLM(opts = {}) {
     }
     anchor('rcs', G.rcs, Math.sin(45 * D2R) * q.r + 0.2, q.y + 0.15, Math.cos(45 * D2R) * q.r)
   }
+  // the cabin interior (walls, floor, panels, the APS cover) is seen only in a section
+  markCutaway(G.cabin)
+  // staging: the ascent stage lifts off the interstage plane (its fittings and explosive nuts)
+  markPivot(asc, 'ascent_stage', [0, IF, 0], [0, 1, 0])
   finish(root, opts.finish)
   return { root, desc, asc, groups: G, anchors, tanks, legs, probes, dpsBell, apsBell, rcs }
 }

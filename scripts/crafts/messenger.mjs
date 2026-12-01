@@ -11,7 +11,7 @@
 // face, P1-P2 through the shade; MDIS on its pivot, MLA, MASCS, XRS, GRS, NS on the instrument deck; the 3.6 m MAG boom
 // out of the back; the front and back phased-array + fanbeam assemblies. Positions marked [E] are drawn from photos.
 import * as T from 'three'
-import { finish, markPivot } from './finish.mjs'
+import { finish, markPivot, markCutaway, kaptonTex, metresTex } from './finish.mjs'
 
 export const MSGR = {
   bus: [1.42, 1.85, 1.27],
@@ -40,51 +40,23 @@ function canvasTex(w, h, draw, srgb = true, rep = [1, 1]) {
   return t
 }
 
-/** crinkled aluminised Kapton: mottled amber with darker creases (colour + roughness, no normal map: see README LM note) */
-function kaptonMaps(seed = 5) {
-  const r = rng(seed)
-  const col = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#c89a3c'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 2600; i++) {
-      const x = r() * w, y = r() * h, l = 6 + r() * 40, a = r() * Math.PI
-      const v = r()
-      g.strokeStyle = v < 0.5 ? `rgba(120,78,20,${0.10 + 0.2 * r()})` : `rgba(255,228,150,${0.10 + 0.22 * r()})`
-      g.lineWidth = 1 + r() * 3
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke()
-    }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * w, y = r() * h, rr = 20 + r() * 80
-      const gr = g.createRadialGradient(x, y, 0, x, y, rr)
-      gr.addColorStop(0, `rgba(255,236,170,${0.12 + 0.1 * r()})`); gr.addColorStop(1, 'rgba(255,236,170,0)')
-      g.fillStyle = gr; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr)
-    }
-  }, true, [2, 2])
-  const rough = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 1400; i++) {
-      const v = 60 + r() * 120
-      g.fillStyle = `rgb(${v},${v},${v})`
-      g.fillRect(r() * w, r() * h, 2 + r() * 10, 1 + r() * 4)
-    }
-  }, false, [3, 3])
-  return { col, rough }
-}
-
-/** Nextel cloth: off-white weave with panel seams */
+/** Nextel cloth: off-white weave (1.5 mm threads) with a stitched seam per tile; one 1024 px tile = 0.5 m */
 function clothMaps() {
   const r = rng(11)
-  return canvasTex(512, 512, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#e9e5da'; g.fillRect(0, 0, w, h)
     for (let y = 0; y < h; y += 4) { g.fillStyle = `rgba(150,140,120,${0.05 + 0.04 * r()})`; g.fillRect(0, y, w, 1.5) }
     for (let x = 0; x < w; x += 4) { g.fillStyle = `rgba(150,140,120,${0.04 + 0.04 * r()})`; g.fillRect(x, 0, 1.5, h) }
-    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,100,80,${0.03 + 0.05 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 30, 2 + r() * 6) }
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(110,100,80,${0.03 + 0.05 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 50, 2 + r() * 8) }
     g.fillStyle = 'rgba(120,110,90,.35)'
-    for (const y of [128, 256, 384]) g.fillRect(0, y - 1, w, 2) // stitched seams across the panel
-  }, true, [1, 1])
+    g.fillRect(0, h / 2 - 1.5, w, 3) // stitched seam across the panel, every 0.5 m
+    for (let x = 0; x < w; x += 10) g.fillRect(x, h / 2 - 6, 4, 1.5)
+  }, true), 0.5)
 }
 
-/** the solar panel face: rows of OSR mirrors (two) and triple-junction cells (one), with thin gaps */
-function panelMaps(rows = 30) {
+/** the solar panel face: rows of OSR mirrors (two) and triple-junction cells (one), 5 cm rows; one 1024 px tile =
+ *  6 rows (0.3 m) x 0.3 m along the row, colour + metalness as metres textures */
+function panelMaps(rows = 6) {
   const draw = (metal) => (g, w, h) => {
     g.fillStyle = metal ? '#000' : '#30353c'; g.fillRect(0, 0, w, h)
     const rh = h / rows
@@ -93,25 +65,28 @@ function panelMaps(rows = 30) {
       const y = i * rh
       if (cell) {
         g.fillStyle = metal ? '#3a3a3a' : '#1a2440'
-        g.fillRect(0, y + 1, w, rh - 2)
-        if (!metal) for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(140,160,200,.18)'; g.fillRect(x, y + 1, 1, rh - 2) }
+        g.fillRect(0, y + 3, w, rh - 6)
+        if (!metal) for (let x = 0; x < w; x += 64) { g.fillStyle = 'rgba(140,160,200,.25)'; g.fillRect(x, y + 3, 2, rh - 6); g.fillStyle = 'rgba(170,175,185,.18)'; for (let k = 8; k < 64; k += 11) g.fillRect(x + k, y + 3, 1, rh - 6) }
       } else {
         g.fillStyle = metal ? '#f0f0f0' : '#dfe4ea'
-        g.fillRect(0, y + 1, w, rh - 2)
-        if (!metal) for (let x = 0; x < w; x += 20) { g.fillStyle = 'rgba(60,70,80,.25)'; g.fillRect(x, y + 1, 1, rh - 2) }
+        g.fillRect(0, y + 3, w, rh - 6)
+        if (!metal) for (let x = 0; x < w; x += 43) { g.fillStyle = 'rgba(60,70,80,.3)'; g.fillRect(x, y + 3, 2, rh - 6) } // 1.3 cm mirror tiles
       }
     }
   }
-  return { col: canvasTex(256, 512, draw(false)), metal: canvasTex(256, 512, draw(true), false) }
+  return { col: metresTex(canvasTex(1024, 1024, draw(false)), 0.3), metal: metresTex(canvasTex(1024, 1024, draw(true), false), 0.3) }
 }
 
 export const MESSENGER_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
-  const k = kaptonMaps()
+  // crinkled aluminised Kapton at its real scale (about 1 m of blanket per repeat), its own height and roughness
+  const kap = kaptonTex({ base: '#c89a3c', seed: 5, tileM: 1.2, wrinkles: 0.7 })
+  const kapBlack = kaptonTex({ base: '#1d1c1a', seed: 8, tileM: 1.2, wrinkles: 0.6 })
   const p = panelMaps()
+  const kind = (m, k) => { m.userData.kind = k; return m } // relief kind for finish() (cells: a faint orange-peel, not cloth)
   return {
-    kapton: std('MLI aluminised Kapton (gold)', 0xffffff, 0.55, 0.45, { map: k.col, roughnessMap: k.rough, side: T.DoubleSide }),
-    kaptonDark: std('MLI black Kapton', 0x1d1c1a, 0.7, 0.2, { side: T.DoubleSide }),
+    kapton: std('MLI aluminised Kapton (gold)', kap ? 0xffffff : 0xc89a3c, 0.55, 0.45, { map: kap, side: T.DoubleSide }),
+    kaptonDark: std('MLI black Kapton', kapBlack ? 0xffffff : 0x1d1c1a, 0.7, 0.2, { map: kapBlack, side: T.DoubleSide }),
     cloth: std('Sunshade Nextel cloth', 0xffffff, 0.92, 0.0, { map: clothMaps(), side: T.DoubleSide }),
     clothBack: std('Sunshade back (Kapton layers)', 0xd7c08a, 0.6, 0.35, { side: T.DoubleSide }),
     ti: std('Titanium frame', 0x9ea3a8, 0.38, 0.85),
@@ -119,7 +94,7 @@ export const MESSENGER_MAT = () => {
     tankIn: std('Titanium tank (inside)', 0x4a4e52, 0.6, 0.6, { side: T.BackSide }),
     deck: std('Graphite composite deck', 0x2e3135, 0.62, 0.25, { side: T.DoubleSide }),
     deckLight: std('Composite panel (grey)', 0x5b6066, 0.55, 0.3, { side: T.DoubleSide }),
-    panel: std('Solar panel: OSR mirrors + GaAs cells', 0xffffff, 0.16, 1.0, { map: p.col, metalnessMap: p.metal, envMapIntensity: 1.1 }),
+    panel: kind(std('Solar panel: OSR mirrors + GaAs cells', 0xffffff, 0.16, 1.0, { map: p.col, metalnessMap: p.metal, envMapIntensity: 1.1 }), 'paint'),
     panelBack: std('Solar panel back (composite)', 0x3b3f44, 0.7, 0.2),
     boom: std('Boom (composite)', 0x2b2d30, 0.5, 0.3),
     white: std('White paint / radiator', 0xeceeef, 0.45, 0.05),
@@ -188,17 +163,17 @@ export function buildMessenger(opts = {}) {
       add(g, 'MLI tape seam', new T.BoxGeometry(0.004, 0.02, BZ + 0.006), M.kaptonDark, [-hx - 0.002, y, 0])
     }
     // radiators on the faces perpendicular to the Sun line (+x/-x), white [faces E, FACTS 1b]
-    for (const sx of [-1, 1]) add(g, 'Radiator (diode heat pipes behind)', new T.PlaneGeometry(0.62, 0.9), M.white, [sx * (hx + 0.004), -0.25, -0.18]).rotation.y = sx * Math.PI / 2
+    for (const sx of [-1, 1]) add(g, 'Radiator (diode heat pipes behind)', new T.PlaneGeometry(0.62, 0.9), M.white, [sx * (hx + 0.007), -0.25, -0.18]).rotation.y = sx * Math.PI / 2 // clear of the 4 mm tape seams (was coplanar: z-fighting)
     // the launch-vehicle adapter ring under the instrument deck [diameter E]
     add(g, 'Launch adapter ring', new T.CylinderGeometry(0.47, 0.47, 0.1, 64, 1, true), M.ti, [0, -hy - 0.07, 0])
     add(g, 'Adapter ring flange', new T.TorusGeometry(0.47, 0.012, 6, 64).rotateX(Math.PI / 2), M.ti, [0, -hy - 0.12, 0])
     // the battery (24.5 kg NiH2, 11 vessels) and the electronics, inside: visible in section
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2
-      add(g, 'NiH2 battery vessel', new T.CapsuleGeometry(0.045, 0.16, 4, 12), M.thr, [0.42 + 0.11 * Math.cos(a), -0.55, -0.32 + 0.11 * Math.sin(a)])
+      markCutaway(add(g, 'NiH2 battery vessel', new T.CapsuleGeometry(0.045, 0.16, 4, 12), M.thr, [0.42 + 0.11 * Math.cos(a), -0.55, -0.32 + 0.11 * Math.sin(a)]))
     }
-    add(g, 'Integrated electronics module', new T.BoxGeometry(0.34, 0.22, 0.26), M.black, [-0.44, -0.55, -0.34])
-    add(g, 'Power distribution unit', new T.BoxGeometry(0.3, 0.16, 0.22), M.black, [-0.44, 0.62, -0.36])
+    markCutaway(add(g, 'Integrated electronics module', new T.BoxGeometry(0.34, 0.22, 0.26), M.black, [-0.44, -0.55, -0.34]))
+    markCutaway(add(g, 'Power distribution unit', new T.BoxGeometry(0.3, 0.16, 0.22), M.black, [-0.44, 0.62, -0.36]))
     anchor('bus', g, hx, 0.2, -hz)
     anchor('battery', g, 0.42, -0.55, -0.32)
   }
@@ -260,8 +235,8 @@ export function buildMessenger(opts = {}) {
       g.add(w)
       // the drive on the bus side
       add(w, 'Solar array drive', new T.CylinderGeometry(0.07, 0.07, 0.1, 20).rotateZ(Math.PI / 2), M.thr, [sx * 0.05, 0, 0])
-      const turn = new T.Group(); turn.name = 'panel rotation'
-      w.add(turn)
+      const turn = new T.Group(); turn.name = `Solar panel rotation ${sx > 0 ? '+X' : '-X'}`
+      w.add(turn); markPivot(turn, `solar_panel_tilt_${sx > 0 ? '+X' : '-X'}`, null, [1, 0, 0])
       tube(turn, 'Solar array boom', [sx * 0.08, 0, 0], [sx * (boom + 0.02), 0, 0], 0.025, M.boom, 10)
       tube(turn, 'Boom yoke', [sx * boom, -0.25, 0], [sx * boom, 0.25, 0], 0.016, M.boom, 8)
       // the panel: front face toward +z at the 90 deg drive angle
@@ -294,7 +269,7 @@ export function buildMessenger(opts = {}) {
     const mk = (name, x, z) => {
       const t = new T.Group(); t.name = name; t.position.set(x, -0.03, z); g.add(t)
       add(t, `${name} shell`, new T.CapsuleGeometry(r, l - d, 12, 40), M.tank)
-      add(t, `${name} inside`, new T.CapsuleGeometry(r - 0.004, l - d, 12, 40), M.tankIn)
+      markCutaway(add(t, `${name} inside`, new T.CapsuleGeometry(r - 0.004, l - d, 12, 40), M.tankIn))
       // girth weld and mounting tabs
       add(t, 'Girth weld', new T.TorusGeometry(r + 0.003, 0.005, 6, 48).rotateX(Math.PI / 2), M.thr)
       for (const a of [0, Math.PI / 2, Math.PI, 1.5 * Math.PI]) add(t, 'Mounting tab', new T.BoxGeometry(0.05, 0.08, 0.02), M.deckLight, [Math.cos(a) * (r + 0.01), 0, Math.sin(a) * (r + 0.01)]).rotation.y = -a
@@ -412,6 +387,7 @@ export function buildMessenger(opts = {}) {
     const y0 = 0.55
     // a triangular lattice boom [E: hinged composite tube in photos; drawn as a slim tube with joints]
     tube(g, 'MAG boom (3.6 m)', [0, y0, -hz], [0, y0, -hz - L], 0.022, M.boom, 10)
+    markPivot(g, 'MAG_boom', [0, y0, -hz], [1, 0, 0])
     for (const f of [0.0, 0.33, 0.66]) add(g, 'Boom hinge', new T.CylinderGeometry(0.032, 0.032, 0.06, 12).rotateX(Math.PI / 2), M.thr, [0, y0, -hz - 0.03 - f * L])
     const tip = new T.Group(); tip.name = 'Magnetometer sensor'; tip.position.set(0, y0, -hz - L); g.add(tip)
     add(tip, 'Fluxgate sensor (gold Kapton shield)', new T.BoxGeometry(0.08, 0.08, 0.1), M.gold)

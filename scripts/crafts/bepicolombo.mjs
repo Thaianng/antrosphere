@@ -16,7 +16,7 @@
 //   tall, upper band 70 % cells / 30 % OSR, lower band OSR, the 0.8 m flat helical-array HGA (despun) on top, four
 //   15 m wires and two 5 m masts stowed (the page deploys them).
 import * as T from 'three'
-import { finish, blanketTex, foilTex, markPivot } from './finish.mjs'
+import { finish, blanketTex, foilTex, metresTex, markPivot, markCutaway } from './finish.mjs'
 
 export const BEPI = {
   mtm: { w: 3.2, d: 3.1, y0: -1.51, y1: -0.07, bay: 0.63, cone: [0.833, 0.655], wingLen: 15.0, panels: 5, panelH: 1.72, yoke: 1.0, wingY: -0.78 },
@@ -68,64 +68,72 @@ function kaptonMap(seed = 5) {
     }
   }, true, [2, 2])
 }
-/** solar panel faces: MTM (all cells, dark blue strings), MPO/Mio (cells with OSR stripes: frac = cell share) */
-function cellMaps(frac = 1, rows = 24, cols = 10) {
+/** solar panel faces: MTM (all cells, dark blue strings), MPO/Mio (cells with OSR stripes: frac = cell share in 10 rows).
+ *  One 1024 px tile = cols x rows cells over tileM metres (metres textures on uv1: 8 x 4 cm cells) */
+function cellMaps(frac = 1, rows = 16, cols = 8, tileM = [0.64, 0.64]) {
   const draw = (metal) => (g, w, h) => {
     g.fillStyle = metal ? '#000' : '#20242b'; g.fillRect(0, 0, w, h)
     const rh = h / rows, cw = w / cols
     for (let i = 0; i < rows; i++) {
       const osr = frac < 1 && ((i % 10) / 10) >= frac
       for (let j = 0; j < cols; j++) {
-        const x = j * cw + 1.5, y = i * rh + 1.5
-        if (osr) { g.fillStyle = metal ? '#f2f2f2' : '#dfe5ec'; g.fillRect(x, y, cw - 3, rh - 3) }
+        const x = j * cw + 3, y = i * rh + 3
+        if (osr) { g.fillStyle = metal ? '#f2f2f2' : '#dfe5ec'; g.fillRect(x, y, cw - 6, rh - 6) }
         else {
-          g.fillStyle = metal ? '#333' : '#17264a'; g.fillRect(x, y, cw - 3, rh - 3)
-          if (!metal) { g.fillStyle = 'rgba(150,170,220,.16)'; g.fillRect(x, y + rh * 0.45, cw - 3, 1.2) }
+          g.fillStyle = metal ? '#333' : '#17264a'; g.fillRect(x, y, cw - 6, rh - 6)
+          if (!metal) {
+            g.fillStyle = 'rgba(150,170,220,.16)'; g.fillRect(x, y + rh * 0.45, cw - 6, 2)
+            g.fillStyle = 'rgba(170,175,185,.35)'; for (let k = 1; k < 6; k++) g.fillRect(x + (k * (cw - 6)) / 6, y, 1.5, rh - 6) // grid fingers
+          }
         }
       }
     }
   }
-  return { col: canvasTex(512, 512, draw(false)), metal: canvasTex(512, 512, draw(true), false) }
+  return { col: metresTex(canvasTex(1024, 1024, draw(false)), tileM), metal: metresTex(canvasTex(1024, 1024, draw(true), false), tileM) }
 }
-/** the back of the MTM panels: dark CFRP with the copper harness the selfies show */
+/** the back of the MTM panels: dark CFRP with the copper harness the selfies show (runs that wrap across the tile) */
 function panelBackMap(seed = 9) {
   const r = rng(seed)
-  return canvasTex(512, 512, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h)
-    g.strokeStyle = 'rgba(205,130,50,.85)'; g.lineWidth = 3
-    for (let k = 0; k < 9; k++) {
-      let x = 20 + r() * 40, y = 40 + k * 50
-      g.beginPath(); g.moveTo(x, y)
-      for (let s = 0; s < 8; s++) { x += 50 + r() * 20; y += (r() - 0.5) * 30; g.lineTo(x, y) }
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '80,84,90'},${0.05 + 0.06 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 20, 1 + r() * 2) }
+    g.strokeStyle = 'rgba(205,130,50,.85)'; g.lineWidth = 5
+    for (let k = 0; k < 8; k++) {
+      const y0 = (k + 0.5) * (h / 8), A = 6 + r() * 14, ph = r() * 6.28, n = 1 + Math.floor(r() * 2)
+      g.beginPath()
+      for (let x = 0; x <= w; x += 8) { const y = y0 + A * Math.sin((x / w) * 6.2832 * n + ph); x ? g.lineTo(x, y) : g.moveTo(x, y) }
       g.stroke()
     }
-  }, true, [1, 1])
+  }, true), [1.2, 1.0])
 }
-/** the radiator fins: polished angled slats (bright, metallic) */
+/** the radiator fins: polished angled slats every 2.5 cm (bright, metallic); one tile = 0.5 m */
 function finMap() {
-  return canvasTex(256, 256, (g, w, h) => {
-    for (let y = 0; y < h; y += 8) {
-      const gr = g.createLinearGradient(0, y, 0, y + 8)
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
+    const n = 20, p = h / n
+    for (let i = 0; i < n; i++) {
+      const y = i * p
+      const gr = g.createLinearGradient(0, y, 0, y + p)
       gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(0.6, '#9aa3ac'); gr.addColorStop(1, '#4a5058')
-      g.fillStyle = gr; g.fillRect(0, y, w, 8)
+      g.fillStyle = gr; g.fillRect(0, y, w, p)
     }
-  }, true, [1, 6])
+  }, true), 0.5)
 }
 
 export const BEPI_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
-  const mtmCells = cellMaps(1, 20, 12)
-  const mpoCells = cellMaps(0.7, 30, 10)
-  const mioCells = cellMaps(0.7, 20, 8)
+  const mtmCells = cellMaps(1, 16, 8, [0.64, 0.64])
+  const mpoCells = cellMaps(0.7, 10, 8, [0.64, 0.4])
+  const mioCells = cellMaps(0.7, 10, 8, [0.64, 0.4])
+  const kind = (m, k) => { m.userData.kind = k; return m } // relief kind for finish() (cells: a faint orange-peel, not cloth)
   return {
     quilt: std('High-temperature MLI (ceramic cloth, quilted)', 0xffffff, 0.9, 0.0, { map: quiltMap(), side: T.DoubleSide }),
     quiltMosif: std('MOSIF MLI', 0xffffff, 0.88, 0.0, { map: quiltMap('#ecebe6', 7, 6), side: T.DoubleSide }),
     whiteMli: std('MLI (white, MTM)', 0xeef0f1, 0.7, 0.05, { side: T.DoubleSide }),
     kapton: std('MLI aluminised Kapton (gold)', 0xffffff, 0.5, 0.5, { map: kaptonMap(), side: T.DoubleSide }),
     cfrp: std('CFRP structure', 0x2b2e33, 0.55, 0.3, { side: T.DoubleSide }),
-    panelMtm: std('MTM array: cells', 0xffffff, 0.22, 0.6, { map: mtmCells.col, metalnessMap: mtmCells.metal }),
-    panelMpo: std('MPO array: 70 % cells, 30 % OSR', 0xffffff, 0.14, 1.0, { map: mpoCells.col, metalnessMap: mpoCells.metal, envMapIntensity: 1.1 }),
-    panelMio: std('Mio side: cells + OSR', 0xffffff, 0.16, 1.0, { map: mioCells.col, metalnessMap: mioCells.metal }),
+    panelMtm: kind(std('MTM array: cells', 0xffffff, 0.22, 0.6, { map: mtmCells.col, metalnessMap: mtmCells.metal }), 'paint'),
+    panelMpo: kind(std('MPO array: 70 % cells, 30 % OSR', 0xffffff, 0.14, 1.0, { map: mpoCells.col, metalnessMap: mpoCells.metal, envMapIntensity: 1.1 }), 'paint'),
+    panelMio: kind(std('Mio side: cells + OSR', 0xffffff, 0.16, 1.0, { map: mioCells.col, metalnessMap: mioCells.metal }), 'paint'),
     panelBack: std('Array back (CFRP + harness)', 0xffffff, 0.6, 0.3, { map: panelBackMap() }),
     osr: std('OSR mirrors', 0xe6ebf0, 0.06, 1.0),
     fins: std('Radiator fins (polished, angled)', 0xffffff, 0.12, 0.95, { map: finMap() }),
@@ -213,6 +221,7 @@ export function buildBepi(opts = {}) {
     const xeAt = [[1.05, 0.95], [-1.05, 0.95], [0, -1.12]]
     tanks.xe = xeAt.map(([x, z], i) => {
       const tg = new T.Group(); tg.name = `Xenon tank ${i + 1} (illustration)`; tg.position.set(x, (y0 + yb) / 2 + 0.25, z); g.add(tg)
+      markCutaway(tg) // inside the MTM: seen in a section only
       add(tg, 'Xenon tank shell', new T.CapsuleGeometry(xr, xl - 2 * xr, 8, 32), M.tankXe)
       const liq = liquid('Xenon', M.xe, xr, xl, [0, 0, 0], tg)
       return { g: tg, liq, r: xr, len: xl }
@@ -220,19 +229,20 @@ export function buildBepi(opts = {}) {
     tanks.mtmProp = [[1.05, -0.95], [-1.05, -0.95]].map(([x, z], i) => {
       const tg = new T.Group(); tg.name = `MTM biprop tank ${i + 1} (illustration)`; tg.position.set(x, (y0 + yb) / 2 + 0.3, z); g.add(tg)
       add(tg, 'Tank shell', new T.SphereGeometry(0.3, 32, 16), M.tank)
+      markCutaway(tg)
       return tg
     })
     anchor('xenon', g, 1.05, (y0 + yb) / 2 + 0.6, 0.95 + 0.32)
     // power processing units (2 x PPU for the SEP) and the power box, on the inner walls
-    for (const sx of [1, -1]) add(g, 'Power processing unit', new T.BoxGeometry(0.3, 0.5, 0.7), M.black, [sx * (w / 2 - 0.16), y0 + 0.4, 0]) // bolted to the side walls
+    for (const sx of [1, -1]) markCutaway(add(g, 'Power processing unit', new T.BoxGeometry(0.3, 0.5, 0.7), M.black, [sx * (w / 2 - 0.16), y0 + 0.4, 0])) // bolted to the side walls
     anchor('ppu', g, 1.3, y0 + 0.65, 0.35)
     // four T6 gridded ion engines on gimbals at the corners of a square under the floor
     const { r: tr, len: tl, at } = BEPI.t6
     P.t6 = []
-    for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+    for (const [ti, [sx, sz]] of [[1, 1], [-1, 1], [-1, -1], [1, -1]].entries()) {
       const base = new T.Group(); base.name = 'Thruster pointing mechanism'; base.position.set(sx * at, yb, sz * at); g.add(base)
       add(base, 'TPM bracket', new T.CylinderGeometry(0.2, 0.24, 0.08, 16), M.alu, [0, -0.04, 0])
-      const gim = new T.Group(); gim.name = 'T6 gimbal'; gim.position.set(0, -0.1, 0); base.add(gim)
+      const gim = new T.Group(); gim.name = 'T6 gimbal'; gim.position.set(0, -0.1, 0); base.add(gim); markPivot(gim, `T6_gimbal_${ti + 1}`)
       add(gim, 'T6 body', new T.CylinderGeometry(tr, tr * 1.05, tl, 32), M.alu, [0, -tl / 2, 0])
       add(gim, 'T6 grids (22 cm beam)', new T.CircleGeometry(0.11, 32).rotateX(Math.PI / 2), M.grid, [0, -tl - 0.003, 0])
       add(gim, 'T6 neutraliser', new T.CylinderGeometry(0.018, 0.018, 0.12, 8), M.ti, [tr * 0.95, -tl - 0.02, 0]).rotation.z = 0.5
@@ -289,17 +299,19 @@ export function buildBepi(opts = {}) {
     // star trackers on the radiator panel
     for (const x of [-1.2, -0.95, 1.1]) add(g, 'Star tracker baffle', new T.CylinderGeometry(0.06, 0.08, 0.2, 16), M.black, [x, y1 - 0.12, -d / 2 - 0.12]).rotation.x = -1.2
     // the "double-H" structure inside, two central tanks (+2 small) [BEN]
-    add(g, 'Double-H structure (heat-pipe walls)', new T.BoxGeometry(0.03, h * 0.94, d * 0.9), M.alu, [0.55, cy, 0])
-    add(g, 'Double-H structure (heat-pipe walls)', new T.BoxGeometry(0.03, h * 0.94, d * 0.9), M.alu, [-0.55, cy, 0])
-    add(g, 'Double-H cross wall', new T.BoxGeometry(1.1, h * 0.94, 0.03), M.alu, [0, cy, 0])
+    // inside the MPO (seen in a section only): the double-H walls, the tanks, the instruments' boxes
+    markCutaway(add(g, 'Double-H structure (heat-pipe walls)', new T.BoxGeometry(0.03, h * 0.94, d * 0.9), M.alu, [0.55, cy, 0]))
+    markCutaway(add(g, 'Double-H structure (heat-pipe walls)', new T.BoxGeometry(0.03, h * 0.94, d * 0.9), M.alu, [-0.55, cy, 0]))
+    markCutaway(add(g, 'Double-H cross wall', new T.BoxGeometry(1.1, h * 0.94, 0.03), M.alu, [0, cy, 0]))
     tanks.mpo = [[0, 0.5, 'MON-3', M.mon], [0, -0.5, 'Hydrazine', M.n2h4]].map(([x, z, name, mat]) => {
       const tg = new T.Group(); tg.name = `MPO main tank (${name})`; tg.position.set(x, cy, z); g.add(tg)
       const r = 0.36, len = h * 0.86
       add(tg, 'Tank shell', new T.CapsuleGeometry(r, len - 2 * r, 8, 32), M.tank)
       const liq = liquid(name, mat, r, len, [0, 0, 0], tg)
+      markCutaway(tg)
       return { g: tg, liq, r, len }
     })
-    for (const x of [-1.05, 1.05]) add(g, 'Small tank', new T.SphereGeometry(0.2, 24, 12), M.tank, [x, cy - 0.3, 0.45])
+    for (const x of [-1.05, 1.05]) markCutaway(add(g, 'Small tank', new T.SphereGeometry(0.2, 24, 12), M.tank, [x, cy - 0.3, 0.45]))
     anchor('mpoTanks', g, 0, cy + 0.55, 0.85)
     // instruments on the inner walls / nadir: boxes with apertures through the bottom (+Z_sc = -y)
     const inst = [
@@ -312,7 +324,7 @@ export function buildBepi(opts = {}) {
     ]
     for (const [name, p, s] of inst) {
       // each box stands on the nadir panel; its aperture goes through the panel
-      add(g, name, new T.BoxGeometry(...s), M.black, [p[0], y0 + s[1] / 2, p[2]])
+      markCutaway(add(g, name, new T.BoxGeometry(...s), M.black, [p[0], y0 + s[1] / 2, p[2]]))
       add(g, `${name} aperture`, new T.CylinderGeometry(0.06, 0.07, 0.06, 16), M.lens, [p[0], y0 - 0.01, p[2]])
     }
     anchor('bela', g, 0.9, y0 - 0.02, 0.55)
@@ -328,9 +340,9 @@ export function buildBepi(opts = {}) {
     // 5 N attitude thrusters on the radiator side
     for (const sx of [-1, 1]) for (const sy of [0.2, 1.6]) add(g, 'RCS 5 N', new T.ConeGeometry(0.02, 0.05, 8, 1, true), M.nozzle, [sx * 1.7, y0 + sy, -d / 2 - 0.02]).rotation.x = -Math.PI / 2
     // HGA: 1.1 m dish on the top panel at +x, two-axis pointing mechanism
-    const hgaBase = new T.Group(); hgaBase.name = 'HGA pointing mechanism'; hgaBase.position.set(w / 2 - 0.45, y1 + 0.02, 0); g.add(hgaBase)
+    const hgaBase = new T.Group(); hgaBase.name = 'HGA pointing mechanism'; hgaBase.position.set(w / 2 - 0.45, y1 + 0.02, 0); g.add(hgaBase); markPivot(hgaBase, 'HGA_azimuth', null, [0, 1, 0])
     add(hgaBase, 'HGA mast', new T.CylinderGeometry(0.06, 0.08, 0.28, 12), M.alu, [0, 0.12, 0])
-    const hgaEl = new T.Group(); hgaEl.position.set(0, 0.28, 0); hgaBase.add(hgaEl)
+    const hgaEl = new T.Group(); hgaEl.name = 'HGA elevation'; hgaEl.position.set(0, 0.28, 0); hgaBase.add(hgaEl); markPivot(hgaEl, 'HGA_elevation', null, [0, 0, 1])
     const R = BEPI.mpo.hga / 2
     const dishPts = []; for (let i = 0; i <= 16; i++) { const r = (R * i) / 16; dishPts.push(new T.Vector2(r, (r * r) / (4 * 0.42))) }
     const dish = add(hgaEl, 'HGA 1.1 m (titanium, white coat)', new T.LatheGeometry(dishPts, 48), M.hga, [0, 0.05, 0])
@@ -349,7 +361,7 @@ export function buildBepi(opts = {}) {
     P.mga = mga
     anchor('mga', mga, BEPI.mpo.mgaBoom, 0.05, 0.1)
     // MAG boom (3.2 m), stowed along the -x side
-    const mag = new T.Group(); mag.name = 'MAG boom'; mag.position.set(-w / 2 - 0.05, y1 - 0.3, -0.6); g.add(mag)
+    const mag = new T.Group(); mag.name = 'MAG boom'; mag.position.set(-w / 2 - 0.05, y1 - 0.3, -0.6); g.add(mag); markPivot(mag, 'MAG_boom')
     tube(mag, 'MAG boom (3.2 m, stowed)', [0, 0, 0], [0, 0, 1.4], 0.02, M.cfrp, 6)
     add(mag, 'MAG sensor', new T.BoxGeometry(0.08, 0.08, 0.1), M.kapton, [0, 0, 1.45])
     // SIXS on the top panel looking at the Sun (+z)
@@ -393,7 +405,7 @@ export function buildBepi(opts = {}) {
   {
     const g = G.mio
     const { r, y0, h, hga, wire, mast } = BEPI.mio
-    const body = new T.Group(); body.name = 'Mio (spins)'; body.position.set(0, y0 + h / 2, 0); g.add(body)
+    const body = new T.Group(); body.name = 'Mio (spins)'; body.position.set(0, y0 + h / 2, 0); g.add(body); markPivot(body, 'Mio_spin', null, [0, 1, 0])
     P.mioSpin = body
     // octagonal prism: upper band cells+OSR, lower band OSR, decks 40 cm apart inside
     const side = 2 * r * Math.sin(Math.PI / 8)
@@ -408,17 +420,18 @@ export function buildBepi(opts = {}) {
     const oct = (y, name, mat) => add(body, name, new T.CylinderGeometry(r, r, 0.02, 8), mat, [0, y, 0]).rotation.set(0, Math.PI / 8, 0)
     oct(h / 2, 'Mio upper deck', M.kapton)
     oct(-h / 2, 'Mio lower deck', M.kapton)
-    add(body, 'Mio thrust tube', new T.CylinderGeometry(0.3, 0.3, h * 0.95, 32, 1, true), M.cfrp, [0, 0, 0])
-    oct(0.2, 'Mio inner deck', M.cfrp)
-    oct(-0.2, 'Mio inner deck', M.cfrp)
-    for (let k = 0; k < 4; k++) add(body, 'Mio bulkhead', new T.BoxGeometry(0.02, h * 0.9, r * 0.75), M.alu, [Math.sin((k * Math.PI) / 2 + 0.4) * 0.6, 0, Math.cos((k * Math.PI) / 2 + 0.4) * 0.6]).rotation.y = (k * Math.PI) / 2 + 0.4
-    add(body, 'N2 tank (14.9 L)', new T.SphereGeometry(0.15, 20, 12), M.tank, [0, 0, 0])
-    add(body, 'N2 tank mounting post', new T.CylinderGeometry(0.025, 0.025, 0.4, 12), M.alu, [0, 0, 0])
+    markCutaway(add(body, 'Mio thrust tube', new T.CylinderGeometry(0.3, 0.3, h * 0.95, 32, 1, true), M.cfrp, [0, 0, 0]))
+    // inside Mio (section only): the inner decks, bulkheads, the N2 tank
+    markCutaway(add(body, 'Mio inner deck', new T.CylinderGeometry(BEPI.mio.r, BEPI.mio.r, 0.02, 8), M.cfrp, [0, 0.2, 0])).rotation.set(0, Math.PI / 8, 0)
+    markCutaway(add(body, 'Mio inner deck', new T.CylinderGeometry(BEPI.mio.r, BEPI.mio.r, 0.02, 8), M.cfrp, [0, -0.2, 0])).rotation.set(0, Math.PI / 8, 0)
+    for (let k = 0; k < 4; k++) markCutaway(add(body, 'Mio bulkhead', new T.BoxGeometry(0.02, h * 0.9, r * 0.75), M.alu, [Math.sin((k * Math.PI) / 2 + 0.4) * 0.6, 0, Math.cos((k * Math.PI) / 2 + 0.4) * 0.6])).rotation.y = (k * Math.PI) / 2 + 0.4
+    markCutaway(add(body, 'N2 tank (14.9 L)', new T.SphereGeometry(0.15, 20, 12), M.tank, [0, 0, 0]))
+    markCutaway(add(body, 'N2 tank mounting post', new T.CylinderGeometry(0.025, 0.025, 0.4, 12), M.alu, [0, 0, 0]))
     anchor('mioIn', body, 0, 0, 0.3)
     // the despun flat HGA on a short mast
     const hgaMast = add(body, 'HGA despin mechanism', new T.CylinderGeometry(0.07, 0.09, 0.3, 16), M.alu, [0, h / 2 + 0.15, 0])
     void hgaMast
-    const hg = new T.Group(); hg.name = 'Mio HGA (despun)'; hg.position.set(0, h / 2 + 0.33, 0); body.add(hg)
+    const hg = new T.Group(); hg.name = 'Mio HGA (despun)'; hg.position.set(0, h / 2 + 0.33, 0); body.add(hg); markPivot(hg, 'Mio_HGA_despin', null, [0, 1, 0])
     add(hg, 'Mio HGA 0.8 m flat helical array', new T.CylinderGeometry(hga / 2, hga / 2, 0.05, 40), M.hgaMio, [0, 0, 0]).rotation.x = Math.PI / 2
     P.mioHga = hg
     anchor('mioHga', hg, 0, hga / 2, 0.05)
@@ -428,7 +441,7 @@ export function buildBepi(opts = {}) {
     P.wires = []
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2
-      const wg = new T.Group(); wg.name = k % 2 ? 'MEFISTO wire (15 m)' : 'WPT wire (15 m)'; wg.position.set(ap * Math.sin(a), -0.05, ap * Math.cos(a)); wg.rotation.y = a; body.add(wg)
+      const wg = new T.Group(); wg.name = k % 2 ? 'MEFISTO wire (15 m)' : 'WPT wire (15 m)'; wg.position.set(ap * Math.sin(a), -0.05, ap * Math.cos(a)); wg.rotation.y = a; body.add(wg); markPivot(wg, `${k % 2 ? 'MEFISTO' : 'WPT'}_wire_${k + 1}`)
       add(wg, 'Wire spool', new T.CylinderGeometry(0.05, 0.05, 0.08, 12), M.alu, [0, 0, 0.02]).rotation.x = Math.PI / 2
       const wm = add(wg, 'Wire', new T.CylinderGeometry(0.004, 0.004, 1, 4), M.wire, [0, 0, 0.5])
       wm.rotation.x = Math.PI / 2
@@ -438,7 +451,7 @@ export function buildBepi(opts = {}) {
     P.masts = []
     for (let k = 0; k < 2; k++) {
       const a = Math.PI / 4 + k * Math.PI
-      const mg = new T.Group(); mg.name = k ? 'MAST (PWI search coil, 5 m)' : 'MAST (MGF magnetometer, 5 m)'; mg.position.set(ap * Math.sin(a), 0.25, ap * Math.cos(a)); mg.rotation.y = a; body.add(mg)
+      const mg = new T.Group(); mg.name = k ? 'MAST (PWI search coil, 5 m)' : 'MAST (MGF magnetometer, 5 m)'; mg.position.set(ap * Math.sin(a), 0.25, ap * Math.cos(a)); mg.rotation.y = a; body.add(mg); markPivot(mg, k ? 'MAST_PWI' : 'MAST_MGF')
       const mm = add(mg, 'Mast', new T.CylinderGeometry(0.012, 0.012, 1, 6), M.ti, [0, 0, 0.5]); mm.rotation.x = Math.PI / 2
       add(mg, 'Mast sensor', new T.BoxGeometry(0.07, 0.07, 0.09), M.kapton, [0, 0, 1])
       P.masts.push({ g: mg, mast: mm, tip: mg.children[1], len: mast })
@@ -464,6 +477,11 @@ export function buildBepi(opts = {}) {
     }
   }
   const setHga = (az = 0, el = 0) => { P.hga.base.rotation.y = (az * Math.PI) / 180; P.hga.el.rotation.z = (el * Math.PI) / 180 }
+  // module separations: MPO off the MTM at the interface (origin), MOSIF off the MPO top, Mio off the MOSIF base ring
+  markPivot(G.mtm, 'MTM_separation', [0, 0, 0], [0, -1, 0])
+  markPivot(G.mpo, 'MPO_separation', [0, 0, 0], [0, 1, 0])
+  markPivot(G.mosif, 'MOSIF_separation', [0, BEPI.mosif.y0, 0], [0, 1, 0])
+  markPivot(G.mio, 'Mio_separation', [0, BEPI.mio.y0, 0], [0, 1, 0])
   setMioDeploy(0, 0)
   finish(root, opts.finish)
   return { root, groups: G, parts: P, anchors, tanks, mat: M, setMtmWings, setMpoWing, setT6, setMioDeploy, setHga }

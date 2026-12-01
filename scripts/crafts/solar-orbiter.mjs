@@ -12,7 +12,7 @@
 // ESTIMATES (drawn, labelled on the page): where each feedthrough sits on the shield, the instruments' boxes inside,
 // the tank layout, which shield corners carry the cut-outs (both on the +x side here), the arrays' z position.
 import * as T from 'three'
-import { finish, blanketTex, markPivot } from './finish.mjs'
+import { finish, blanketTex, foilTex, metresTex, markPivot, markCutaway } from './finish.mjs'
 
 export const SOLO = {
   bus: { w: 1.97, h: 2.6, d: 2.2 },
@@ -68,71 +68,75 @@ function blackQuilt(seed = 3, cells = 6) {
     for (let i = 0; i <= cells; i++) for (let j = 0; j <= cells; j++) { g.fillStyle = 'rgba(150,152,156,.7)'; g.beginPath(); g.arc(i * s, j * s, 3, 0, 7); g.fill() }
   }, true, [1, 1])
 }
-/** SolarBlack on titanium foil: matte black with faint panel seams and the brackets' rivet rows */
+/** SolarBlack on titanium foil: matte black with faint panel seams and rivet rows; one 1024 px tile = 2 x 2 panels of
+ *  0.64 m (the plate is 2.55 x 3.10 m: about 4 x 5 panels), a metres texture on uv1 */
 function solarBlack(seed = 7) {
   const r = rng(seed)
-  return canvasTex(1024, 1024, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#18181a'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '70,68,66'},${0.04 + 0.06 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 30, 1 + r() * 2) }
-    g.strokeStyle = 'rgba(60,60,62,.9)'; g.lineWidth = 2
-    for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(0, (i * h) / 5); g.lineTo(w, (i * h) / 5); g.stroke() }
-    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo((i * w) / 4, 0); g.lineTo((i * w) / 4, h); g.stroke() }
-  }, true, [1, 1])
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '70,68,66'},${0.04 + 0.06 * r()})`; g.fillRect(r() * w, r() * h, 2 + r() * 30, 1 + r() * 2) }
+    g.strokeStyle = 'rgba(60,60,62,.9)'; g.lineWidth = 3
+    for (const t of [1.5, w / 2]) { g.beginPath(); g.moveTo(0, t); g.lineTo(w, t); g.stroke(); g.beginPath(); g.moveTo(t, 0); g.lineTo(t, h); g.stroke() }
+    g.fillStyle = 'rgba(80,80,82,.8)'
+    for (let k = 8; k < w; k += 22) for (const t of [10, w / 2 + 9]) { g.fillRect(k, t, 3, 3); g.fillRect(t, k, 3, 3) }
+  }, true), 1.28)
 }
-/** titanium MLI edge / foil: brushed silver */
+/** titanium foil MLI: crumpled silver foil at its real scale */
 function foilMap(seed = 11) {
-  const r = rng(seed)
-  return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#b8bcc0'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,60,64'},${0.05 + 0.1 * r()})`; g.fillRect(0, r() * h, w, 1 + r() * 2) }
-  }, true, [2, 2])
+  if (typeof document !== 'undefined') return foilTex({ base: '#b8bcc0', seed, tileM: 1.2 })
+  return null
 }
-/** array face: triple-junction cells with OSR mirror stripes (the MPO design) */
-function cellMaps(frac = 0.7, rows = 30, cols = 16) {
+/** array face: triple-junction cells (8 x 4 cm) with OSR mirror stripes (3 rows in 10, the MPO design); one 1024 px
+ *  tile = 8 cells (0.64 m) along the panel x 10 rows (0.4 m) across it, colour + metalness as metres textures */
+function cellMaps(frac = 0.7, rows = 10, cols = 8) {
   const draw = (metal) => (g, w, h) => {
     g.fillStyle = metal ? '#000' : '#20242b'; g.fillRect(0, 0, w, h)
     const rh = h / rows, cw = w / cols
     for (let i = 0; i < rows; i++) {
       const osr = ((i % 10) / 10) >= frac
       for (let j = 0; j < cols; j++) {
-        const x = j * cw + 1.5, y = i * rh + 1.5
-        if (osr) { g.fillStyle = metal ? '#f2f2f2' : '#dfe5ec'; g.fillRect(x, y, cw - 3, rh - 3) }
+        const x = j * cw + 3, y = i * rh + 3
+        if (osr) { g.fillStyle = metal ? '#f2f2f2' : '#dfe5ec'; g.fillRect(x, y, cw - 6, rh - 6) }
         else {
-          g.fillStyle = metal ? '#333' : '#16244a'; g.fillRect(x, y, cw - 3, rh - 3)
-          if (!metal) { g.fillStyle = 'rgba(150,170,220,.16)'; g.fillRect(x, y + rh * 0.45, cw - 3, 1.2) }
+          g.fillStyle = metal ? '#333' : '#16244a'; g.fillRect(x, y, cw - 6, rh - 6)
+          if (!metal) {
+            g.fillStyle = 'rgba(150,170,220,.16)'; g.fillRect(x, y + rh * 0.45, cw - 6, 2)
+            g.fillStyle = 'rgba(170,175,185,.35)'; for (let k = 1; k < 6; k++) g.fillRect(x + (k * (cw - 6)) / 6, y, 1.5, rh - 6) // grid fingers
+          }
         }
       }
     }
   }
-  return { col: canvasTex(512, 512, draw(false)), metal: canvasTex(512, 512, draw(true), false) }
+  return { col: metresTex(canvasTex(1024, 1024, draw(false)), [0.64, 0.4]), metal: metresTex(canvasTex(1024, 1024, draw(true), false), [0.64, 0.4]) }
 }
-/** the honeycomb core seen in the section */
+/** the honeycomb core seen in the section: ~9 mm cells, one 1024 px tile = 0.3 m */
 function honeyMap() {
-  return canvasTex(256, 256, (g, w, h) => {
+  return metresTex(canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#9aa0a6'; g.fillRect(0, 0, w, h)
-    g.strokeStyle = '#5d6369'; g.lineWidth = 2
-    const s = 16
-    for (let y = 0; y < h + s; y += s * 0.87) for (let x = 0; x < w + s; x += s * 1.5) {
-      const ox = (Math.round(y / (s * 0.87)) % 2) * s * 0.75
+    g.strokeStyle = '#5d6369'; g.lineWidth = 3
+    const s = 32, dy = s * 0.866, rowsN = Math.round(h / dy), Y = h / rowsN
+    for (let j = 0; j <= rowsN; j++) for (let x = 0; x < w + s; x += s * 1.5) {
+      const ox = (j % 2) * s * 0.75
       g.beginPath()
-      for (let k = 0; k <= 6; k++) { const a = (k * Math.PI) / 3; g.lineTo(x + ox + Math.cos(a) * s * 0.5, y + Math.sin(a) * s * 0.5) }
+      for (let k = 0; k <= 6; k++) { const a = (k * Math.PI) / 3; g.lineTo(x + ox + Math.cos(a) * s * 0.5, j * Y + Math.sin(a) * s * 0.5) }
       g.stroke()
     }
-  }, true, [4, 4])
+  }, true), 0.3)
 }
 
 export const SOLO_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   const cells = cellMaps()
+  const kind = (m, k) => { m.userData.kind = k; return m } // relief kind for finish() (cells: a faint orange-peel, not cloth)
   return {
-    sb: std('SolarBlack (black calcium phosphate on titanium)', 0xffffff, 0.86, 0.15, { map: solarBlack(), side: T.DoubleSide }),
+    sb: kind(std('SolarBlack (black calcium phosphate on titanium)', 0xffffff, 0.86, 0.15, { map: solarBlack(), side: T.DoubleSide }), 'paint'),
     foil: std('Titanium foil MLI', 0xffffff, 0.34, 0.85, { map: foilMap(), side: T.DoubleSide }),
     mli28: std('Base MLI (28 layers)', 0xd9dcdf, 0.45, 0.6, { side: T.DoubleSide }),
     honey: std('Aluminium honeycomb', 0xffffff, 0.5, 0.7, { map: honeyMap(), side: T.DoubleSide }),
     black: std('Black MLI', 0xffffff, 0.8, 0.05, { map: blackQuilt(), side: T.DoubleSide }),
     sora: std('SORA radiator (white)', 0xf1f1ee, 0.5, 0.05, { side: T.DoubleSide }),
     osr: std('OSR mirrors', 0xe6ebf0, 0.06, 1.0, { side: T.DoubleSide }),
-    cells: std('Array: cells + OSR', 0xffffff, 0.14, 1.0, { map: cells.col, metalnessMap: cells.metal, envMapIntensity: 1.1 }),
+    cells: kind(std('Array: cells + OSR', 0xffffff, 0.14, 1.0, { map: cells.col, metalnessMap: cells.metal, envMapIntensity: 1.1 }), 'paint'),
     panelBack: std('Array back (conductive foil)', 0x6b6e72, 0.4, 0.8),
     cfrp: std('CFRP', 0x2b2e33, 0.55, 0.3, { side: T.DoubleSide }),
     ti: std('Titanium', 0x9ea3a8, 0.38, 0.85),
@@ -143,7 +147,7 @@ export const SOLO_MAT = () => {
     boxLight: std('Instrument housing', 0xd8d6d0, 0.6, 0.1),
     lens: std('Optics', 0x0c1016, 0.08, 0.6),
     door: std('Feedthrough door (titanium)', 0x4a4c50, 0.5, 0.7, { side: T.DoubleSide }),
-    stacer: std('Stacer antenna', 0xd9d2c0, 0.35, 0.8),
+    stacer: std('Stacer antenna (BeCu)', 0xd9d2c0, 0.35, 0.8),
     nozzle: std('Nozzle', 0x7a6f66, 0.42, 0.75, { side: T.DoubleSide }),
     n2o4: std('N2O4 (oxidiser)', 0xb8541f, 0.22, 0.0, { side: T.DoubleSide, emissive: new T.Color('#4a1404'), emissiveIntensity: 0.4 }),
     mmh: std('MMH (fuel)', 0xd8e6ea, 0.12, 0.0, { side: T.DoubleSide, transparent: true, opacity: 0.85 }),
@@ -256,7 +260,7 @@ export function buildSolo(opts = {}) {
     for (const [y, z] of [[0.55, 1.3], [-0.45, 1.3], [0.55, 0.45], [-0.45, 0.45]]) face(g, 'SORA radiator', 0.75, 0.9, [-hx - 0.004, y, z], [0, -Math.PI / 2, 0], M.sora, BUS_T)
     anchor('sora', g, -hx - 0.01, 0.55, 1.3)
     // central cylinder + launch adapter ring (1194 mm)
-    add(g, 'Central cylinder', new T.CylinderGeometry(0.6, 0.6, d * 0.96, 40, 1, true).rotateX(Math.PI / 2), M.cfrp, [0, 0, d / 2], BUS_T)
+    markCutaway(add(g, 'Central cylinder', new T.CylinderGeometry(0.6, 0.6, d * 0.96, 40, 1, true).rotateX(Math.PI / 2), M.cfrp, [0, 0, d / 2], BUS_T))
     add(g, 'Launch adapter ring (1,194 mm)', new T.TorusGeometry(0.597, 0.022, 8, 64), M.alu, [0, 0, -0.02])
     anchor('ring', g, 0, -0.597, -0.02)
     // two propellant tanks in the cylinder: 149 kg N2O4, 99.7 kg MMH [S: masses; E: layout]
@@ -265,14 +269,15 @@ export function buildSolo(opts = {}) {
       const tg = new T.Group(); tg.name = name; tg.position.set(0, 0, z); g.add(tg)
       add(tg, 'Tank shell', new T.SphereGeometry(r, 32, 16), M.tank, [0, 0, 0], BUS_T)
       add(tg, name.split(' (')[0], new T.SphereGeometry(r * 0.96, 32, 16, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.7), mat, [0, 0, 0])
+      markCutaway(tg)
       P.tanks.push(tg)
     }
     anchor('tanks', g, 0, 0.35, 1.0)
     // four reaction wheels, two star trackers (on the -x/top rear corner)
     for (const [sx, y, z] of [[1, 0.9, 0.35], [-1, 0.9, 0.35], [1, -0.9, 0.35], [-1, -0.9, 0.35]]) {
       // each wheel on a bracket bolted to the side panel
-      add(g, 'Reaction wheel', new T.CylinderGeometry(0.16, 0.16, 0.09, 24), M.box, [sx * (hx - 0.26), y, z], BUS_T).rotation.x = Math.PI / 2
-      add(g, 'Wheel bracket', new T.BoxGeometry(0.12, 0.2, 0.08), M.alu, [sx * (hx - 0.06), y, z], BUS_T)
+      markCutaway(add(g, 'Reaction wheel', new T.CylinderGeometry(0.16, 0.16, 0.09, 24), M.box, [sx * (hx - 0.26), y, z], BUS_T)).rotation.x = Math.PI / 2
+      markCutaway(add(g, 'Wheel bracket', new T.BoxGeometry(0.12, 0.2, 0.08), M.alu, [sx * (hx - 0.06), y, z], BUS_T))
     }
     anchor('wheels', g, 0.67, 0.9, 0.35)
     for (const x of [-0.6, -0.3]) add(g, 'Star tracker', new T.CylinderGeometry(0.07, 0.09, 0.22, 16), M.box, [x, hy + 0.1, 0.25], BUS_T).rotation.x = -0.6
@@ -285,7 +290,7 @@ export function buildSolo(opts = {}) {
       }
     anchor('thr', g, hx - 0.08, hy - 0.08, -0.08)
     // the electronics boxes on the inner walls (illustration)
-    for (const [sx, y, z] of [[1, 0.3, 0.9], [1, -0.4, 0.9], [-1, 0.3, 0.9], [-1, -0.4, 0.9]]) add(g, 'Electronics unit', new T.BoxGeometry(0.3, 0.5, 0.6), M.box, [sx * (hx - 0.155), y, z], BUS_T) // on the side walls
+    for (const [sx, y, z] of [[1, 0.3, 0.9], [1, -0.4, 0.9], [-1, 0.3, 0.9], [-1, -0.4, 0.9]]) markCutaway(add(g, 'Electronics unit', new T.BoxGeometry(0.3, 0.5, 0.6), M.box, [sx * (hx - 0.155), y, z], BUS_T)) // on the side walls
   }
 
   // ============================================================ the remote-sensing instruments behind the shield (inside)
@@ -349,22 +354,22 @@ export function buildSolo(opts = {}) {
   // ============================================================ HGA: 1.1 m dish on its 2-axis gimbal under the rear
   {
     const g = G.hga
-    const base = new T.Group(); base.name = 'HGA gimbal (azimuth)'; base.position.set(...SOLO.hga.gimbal); g.add(base)
+    const base = new T.Group(); base.name = 'HGA gimbal (azimuth)'; base.position.set(...SOLO.hga.gimbal); g.add(base); markPivot(base, 'HGA_azimuth', null, [0, 1, 0])
     add(base, 'HGA mount', new T.CylinderGeometry(0.08, 0.1, 0.18, 12), M.alu, [0, 0.12, 0])
-    const el = new T.Group(); el.name = 'HGA elevation'; base.add(el)
+    const el = new T.Group(); el.name = 'HGA elevation'; base.add(el); markPivot(el, 'HGA_elevation', null, [1, 0, 0])
     add(el, 'Elevation joint', new T.CylinderGeometry(0.06, 0.06, 0.2, 12).rotateZ(Math.PI / 2), M.alu)
     const L = SOLO.hga.boom
     tube(el, 'HGA boom', [0, 0, 0], [0, -L, 0], 0.035, M.cfrp, 10)
     const R = SOLO.hga.dish / 2
     const pts = []; for (let i = 0; i <= 16; i++) { const r = (R * i) / 16; pts.push(new T.Vector2(r, (r * r) / (4 * 0.38))) }
-    const dish = new T.Group(); dish.position.set(0, -L, 0); dish.rotation.x = -Math.PI / 2; el.add(dish)
+    const dish = new T.Group(); dish.name = 'HGA dish'; dish.position.set(0, -L, 0); dish.rotation.x = -Math.PI / 2; el.add(dish)
     add(dish, 'HGA dish 1.1 m (titanium, SolarBlack)', new T.LatheGeometry(pts, 48), M.hga, [0, 0.02, 0])
     for (let k = 0; k < 3; k++) { const a = (k * 2 * Math.PI) / 3; tube(dish, 'Sub-reflector strut', [R * 0.8 * Math.cos(a), 0.15, R * 0.8 * Math.sin(a)], [0, 0.42, 0], 0.007, M.ti, 6) }
     add(dish, 'Sub-reflector', new T.CylinderGeometry(0.06, 0.06, 0.02, 16), M.hga, [0, 0.42, 0])
     P.hga = { base, el, dish }
     anchor('hga', dish, 0, 0.25, R)
     // MGA: a small dish on the top rear corner, one hinge
-    const mga = new T.Group(); mga.name = 'MGA'; mga.position.set(...SOLO.mga); g.add(mga)
+    const mga = new T.Group(); mga.name = 'MGA'; mga.position.set(...SOLO.mga); g.add(mga); markPivot(mga, 'MGA_hinge', null, [1, 0, 0])
     add(mga, 'MGA hinge', new T.CylinderGeometry(0.04, 0.04, 0.14, 10).rotateZ(Math.PI / 2), M.alu)
     const mp = []; for (let i = 0; i <= 8; i++) { const r = (0.2 * i) / 8; mp.push(new T.Vector2(r, (r * r) / 0.4)) }
     add(mga, 'MGA dish', new T.LatheGeometry(mp, 32), M.hga, [0, 0.08, 0]).rotation.x = -0.4
@@ -376,26 +381,29 @@ export function buildSolo(opts = {}) {
     const g = G.boom
     const [x0, y0, z0] = SOLO.boom.root
     const root = new T.Group(); root.name = 'Boom root (tripod)'; root.position.set(x0, y0, z0); g.add(root)
-    for (const [a, b] of [[0.15, 0.1], [-0.15, 0.1], [0, -0.16]]) tube(root, 'Boom tripod leg', [a, b, 0.25], [0, 0, -0.05], 0.015, M.ti, 6)
+    for (const [a, b] of [[0.15, 0.1], [-0.15, 0.1], [0, -0.16]]) tube(root, 'Boom tripod leg', [a, b, 0.25], [0, 0, -0.05], 0.02, M.ti, 8)
+    add(root, 'Boom root fitting', new T.SphereGeometry(0.05, 14, 10), M.alu, [0, 0, -0.05])
     // inboard + outboard segments (a hinge between): deployed along -z with a slight rise toward +y
     const inb = new T.Group(); inb.name = 'Boom inboard'; inb.position.set(0, 0, -0.05); root.add(inb); markPivot(inb, 'boom_inboard')
     const dir = new T.Vector3(0.0, 0.1, -1).normalize()
     const quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, -1), dir)
     inb.quaternion.copy(quat)
     const h = SOLO.boom.len / 2
-    tube(inb, 'Boom inboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.025, M.cfrp, 10)
+    tube(inb, 'Boom inboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.04, M.cfrp, 14)
     const out = new T.Group(); out.name = 'Boom outboard'; out.position.set(0, 0, -h); inb.add(out); markPivot(out, 'boom_outboard')
-    add(out, 'Boom hinge', new T.SphereGeometry(0.045, 12, 8), M.alu)
-    tube(out, 'Boom outboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.022, M.cfrp, 10)
+    add(out, 'Boom hinge', new T.CylinderGeometry(0.055, 0.055, 0.14, 16).rotateZ(Math.PI / 2), M.alu)
+    tube(out, 'Boom outboard segment (CFRP)', [0, 0, 0], [0, 0, -h], 0.035, M.cfrp, 14)
     // sensors at their stations along the boom (distances from the root, m) [S order; E stations]
     const station = (s) => (s <= h ? [inb, -s] : [out, -(s - h)])
-    const sensor = (key, name, s, geo, mat) => { const [grp, z] = station(s); add(grp, name, geo, mat, [0, 0.06, z]); anchor(key, grp, 0, 0.1, z) }
-    sensor('ibs', 'MAG-IBS (inboard fluxgate)', 1.3, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight)
-    sensor('scm', 'RPW-SCM (search coil)', 2.4, new T.CylinderGeometry(0.04, 0.04, 0.2, 10).rotateX(Math.PI / 2), M.box)
-    sensor('obs', 'MAG-OBS (outboard fluxgate)', 4.25, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight)
+    // each sensor on a bracket clamped round the boom (the sensor's own height hs)
+    const sensor = (key, name, s, geo, mat, hs) => { const [grp, z] = station(s); const r = grp === inb ? 0.04 : 0.035; add(grp, `${name.split(' (')[0]} clamp`, new T.CylinderGeometry(r + 0.012, r + 0.012, 0.05, 16).rotateX(Math.PI / 2), M.alu, [0, 0, z]); add(grp, `${name.split(' (')[0]} bracket`, new T.BoxGeometry(0.05, 0.05, 0.04), M.alu, [0, r + 0.03, z]); add(grp, name, geo, mat, [0, r + 0.05 + hs / 2, z]); anchor(key, grp, 0, r + 0.1, z) }
+    sensor('ibs', 'MAG-IBS (inboard fluxgate)', 1.3, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight, 0.08)
+    sensor('scm', 'RPW-SCM (search coil)', 2.4, new T.CylinderGeometry(0.04, 0.04, 0.2, 14).rotateX(Math.PI / 2), M.box, 0.08)
+    sensor('obs', 'MAG-OBS (outboard fluxgate)', 4.25, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight, 0.08)
     const [tg, tz] = station(SOLO.boom.len)
-    add(tg, 'SWA-EAS (electrons, boom tip)', new T.CylinderGeometry(0.11, 0.11, 0.2, 20), M.boxLight, [0, 0, tz - 0.05])
-    anchor('eas', tg, 0, 0.13, tz - 0.05)
+    add(tg, 'SWA-EAS mount', new T.CylinderGeometry(0.05, 0.05, 0.1, 16).rotateX(Math.PI / 2), M.alu, [0, 0, tz + 0.02])
+    add(tg, 'SWA-EAS (electrons, boom tip)', new T.CylinderGeometry(0.11, 0.11, 0.2, 20), M.boxLight, [0, 0, tz - 0.08])
+    anchor('eas', tg, 0, 0.13, tz - 0.08)
     P.boom = { root, inb, out, dir: quat.clone() }
   }
 
@@ -409,12 +417,19 @@ export function buildSolo(opts = {}) {
       ['ANT2', [0.84, -1.09, z], [Math.sin(th), Math.cos(th), 0]],
       ['ANT3', [-0.84, -1.09, z], [-Math.sin(th), Math.cos(th), 0]],
     ]
+    // each antenna: a root bracket on the bus edge, the 1 m CFRP boom (Ø 50 mm), the stacer deployment unit (Ø 100 mm,
+    // MLI-wrapped) that the boom runs into, and the BeCu stacer (Ø 28 mm) with its end cap; the stacer and the cap move
+    // with setRpw so the cap always sits on the stacer's end
     P.rpw = defs.map(([name, at, d]) => {
       const a = new T.Group(); a.name = `RPW ${name}`; a.position.set(...at); a.quaternion.setFromUnitVectors(Y, new T.Vector3(...d)); g.add(a)
-      tube(a, 'RPW rigid boom (1 m)', [0, 0, 0], [0, SOLO.rpw.stub, 0], 0.02, M.ti, 8)
-      add(a, 'Stacer canister', new T.CylinderGeometry(0.035, 0.035, 0.12, 10), M.alu, [0, SOLO.rpw.stub, 0])
-      const st = add(a, 'Stacer antenna (6.5 m)', new T.CylinderGeometry(0.012, 0.012, 1, 6), M.stacer, [0, SOLO.rpw.stub + 0.5, 0])
-      return { g: a, st }
+      markPivot(a, `RPW_${name}`)
+      add(a, 'RPW boom root bracket', new T.CylinderGeometry(0.05, 0.06, 0.1, 12), M.alu, [0, 0.02, 0])
+      tube(a, 'RPW rigid boom (1 m)', [0, 0.06, 0], [0, SOLO.rpw.stub - 0.12, 0], 0.025, M.ti, 12)
+      add(a, 'Stacer canister', new T.CylinderGeometry(0.05, 0.05, 0.16, 16), M.black, [0, SOLO.rpw.stub - 0.06, 0])
+      add(a, 'Stacer canister end ring', new T.CylinderGeometry(0.03, 0.045, 0.03, 16), M.alu, [0, SOLO.rpw.stub + 0.035, 0])
+      const st = add(a, 'Stacer antenna (6.5 m)', new T.CylinderGeometry(0.014, 0.014, 1, 10), M.stacer, [0, SOLO.rpw.stub + 0.5, 0])
+      const tip = add(a, 'Stacer end cap', new T.SphereGeometry(0.018, 12, 8), M.stacer, [0, SOLO.rpw.stub + 1, 0])
+      return { g: a, st, tip }
     })
     anchor('rpw', P.rpw[0].g, 0, SOLO.rpw.stub + 3.5, 0)
   }
@@ -428,7 +443,7 @@ export function buildSolo(opts = {}) {
     P.boom.inb.quaternion.copy(P.boom.dir).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (1 - k) * Math.PI * 0.5))
     P.boom.out.rotation.y = (1 - k) * Math.PI * 0.98
   }
-  const setRpw = (k = 1) => { for (const a of P.rpw) { const L = Math.max(0.02, SOLO.rpw.stacer * k); a.st.scale.set(1, L, 1); a.st.position.y = SOLO.rpw.stub + L / 2; a.st.visible = k > 0.003 } }
+  const setRpw = (k = 1) => { for (const a of P.rpw) { const L = Math.max(0.02, SOLO.rpw.stacer * k); const y0 = SOLO.rpw.stub + 0.045; a.st.scale.set(1, L, 1); a.st.position.y = y0 + L / 2; a.st.visible = k > 0.003; a.tip.position.y = y0 + L } }
   const setShieldApart = (k = 0) => { P.front.position.z = 1.3 * k; P.brackets.position.z = 0.75 * k; P.base.position.z = 0.4 * k; P.blades.position.z = 0.12 * k }
   setWings(0); setDoors({}); setHga(0, 0); setBoom(1); setRpw(1)
   finish(root, opts.finish)

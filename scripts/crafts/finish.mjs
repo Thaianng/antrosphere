@@ -680,21 +680,24 @@ export function kaptonTex({ base = '#c8902e', seed = 1, tileM = 1.2, size = 1024
     })
   }
   // wrinkles: long soft curves, a ridge in the height, bright on one side and dark on the other
-  h.filter = `blur(${Math.max(1, N / 512)}px)`
+  // (broad and blurred: thin crisp strokes read as hair scratches in close-ups)
+  h.filter = `blur(${Math.max(2, N / 90)}px)`
+  g.filter = `blur(${Math.max(1, N / 300)}px)`
   const nW = Math.round(40 * wrinkles)
   for (let i = 0; i < nW; i++) {
     const x = r() * N, y = r() * N, a = r() * Math.PI, L = N * (0.08 + 0.3 * r()), bend = (r() - 0.5) * L * 0.5
-    const w = N * (0.002 + 0.006 * r())
+    const w = N * (0.006 + 0.016 * r())
     const nx = -Math.sin(a), ny = Math.cos(a)
     wrapped(N, x, y, L, (X, Y) => {
       const path = (o) => { const p = new Path2D(); p.moveTo(X - Math.cos(a) * L + nx * o, Y - Math.sin(a) * L + ny * o); p.quadraticCurveTo(X + nx * (bend + o), Y + ny * (bend + o), X + Math.cos(a) * L + nx * o, Y + Math.sin(a) * L + ny * o); return p }
-      g.lineWidth = w * 1.5
-      g.strokeStyle = 'rgba(255,240,200,0.22)'; g.stroke(path(-w))
-      g.strokeStyle = 'rgba(30,15,0,0.22)'; g.stroke(path(w))
-      h.lineWidth = w * 3; h.strokeStyle = 'rgba(230,230,230,0.8)'; h.stroke(path(0))
+      g.lineWidth = w
+      g.strokeStyle = 'rgba(255,240,200,0.10)'; g.stroke(path(-w * 0.6))
+      g.strokeStyle = 'rgba(30,15,0,0.10)'; g.stroke(path(w * 0.6))
+      h.lineWidth = w * 2; h.strokeStyle = 'rgba(200,200,200,0.55)'; h.stroke(path(0))
     })
   }
   h.filter = 'none'
+  g.filter = 'none'
   // tape seams
   for (let i = 0; i < 2; i++) {
     g.fillStyle = rgba(base, 1.12, 0.85)
