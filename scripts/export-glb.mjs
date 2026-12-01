@@ -53,6 +53,8 @@ const LIST = {
   venera13: ['venera13.mjs', 'buildVenera13'],
   'vostok-k': ['vostok-k.mjs', 'buildVostokK'],
   vostok: ['vostok.mjs', 'buildVostok'],
+  'starlink-v15': ['starlink.mjs', 'buildStarlink'],
+  'starlink-v2mini': ['starlink.mjs', 'buildStarlinkV2Mini'],
 };
 const VENERA = ['3MV', 'V-67', 'V-69', 'V-70', 'V-72', '4V-1', '4V-1b', '4V-1M', '5VK', 'balloon', '4V-2'];
 for (const k of VENERA) LIST[`venera-${k.toLowerCase()}`] = ['venera-landers.mjs', 'BUILDERS', k];
@@ -132,12 +134,13 @@ window.exportGlb = async (name) => {
 };
 `;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
-fs.writeFileSync(path.join(REPO, 'scripts', '.export-glb-entry.mjs'), entry);
+const ENTRY = path.join(REPO, 'scripts', `.export-glb-entry-${process.pid}.mjs`); // per process: several exports may run at once
+fs.writeFileSync(ENTRY, entry);
 let js;
 try {
-  js = (await esbuild.build({entryPoints: [path.join(REPO, 'scripts', '.export-glb-entry.mjs')], bundle: true, write: false, format: 'iife', logLevel: 'error'})).outputFiles[0].text;
+  js = (await esbuild.build({entryPoints: [ENTRY], bundle: true, write: false, format: 'iife', logLevel: 'error'})).outputFiles[0].text;
 } finally {
-  fs.rmSync(path.join(REPO, 'scripts', '.export-glb-entry.mjs'), {force: true});
+  fs.rmSync(ENTRY, {force: true});
 }
 fs.writeFileSync(path.join(tmp, 'page.html'), `<!doctype html><meta charset="utf-8"><body><script>${js.replace(/<\/script/g, '<\\/script')}</script>`);
 
