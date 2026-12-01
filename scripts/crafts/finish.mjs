@@ -895,7 +895,8 @@ export function organiseForExport(root) {
   const uniq = (n) => { let k = n, i = 2; while (used.has(k)) k = `${n}_${i++}`; used.add(k); return k }
   const pivots = []
   root.traverse((o) => { if (o.userData.pivot && !o.isMesh) pivots.push(o) })
-  for (const g of pivots) {
+  // children first: a parent moving its origin shifts its children, so a child pivotAt (in the parent's old frame) must be applied before
+  for (const g of pivots.reverse()) {
     if (g.userData.pivotAt) {
       // move the origin to the hinge (parent space), children back by the same amount in the group's own frame
       const at = new T.Vector3(...g.userData.pivotAt)

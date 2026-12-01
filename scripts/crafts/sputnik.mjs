@@ -8,7 +8,7 @@
 // rear pole. Four whip antennas (2 x 2.4 m, 2 x 2.9 m) root on the front half, 35 deg from the axis when deployed,
 // folded back tighter inside the rocket's conical adapter under 8 latches (TSR). fold(k): 0 deployed, 1 stowed.
 import * as T from 'three'
-import { finish } from './finish.mjs'
+import { finish, pivot, markPivot, markCutaway } from './finish.mjs'
 
 export const PS1 = {
   R: 0.29, // outer radius (0.580 m)
@@ -29,7 +29,8 @@ const D2R = Math.PI / 180
 export const SPUTNIK_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   return {
-    shell: std('PS-1 polished AMg6 shell', 0xd9dde0, 0.08, 1.0, { envMapIntensity: 1.2 }),
+    // mirror-polished: no paint relief (userData.kind null), just a whisper of roughness
+    shell: std('PS-1 polished AMg6 shell', 0xd9dde0, 0.1, 1.0, { envMapIntensity: 1.2, userData: { kind: null } }),
     shellIn: std('PS-1 shell inside (anodised)', 0x9aa0a4, 0.5, 0.7, { side: T.BackSide }),
     rod: std('PS-1 antenna rod (spring steel)', 0xc4c8cc, 0.2, 1.0),
     dark: std('PS-1 fittings', 0x26282a, 0.45, 0.5),
@@ -56,16 +57,18 @@ export function buildSputnik(opts = {}) {
     m.quaternion.setFromUnitVectors(Y, d.normalize()); return m
   }
   const anchors = {}
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const R = PS1.R
   // the two half-shells: the front one (above the joint) and the rear one; each a thin double-sided skin
-  const cap = (name, th0, th1, r, mat) => add(G.shell, name, new T.SphereGeometry(r, 96, 48, 0, Math.PI * 2, th0, th1 - th0), mat)
+  // each half in its own pivot at the joint plane (the shell opens there on the bench); meshes relative to the joint
+  const halves = { front: pivot(G.shell, 'front_half_shell', [0, PS1.joint, 0], [0, 1, 0]), rear: pivot(G.shell, 'rear_half_shell', [0, PS1.joint, 0], [0, -1, 0]) }
+  const cap = (g, name, th0, th1, r, mat) => add(g, name, new T.SphereGeometry(r, 96, 48, 0, Math.PI * 2, th0, th1 - th0), mat, [0, -PS1.joint, 0])
   const thJ = Math.acos(PS1.joint / R) // polar angle of the joint from +y
-  cap('Front half-shell (2 mm AMg6)', 0, thJ, R, M.shell)
-  cap('Rear half-shell (2 mm AMg6)', thJ, Math.PI, R, M.shell)
-  cap('Front half-shell, inside', 0, thJ, R - PS1.shell, M.shellIn)
-  cap('Rear half-shell, inside', thJ, Math.PI, R - PS1.shell, M.shellIn)
-  cap('Heat screen (1 mm, front half only)', 0, thJ - 0.03, R + 0.0016, M.shell)
+  cap(halves.front, 'Front half-shell (2 mm AMg6)', 0, thJ, R, M.shell)
+  cap(halves.rear, 'Rear half-shell (2 mm AMg6)', thJ, Math.PI, R, M.shell)
+  markCutaway(cap(halves.front, 'Front half-shell, inside', 0, thJ, R - PS1.shell, M.shellIn))
+  markCutaway(cap(halves.rear, 'Rear half-shell, inside', thJ, Math.PI, R - PS1.shell, M.shellIn))
+  cap(halves.front, 'Heat screen (1 mm, front half only)', 0, thJ - 0.03, R + 0.0016, M.shell)
   // the joint frames: a flange ring each side, 36 studs through them
   const rJ = Math.sqrt(R * R - PS1.joint ** 2)
   add(G.shell, 'Joint frames (stykovochnye shpangouty)', new T.TorusGeometry(rJ + 0.002, 0.006, 8, 192).rotateX(Math.PI / 2), M.shell, [0, PS1.joint, 0])
@@ -98,7 +101,7 @@ export function buildSputnik(opts = {}) {
     // fan and diffuser in the rear half, blowing the nitrogen along the shell
     add(G.inside, 'Fan duct', new T.CylinderGeometry(0.045, 0.045, 0.05, 24), M.fan, [0, -0.2, 0])
     add(G.inside, 'Diffuser cone', new T.CylinderGeometry(0.045, 0.1, 0.035, 32, 1, true), M.fan, [0, -0.24, 0]).material = M.fan
-    const fan = new T.Group(); fan.position.set(0, -0.2, 0); G.inside.add(fan)
+    const fan = new T.Group(); fan.name = 'Fan rotor'; fan.position.set(0, -0.2, 0); G.inside.add(fan)
     for (let i = 0; i < 5; i++) add(fan, 'Fan blade', new T.BoxGeometry(0.075, 0.004, 0.018).rotateX(0.5).translate(0.038, 0, 0), M.fan).rotation.y = i * 72 * D2R
     add(G.inside, 'DTK-34 thermal switch', new T.CylinderGeometry(0.018, 0.018, 0.04, 16), M.copper, [0.03, 0.01 + ty / 2 + 0.019, 0.03])
     add(G.inside, 'Barometric switch', new T.CylinderGeometry(0.02, 0.02, 0.025, 16), M.copper, [-0.08, 0.19, -0.04])
@@ -120,8 +123,8 @@ export function buildSputnik(opts = {}) {
     const radial = new T.Vector3(Math.cos(a), 0, Math.sin(a))
     const rootP = new T.Vector3(0, Math.cos(th), 0).addScaledVector(radial, Math.sin(th)).multiplyScalar(R)
     add(G.ant, 'Antenna saddle', new T.CylinderGeometry(0.016, 0.016, 0.014, 20), M.dark, rootP.toArray()).quaternion.setFromUnitVectors(Y, rootP.clone().normalize())
-    const h = new T.Group(); h.position.copy(rootP).addScaledVector(rootP.clone().normalize(), 0.012); G.ant.add(h)
-    const rod = new T.Group(); h.add(rod)
+    const h = new T.Group(); h.name = `Antenna hinge (${L} m, az ${az})`; markPivot(h, `antenna_${L}m_az${az}`); h.position.copy(rootP).addScaledVector(rootP.clone().normalize(), 0.012); G.ant.add(h)
+    const rod = new T.Group(); rod.name = `Antenna (${L} m) rod`; h.add(rod)
     const seg = (y0, y1, r) => add(rod, `Antenna (${L} m)`, new T.CylinderGeometry(r, r, y1 - y0, 10).translate(0, -(y0 + y1) / 2, 0), M.rod)
     add(rod, 'Hinge block', new T.BoxGeometry(0.028, 0.06, 0.022).translate(0, -0.02, 0), M.dark)
     seg(0.0, 0.62, 0.0055); seg(0.62, 1.5, 0.0042); seg(1.5, L, 0.0032)
@@ -139,5 +142,5 @@ export function buildSputnik(opts = {}) {
   anchor('ant', G.ant, Math.sin(PS1.sweep * D2R) * 1.2, -Math.cos(PS1.sweep * D2R) * 1.2, 0)
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
   finish(root, opts.finish)
-  return { root, groups: G, fold, anchors }
+  return { root, groups: G, fold, anchors, halves }
 }

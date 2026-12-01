@@ -5,7 +5,7 @@
 // teardown/v2-shared/FACTS.md (stations, tank sizes, the 18-cup chamber, the horizontal-shaft turbopump).
 // buildV2() returns named groups so the teardown page can cut, ghost and pose them; nothing here moves by itself.
 import * as T from 'three'
-import { finish, fibreTex, markPivot } from './finish.mjs'
+import { finish, fibreTex, paintPanelTex, markPivot, markCutaway } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const V2 = {
@@ -35,10 +35,68 @@ export function radius(y) {
 const lathe = (pts, seg = SEG) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n)
 
+/** give every unnamed group a name from what it holds (children first) */
+function nameGroups(root) {
+  const all = []
+  root.traverse(o => { if (!o.isMesh && !o.name) all.push(o) })
+  for (const o of all.reverse()) { const m = o.children.find(c => c.name); o.name = m ? `${m.name.replace(/ \(group\)$/, '')} (group)` : 'part' }
+}
+
+/**
+ * Field camouflage at a physical scale: the "gezackt" (jagged) scheme in its three colours, olive green, earth grey and
+ * cream (v2rocket.com, Markings / Colors / Camouflage), multiplied over a white riveted-panel tile from paintPanelTex so
+ * the seams, rivets, grime and streaks show through. Patches are 0.3-1.2 m, jagged edged, wrapped so the tile repeats.
+ * opts as paintPanelTex (panelW, panelH, tileM, seed ...) plus patch (metres, mean patch radius).
+ */
+export function camoTex({ patch = 0.55, seed = 3, ...o } = {}) {
+  const t = paintPanelTex({ base: '#ffffff', seed, ...o })
+  if (!t) return t
+  const c = t.image, N = c.width
+  const [tw, th] = t.userData.tileM
+  const cam = document.createElement('canvas'); cam.width = cam.height = N
+  const g = cam.getContext('2d')
+  let s0 = seed * 69621 + 17
+  const r = () => ((s0 = (s0 * 16807) % 2147483647) / 2147483647)
+  g.fillStyle = '#5b6340'; g.fillRect(0, 0, N, N) // olive green ground
+  const blob = (col, n, k) => {
+    for (let i = 0; i < n; i++) {
+      const cx = r() * N, cy = r() * N, R = patch * k * (0.55 + 0.9 * r()), el = 0.6 + 0.9 * r(), rot = r() * Math.PI
+      const pts = []
+      const m = 30 + Math.floor(r() * 16), p1 = r() * 6.3, p2 = r() * 6.3, a1 = 0.18 + 0.2 * r(), a2 = 0.1 + 0.12 * r()
+      for (let j = 0; j < m; j++) {
+        // an irregular blotch (two low harmonics) with a fine, uneven zigzag edge (alternate radii)
+        const a = j / m * Math.PI * 2
+        const rr = R * (1 + a1 * Math.sin(2 * a + p1) + a2 * Math.sin(3 * a + p2)) * (j % 2 ? 0.84 + 0.08 * r() : 1 + 0.06 * r())
+        const x = Math.cos(a) * rr * el, y = Math.sin(a) * rr / el
+        pts.push([(x * Math.cos(rot) - y * Math.sin(rot)) * N / tw, (x * Math.sin(rot) + y * Math.cos(rot)) * N / th])
+      }
+      g.fillStyle = col
+      for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
+        g.beginPath()
+        pts.forEach(([x, y], j) => (j ? g.lineTo : g.moveTo).call(g, cx + dx + x, cy + dy + y))
+        g.closePath(); g.fill()
+      }
+    }
+  }
+  const area = tw * th / (patch * patch)
+  blob('#7a735f', Math.round(area * 0.1), 1.0) // earth grey
+  blob('#c9c0a0', Math.round(area * 0.05), 0.8) // cream
+  // a little overspray noise
+  for (let i = 0; i < N * 4; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 * r()})`; g.fillRect(r() * N, r() * N, 2, 2) }
+  const pg = c.getContext('2d')
+  pg.globalCompositeOperation = 'multiply'; pg.drawImage(cam, 0, 0); pg.globalCompositeOperation = 'source-over'
+  t.needsUpdate = true
+  return t
+}
+
 export const MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   return {
-    paint: std('V-2 olive drab paint (RAL 6003)', 0x4a5236, 0.66, 0.05),
+    // body: gezackt camouflage on 0.9 x 1.2 m sheets with rivet rows; a caller that sets its own uv0 paint.map gets the
+    // plain olive drab back (buildV2 tints it), as the teardown page does
+    paint: ((t) => std('V-2 camouflage paint (olive green, earth grey, cream)', t ? 0xffffff : 0x4a5236, 0.68, 0.05, { map: t, userData: { kind: 'paint' } }))(camoTex({ panelW: 0.9, panelH: 1.2, seam: 0.45, rivetPitch: 0.035, grime: 0.35, streaks: 0.3, tone: 0.03, tileM: 3.6, size: 2048, patch: 0.55, seed: 3 })),
+    // fins: riveted skin over the ribs, smaller sheets, the same scheme
+    fin: ((t) => std('V-2 fin paint (camouflage, riveted skin)', t ? 0xffffff : 0x4a5236, 0.68, 0.05, { map: t, userData: { kind: 'paint' } }))(camoTex({ panelW: 0.35, panelH: 0.45, seam: 0.55, rivetPitch: 0.028, grime: 0.4, streaks: 0.35, tone: 0.04, tileM: 2.4, size: 2048, patch: 0.45, seed: 9 })),
     paintIn: std('V-2 skin inside, oxide-red primer (RAL 3009)', 0x6e3a2c, 0.75, 0.1, { side: T.BackSide }),
     seam: std('V-2 joint ring', 0x1d1f1a, 0.6, 0.2),
     steel: std('V-2 mild steel', 0x55585a, 0.45, 0.75),
@@ -61,6 +119,9 @@ export const MAT = () => {
 /** opts.mat (from MAT()), returns {root, groups, vanes[], rudders[], rotor, tanks, anchors} */
 export function buildV2(opts = {}) {
   const M = opts.mat ?? MAT()
+  // a caller's own uv0 paint map (the teardown page's olive weathering) is drawn over the old olive drab, fins included
+  if (M.paint.map && !M.paint.map.userData?.tileM) { M.paint.color.set(0x4a5236); M.fin = M.paint }
+  const finMat = M.fin ?? M.paint
   const root = new T.Group(); root.name = 'V-2 (A-4)'
   root.userData = { units: 'metres', origin: 'tail base plane on the axis', up: '+y', lengthMetres: V2.L, diameterMetres: 2 * V2.R, finSpanMetres: 2 * V2.FIN_TIP_R, illustration: 'Handbook stations; internal layout per teardown/v2-shared/FACTS.md, small plumbing approximated' }
   const G = {}
@@ -75,13 +136,13 @@ export function buildV2(opts = {}) {
   const pipe = (g, name, pts, r, mat) => add(g, name, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 48, r, 8), mat)
   const ring = (g, name, r, t, y, mat) => add(g, name, new T.TorusGeometry(r, t, 6, 96).rotateX(Math.PI / 2), mat, [0, y, 0])
   const anchors = {}
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
 
   // ------------------------------------------------------------ the skin, one shell per section (each section owns its skin)
   const skin = (g, name, y0, y1, n) => {
     const pts = range(y0, y1, n).map(y => [radius(y), y])
     add(g, name, lathe(pts), M.paint)
-    add(g, name + ' inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn)
+    markCutaway(add(g, name + ' inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn))
   }
   skin(G.hull, 'Tail section skin (Heck)', 0, V2.TAIL, 60)
   skin(G.hull, 'Centre section skin (Mittelteil)', V2.TAIL, V2.MID, 30)
@@ -112,24 +173,26 @@ export function buildV2(opts = {}) {
   const rudders = [], vanes = []
   for (let i = 0; i < 4; i++) {
     const az = i * 90
-    const f = add(G.hull, `Fin ${['I', 'II', 'III', 'IV'][i]}`, finGeo, M.paint)
+    const f = add(G.hull, `Fin ${['I', 'II', 'III', 'IV'][i]}`, finGeo, finMat)
     f.rotation.y = -az * D2R
     // air rudder: hinged on a radial axis at the aft outer corner of the fin [E 0.48 x 0.34]
-    const piv = new T.Group(); piv.name = 'Air rudder hinge'; piv.rotation.y = -az * D2R; G.vane.add(piv)
-    const arm = new T.Group(); arm.position.set(V2.FIN_TIP_R - 0.16, 0.44, 0); piv.add(arm)
+    const piv = new T.Group(); piv.name = 'Air rudder mount'; piv.rotation.y = -az * D2R; G.vane.add(piv)
+    const arm = new T.Group(); arm.name = 'Air rudder hinge'; arm.position.set(V2.FIN_TIP_R - 0.16, 0.44, 0); piv.add(arm)
     add(arm, 'Air rudder (Luftruder, 0.42 x 0.28)', new T.BoxGeometry(0.28, 0.42, 0.05).translate(0, -0.21, 0), M.paint)
     rudders.push(markPivot(arm, `air_rudder_${az}`))
     // graphite jet vane in the exhaust, on the fin's azimuth, its shaft through the base ring
-    const vp = new T.Group(); vp.rotation.y = -az * D2R; G.vane.add(vp)
+    const vp = new T.Group(); vp.name = 'Jet vane mount'; vp.rotation.y = -az * D2R; G.vane.add(vp)
     // the vane block on the tail ring, its shaft radial, the graphite blade (0.35 chord x 0.20 span) in the jet
     add(vp, 'Jet-vane bearing block', new T.BoxGeometry(0.12, 0.16, 0.14), M.steel, [V2.RBASE - 0.1, 0.2, 0])
-    const v = new T.Group(); v.position.set(0.0, 0.17, 0); vp.add(v)
+    const v = new T.Group(); v.name = 'Jet vane'; v.position.set(0.0, 0.17, 0); vp.add(v)
+    // the vane turns on its radial shaft: the export puts the node's origin on the shaft, in the bearing block
+    markPivot(v, `jet_vane_${az}`, [V2.RBASE - 0.13, 0.17, 0], [1, 0, 0])
     const vs = new T.Shape([new T.Vector2(0.17, 0.175), new T.Vector2(0.37, 0.175), new T.Vector2(0.37, -0.1), new T.Vector2(0.3, -0.175), new T.Vector2(0.17, -0.175)])
     add(v, 'Graphite jet vane (Strahlruder)', new T.ExtrudeGeometry(vs, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 }).translate(0, 0, -0.025), M.graphite)
     add(v, 'Jet-vane shaft', new T.CylinderGeometry(0.02, 0.02, 0.18, 10).rotateZ(Math.PI / 2), M.bright, [V2.RBASE - 0.13, 0, 0])
     vanes.push(v)
     // vane servo in the tail, on the base frame
-    const sv = new T.Group(); sv.rotation.y = -az * D2R; G.vane.add(sv)
+    const sv = new T.Group(); sv.name = 'Vane servo mount'; sv.rotation.y = -az * D2R; G.vane.add(sv)
     add(sv, 'Servo (Rudermaschine: vane + rudder by chain)', new T.BoxGeometry(0.16, 0.26, 0.16), M.grey, [V2.RBASE + 0.12, 0.62, 0])
     tube(sv, 'Chain drive to the vane', [V2.RBASE + 0.1, 0.5, 0], [V2.RBASE - 0.06, 0.22, 0], 0.012, M.bright)
     tube(sv, 'Chain drive to the rudder', [V2.RBASE + 0.2, 0.62, 0], [V2.FIN_TIP_R - 0.3, 0.38, 0], 0.012, M.bright)
@@ -313,6 +376,7 @@ export function buildV2(opts = {}) {
   anchor('fin', G.hull, 1.4, 1.6, 0)
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  nameGroups(root)
   finish(root, opts.finish)
   return { root, groups: G, vanes, rudders, rotor, tanks, anchors, tTank }
 }

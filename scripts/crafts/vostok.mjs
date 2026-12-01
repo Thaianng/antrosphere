@@ -12,7 +12,7 @@
 //    four steel straps over the sphere (pyro-locks; the command-radio whips ride on two of them), the cable mast.
 // buildVostok() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish, blanketTex } from './finish.mjs'
+import { finish, blanketTex, paintPanelTex, metresTex, markPivot, markCutaway } from './finish.mjs'
 
 export const VK = {
   H: 4.40, rSA: 1.15, rHull: 1.10, C: 3.25, // sphere centre (4.40 - 1.15)
@@ -42,35 +42,70 @@ function canvasTex(w, h, draw, srgb = true) {
   return t
 }
 const seeded = (seed) => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647 }
+/** give every unnamed group a name from what it holds (children first) */
+function nameGroups(root) {
+  const all = []
+  root.traverse(o => { if (!o.isMesh && !o.name) all.push(o) })
+  for (const o of all.reverse()) { const m = o.children.find(c => c.name); o.name = m ? `${m.name.replace(/ \(group\)$/, '')} (group)` : 'part' }
+}
+/**
+ * The PA's radiator louvres at a physical scale: blades 35 mm apart running round the cone (along u), each a tilted
+ * slat with a bright upper lip and a dark gap; one tile = 0.45 m round x 0.14 m up (4 blades). Returns {map, normal}
+ * (metres textures on uv1; the normal map is drawn here, so the material sets userData.kind = null).
+ */
+function louvreTex() {
+  if (typeof document === 'undefined') return { map: null, normal: null }
+  const N = 1024, nb = 4, tile = [0.45, 0.14]
+  const r = seeded(77)
+  const c = document.createElement('canvas'); c.width = c.height = N
+  const nc = document.createElement('canvas'); nc.width = nc.height = N
+  const g = c.getContext('2d'), ng = nc.getContext('2d')
+  const img = g.createImageData(N, N), d = img.data, nimg = ng.createImageData(N, N), nd = nimg.data
+  // blade profile across one pitch (f 0..1 down the canvas = down the cone): the tilted blade face, then the gap
+  const h = (f) => (f < 0.78 ? 1 - f / 0.78 : 0)
+  const tone = (f) => (f < 0.06 ? 1.18 : f < 0.78 ? 1.02 - 0.28 * (f / 0.78) : 0.22)
+  const blade = Array.from({ length: nb }, () => 0.94 + 0.1 * r())
+  for (let y = 0; y < N; y++) {
+    const p = y / N * nb, i = Math.floor(p), f = p - i
+    const dh = h(Math.min(0.999, f + nb / N)) - h(f) // height change per pixel down the canvas
+    const ny = Math.max(-0.95, Math.min(0.95, dh * 18)) // canvas down = -v: a face falling downward leans toward +v
+    const nz = Math.sqrt(Math.max(0, 1 - ny * ny))
+    for (let x = 0; x < N; x++) {
+      const u = x / N
+      const joint = x < 3 || x > N - 3 ? 0.55 : 1 // a blade-end joint at the tile edge
+      const k = tone(f) * blade[i] * joint * (0.97 + 0.03 * Math.sin(u * 6.283 * 9 + i))
+      const o = (y * N + x) * 4
+      d[o] = Math.min(255, 196 * k); d[o + 1] = Math.min(255, 199 * k); d[o + 2] = Math.min(255, 197 * k); d[o + 3] = 255
+      nd[o] = 128; nd[o + 1] = Math.round(128 + 127 * ny); nd[o + 2] = Math.round(255 * nz); nd[o + 3] = 255
+    }
+  }
+  g.putImageData(img, 0, 0); ng.putImageData(nimg, 0, 0)
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace
+  const normal = new T.CanvasTexture(nc)
+  return { map: metresTex(map, tile), normal: metresTex(normal, tile) }
+}
 
 export const VOSTOK_MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
   // the sphere: silvery-grey skin in panels (period display models and replicas; no colour photo of No. 3 [?])
-  const sphereMap = canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#b9bbb8'; g.fillRect(0, 0, w, h)
-    const r = seeded(31)
-    for (let i = 0; i < 900; i++) { const v = 0.86 + r() * 0.18; g.fillStyle = `rgba(${(200 * v) | 0},${(201 * v) | 0},${(197 * v) | 0},.22)`; g.fillRect(r() * w, r() * h, 20 + r() * 70, 14 + r() * 40) }
-    g.strokeStyle = 'rgba(60,62,60,.28)'; g.lineWidth = 2
-    for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(i / 16 * w, 0); g.lineTo(i / 16 * w, h); g.stroke() }
-    for (let j = 1; j < 8; j++) { g.beginPath(); g.moveTo(0, j / 8 * h); g.lineTo(w, j / 8 * h); g.stroke() }
-  })
-  const louvreMap = canvasTex(64, 512, (g, w, h) => {
-    g.fillStyle = '#c9cbc8'; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(25,25,25,.85)'; g.fillRect(0, i / 40 * h, w, h / 40 * 0.28) }
-  })
-  if (louvreMap) louvreMap.repeat.set(24, 1)
+  // the ablator's outer coat: matte silvery-grey paint over moulded segments (faint joints, no rivets), metres-scale
+  const sphereMap = paintPanelTex({ base: '#b9bbb8', panelW: 0.9, panelH: 0.9, seam: 0.22, rivets: false, grime: 0.3, streaks: 0, tone: 0.03, stagger: true, seed: 31, tileM: 1.8, size: 1024 })
+  const louvre = louvreTex()
+  // the PA forward cone: khaki enamel on riveted sheet
+  const khakiMap = paintPanelTex({ base: '#6d6a52', panelW: 0.42, panelH: 0.5, seam: 0.5, rivetPitch: 0.03, grime: 0.3, streaks: 0.3, tone: 0.04, seed: 37, tileM: 1.7, size: 1024 })
   const helmetMap = canvasTex(512, 128, (g, w, h) => {
     g.fillStyle = '#f2f1ec'; g.fillRect(0, 0, w, h)
     g.fillStyle = '#c8241c'; g.font = 'bold 58px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'
     g.fillText('СССР', w * 0.25, h * 0.55)
   })
   return {
-    sphere: std('Vostok SA skin (silvery grey)', 0xffffff, 0.42, 0.55, { map: sphereMap }),
+    // matte (ablator paint) with a gentle paint relief: kind 'paint' (the name alone reads as foil); halved after finish()
+    sphere: std('Vostok SA skin (silvery grey)', sphereMap ? 0xffffff : 0xb9bbb8, 0.74, 0.22, { map: sphereMap, userData: { kind: 'paint' } }),
     shield: std('Vostok SA heat shield (asbestos-phenolic, cut)', 0x5a4230, 0.85, 0.0, { side: T.BackSide }),
     hull: std('Vostok SA pressure hull (AMg)', 0xa5aaad, 0.45, 0.6),
     cabin: ((t) => std('Vostok SA cabin lining', t ? 0xffffff : 0xc9cdbf, 0.8, 0.0, { side: T.BackSide, map: t }))(typeof document !== 'undefined' ? blanketTex({ base: '#c9cdbf', seed: 43, tileM: 0.25, seam: 0.8, tape: false }) : null),
-    louvre: std('Vostok PA radiator louvres', 0xffffff, 0.3, 0.8, { map: louvreMap }),
-    khaki: std('Vostok PA forward cone (khaki enamel)', 0x6d6a52, 0.6, 0.2),
+    louvre: std('Vostok PA radiator louvres', louvre.map ? 0xffffff : 0xc9cbc8, 0.34, 0.8, { map: louvre.map, normalMap: louvre.normal, userData: { kind: null } }),
+    khaki: std('Vostok PA forward cone (khaki enamel)', khakiMap ? 0xffffff : 0x6d6a52, 0.6, 0.2, { map: khakiMap }),
     paIn: std('Vostok PA inside', 0x8d9184, 0.7, 0.3, { side: T.BackSide }),
     bottle: std('Vostok gas bottle (green)', 0x3a4a30, 0.4, 0.35),
     steel: std('Vostok steel strap / fitting', 0x8d9092, 0.32, 0.88),
@@ -108,7 +143,7 @@ export function buildVostok(opts = {}) {
   }
   const lathe = (pts, seg = 96) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
   const anchors = {}
-  const anchor = (k, g, v) => { const o = new T.Object3D(); o.position.copy(v); g.add(o); anchors[k] = o }
+  const anchor = (k, g, v) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.copy(v); g.add(o); anchors[k] = o }
   /** orient a mesh's +y along n */
   const along = (m, n) => { m.quaternion.setFromUnitVectors(Y, n); return m }
 
@@ -118,7 +153,7 @@ export function buildVostok(opts = {}) {
   const fwd = [[VK.rMax, 1.35], [VK.rMax, 1.42], [VK.rMax + 0.01, 1.45], [VK.rMax + 0.01, 1.62], [VK.rMax, 1.65], [1.17, 1.75], [1.05, 1.95], [0.92, 2.12], [0.80, 2.23], [0.6, 2.25]]
   add(pa, 'PA aft cone: radiator under electric louvres', lathe(prof, 128), M.louvre)
   add(pa, 'PA forward cone (khaki)', lathe(fwd, 128), M.khaki)
-  add(pa, 'PA inside wall', lathe([...prof, ...fwd.slice(1)].map(([r, y]) => [r - 0.015, y]), 96), M.paIn)
+  markCutaway(add(pa, 'PA inside wall', lathe([...prof, ...fwd.slice(1)].map(([r, y]) => [r - 0.015, y]), 96), M.paIn))
   for (let k = 0; k < 16; k++) {
     const a = k / 16 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
     tube(pa, 'Louvre frame rib', [0.31 * c, 0.31, 0.31 * s], [(VK.rMax + 0.005) * c, 1.355, (VK.rMax + 0.005) * s], 0.012, M.steel, 6)
@@ -170,6 +205,7 @@ export function buildVostok(opts = {}) {
       const az = 45 + 90 * k
       const foot = dirOf(150, az).multiplyScalar(rr).add(new T.Vector3(0, VK.C, 0))
       const hinge = new T.Group(); hinge.name = 'Strap (pyro-locked)'; hinge.position.copy(foot); pa.add(hinge)
+      markPivot(hinge, `strap_${k + 1}_hinge`, null, [-Math.sin(az * D2R), 0, Math.cos(az * D2R)])
       const tan = new T.Vector3(-Math.sin(az * D2R), 0, Math.cos(az * D2R))
       const pos = []; const idx = []
       const w = 0.05, t = 0.012
@@ -208,6 +244,7 @@ export function buildVostok(opts = {}) {
     const top = mastPts[mastPts.length - 1]
     tube(mast, 'Mast-top antenna', top, top.clone().add(new T.Vector3(0, 0.55, 0.1)), 0.007, M.steel, 6)
   }
+  markPivot(mast, 'cable_mast_foot', mastPts[0].toArray())
   anchor('mast', mast, mastPts[4])
   anchor('mastTop', mast, mastPts[mastPts.length - 1])
 
@@ -215,7 +252,7 @@ export function buildVostok(opts = {}) {
   {
     const sph = add(sa, 'SA outer skin over the heat shield (2.30 m)', new T.SphereGeometry(VK.rSA, 128, 64), M.sphere)
     sph.rotation.y = 0.3
-    add(sa, 'Heat shield, cut face', new T.SphereGeometry(VK.rSA - 0.004, 96, 48), M.shield)
+    markCutaway(add(sa, 'Heat shield, cut face', new T.SphereGeometry(VK.rSA - 0.004, 96, 48), M.shield))
     add(sa, 'Pressure hull (2.20 m)', new T.SphereGeometry(VK.rHull, 96, 48), M.hull).userData.hull = true
     add(sa, 'Cabin lining', new T.SphereGeometry(VK.rHull - 0.01, 96, 48), M.cabin)
   }
@@ -232,13 +269,15 @@ export function buildVostok(opts = {}) {
     const ang = Math.asin(r / VK.rSA)
     const cap = add(g, name, new T.SphereGeometry(VK.rSA + 0.01, 48, 10, 0, Math.PI * 2, 0, ang), M.sphere)
     along(cap, n)
-    add(g, name + ', inside', new T.SphereGeometry(VK.rSA - 0.05, 48, 10, 0, Math.PI * 2, 0, ang), M.shield).quaternion.copy(cap.quaternion)
+    markCutaway(add(g, name + ', inside', new T.SphereGeometry(VK.rSA - 0.05, 48, 10, 0, Math.PI * 2, 0, ang), M.shield)).quaternion.copy(cap.quaternion)
     if (port) {
       const p = add(g, name + ' window', new T.CylinderGeometry(port, port + 0.02, 0.03, 32), M.glass)
       along(p, n); p.position.copy(n).multiplyScalar(VK.rSA + 0.012)
       const pr = add(g, name + ' window frame', new T.TorusGeometry(port + 0.02, 0.012, 6, 32).rotateX(Math.PI / 2), M.steel)
       along(pr, n); pr.position.copy(n).multiplyScalar(VK.rSA + 0.02)
     }
+    // blown off (entry, parachute) or unbolted (technological): the node's origin at the hatch's centre on the sphere
+    markPivot(g, 'hatch_' + name.replace(/ \(.*$/, '').replace(/ with the Vzor$/, '').replace(/ hatch$/, ''), n.clone().multiplyScalar(VK.rSA).toArray(), n.toArray())
     return g
   }
   rim(sa, 'Entry / ejection hatch rim (1.0 m)', N_ENTRY, VK.hatch.r)
@@ -281,6 +320,7 @@ export function buildVostok(opts = {}) {
   // rails from deep in the cabin out to the hatch
   for (const x of [-0.24, 0.24]) tube(seatFrame, 'Ejection seat guide rail', [x, -0.75, -0.12], [x, 1.02, -0.12], 0.018, M.steel, 8)
   const seat = new T.Group(); seat.name = 'Ejection seat with the cosmonaut'; seatFrame.add(seat)
+  markPivot(seat, 'ejection_seat', null, [0, 1, 0]) // slides out along the rails (seat frame +y)
   {
     const box = (name, s, at, mat) => add(seat, name, new T.BoxGeometry(...s), mat, at)
     box('Seat back', [0.5, 0.95, 0.06], [0, 0.12, -0.08], M.seat)
@@ -331,7 +371,13 @@ export function buildVostok(opts = {}) {
   anchor('hatch', sa, N_ENTRY.clone().multiplyScalar(VK.rSA + 0.02))
   anchor('shield', sa, dirOf(150, 30).multiplyScalar(VK.rSA))
 
+  // the SA leaves the PA off its seat ring (the straps released); the origin stays at the sphere centre (it holds the
+  // hatch pivots, and the exporter re-origins a parent before its children, so nested re-origined pivots would drift)
+  markPivot(sa, 'sa_pa_separation', null, [0, 1, 0])
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  nameGroups(root)
   finish(root, opts.finish)
+  // the ablator coat is matte and nearly smooth: halve the paint relief finish() gave it (once per material)
+  if (M.sphere.normalMap && !M.sphere.userData.reliefSet) { M.sphere.normalScale.multiplyScalar(0.5); M.sphere.userData.reliefSet = true }
   return { root, sa, pa, hatchEntry, hatchChute, seat, seatFrame, straps, mast, mastPts, anchors, mats: M }
 }

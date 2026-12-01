@@ -13,8 +13,8 @@
 // The 8K72K strap-ons are 19.825 m against the 8K71PS's 19.6 (FACTS 0a): r7.mjs keeps 19.6 (1 %), noted in the README.
 // buildVostokK() returns {root, core, upper, groups, boosters, engines, tanks, anchors, petals, vostok, steer}.
 import * as T from 'three'
-import { finish } from './finish.mjs'
-import { buildR7, MAT, R7 } from './r7.mjs'
+import { finish, markPivot, markCutaway } from './finish.mjs'
+import { buildR7, MAT, R7, nameGroups, softenFrost } from './r7.mjs'
 import { buildVostok, VOSTOK_MAT, VK } from './vostok.mjs'
 
 export const VKK = {
@@ -53,7 +53,9 @@ export function toroidProfile(t) {
 
 export function buildVostokK(opts = {}) {
   const M = opts.mat ?? MAT()
-  const r7 = buildR7({ mat: M, top: 'none' })
+  // pre-launch LOX frost: on for a bare build (the GLB export), off when a page passes its own materials
+  const frostOn = (opts.frost ?? !opts.mat) && M.frost
+  const r7 = buildR7({ mat: M, top: 'none', frost: frostOn })
   const root = new T.Group(); root.name = 'Vostok-K 8K72K + Vostok 3KA'
   root.userData = { units: 'metres', origin: 'core nozzle exit plane on the axis', up: '+y', heightMetres: VKK.H }
   const core = new T.Group(); core.name = 'Core stage (Block A) and strap-ons'; root.add(core)
@@ -72,15 +74,15 @@ export function buildVostokK(opts = {}) {
   const lathe = (pts, seg = 128, p0 = 0, pl = Math.PI * 2) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg, p0, pl)
   const ring = (g, name, r, t, y, mat) => add(g, name, new T.TorusGeometry(r, t, 6, 96).rotateX(Math.PI / 2), mat, [0, y, 0])
   const anchors = { ...r7.anchors }
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const heat = new T.MeshStandardMaterial({ name: 'Deflector heat-resistant coating', color: 0x3b3430, roughness: 0.85, metalness: 0.1, side: T.DoubleSide })
   const trussMat = new T.MeshStandardMaterial({ name: 'Transition truss tubes', color: 0x4a4e50, roughness: 0.5, metalness: 0.6 })
 
   // ======================================================================= the core's upper bay and the deflector
   {
     const b = VKK.bay
-    add(G.gyro, 'Upper instrument bay (radio-control receivers, telemetry)', lathe([[b.r, b.y0], [b.r, b.y1]]), M.paint)
-    add(G.gyro, 'Upper instrument bay, inside', lathe([[b.r - 0.004, b.y0], [b.r - 0.004, b.y1]]), M.paintIn)
+    add(G.gyro, 'Upper instrument bay (radio-control receivers, telemetry)', lathe([[b.r, b.y0], [b.r, b.y1]]), M.paintBay ?? M.paint)
+    markCutaway(add(G.gyro, 'Upper instrument bay, inside', lathe([[b.r - 0.004, b.y0], [b.r - 0.004, b.y1]]), M.paintIn))
     ring(G.gyro, 'Bay joint ring', b.r + 0.006, 0.012, b.y1 - 0.02, M.seam)
     for (let i = 0; i < 4; i++) {
       const a = (i * 90 + 20) * D2R
@@ -114,8 +116,13 @@ export function buildVostokK(opts = {}) {
   {
     const g = G.blocke
     // skin: an open-bottomed cylinder; the aft ring is the engine bay
-    add(g, 'Block E skin', lathe([[E.r, E.y0], [E.r, E.top], [E.r + 0.006, E.y1]]), M.paint)
-    add(g, 'Block E skin, inside', lathe([[E.r - 0.004, E.y0], [E.r - 0.004, E.top], [E.r + 0.002, E.y1]]), M.paintIn)
+    add(g, 'Block E skin', lathe([[E.r, E.y0], [E.r, E.top], [E.r + 0.006, E.y1]]), M.paintBay ?? M.paint)
+    markCutaway(add(g, 'Block E skin, inside', lathe([[E.r - 0.004, E.y0], [E.r - 0.004, E.top], [E.r + 0.002, E.y1]]), M.paintIn))
+    // rime over the LOX toroid's height (the skin is cold there before launch), its own mesh so it can be hidden
+    if (frostOn) {
+      const fg = new T.Group(); fg.name = 'LOX frost (pre-launch)'; g.add(fg)
+      add(fg, 'LOX frost (pre-launch)', lathe(range(E.lox.y - E.lox.b + 0.05, E.lox.y + E.lox.b - 0.05, 6).map(y => [E.r + 0.007, y])), M.frost)
+    }
     for (const y of [E.y0 + 0.03, E.aft, E.inter[0], E.inter[1], E.top, E.y1 - 0.02]) ring(g, 'Block E frame', E.r + 0.004, 0.012, y, M.seam)
     // the toroidal tanks, wall and liquid
     const toroid = (t, name, liq) => {
@@ -166,8 +173,9 @@ export function buildVostokK(opts = {}) {
   const steer = []
   for (let i = 0; i < 4; i++) {
     const az = 45 + 90 * i
-    const yaw = new T.Group(); yaw.rotation.y = -az * D2R; G.blocke.add(yaw)
-    const sw = new T.Group(); sw.position.set(E.steer.r, E.steer.y, 0); yaw.add(sw)
+    const yaw = new T.Group(); yaw.name = 'Steering nozzle mount'; yaw.rotation.y = -az * D2R; G.blocke.add(yaw)
+    const sw = new T.Group(); sw.name = 'Steering nozzle swivel'; sw.position.set(E.steer.r, E.steer.y, 0); yaw.add(sw)
+    markPivot(sw, `blocke_steering_nozzle_${i + 1}`, null, [0, 0, 1])
     const L = E.steer.len
     add(sw, 'Steering nozzle (turbine exhaust)', new T.CylinderGeometry(0.035, 0.06, L, 16, 1, true).translate(0, -L / 2, 0), M.nozzle)
     add(sw, 'Steering nozzle swivel', new T.CylinderGeometry(0.035, 0.035, 0.14, 10).rotateX(Math.PI / 2), M.bright)
@@ -185,9 +193,10 @@ export function buildVostokK(opts = {}) {
     for (const [side, p0] of [[1, 0], [-1, Math.PI]]) {
       const hinge = new T.Group(); hinge.name = side > 0 ? 'Fairing petal (+x, with the boarding cover)' : 'Fairing petal (-x)'
       hinge.position.set(side * f.r0, f.y0, 0); G.fair.add(hinge)
-      const body = new T.Group(); body.position.set(-side * f.r0, -f.y0, 0); hinge.add(body)
-      add(body, 'Fairing petal', lathe(pts, 96, p0, Math.PI), M.paint)
-      add(body, 'Fairing petal, inside', lathe(pts.map(([r, y]) => [r - 0.006, y]), 96, p0, Math.PI), M.paintIn)
+      markPivot(hinge, side > 0 ? 'fairing_petal_px_hinge' : 'fairing_petal_nx_hinge', null, [0, 0, 1])
+      const body = new T.Group(); body.name = 'Fairing petal body'; body.position.set(-side * f.r0, -f.y0, 0); hinge.add(body)
+      add(body, 'Fairing petal', lathe(pts, 96, p0, Math.PI), M.paintBay ?? M.paint)
+      markCutaway(add(body, 'Fairing petal, inside', lathe(pts.map(([r, y]) => [r - 0.006, y]), 96, p0, Math.PI), M.paintIn))
       // the split frames along the seam
       for (const z of [-1, 1]) {
         const seam = ys.filter((_, i) => i % 3 === 0).map(y => new T.Vector3(0, y, z * (fairR(y) - 0.01)))
@@ -221,11 +230,17 @@ export function buildVostokK(opts = {}) {
   const vostok = buildVostok({ mat: opts.vMat ?? VOSTOK_MAT() })
   vostok.root.position.set(0, VKK.sc, 0)
   upper.add(vostok.root)
+  // separations: Block E (with the spacecraft) off the truss top; the spacecraft off the adapter struts
+  // (origins left where they are: these pivots nest, and the exporter re-origins parents before children)
+  markPivot(upper, 'blocke_separation', null, [0, 1, 0])
+  markPivot(vostok.root, 'spacecraft_separation', null, [0, 1, 0])
   G.pa = vostok.pa
   G.sa = vostok.sa
   for (const [k, o] of Object.entries(vostok.anchors)) anchors[k] = o
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  nameGroups(root)
   finish(root, opts.finish)
+  softenFrost(M)
   return { root, core, upper, groups: G, boosters: r7.boosters, engines: r7.engines, tanks, anchors, petals, vostok, steer, r7 }
 }

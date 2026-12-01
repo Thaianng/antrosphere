@@ -11,7 +11,7 @@
 //    tail with its two vernier fairings and the triangular air rudder, RD-107, the ball head and the nose vent.
 // buildR7() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
-import { finish, paintPanelTex, markPivot } from './finish.mjs'
+import { finish, paintPanelTex, frostTex, markPivot, markCutaway } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildSputnik, SPUTNIK_MAT } from './sputnik.mjs'
 
@@ -65,6 +65,23 @@ export function soR(y) {
 /** distance of a strap-on's section centre from the vehicle axis at height y (its inner line hugs the core) */
 export const soC = (y) => coreR(Math.max(y, 0.9)) + soR(y) + R7.gap
 
+/** give every unnamed group a name from what it holds (the GLB export and Unreal's outliner show node names) */
+export function nameGroups(root) {
+  const all = []
+  root.traverse(o => { if (!o.isMesh && !o.name) all.push(o) })
+  for (const o of all.reverse()) { // children first, so a parent can take a child's name
+    const m = o.children.find(c => c.name)
+    o.name = m ? `${m.name.replace(/ \(group\)$/, '')} (group)` : 'part'
+  }
+  return root
+}
+
+/** after finish(): frostTex's lumps read as dark stains at full strength; keep a third (once per material) */
+export function softenFrost(M) {
+  const m = M?.frost
+  if (m?.normalMap && !m.userData.softened) { m.normalScale.multiplyScalar(0.3); m.userData.softened = true }
+}
+
 const lathe = (pts, seg = SEG) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg, Math.PI)
 /** a lathe whose ring at height y is moved out along +x by c(y) (the strap-ons' oblique sections) */
 function shear(geo, c) {
@@ -74,16 +91,80 @@ function shear(geo, c) {
   return geo
 }
 
+/**
+ * Exhaust soot on a paint tile whose v covers one whole tail section (v = 0 at the bottom of the canvas = the tail
+ * end): a dark band rising from the base, ragged streaks above it, heavier on a few sheets. Draws on the colour canvas.
+ */
+export function sootTex(t, { k = 1, reach = 0.55, seed = 3 } = {}) {
+  if (!t?.image?.getContext) return t
+  const c = t.image, g = c.getContext('2d'), N = c.width, H = c.height
+  let s = seed * 48271 + 7
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+  const gr = g.createLinearGradient(0, H, 0, H * (1 - reach))
+  gr.addColorStop(0, `rgba(28,24,20,${0.78 * k})`); gr.addColorStop(0.25, `rgba(34,30,26,${0.45 * k})`); gr.addColorStop(1, 'rgba(40,36,30,0)')
+  g.fillStyle = gr; g.fillRect(0, H * (1 - reach), N, H * reach)
+  // streaks up the skin (the plume's backflow licks up between the sheets), wrapped round u
+  for (let i = 0; i < 260; i++) {
+    const x = r() * N, w = 2 + r() * 14, L = H * reach * (0.3 + 0.9 * r()), a = (0.08 + 0.22 * r()) * k
+    const sg = g.createLinearGradient(0, H, 0, H - L)
+    sg.addColorStop(0, `rgba(22,19,16,${a})`); sg.addColorStop(1, 'rgba(22,19,16,0)')
+    g.fillStyle = sg
+    for (const xx of [x, x - N]) g.fillRect(xx, H - L, w, L)
+  }
+  // blotches near the base
+  for (let i = 0; i < 90; i++) {
+    const x = r() * N, y = H - r() * H * reach * 0.5, rad = 8 + r() * 60
+    for (const xx of [x, x - N, x + N]) {
+      const bg = g.createRadialGradient(xx, y, 0, xx, y, rad)
+      bg.addColorStop(0, `rgba(20,18,15,${(0.12 + 0.2 * r()) * k})`); bg.addColorStop(1, 'rgba(20,18,15,0)')
+      g.fillStyle = bg; g.fillRect(xx - rad, y - rad, rad * 2, rad * 2)
+    }
+  }
+  t.needsUpdate = true
+  return t
+}
+
+/**
+ * frostTex keeps grey 'thin' patches that read as dark stains on a whole tank; on the pad the rime is an even white
+ * coat. Lift everything below a pale ice tone (the lumps and sparkle above it stay), then add soft vertical run-off.
+ */
+export function rime(t) {
+  if (!t?.image?.getContext) return t
+  const c = t.image, g = c.getContext('2d'), N = c.width
+  g.globalCompositeOperation = 'lighten'; g.fillStyle = '#d3dee6'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'source-over'
+  let s = 9173
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 160; i++) {
+    const x = r() * N, y0 = r() * N, L = N * (0.05 + 0.25 * r()), w = 1 + r() * 4
+    const gr = g.createLinearGradient(0, y0, 0, y0 + L)
+    gr.addColorStop(0, `rgba(170,186,198,${0.08 + 0.12 * r()})`); gr.addColorStop(1, 'rgba(170,186,198,0)')
+    g.fillStyle = gr
+    for (const yy of [y0, y0 - N]) for (const xx of [x, x - N]) g.fillRect(xx, yy, w, L)
+  }
+  t.needsUpdate = true
+  return t
+}
+
 export const MAT = () => {
   const std = (name, color, roughness, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ name, color, roughness, metalness, ...extra })
+  // kind 'paint' set outright: names with 'skin' / 'tank' would otherwise read as brushed metal
+  const painted = (name, t, base, rough = 0.6, metal = 0.08) => std(name, t ? 0xffffff : base, rough, metal, { map: t, userData: { kind: 'paint' } })
   return {
     // welded AMg6 sheet in ~1.3 x 2 m panels, rivet rows at the frames, light exhaust/handling grime [E, photos]
     paint: ((t) => std('R-7 light grey paint', t ? 0xffffff : 0xd6d6cf, 0.55, 0.08, { map: t }))(paintPanelTex({ base: '#d6d6cf', panelW: 1.3, panelH: 2.0, seam: 0.45, rivetPitch: 0.045, grime: 0.3, streaks: 0.3, seed: 7, tileM: 2.6, size: 2048 })),
+    // the integral tanks: big welded sheets (weld lines, no rivets), a little run-off grime [photos: R-7 / Vostok-K on the pad]
+    paintTank: painted('R-7 tank section paint (welded sheet)', paintPanelTex({ base: '#d3d4ce', panelW: 1.7, panelH: 2.3, seam: 0.4, rivets: false, grime: 0.32, streaks: 0, tone: 0.03, seed: 11, tileM: 3.4, size: 2048 }), 0xd3d4ce, 0.58),
+    // the dry bays (tail, toroid bay, intertank, instrument bay, strap-on noses): riveted skin on stringers and frames
+    paintBay: painted('R-7 dry bay paint (riveted skin)', paintPanelTex({ base: '#d0d1cb', panelW: 0.55, panelH: 0.7, seam: 0.6, rivetPitch: 0.03, grime: 0.4, streaks: 0.45, tone: 0.045, seed: 13, tileM: 2.2, size: 2048 }), 0xd0d1cb, 0.62),
+    // the tail sections: riveted, sooted from the base up (one tile = the whole 2.8 m section height)
+    paintTail: painted('R-7 tail section paint (riveted, sooted)', sootTex(paintPanelTex({ base: '#cbccc6', panelW: 0.55, panelH: 0.7, seam: 0.6, rivetPitch: 0.03, grime: 0.55, streaks: 0.5, tone: 0.05, seed: 17, tileM: 2.8, size: 2048 }), { k: 1, reach: 0.6, seed: 5 }), 0x9c9d98, 0.7),
+    // pre-launch rime over the LOX tanks: its own meshes ('LOX frost (pre-launch)') so it can be hidden
+    frost: painted('R-7 LOX frost (pre-launch)', rime(frostTex({ seed: 5, tileM: 2.4, cover: 1, size: 2048 })), 0xeef3f7, 0.85, 0),
     paintIn: std('R-7 tank wall inside (AMg6)', 0xa9aeb1, 0.5, 0.6, { side: T.BackSide }),
     seam: std('R-7 joint ring', 0x55595b, 0.5, 0.4),
     steel: std('R-7 steel', 0x5a5e61, 0.45, 0.75),
     bright: std('R-7 machined steel', 0x9a9c9e, 0.32, 0.85),
-    noseSkin: std('R-7 nose fairing (bare grey metal)', 0xa4aaaf, 0.42, 0.65),
+    noseSkin: ((t) => std('R-7 nose fairing (bare grey metal)', t ? 0xffffff : 0xa4aaaf, 0.42, 0.65, { map: t, userData: { kind: 'paint' } }))(paintPanelTex({ base: '#a4aaaf', panelW: 0.6, panelH: 0.8, seam: 0.5, rivetPitch: 0.03, grime: 0.15, streaks: 0.15, tone: 0.05, seed: 19, tileM: 1.8, size: 1024 })),
     hot: std('R-7 heat-resistant tail skin', 0x8c8f92, 0.3, 0.85),
     alu: std('R-7 aluminium alloy', 0xb7bcc0, 0.42, 0.75),
     bulk: std('R-7 tank bulkhead', 0x9ea4a8, 0.45, 0.7, { side: T.DoubleSide }),
@@ -117,7 +198,20 @@ export function buildR7(opts = {}) {
   const pipe = (g, name, pts, r, mat) => add(g, name, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 48, r, 8), mat)
   const ring = (g, name, r, t, y, mat, x = 0) => add(g, name, new T.TorusGeometry(r, t, 6, 96).rotateX(Math.PI / 2), mat, [x, y, 0])
   const anchors = {}
-  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_${k}`; o.position.set(x, y, z); g.add(o); anchors[k] = o }
+  // pre-launch frost over the LOX tanks: on by default for a bare build (the GLB export), off when a page passes its
+  // own materials (the live pages draw their own fading rime); opts.frost forces it either way
+  const frostOn = (opts.frost ?? !opts.mat) && M.frost
+  /** rime over a LOX tank barrel in bands (thin lines show at the frames), 7 mm proud of the skin */
+  const frostBands = (parent, y0, y1, rf, geoOf) => {
+    const g = new T.Group(); g.name = 'LOX frost (pre-launch)'; parent.add(g)
+    const n = Math.max(1, Math.round((y1 - y0) / 1.6)), gap = 0.05
+    for (let i = 0; i < n; i++) {
+      const a = y0 + (y1 - y0) * i / n + (i ? gap / 2 : 0), b = y0 + (y1 - y0) * (i + 1) / n - (i < n - 1 ? gap / 2 : 0)
+      add(g, 'LOX frost (pre-launch)', geoOf(range(a, b, Math.max(3, Math.ceil((b - a) / 0.2))).map(y => [rf(y) + 0.007, y])), M.frost)
+    }
+    return g
+  }
 
   /** a tank's inside as a lathe profile: domes (depth d) at both ends, the wall dr inside the skin radius rf(y) */
   const tankProfile = (y0, y1, rf, d = 0.35, dr = 0.012) => {
@@ -144,10 +238,25 @@ export function buildR7(opts = {}) {
   const C = R7.core
   {
     // the skin from the tail skirt to the nose joint, one lathe, painted outside, bare metal inside
-    const ys = [...range(C.tail, 5.45, 8), ...range(5.45, R7.BELT, 40).slice(1), ...range(R7.BELT, 23.8, 12).slice(1), ...range(23.8, R7.CORE, 6).slice(1)]
-    const pts = ys.map(y => [coreR(y), y])
-    add(G.hull, 'Core skin (Block A)', lathe(pts), M.paint)
-    add(G.hull, 'Core skin, inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn)
+    // painted in zones as built: the riveted dry bays, the welded tank barrels, the sooted tail
+    const zones = [
+      [C.tail, C.tor.y0, M.paintTail ?? M.paint, 'Core skin: tail section (Block A)'],
+      [C.tor.y0, C.ker.y0, M.paintBay ?? M.paint, 'Core skin: H2O2 / LN2 bay'],
+      [C.ker.y0, C.ker.y1, M.paintTank ?? M.paint, 'Core skin: kerosene tank'],
+      [C.ker.y1, C.lox.y0, M.paintBay ?? M.paint, 'Core skin: intertank'],
+      [C.lox.y0, C.lox.y1, M.paintTank ?? M.paint, 'Core skin: LOX tank'],
+      [C.lox.y1, R7.CORE, M.paintBay ?? M.paint, 'Core skin: instrument bay'],
+    ]
+    const pts = []
+    for (const [a, b, mat, name] of zones) {
+      const ys = range(a, b, Math.max(4, Math.ceil((b - a) / 0.25)))
+      if (R7.BELT > a && R7.BELT < b) { ys.push(R7.BELT); ys.sort((p, q) => p - q) }
+      const zp = ys.map(y => [coreR(y), y])
+      add(G.hull, name, lathe(zp), mat)
+      pts.push(...(pts.length ? zp.slice(1) : zp))
+    }
+    markCutaway(add(G.hull, 'Core skin, inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn))
+    if (frostOn) frostBands(G.hull, C.lox.y0 + 0.06, C.lox.y1 - 0.06, coreR, (p) => lathe(p))
     add(G.hull, 'Core tail skirt edge', lathe([[1.0, C.tail - 0.06], [1.04, C.tail - 0.06], [1.04, C.tail + 0.05], [1.025, C.tail + 0.08]], 96), M.hot)
     for (const y of [C.tor.y1, C.ker.y1, C.lox.y0, R7.BELT, C.lox.y1, C.ins.y0, R7.CORE]) {
       const r = coreR(y)
@@ -156,7 +265,7 @@ export function buildR7(opts = {}) {
     // the load belt with its four ball sockets (the strap-on noses bear here), anti-roll pins beside them
     add(G.lox, 'Load belt (silovoy poyas)', lathe([[1.40, R7.BELT - 0.22], [1.465, R7.BELT - 0.16], [1.465, R7.BELT + 0.16], [1.40, R7.BELT + 0.22]], 128), M.steel) // inside the skin: the belt is a frame, not a band
     for (let i = 0; i < 4; i++) {
-      const g = new T.Group(); g.rotation.y = -i * 90 * D2R; G.lox.add(g)
+      const g = new T.Group(); g.name = 'Ball socket mount'; g.rotation.y = -i * 90 * D2R; G.lox.add(g)
       add(g, 'Ball socket (sharovaya pyata)', new T.CylinderGeometry(0.17, 0.2, 0.26, 24).rotateZ(Math.PI / 2), M.bright, [1.55, R7.ball.y, 0])
       add(g, 'Anti-roll pin', new T.CylinderGeometry(0.03, 0.03, 0.22, 10).rotateZ(Math.PI / 2), M.bright, [1.55, R7.ball.y - 0.3, 0.16])
     }
@@ -208,7 +317,7 @@ export function buildR7(opts = {}) {
     bx('Tral telemetry transmitter', [0.44, 0.4, 0.3], [-0.75, y0 + 0.22, -0.3])
     for (let i = 0; i < 4; i++) bx('Battery', [0.3, 0.26, 0.2], [-0.25 + i * 0.25, y0 + 0.14, 0.82], M.black)
     bx('Converter', [0.3, 0.26, 0.3], [0.6, y0 + 0.15, 0.75], M.grey)
-    for (const a of [30, 150, 270]) { const g = new T.Group(); g.rotation.y = -a * D2R; G.gyro.add(g); tube(g, 'Cable trunk to the tail', [coreR(14) - 0.08, 1.2, 0], [coreR(23.9) - 0.08, y0, 0], 0.03, M.black) }
+    for (const a of [30, 150, 270]) { const g = new T.Group(); g.name = 'Cable trunk run'; g.rotation.y = -a * D2R; G.gyro.add(g); tube(g, 'Cable trunk to the tail', [coreR(14) - 0.08, 1.2, 0], [coreR(23.9) - 0.08, y0, 0], 0.03, M.black) }
   }
   anchor('gyro', G.gyro, 0.45, C.ins.y0 + 0.6, 0.35)
   anchor('lox', G.lox, 0.7, 18.5, 0.4)
@@ -221,7 +330,7 @@ export function buildR7(opts = {}) {
   const chamber = (g, name, at, s, mat) => {
     // gas side: exit -> bell -> throat -> converging -> cylinder -> head; outside a little thicker
     const pts = [[s.rExit, 0], [s.rExit * 0.8, s.yThroat * 0.28], [s.rExit * 0.55, s.yThroat * 0.6], [s.rThroat * 1.25, s.yThroat * 0.9], [s.rThroat, s.yThroat], [s.rThroat * 1.3, s.yThroat + (s.yCyl - s.yThroat) * 0.4], [s.rCyl, s.yCyl], [s.rCyl, s.yHead - 0.05], [s.rCyl * 0.85, s.yHead], [0, s.yHead + 0.01]]
-    const c = new T.Group(); c.name = name; c.position.set(...at); g.add(c)
+    const c = new T.Group(); c.name = name + ' assembly'; c.position.set(...at); g.add(c)
     add(c, name, lathe(pts.map(([r, y]) => [r + 0.012, y]), 48), M.nozzle)
     const inner = add(c, name + ', inside', lathe(pts, 48), M.nozzleIn); inner.userData.chamberInner = true
     // the bands clamp the outer wall: its radius at y, interpolated along the profile
@@ -233,13 +342,13 @@ export function buildR7(opts = {}) {
   /** a turbopump on a frame above the chambers, centred at x (block frame); returns the rotor */
   const turbopump = (g, x, pre) => {
     const y = R7.tna.y
-    const S = new T.Group(); S.position.set(x, y, 0); g.add(S)
+    const S = new T.Group(); S.name = pre + ' turbopump'; S.position.set(x, y, 0); g.add(S)
     const along = (geo) => geo.rotateZ(Math.PI / 2)
     add(S, pre + ' turbopump: 2-stage turbine', along(new T.CylinderGeometry(0.2, 0.2, 0.22, 32)), M.grey)
     add(S, pre + ' LOX pump', along(new T.CylinderGeometry(0.19, 0.21, 0.22, 32)), M.grey, [0.27, 0, 0])
     add(S, pre + ' kerosene pump', along(new T.CylinderGeometry(0.17, 0.19, 0.2, 32)), M.grey, [-0.26, 0, 0])
     add(S, pre + ' H2O2 / LN2 pumps (geared shaft, 18,100 rpm)', along(new T.CylinderGeometry(0.08, 0.08, 0.16, 20)), M.bright, [-0.47, 0.08, 0])
-    const rotor = new T.Group(); S.add(rotor)
+    const rotor = new T.Group(); rotor.name = pre + ' turbopump rotor'; S.add(rotor)
     const blades = []
     for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; blades.push(new T.BoxGeometry(0.03, 0.06, 0.04).rotateX(a + 0.4).translate(0, Math.cos(a) * 0.21, Math.sin(a) * 0.21)) }
     add(rotor, pre + ' turbine buckets', mergeGeometries(blades), M.bright)
@@ -261,7 +370,9 @@ export function buildR7(opts = {}) {
       const a = (45 + i * 90) * D2R
       const hg = new T.Group(); hg.position.set(Math.cos(a) * R7.coreVern, 0.7, Math.sin(a) * R7.coreVern); hg.rotation.y = -a; g.add(hg)
       // the vernier swings about a radial axis (local x): it steers sideways, in the tangential plane
+      hg.name = 'RD-108 vernier mount'
       const sw = new T.Group(); hg.add(sw)
+      markPivot(sw, `core_vernier_${i + 1}_gimbal`, null, [1, 0, 0]); sw.name = 'RD-108 vernier gimbal'
       chamber(sw, 'RD-108 vernier chamber (±45°)', [0, -0.7, 0], R7.vern)
       add(sw, 'Vernier gimbal trunnion', new T.CylinderGeometry(0.05, 0.05, 0.34, 12).rotateZ(Math.PI / 2), M.bright, [0, 0.0, 0])
       add(hg, 'Vernier fairing', new T.CylinderGeometry(0.2, 0.24, 0.9, 20, 1, true, Math.PI * 0.5, Math.PI), M.paint, [-0.05, 0.45, 0])
@@ -285,16 +396,29 @@ export function buildR7(opts = {}) {
     const az = b * 90
     const yaw = new T.Group(); yaw.name = `Strap-on ${['B', 'V', 'G', 'D'][b]}`; yaw.rotation.y = -az * D2R; G.side.add(yaw)
     // the pivot sits at the ball head: separation turns the block about it, then lets go
-    const pivot = new T.Group(); pivot.position.set(R7.ball.r, R7.ball.y, 0); yaw.add(pivot)
+    const pivot = new T.Group(); pivot.name = 'Strap-on ball-head pivot'; pivot.position.set(R7.ball.r, R7.ball.y, 0); yaw.add(pivot)
     markPivot(pivot, `strapon_${['B', 'V', 'G', 'D'][b]}_ball_head`)
-    const body = new T.Group(); body.position.set(-R7.ball.r, -R7.ball.y, 0); pivot.add(body)
+    const body = new T.Group(); body.name = 'Strap-on body'; body.position.set(-R7.ball.r, -R7.ball.y, 0); pivot.add(body)
     const c = soC
     const sl = (pts, seg = SEG) => shear(lathe(pts, seg), c)
     // skin
-    const ys = [...range(S.tail, 5.0, 8), ...range(5.0, 14.5, 30).slice(1), ...range(14.5, S.tip, 24).slice(1)]
-    const pts = ys.map(y => [soR(y), y])
-    add(body, 'Strap-on skin', sl(pts), M.paint)
-    add(body, 'Strap-on skin, inside', sl(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn)
+    const pts = []
+    for (const [a, b, mat, name] of [
+      [S.tail, S.tor.y0, M.paintTail ?? M.paint, 'Strap-on skin: tail section'],
+      [S.tor.y0, S.ker.y0, M.paintBay ?? M.paint, 'Strap-on skin: H2O2 / LN2 bay'],
+      [S.ker.y0, S.ker.y1, M.paintTank ?? M.paint, 'Strap-on skin: kerosene tank'],
+      [S.ker.y1, S.lox.y0, M.paintBay ?? M.paint, 'Strap-on skin: intertank'],
+      [S.lox.y0, S.lox.y1, M.paintTank ?? M.paint, 'Strap-on skin: LOX tank'],
+      [S.lox.y1, S.tip, M.paintBay ?? M.paint, 'Strap-on skin: nose cone'],
+    ]) {
+      const ys = range(a, b, Math.max(4, Math.ceil((b - a) / (a >= 14 ? 0.12 : 0.25))))
+      if (14.5 > a && 14.5 < b) { ys.push(14.5); ys.sort((p, q) => p - q) }
+      const zp = ys.map(y => [soR(y), y])
+      add(body, name, sl(zp), mat)
+      pts.push(...(pts.length ? zp.slice(1) : zp))
+    }
+    markCutaway(add(body, 'Strap-on skin, inside', sl(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn))
+    if (frostOn) frostBands(body, S.lox.y0 + 0.06, S.lox.y1 - 0.06, soR, (p) => sl(p))
     add(body, 'Strap-on tail (heat-resistant steel)', sl([[1.3, S.tail - 0.06], [1.345, S.tail - 0.06], [1.345, S.tail + 0.05], [1.34, S.tail + 0.08]], 96), M.hot)
     for (const y of [S.tor.y1, S.ker.y1, S.lox.y0, S.lox.y1, 2.75, 3.55]) add(body, 'Strap-on joint ring', sl([[soR(y) + 0.002, y - 0.02], [soR(y) + 0.009, y - 0.01], [soR(y) + 0.009, y + 0.01], [soR(y) + 0.002, y + 0.02]], 96), M.seam)
     // nose: the steep support cone ends in the ball head; the vent nozzle on the inboard side
@@ -319,7 +443,9 @@ export function buildR7(opts = {}) {
     const verns = []
     for (const s of [1, -1]) {
       const hg = new T.Group(); hg.position.set(cx + R7.soVern[0], 0.7, s * R7.soVern[1]); body.add(hg)
+      hg.name = 'RD-107 vernier mount'
       const sw = new T.Group(); hg.add(sw)
+      markPivot(sw, `strapon_${['B', 'V', 'G', 'D'][b]}_vernier_${s > 0 ? 'L' : 'R'}_gimbal`, null, [0, 0, 1]); sw.name = 'RD-107 vernier gimbal'
       chamber(sw, 'RD-107 vernier chamber (±45°)', [0, -0.7, 0], R7.vern)
       add(sw, 'Vernier gimbal trunnion', new T.CylinderGeometry(0.05, 0.05, 0.34, 12).rotateX(Math.PI / 2), M.bright)
       add(hg, 'Vernier fairing', new T.CylinderGeometry(0.22, 0.26, 1.1, 20, 1, true), M.paint, [0.05, 0.55, 0])
@@ -331,7 +457,7 @@ export function buildR7(opts = {}) {
     for (const m of mains) pipe(body, 'RD-107 propellant manifold', [[m.position.x, R7.main.yHead + 0.06, m.position.z], [(m.position.x + cx) / 2, R7.tna.y - 0.25, m.position.z * 0.5], [cx, R7.tna.y - 0.18, 0]], 0.045, M.alu)
     // the triangular air rudder on the outboard side, hinged on a radial axis
     const rd = R7.rudder
-    const rg = new T.Group(); rg.position.set(cx + 1.34, (rd.y0 + rd.y1) * 0.4, 0); body.add(rg)
+    const rg = new T.Group(); rg.name = 'Air rudder hinge'; rg.position.set(cx + 1.34, (rd.y0 + rd.y1) * 0.4, 0); body.add(rg)
     markPivot(rg, `strapon_${['B', 'V', 'G', 'D'][b]}_air_rudder`)
     const tri = new T.Shape([new T.Vector2(0, rd.y0), new T.Vector2(rd.span, rd.y0), new T.Vector2(rd.span, rd.y0 + 0.25), new T.Vector2(0, rd.y1)].map(v => new T.Vector2(v.x, v.y - (rd.y0 + rd.y1) * 0.4)))
     add(rg, 'Air rudder (electric drive)', new T.ExtrudeGeometry(tri, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 }).translate(0, 0, -0.03), M.paint)
@@ -340,7 +466,7 @@ export function buildR7(opts = {}) {
     tube(body, 'Lower tie rod with pyro-lock', [c(3.5) - soR(3.5) + 0.02, 3.5, 0], [coreR(3.5) + 0.01, 3.5, 0], 0.05, M.steel, 12)
     add(body, 'Pyro-lock', new T.CylinderGeometry(0.07, 0.07, 0.14, 12).rotateZ(Math.PI / 2), M.copper, [(c(3.5) - soR(3.5) + coreR(3.5)) / 2, 3.5, 0])
     const a = {}
-    const an = (k, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); body.add(o); a[k] = o }
+    const an = (k, x, y, z) => { const o = new T.Object3D(); o.name = `anchor_so_${k}`; o.position.set(x, y, z); body.add(o); a[k] = o }
     an('lox', c(12) - 0.2, 12, 0.35); an('ker', c(6.4) - 0.1, 6.4, 0.4); an('ball', R7.ball.r, R7.ball.y, 0.1); an('vent', c(ventY) - soR(ventY) - 0.03, ventY, 0.06)
     an('eng', cx + 0.42, 0.9, 0.42); an('vern', cx + R7.soVern[0], 0.25, R7.soVern[1]); an('rudder', cx + 1.34 + 0.8, 1.0, 0.05); an('tna', cx, R7.tna.y + 0.2, 0.25); an('tie', (c(3.5) - soR(3.5) + coreR(3.5)) / 2, 3.5, 0.1)
     boosters.push({ yaw, pivot, body, verns, rotor, rudder: rg, vent, anchors: a, cx, mains })
@@ -354,32 +480,38 @@ export function buildR7(opts = {}) {
   const N = R7.nose
   if (opts.top === 'none') {
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+    nameGroups(root)
     return { root, groups: G, boosters, engines, tanks, anchors, cap: null, ps: null }
   }
   {
     const pts = range(N.y0, N.split, 32).map(y => [coreR(y), y])
     add(G.nose, 'Nose adapter (perekhodnoy otsek)', lathe(pts), M.noseSkin)
-    add(G.nose, 'Nose adapter, inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn)
+    markCutaway(add(G.nose, 'Nose adapter, inside', lathe(pts.map(([r, y]) => [r - 0.004, y])), M.paintIn))
     add(G.nose, 'Separation fitting (PS-1 seat)', new T.CylinderGeometry(0.1, 0.16, 0.12, 24), M.bright, [0, R7.psY - 0.29 - 0.06, 0])
     add(G.nose, 'Separation spring', new T.CylinderGeometry(0.05, 0.05, 0.22, 12), M.copper, [0, R7.psY - 0.29 - 0.17, 0])
     for (let i = 0; i < 8; i++) { const a = (i * 45 + 22.5) * D2R, y = 26.9; add(G.nose, 'Antenna latch', new T.BoxGeometry(0.05, 0.08, 0.05), M.dark ?? M.black, [Math.cos(a) * (coreR(y) - 0.06), y, Math.sin(a) * (coreR(y) - 0.06)]) }
   }
   const cap = new T.Group(); cap.name = 'Protective cap'; G.nose.add(cap)
+  // the cap leaves first (split at its joint ring), then PS-1 springs off its seat
+  markPivot(cap, 'nose_cap_separation', [0, N.split, 0], [0, 1, 0])
   {
     const pts = range(N.split, N.tip, 24).map(y => [coreR(y), y])
     add(cap, 'Protective cap (0.80 m)', lathe(pts, 96), M.noseSkin)
-    add(cap, 'Protective cap, inside', lathe(pts.map(([r, y]) => [r - 0.004, y]), 96), M.paintIn)
+    markCutaway(add(cap, 'Protective cap, inside', lathe(pts.map(([r, y]) => [r - 0.004, y]), 96), M.paintIn))
     add(cap, 'Cap joint ring', lathe([[N.rSplit + 0.002, N.split - 0.02], [N.rSplit + 0.008, N.split], [N.rSplit + 0.002, N.split + 0.02]], 96), M.seam)
   }
   const ps = buildSputnik({ mat: opts.psMat ?? SPUTNIK_MAT() })
   ps.root.position.set(0, R7.psY, 0)
   ps.fold(1)
   G.ps.add(ps.root)
+  markPivot(G.ps, 'ps1_separation', [0, R7.psY - 0.29, 0], [0, 1, 0])
   anchor('ps', G.ps, 0.2, R7.psY + 0.12, 0.1)
   anchor('cap', G.nose, 0.2, N.split + 0.35, 0.1)
   anchor('adapter', G.nose, 0.7, 27.0, 0.3)
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  nameGroups(root)
   finish(root, opts.finish)
+  softenFrost(M)
   return { root, groups: G, boosters, engines, tanks, anchors, cap, ps }
 }
