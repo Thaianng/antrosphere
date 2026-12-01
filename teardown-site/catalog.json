@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "bepicolombo",
+   "src": "bepi-live",
+   "thumb": "bepi",
+   "kind": "probe",
+   "year": 2018,
+   "name": "BepiColombo",
+   "vi": "Ba con tàu chồng lên nhau tới Sao Thủy: động cơ ion của MTM, lần lướt qua cuối cùng, MTM tách ra, lần đốt hãm bị cắt ngắn ngày 21/11/2026 và Mio rời đi.",
+   "en": "Three spacecraft stacked for Mercury: the MTM's ion engines, the last flyby, the MTM letting go, the capture burn cut short on 21/11/2026 and Mio leaving.",
+   "stats": [
+    [
+     "4.043 kg",
+     "Lúc phóng",
+     "At launch"
+    ],
+    [
+     "≈30 m",
+     "Sải cánh",
+     "Span"
+    ],
+    [
+     "9",
+     "Lần bay qua",
+     "Flybys"
+    ]
+   ]
+  },
+  {
    "slug": "gemini-6a-titan-ii",
    "src": "gemini-live",
    "thumb": "gemini",
@@ -380,11 +407,6 @@
   }
  ],
  "queue": [
-  [
-   "BepiColombo",
-   "Ba mô-đun chồng nhau, động cơ ion",
-   "Three stacked modules, ion engines"
-  ],
   [
    "Venera 13",
    "Vỏ cầu chịu 89 bar trên Sao Kim",

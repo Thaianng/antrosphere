@@ -15,10 +15,21 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 6c | Titan II GLV + Gemini | CDKG-03 | 12/01 | nhiên liệu tự bốc cháy, ghế phóng thay tháp, hai tàu gặp nhau | xong 30/11 (`gemini-shared/`: 12/12 tắt máy 1,2 s, lên quỹ đạo khớp SECO, bắn trong lỗ, gặp Gemini 7 tới 30 cm, mổ xẻ) |
 | 6d | N1 + LK | CDKG-04 | 02/2027 | 30 động cơ NK-15, hệ KORD, bình cầu, vì sao nổ 4 lần | xong 30/11 (`n1-shared/`: 4 lần phóng 3L/5L/6L/7L theo KORD từng máy, bệ 110, mổ xẻ, LK) |
 | 7 | MESSENGER | HS-05 | 08/02 | tấm che nắng gốm, đốt chèn quỹ đạo | xong 30/11 (`messenger-shared/`: MOI 18/03/2011, mổ xẻ, nhiệt, va chạm 30/04/2015) |
-| 8 | BepiColombo (MPO + Mio + MTM) | HS-06 | 15/02 | chồng 3 module tách ra, động cơ ion | |
-| 9 | Venera 13 | HS-07 | 22/02 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
-| 10 | Magellan | HS-08 | 01/03 | radar khẩu độ tổng hợp quét bề mặt | |
-| 11 | Hubble | HS-09 | 08/03 | gương 2,4 m, đường đi ánh sáng tới các thiết bị | |
-| 12 | James Webb | HS-10 | 15/03 | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
 
-Sau đó đi tiếp theo hàng đợi phim: Viking, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…
+## Đợt 01/12/2026 (người dùng giao, làm theo thứ tự này)
+
+| # | Tàu | Cơ cấu mở ra | Trạng thái |
+|---|---|---|---|
+| 8 | BepiColombo (MPO + Mio + MTM) | chồng 3 module tách ra, động cơ ion, Sao Thủy bắt giữ nhẹ 2026 | xong 01/12 |
+| 13 | Apollo CSM Block I (Apollo 1) | khoang lái Block I, cửa sập mở vào trong, oxy tinh khiết 16,7 psi, vụ cháy 27/01/1967 | |
+| 14 | Solar Orbiter | tấm chắn nhiệt titan + lỗ quan sát có cửa, cánh tản nhiệt, nghiêng quỹ đạo nhờ Sao Kim | |
+| 9 | Venera 13 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
+| 10 | Magellan | radar khẩu độ tổng hợp quét bề mặt | |
+| 15 | Soyuz 37 + trạm Salyut 6 (Phạm Tuân 1980) | Soyuz 7K-T 3 khoang, ghép nối Salyut 6, phi hành gia Việt Nam đầu tiên | |
+| 16 | Mariner 4 | 21 ảnh Sao Hỏa đầu tiên, băng từ, cánh điều áp mặt trời | |
+| 17 | Viking 1 lander | vỏ chắn, dù, 3 động cơ 18 vòi, cần lấy mẫu, phòng thí nghiệm sinh học | |
+| 18 | Venera 7 | khoang cầu, dù rách, tín hiệu yếu đầu tiên từ bề mặt hành tinh khác | |
+| 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | |
+| 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
+
+Sau đó đi tiếp theo hàng đợi phim: Viking orbiter, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…
