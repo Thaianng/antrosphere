@@ -59,6 +59,8 @@ const LIST = {
   'starlink-v15': ['starlink.mjs', 'buildStarlink'],
   'starlink-v2mini': ['starlink.mjs', 'buildStarlinkV2Mini'],
   agena: ['agena.mjs', 'buildAgena'],
+  mir: ['mir.mjs', 'buildMir'],
+  'mir-1995': ['mir.mjs', 'buildMir1995'],
   'apollo-csm': ['apollo-csm.mjs', 'buildApolloCSM'],
   dsky: ['dsky.mjs', 'buildDSKY1202'],
 };
