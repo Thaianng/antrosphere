@@ -234,7 +234,7 @@ export function buildLM(opts = {}) {
     face(G.bays, 'EASEP bay (seismometer, laser reflector)', [ex, ez], 1, -1, 0.95, 1.0, 2.35, M.foilDark)
     anchor('easep', G.bays, ex + 0.1, 2.4, ez - 0.1)
     // the plaque on the forward leg strut
-    add(G.bays, 'Plaque ("We came in peace for all mankind")', new T.PlaneGeometry(0.23, 0.19), M.white, [0, 2.05, B + 0.95])
+    add(legs[0], 'Plaque ("We came in peace for all mankind")', new T.PlaneGeometry(0.23, 0.19), M.white, [0, 2.05, B + 0.95])
   }
   // landing radar antenna under the descent stage (aft)
   box(G.desc, 'Landing radar antenna', [-0.35, D0 - 0.12, -1.55], [0.35, D0, -1.0], M.black)

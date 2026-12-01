@@ -127,7 +127,7 @@ export function buildN1(opts = {}) {
   /** a tank wall (sphere) and its liquid */
   const sphereTank = (g, name, key, c, r, mat) => {
     add(g, name, new T.SphereGeometry(r, 64, 32), M.wallIn, [0, c, 0])
-    liquid(g, key, sphereProf(c, r - 0.04), mat)
+    liquid(g, key, sphereProf(c, r - 0.01), mat)
     // a support ring round the equator to the shell (the tanks hang inside a load-bearing shell)
     ring(g, name + ' support ring', r + 0.06, c, 0.07, M.frame)
   }
@@ -149,7 +149,7 @@ export function buildN1(opts = {}) {
   /** a conical shell with internal ring frames */
   const shell = (g, name, y0, y1, r0, r1, mat, frames = 0) => {
     add(g, name, new T.CylinderGeometry(r1, r0, y1 - y0, 160, 1, true), mat, [0, (y0 + y1) / 2, 0])
-    for (const y of range(y0, y1, frames + 1).slice(1, -1)) ring(g, name + ' frame', r0 + (r1 - r0) * (y - y0) / (y1 - y0) - 0.12, y, 0.08, M.frame, 128)
+    for (const y of range(y0, y1, frames + 1).slice(1, -1)) ring(g, name + ' frame', r0 + (r1 - r0) * (y - y0) / (y1 - y0) - 0.085, y, 0.08, M.frame, 128)
   }
   /** a propellant-line fairing down the outside of a cone: half-round, from (y0, r(y0)) to (y1, r(y1)) at azimuth az */
   const lineFairing = (g, name, az, y0, y1, rAt, rr) => {
@@ -167,13 +167,13 @@ export function buildN1(opts = {}) {
   const addEngine = (g, E, x, y, z, az, label) => {
     const e = new T.Group(); e.name = label; e.position.set(x, y, z); e.rotation.y = -az * D2R; g.add(e)
     const geo = E._geo ?? (E._geo = engineGeo(E))
-    const bell = new T.Mesh(geo.bell, M.bell); bell.castShadow = bell.receiveShadow = true; e.add(bell)
-    const inner = new T.Mesh(geo.inner, M.bellIn.clone()); e.add(inner)
+    const bell = new T.Mesh(geo.bell, M.bell); bell.name = label + ' bell'; bell.castShadow = bell.receiveShadow = true; e.add(bell)
+    const inner = new T.Mesh(geo.inner, M.bellIn.clone()); inner.name = label + ' bell, inside'; e.add(inner)
     // turbopump beside the chamber, and the starter's exhaust duct down the bell's side (outboard)
     const tp = new T.Mesh(E._tp ?? (E._tp = new T.CylinderGeometry(E.exit * 0.3, E.exit * 0.3, E.len * 0.34, 16)), M.engine)
-    tp.position.set(E.exit * 0.62, E.len * 0.86, 0); tp.castShadow = true; e.add(tp)
-    const du = new T.Mesh(E._du ?? (E._du = tubeGeo([E.exit * 0.62, E.len * 0.68, 0], [E.exit * 1.05, E.len * 0.05, 0], E.exit * 0.07, 8)), M.duct)
-    du.castShadow = true; e.add(du)
+    tp.name = 'Turbopump'; tp.position.set(E.exit * 0.62, E.len * 0.86, 0); tp.castShadow = true; e.add(tp)
+    const du = new T.Mesh(E._du ?? (E._du = tubeGeo([E.exit * 0.62, E.len * 0.72, 0], [E.exit * 1.02, E.len * 0.05, 0], E.exit * 0.07, 8)), M.duct)
+    du.name = 'Starter exhaust duct'; du.castShadow = true; e.add(du)
     e.userData.inner = inner
     return e
   }
@@ -290,15 +290,20 @@ export function buildN1(opts = {}) {
     const g = G.blokG
     const [y0, y1] = L.G
     add(g, 'Blok G skirt', new T.CylinderGeometry(L.rG, L.rG, 3.6, 96, 1, true), M.alu, [0, y0 + 1.8, 0])
+    // the thrust cone that seats Blok G on Block V's top frame, inside the fairing's base ring
+    add(g, 'Blok G thrust cone', lathe([[N1.V.r1 - 0.01, N1.V.top], [L.rG - 0.005, y0 + 0.35]], 128), M.alu)
+    // the kerosene toroid hangs from the skirt on six brackets
+    for (let k = 0; k < 6; k++) { const [x0, z0] = polar(1.3 + 0.48, 30 + 60 * k), [x1, z1] = polar(L.rG - 0.005, 30 + 60 * k); add(g, 'Toroid bracket', tubeGeo([x0, 64.25, z0], [x1, 64.25, z1], 0.04, 8), M.frame) }
     const c = 67.35, r = 1.85, ins = 0.9
     const prof = [...range(-Math.PI / 2, 0, 12).map((a) => [Math.cos(a) * r, c - ins / 2 + Math.sin(a) * r]), ...range(0, Math.PI / 2, 12).map((a) => [Math.cos(a) * r, c + ins / 2 + Math.sin(a) * r])]
     add(g, 'Blok G LOX tank (sphere + cylinder insert)', lathe(prof, 64), M.wallIn)
-    liquid(g, 'gLox', prof.map(([rr, y]) => [rr - 0.04, y]), M.lox)
+    liquid(g, 'gLox', prof.map(([rr, y]) => [rr - 0.01, y]), M.lox)
     add(g, 'Blok G kerosene toroid', new T.TorusGeometry(1.3, 0.5, 20, 64).rotateX(Math.PI / 2), M.wallIn, [0, 64.25, 0])
-    add(g, 'Kerosene (toroid)', new T.TorusGeometry(1.3, 0.46, 20, 64).rotateX(Math.PI / 2), M.ker, [0, 64.25, 0]).castShadow = false
+    add(g, 'Kerosene (toroid)', new T.TorusGeometry(1.3, 0.49, 20, 64).rotateX(Math.PI / 2), M.ker, [0, 64.25, 0]).castShadow = false
     const E = { exit: 0.55, len: 2.3 }
     add(g, 'NK-31 bell', engineGeo(E).bell, M.bell, [0, y0, 0])
     add(g, 'Blok G forward frame', new T.CylinderGeometry(L.rG, L.rG, 0.4, 96, 1, true), M.alu, [0, y1 - 0.2, 0])
+    add(g, 'G/D joint ring', lathe([[L.rG, y1 - 0.01], [L.rD - 0.005, L.D[0] + 0.03]], 128), M.frame)
     anchor('blokG', g, 0, 67.3, 0)
   }
   // ---- Blok D: LOX sphere wrapped in a cylindrical radiator, toroidal kerosene round the RD-58 [S RSW]
@@ -307,11 +312,15 @@ export function buildN1(opts = {}) {
     const [y0, y1] = L.D
     add(g, 'Blok D radiator (round the LOX sphere)', new T.CylinderGeometry(1.62, 1.62, 3.0, 96, 1, true), M.radiator, [0, 73.9, 0])
     add(g, 'Blok D LOX sphere', new T.SphereGeometry(1.45, 48, 24), M.wallIn, [0, 73.9, 0])
-    liquid(g, 'dLox', sphereProf(73.9, 1.41), M.lox)
+    add(g, 'LOX sphere support cone', lathe([[L.rD - 0.005, y0 + 1.19], [1.04, 72.87]], 96), M.frame)
+    for (let k = 0; k < 8; k++) { const [x0, z0] = polar(1.44, 22.5 + 45 * k), [x1, z1] = polar(1.615, 22.5 + 45 * k); add(g, 'Radiator standoff', tubeGeo([x0, 73.9, z0], [x1, 73.9, z1], 0.035, 8), M.frame) }
+    for (let k = 0; k < 6; k++) { const [x0, z0] = polar(1.15 + 0.41, 60 * k), [x1, z1] = polar(L.rD - 0.005, 60 * k); add(g, 'Toroid bracket', tubeGeo([x0, 71.15, z0], [x1, 71.15, z1], 0.035, 8), M.frame) }
+    liquid(g, 'dLox', sphereProf(73.9, 1.44), M.lox)
     add(g, 'Blok D kerosene toroid', new T.TorusGeometry(1.15, 0.42, 20, 64).rotateX(Math.PI / 2), M.wallIn, [0, 71.15, 0])
-    add(g, 'Kerosene (toroid)', new T.TorusGeometry(1.15, 0.38, 20, 64).rotateX(Math.PI / 2), M.ker, [0, 71.15, 0]).castShadow = false
+    add(g, 'Kerosene (toroid)', new T.TorusGeometry(1.15, 0.41, 20, 64).rotateX(Math.PI / 2), M.ker, [0, 71.15, 0]).castShadow = false
     const E = { exit: 0.4, len: 1.8 }
     add(g, 'RD-58 bell', engineGeo(E).bell, M.bell, [0, y0 + 0.05, 0]).rotation.z = 3 * D2R
+    add(g, 'RD-58 thrust mount', new T.CylinderGeometry(0.13, 0.11, 72.48 - (y0 + 0.05 + E.len - 0.04), 16), M.frame, [0, (72.48 + y0 + 0.05 + E.len - 0.04) / 2, 0])
     // two SOZ ullage pods [S]
     for (const s of [-1, 1]) add(g, 'SOZ ullage pod', new T.CapsuleGeometry(0.16, 0.6, 6, 12), M.dark, [s * 1.72, 71.6, 0])
     add(g, 'Blok D frame', new T.CylinderGeometry(L.rD, L.rD, 1.2, 96, 1, true), M.alu, [0, y0 + 0.6, 0])
@@ -359,20 +368,24 @@ export function buildN1(opts = {}) {
     for (const az of [20, 140, 260]) add(lk, 'Battery', new T.BoxGeometry(0.35, 0.3, 0.22), M.dark, ((p) => [p[0], 1.45, p[1]])(polar(1.1, az))).rotation.y = -az * D2R
     for (const az of [100, 300]) {
       const [x, z] = polar(1.2, az)
-      add(lk, 'Dish antenna mast', tubeGeo([x * 0.85, 1.9, z * 0.85], [x * 1.25, 2.35, z * 1.25], 0.02, 6), M.alu)
-      const d = add(lk, 'Dish antenna', new T.SphereGeometry(0.22, 20, 8, 0, Math.PI * 2, 0, 0.9), M.honey, [x * 1.25, 2.4, z * 1.25])
+      add(lk, 'Dish antenna mast', tubeGeo([x * 0.81, 1.9, z * 0.81], [x * 1.25, 2.35, z * 1.25], 0.02, 6), M.alu)
+      const d = add(lk, 'Dish antenna', new T.SphereGeometry(0.22, 20, 8, 0, Math.PI * 2, 0, 0.9), M.honey)
       d.rotation.z = 0.6
+      // the dish's back (its cap's pole) sits on the mast's end
+      d.position.set(x * 1.25, 2.35, z * 1.25).addScaledVector(new T.Vector3(0, 1, 0).applyEuler(d.rotation), -0.215)
     }
     for (let i = 0; i < 6; i++) add(lk, 'Ladder rung', new T.BoxGeometry(0.4, 0.03, 0.03), M.ladder, [0, 0.35 + i * 0.3, 1.02 - i * 0.015])
     for (const s of [-1, 1]) add(lk, 'Ladder rail', tubeGeo([s * 0.2, 0.2, 1.05], [s * 0.2, 1.95, 0.98], 0.02, 6), M.ladder)
     add(lk, 'Science box (105 kg)', new T.BoxGeometry(0.45, 0.35, 0.3), M.goldDark, [-0.95, 1.95, -0.45])
     // Blok Ye: the RD-858 main bell between two RD-859 backup nozzles, the toroidal N2O4 tank round them, UDMH above
     add(lk, 'RD-858 bell (main)', lathe([[0.3, 1.55], [0.18, 1.95], [0.1, 2.2], [0.14, 2.35]], 24), M.bell)
+    add(lk, 'RD-858 mount', new T.CylinderGeometry(0.12, 0.13, 0.32, 16), M.alu, [0, 2.48, 0])
     for (const s of [-1, 1]) add(lk, 'RD-859 backup chamber', lathe([[0.13, 1.75], [0.08, 1.98], [0.05, 2.15], [0.07, 2.3]], 16), M.bell, [s * 0.46, 0, 0])
     add(lk, 'Blok Ye N2O4 toroid', new T.TorusGeometry(0.7, 0.3, 16, 48).rotateX(Math.PI / 2), M.wallIn, [0, 2.45, 0])
-    add(lk, 'N2O4', new T.TorusGeometry(0.7, 0.27, 16, 48).rotateX(Math.PI / 2), M.hyper, [0, 2.45, 0]).castShadow = false
+    add(lk, 'N2O4', new T.TorusGeometry(0.7, 0.29, 16, 48).rotateX(Math.PI / 2), M.hyper, [0, 2.45, 0]).castShadow = false
     add(lk, 'Blok Ye UDMH tank', lathe([[0.01, 2.62], [0.45, 2.7], [0.55, 2.95], [0.4, 3.12], [0.01, 3.18]], 32), M.udmh)
     add(lk, 'Blok Ye frame', new T.CylinderGeometry(1.19, 1.12, 0.5, 48, 1, true), M.goldDark, [0, 2.5, 0])
+    add(lk, 'Blok Ye mounting deck', new T.RingGeometry(0.76, 1.125, 48).rotateX(-Math.PI / 2), M.goldDark, [0, 2.265, 0])
     // LVA cabin: near-sphere 2.3 m, oval hatch, side bubble; attitude block on top; Kontakt plate (108 cells)
     const cab = add(lk, 'LVA cabin (one cosmonaut, 5 m³)', new T.SphereGeometry(1.15, 64, 32), M.cabin, [0, 3.72, 0])
     cab.scale.set(1, 0.92, 1)
@@ -405,6 +418,7 @@ export function buildN1(opts = {}) {
     const [y0, y1] = L.lok
     add(g, 'Blok I skirt (5D51, fuel cells)', new T.CylinderGeometry(1.41, 1.53, 0.8, 64, 1, true), M.lokGrey, [0, y0 + 0.4, 0])
     add(g, 'Blok I engine', lathe([[0.32, y0 + 0.05], [0.16, y0 + 0.45], [0.2, y0 + 0.7]], 24), M.bell)
+    add(g, 'Blok I engine mount', new T.CylinderGeometry(0.19, 0.2, 0.14, 24), M.lokGrey, [0, y0 + 0.75, 0])
     add(g, 'Instrument-aggregate compartment', new T.CylinderGeometry(1.36, 1.41, 2.2, 64, 1), M.lokGreen, [0, y0 + 1.9, 0])
     for (let k = 0; k < 24; k++) add(g, 'Radiator stripe', new T.BoxGeometry(0.06, 2.1, 0.02), M.lokGrey, ((p) => [p[0], y0 + 1.9, p[1]])(polar(1.39, k * 15))).rotation.y = -k * 15 * D2R
     add(g, 'Descent module (2 crew)', lathe([[1.08, y0 + 3.0], [1.02, y0 + 3.6], [0.78, y0 + 4.5], [0.45, y0 + 5.15], [0.01, y0 + 5.2]], 48), M.dm)

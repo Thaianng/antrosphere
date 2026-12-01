@@ -177,7 +177,7 @@ export function buildSaturnV(opts = {}) {
     add(g, 'S-IC LOX tank wall', lathe(lx), M.wallIn)
     liquid(g, 'sicLox', lx, M.lox)
     // anti-slosh ring baffles in the LOX tank
-    for (const y of range(S.lox.cyl[0] + 1.2, S.lox.cyl[1] - 1.0, 6)) ring(g, 'LOX ring baffle', R - 0.35, y, 0.06, M.alu)
+    for (const y of range(S.lox.cyl[0] + 1.2, S.lox.cyl[1] - 1.0, 6)) ring(g, 'LOX ring baffle', R - 0.105, y, 0.06, M.alu)
     // five LOX tunnels from the LOX aft dome down through the kerosene to the engines
     for (const [x, z] of [[0, 0], ...DIAG.map((a) => polar(3.0, a))]) {
       tube(g, 'LOX tunnel (Ø 0.66 m) through the RP-1 tank', [x, S.lox.apex + 0.6 + 0.08 * Math.hypot(x, z), z], [x, S.rp1.apex + 0.2, z], 0.33, M.alu, 16)
@@ -185,7 +185,7 @@ export function buildSaturnV(opts = {}) {
       tube(g, 'LOX suction duct', [x, S.rp1.apex + 0.3, z], [ex * 0.9, S.gimbal + 0.4, ez * 0.9], 0.25, M.alu, 12)
     }
     // four helium bottles on the LOX baffles (pressurise the RP-1 tank)
-    for (const az of [0, 90, 180, 270]) { const [x, z] = polar(3.6, az); add(g, 'Helium bottle', new T.CapsuleGeometry(0.42, 1.4, 6, 16), M.steel, [x, 33.0, z]) }
+    for (const az of [0, 90, 180, 270]) { const [x, z] = polar(3.6, az); add(g, 'Helium bottle', new T.CapsuleGeometry(0.42, 1.4, 6, 16), M.steel, [x, 33.0, z]); for (const dy of [-0.5, 0.5]) { const [x0, z0] = polar(3.6 + 0.4, az), [x1, z1] = polar(R - 0.045, az); tube(g, 'Helium bottle mount', [x0, 33.0 + dy, z0], [x1, 33.0 + dy, z1], 0.05, M.alu, 8) } }
     // engine fairings: a pod over each outboard engine, pointed into the skin at the top, flared at the bottom
     for (const az of DIAG) {
       const [x, z] = polar(S.out + 0.35, az)
@@ -293,7 +293,7 @@ export function buildSaturnV(opts = {}) {
     for (let i = 1; i < 6; i++) ring(g, 'LH2 tank cylinder joint', R - 0.04, S2.lh2.cyl[0] + i * 2.4 + 0.3, 0.04, M.alu)
     // thrust cone from the aft skirt to the engine beam, J-2 gimbal plane at 47.38
     const gim = S2.j2exit + SV.j2.len
-    add(g, 'S-II thrust structure (cone)', lathe([[R - 0.02, S2.base + 0.2], [3.5, gim + 0.35]], 64), M.alu)
+    add(g, 'S-II thrust structure (cone)', lathe([[R - 0.005, S2.base + 0.2], [3.5, gim + 0.35]], 64), M.alu)
     add(g, 'Engine beam', new T.CylinderGeometry(3.4, 3.4, 0.25, 64), M.alu, [0, gim + 0.15, 0])
     add(g, 'S-II heat shield', new T.CircleGeometry(R - 0.02, 96).rotateX(Math.PI / 2), M.shield, [0, S2.base + 0.05, 0])
     // systems tunnel down the outside
@@ -326,11 +326,12 @@ export function buildSaturnV(opts = {}) {
     const bell = range(0, 1, 20).map((u) => [J.rThroat + (J.rExit - J.rThroat) * (1 - (1 - u) ** 1.8), yt + (ye - yt) * u])
     add(e, 'J-2 chamber and tube-wall bell (ε 27.5)', latheDown([[0.22, 0], [J.rCh, -0.35], [J.rCh * 0.9, -0.6], ...bell], 48), M.j2)
     add(e, 'J-2 bell inside', latheDown([[J.rCh - 0.03, -0.4], ...bell.map(([r, y]) => [Math.max(0.02, r - 0.025), y])], 48), glow)
-    ring(e, 'Hatband', J.rExit * 0.78, ye + 0.75, 0.03, M.j2)
+    { const yh = ye + 0.75; let rh = J.rExit; for (let i = 1; i < bell.length; i++) { const [r0, y0] = bell[i - 1], [r1, y1] = bell[i]; if ((yh - y0) * (yh - y1) <= 0 && y1 !== y0) rh = r0 + (r1 - r0) * (yh - y0) / (y1 - y0) }
+      ring(e, 'Hatband', rh + 0.02, yh, 0.03, M.j2) }
     ring(e, 'Exit ring', J.rExit, ye + 0.01, 0.03, M.steel)
     // the two turbopumps (LOX and LH2) on either side of the chamber
-    add(e, 'J-2 LH2 turbopump', new T.CylinderGeometry(0.2, 0.2, 0.7, 16), M.steel, [0.55, -0.45, 0])
-    add(e, 'J-2 LOX turbopump', new T.CylinderGeometry(0.17, 0.17, 0.5, 16), M.steel, [-0.5, -0.4, 0.1])
+    add(e, 'J-2 LH2 turbopump', new T.CylinderGeometry(0.2, 0.2, 0.7, 16), M.steel, [0.44, -0.45, 0])
+    add(e, 'J-2 LOX turbopump', new T.CylinderGeometry(0.17, 0.17, 0.5, 16), M.steel, [-0.41, -0.4, 0.1])
     add(e, 'Gimbal and injector', new T.CylinderGeometry(0.25, 0.3, 0.25, 24), M.dark, [0, 0.05, 0])
     return e
   }
@@ -359,13 +360,14 @@ export function buildSaturnV(opts = {}) {
     add(g, 'S-IVB tank wall', lathe([[ri, S4.tank[0]], ...fwdP]), M.wallIn)
     liquid(g, 'sivbLh2', [...bulkP.slice().reverse(), ...fwdP], M.lh2)
     // conical thrust structure on the aft dome
-    add(g, 'S-IVB thrust structure', lathe([[2.2, S4.aftApex + 0.5], [0.7, S4.j2gimbal + 0.05]], 48), M.alu)
+    { const yt = S4.aftApex + 0.5; let rt = 2.2; for (let i = 1; i < aft.length; i++) { const [r0, y0] = aft[i - 1], [r1, y1] = aft[i]; if ((yt - y0) * (yt - y1) <= 0 && y1 !== y0) rt = r0 + (r1 - r0) * (yt - y0) / (y1 - y0) }
+      add(g, 'S-IVB thrust structure', lathe([[rt - 0.005, yt], [0.7, S4.j2gimbal + 0.05]], 48), M.alu) }
     engines.j24 = j2(g, 0, 0, S4.j2gimbal, M.j24in, 'J-2 (S-IVB)')
     // two APS modules (between the fins' azimuths, pitch plane) and two ullage motors on the aft skirt
     for (const az of [0, 180]) {
       const [x, z] = polar(R3 + 0.35, az)
       const aps = add(g, 'APS module (attitude control)', new T.CylinderGeometry(0.62, 0.7, 1.6, 24, 1, false, -Math.PI / 2, Math.PI), M.white, [x - Math.cos(az * D2R) * 0.35, 73.5, z])
-      aps.rotation.y = -az * D2R - Math.PI / 2
+      aps.rotation.y = Math.PI / 2 - az * D2R
       add(g, 'APS nozzles', new T.BoxGeometry(0.3, 0.3, 0.3), M.dark, [x + Math.cos(az * D2R) * 0.25, 73.0, z])
     }
     for (const az of [90, 270]) {
@@ -382,7 +384,7 @@ export function buildSaturnV(opts = {}) {
     ring(g, 'IU/S-IVB joint', R3 + 0.01, SV.iu[0], 0.03, M.dark)
     for (let i = 0; i < 18; i++) {
       const a = i / 18 * 360 + 5
-      const [x, z] = polar(R3 - 0.32, a)
+      const [x, z] = polar(R3 - 0.258, a)
       const b = add(g, 'IU equipment (computer, ST-124 platform, telemetry)', new T.BoxGeometry(0.5, 0.6, 0.45), i % 3 ? M.dark : M.gold, [x, 85.22, z])
       b.rotation.y = -a * D2R
     }
@@ -463,10 +465,10 @@ export function buildSaturnV(opts = {}) {
     }
     // inside: the central cylinder with the two helium spheres, four SPS tanks around it, fuel cells
     add(g, 'SM centre section', new T.CylinderGeometry(0.56, 0.56, A.top - A.base - 0.1, 32, 1, true), M.alu, [0, (A.top + A.base) / 2, 0])
-    for (const y of [A.base + 1.0, A.top - 1.0]) add(g, 'Helium sphere', new T.SphereGeometry(0.46, 24, 12), M.steel, [0, y, 0])
+    for (const y of [A.base + 1.0, A.top - 1.0]) { add(g, 'Helium sphere', new T.SphereGeometry(0.46, 24, 12), M.steel, [0, y, 0]); ring(g, 'Helium sphere mount ring', 0.51, y, 0.05, M.alu) }
     for (const [az, n] of [[30, 'SPS oxidizer tank'], [110, 'SPS fuel tank'], [210, 'SPS oxidizer tank'], [290, 'SPS fuel tank']]) {
       const [x, z] = polar(1.3, az)
-      add(g, n, new T.CapsuleGeometry(0.5, A.top - A.base - 1.4, 6, 20), az % 180 === 30 ? M.alu : M.steel, [x, (A.top + A.base) / 2, z])
+      add(g, n, new T.CapsuleGeometry(0.5, A.top - A.base - 1.0, 6, 20), az % 180 === 30 ? M.alu : M.steel, [x, (A.top + A.base) / 2, z])
     }
     for (let i = 0; i < 3; i++) { const [x, z] = polar(1.45, 160 + i * 14); add(g, 'Fuel cell', new T.CylinderGeometry(0.22, 0.22, 1.1, 16), M.gold, [x, A.top - 0.8, z]) }
     // SPS: the engine on the centre section, the 2.97 m bell down into the SLA, over the LM's docking tunnel
@@ -485,7 +487,7 @@ export function buildSaturnV(opts = {}) {
     add(g, 'Docking probe', new T.CylinderGeometry(0.05, 0.08, 0.7, 12), M.steel, [0, C.apex + 0.3, 0])
     add(g, 'Probe head', new T.SphereGeometry(0.07, 12, 8), M.steel, [0, C.apex + 0.66, 0])
     // inside: the three couches (seen in the section)
-    for (const s of [-0.62, 0, 0.62]) add(g, 'Crew couch', new T.BoxGeometry(0.55, 0.12, 1.7), M.gold, [s, C.base + 0.75, 0.15]).rotation.x = -0.35
+    for (const s of [-0.62, 0, 0.62]) { add(g, 'Crew couch', new T.BoxGeometry(0.55, 0.12, 1.7), M.gold, [s, C.base + 0.75, 0.15]).rotation.x = -0.35; tube(g, 'Couch strut', [s, C.base + 0.72, 0.15], [s, C.base - 0.22, 0.15], 0.035, M.alu, 8) }
     anchor('csm', g, A.r * 0.72, 96.5, A.r * 0.72)
     anchor('cm', g, 0.9, 99.9, 0.9)
     anchor('sps', g, 0.9, 92.4, 0.3)

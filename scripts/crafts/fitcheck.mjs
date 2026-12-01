@@ -1,9 +1,12 @@
 // Fit check for a craft builder: finds parts that float (touch nothing) or stand off from what they sit on.
 //   node scripts/crafts/fitcheck.mjs <builder.mjs> <exportName> [tol_m=0.012] [spacing_m=0.01]
-// Every mesh's surface is sampled every `spacing` metres (world space); a part whose nearest sample on any other part
-// is farther than tol is reported with that gap and the neighbour. Parts in one rigid group still count as separate
-// parts, so a bolt that floats a centimetre off its plate shows up. Runs without a DOM (finish() and canvas textures
-// skip). Limits: a part buried inside another (no surfaces within tol) reads as "not touching" — check those by eye.
+// Every mesh's surface is sampled (about every `spacing` metres, at most ~60k points a part); each sample is measured
+// against the real triangles of every other part near it (a coarse grid of triangles, exact point-triangle distance), so
+// a big shell counts as touching wherever its surface is, however coarse its samples. Contact is symmetric: when a small
+// part touches a shell, the shell touches it too. A part with no other part within tol is reported with its nearest
+// neighbour and the gap. Parts in one rigid group still count as separate parts, so a bolt that floats a centimetre off
+// its plate shows up. Runs without a DOM (finish() and canvas textures skip). Limits: a part buried wholly inside
+// another (no surfaces within tol) reads as "not touching" — check those by eye.
 // Report-only: a part meant to stand free (a plume, a beam, a label anchor) can be listed in SKIP below.
 import * as T from 'three';
 import path from 'node:path';
@@ -25,92 +28,97 @@ root.traverse((o) => {
   if (o.material?.isShaderMaterial || o.material?.transparent && o.material.opacity < 0.2) return;
   parts.push(o);
 });
-// surface samples per part
-const A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), P = new T.Vector3();
-const samples = parts.map((o) => {
-  const g = o.geometry;
-  // big parts (a rocket stage) sample coarser: at most ~1/400 of their size between samples, never finer than sp
-  const size = new T.Box3().setFromObject(o).getSize(new T.Vector3()).length();
-  const spo = Math.max(sp, size / 400);
-  const pos = g.attributes.position;
-  const idx = g.index;
+
+// world-space triangles per part: Float64Array of 9 per triangle
+const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), P = new T.Vector3();
+const tris = parts.map((o) => {
+  const g = o.geometry, pos = g.attributes.position, idx = g.index;
   const n = idx ? idx.count / 3 : pos.count / 3;
+  const t = new Float64Array(n * 9);
+  for (let i = 0; i < n; i++) {
+    const v = [idx ? idx.getX(3 * i) : 3 * i, idx ? idx.getX(3 * i + 1) : 3 * i + 1, idx ? idx.getX(3 * i + 2) : 3 * i + 2];
+    v.forEach((vi, k) => { P.fromBufferAttribute(pos, vi).applyMatrix4(o.matrixWorld); t[9 * i + 3 * k] = P.x; t[9 * i + 3 * k + 1] = P.y; t[9 * i + 3 * k + 2] = P.z })
+  }
+  return t;
+});
+
+// a coarse grid of triangles (each triangle in every cell its bounds overlap, grown by tol)
+const cell = 0.25;
+const grid = new Map();
+const ck = (x, y, z) => `${x},${y},${z}`;
+tris.forEach((t, pi) => {
+  for (let i = 0; i < t.length; i += 9) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { const v = t[i + 3 * k + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v }
+    const c0 = lo.map((v) => Math.floor((v - tol) / cell)), c1 = hi.map((v) => Math.floor((v + tol) / cell));
+    for (let x = c0[0]; x <= c1[0]; x++) for (let y = c0[1]; y <= c1[1]; y++) for (let z = c0[2]; z <= c1[2]; z++) {
+      const key = ck(x, y, z);
+      let l = grid.get(key);
+      if (!l) grid.set(key, (l = []));
+      l.push(pi, i);
+    }
+  }
+});
+
+const tri = new T.Triangle(), Q = new T.Vector3();
+const distTo = (t, i, p) => {
+  tri.a.set(t[i], t[i + 1], t[i + 2]); tri.b.set(t[i + 3], t[i + 4], t[i + 5]); tri.c.set(t[i + 6], t[i + 7], t[i + 8]);
+  tri.closestPointToPoint(p, Q);
+  return Q.distanceTo(p);
+};
+
+// surface samples of one part (barycentric grid per triangle), at most ~60k
+function samplesOf(pi) {
+  const t = tris[pi];
+  let area = 0;
+  for (let i = 0; i < t.length; i += 9) {
+    A.set(t[i], t[i + 1], t[i + 2]); B.set(t[i + 3], t[i + 4], t[i + 5]); C.set(t[i + 6], t[i + 7], t[i + 8]);
+    area += B.clone().sub(A).cross(C.clone().sub(A)).length() / 2;
+  }
+  const spo = Math.max(sp, Math.sqrt(area / 60000));
   const pts = [];
-  for (let t = 0; t < n; t++) {
-    const ia = idx ? idx.getX(3 * t) : 3 * t, ib = idx ? idx.getX(3 * t + 1) : 3 * t + 1, ic = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
-    A.fromBufferAttribute(pos, ia).applyMatrix4(o.matrixWorld);
-    B.fromBufferAttribute(pos, ib).applyMatrix4(o.matrixWorld);
-    Cc.fromBufferAttribute(pos, ic).applyMatrix4(o.matrixWorld);
-    const L = Math.max(A.distanceTo(B), B.distanceTo(Cc), Cc.distanceTo(A));
-    const k = Math.min(400, Math.max(1, Math.ceil(L / spo)));
-    for (let i = 0; i <= k; i++)
-      for (let j = 0; j <= k - i; j++) {
-        const u = i / k, v = j / k;
-        P.copy(A).multiplyScalar(1 - u - v).addScaledVector(B, u).addScaledVector(Cc, v);
-        pts.push(P.x, P.y, P.z);
-      }
+  for (let i = 0; i < t.length; i += 9) {
+    A.set(t[i], t[i + 1], t[i + 2]); B.set(t[i + 3], t[i + 4], t[i + 5]); C.set(t[i + 6], t[i + 7], t[i + 8]);
+    const L = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A));
+    const k = Math.min(200, Math.max(1, Math.ceil(L / spo)));
+    for (let a = 0; a <= k; a++) for (let b = 0; b <= k - a; b++) {
+      const u = a / k, v = b / k;
+      pts.push(A.x * (1 - u - v) + B.x * u + C.x * v, A.y * (1 - u - v) + B.y * u + C.y * v, A.z * (1 - u - v) + B.z * u + C.z * v);
+    }
   }
   return pts;
-});
-// a hash grid of every sample, tagged with its part
-const cell = Math.max(tol, sp) * 1.01;
-const grid = new Map();
-const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
-samples.forEach((pts, pi) => {
-  for (let i = 0; i < pts.length; i += 3) {
-    const k = key(pts[i], pts[i + 1], pts[i + 2]);
-    let c = grid.get(k);
-    if (!c) grid.set(k, (c = []));
-    c.push(pi, i);
+}
+
+// which parts each part touches (symmetric)
+const touch = parts.map(() => new Set());
+const near = parts.map(() => ({d: Infinity, who: -1}));
+parts.forEach((o, pi) => {
+  const pts = samplesOf(pi);
+  for (let s = 0; s < pts.length; s += 3) {
+    P.set(pts[s], pts[s + 1], pts[s + 2]);
+    const l = grid.get(ck(Math.floor(P.x / cell), Math.floor(P.y / cell), Math.floor(P.z / cell)));
+    if (!l) continue;
+    for (let q = 0; q < l.length; q += 2) {
+      const qi = l[q];
+      if (qi === pi || touch[pi].has(qi)) continue;
+      const d = distTo(tris[qi], l[q + 1], P);
+      if (d <= tol) { touch[pi].add(qi); touch[qi].add(pi) }
+      else if (d < near[pi].d) near[pi] = {d, who: qi};
+    }
   }
 });
-const touches = (pi) => {
-  const pts = samples[pi];
-  for (let i = 0; i < pts.length; i += 3) {
-    const x = pts[i], y = pts[i + 1], z = pts[i + 2];
-    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++)
-        for (let c = -1; c <= 1; c++) {
-          const list = grid.get(`${cx + a},${cy + b},${cz + c}`);
-          if (!list) continue;
-          for (let q = 0; q < list.length; q += 2) {
-            if (list[q] === pi) continue;
-            const o = samples[list[q]], j = list[q + 1];
-            if ((o[j] - x) ** 2 + (o[j + 1] - y) ** 2 + (o[j + 2] - z) ** 2 <= tol * tol) return true;
-          }
-        }
-  }
-  return false;
-};
-// for the ones that do not touch: the nearest other part (coarse: every 7th sample)
-const nearest = (pi) => {
-  let best = Infinity, who = -1;
-  const pts = samples[pi];
-  const si = 3 * Math.max(1, Math.floor(pts.length / 3 / 600));
-  for (let qi = 0; qi < samples.length; qi++) {
-    if (qi === pi) continue;
-    const o = samples[qi];
-    const sj = 3 * Math.max(1, Math.floor(o.length / 3 / 600));
-    for (let i = 0; i < pts.length; i += si)
-      for (let j = 0; j < o.length; j += sj) {
-        const d = (o[j] - pts[i]) ** 2 + (o[j + 1] - pts[i + 1]) ** 2 + (o[j + 2] - pts[i + 2]) ** 2;
-        if (d < best) { best = d; who = qi; }
-      }
-  }
-  return [Math.sqrt(best), who];
-};
+
 const bad = [];
 parts.forEach((o, pi) => {
-  if (touches(pi)) return;
-  const [d, w] = nearest(pi);
+  if (touch[pi].size) return;
   const c = new T.Box3().setFromObject(o).getCenter(new T.Vector3());
-  bad.push({name: o.name || '(unnamed)', d, near: w >= 0 ? parts[w].name : '-', at: c});
+  const {d, who} = near[pi];
+  bad.push({name: o.name || '(unnamed)', d, near: who >= 0 ? parts[who].name : '- (nothing within 25 cm)', at: c});
 });
-console.log(`${parts.length} parts, ${samples.reduce((a, s) => a + s.length / 3, 0)} samples, ${bad.length} not touching (tol ${tol * 100} cm)`);
+console.log(`${parts.length} parts, ${bad.length} not touching (tol ${tol * 100} cm)`);
 const seen = new Map();
 for (const b of bad) {
-  const k = `${b.name} — ≈${(b.d * 100).toFixed(1)} cm from ${b.near}`;
+  const k = `${b.name} — ${isFinite(b.d) ? '≈' + (b.d * 100).toFixed(1) + ' cm' : '>25 cm'} from ${b.near}`;
   if (!seen.has(k)) seen.set(k, {n: 0, at: b.at});
   seen.get(k).n++;
 }
