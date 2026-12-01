@@ -97,10 +97,10 @@ export function buildSputnik(opts = {}) {
     for (const a of [0, 120, 240]) tube(G.inside, 'Bracket strut', [0, 0.2, 0], [Math.cos(a * D2R) * 0.12, Math.sqrt(R * R - 0.12 ** 2) - 0.02, Math.sin(a * D2R) * 0.12], 0.006, M.dark)
     // fan and diffuser in the rear half, blowing the nitrogen along the shell
     add(G.inside, 'Fan duct', new T.CylinderGeometry(0.045, 0.045, 0.05, 24), M.fan, [0, -0.2, 0])
-    add(G.inside, 'Diffuser cone', new T.CylinderGeometry(0.1, 0.045, 0.035, 32, 1, true), M.fan, [0, -0.24, 0]).material = M.fan
+    add(G.inside, 'Diffuser cone', new T.CylinderGeometry(0.045, 0.1, 0.035, 32, 1, true), M.fan, [0, -0.24, 0]).material = M.fan
     const fan = new T.Group(); fan.position.set(0, -0.2, 0); G.inside.add(fan)
     for (let i = 0; i < 5; i++) add(fan, 'Fan blade', new T.BoxGeometry(0.075, 0.004, 0.018).rotateX(0.5).translate(0.038, 0, 0), M.fan).rotation.y = i * 72 * D2R
-    add(G.inside, 'DTK-34 thermal switch', new T.CylinderGeometry(0.018, 0.018, 0.04, 16), M.copper, [0.08, 0.2, 0.05])
+    add(G.inside, 'DTK-34 thermal switch', new T.CylinderGeometry(0.018, 0.018, 0.04, 16), M.copper, [0.03, 0.01 + ty / 2 + 0.019, 0.03])
     add(G.inside, 'Barometric switch', new T.CylinderGeometry(0.02, 0.02, 0.025, 16), M.copper, [-0.08, 0.19, -0.04])
     // cables from the packs to the transmitter and on to the four antenna roots
     for (const p of PS1.antennas) {

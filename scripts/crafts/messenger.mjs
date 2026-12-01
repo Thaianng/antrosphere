@@ -308,6 +308,7 @@ export function buildMessenger(opts = {}) {
     tanks.ft2 = mk('Fuel tank 2 (N2H4)', -dx, -dz)
     tanks.aux = new T.Group(); tanks.aux.name = 'Auxiliary fuel tank (refillable)'; tanks.aux.position.set(-0.46, 0.66, 0.3); g.add(tanks.aux)
     add(tanks.aux, 'Auxiliary fuel tank shell', new T.SphereGeometry(0.15, 32, 16), M.tank)
+    for (const dy of [-0.06, 0.06]) tube(g, 'Auxiliary tank mounting strut', [-0.46 - 0.13, 0.66 + dy, 0.3], [-hx + 0.004, 0.66 + dy, 0.3], 0.016, M.thr, 8)
     tanks.he = new T.Group(); tanks.he.name = 'Helium pressurant tank'; tanks.he.position.set(0.44, 0.68, -0.34); g.add(tanks.he)
     add(tanks.he, 'Helium tank shell', new T.SphereGeometry(0.2, 32, 16), M.he)
     // plumbing between the tanks (a few visible lines under the top deck)
@@ -342,8 +343,10 @@ export function buildMessenger(opts = {}) {
     }
     // S1, S2 on the back face (exhaust -z: delta-v toward the Sun)
     for (const sx of [-1, 1]) thr(g, `S thruster (4.4 N) ${sx > 0 ? 'S1' : 'S2'}`, [sx * 0.35, 0.2, -hz - 0.03], [0, 0, -1], 0.012)
+    for (const sx of [-1, 1]) tube(g, 'S thruster valve', [sx * 0.35, 0.2, -hz + 0.03], [sx * 0.35, 0.2, -hz - 0.018], 0.013, M.thr, 10)
     // P1, P2 behind the shade (exhaust +z through the cloth)
     for (const sx of [-1, 1]) thr(g, `P thruster (4.4 N) ${sx > 0 ? 'P1' : 'P2'}`, [sx * 0.3, -0.35, hz + 0.03], [0, 0, 1], 0.012)
+    for (const sx of [-1, 1]) tube(g, 'P thruster valve', [sx * 0.3, -0.35, hz - 0.03], [sx * 0.3, -0.35, hz + 0.018], 0.013, M.thr, 10)
     tanks.thrusters = thrusters
     anchor('lva', g, 0, hy + 0.4, 0)
     anchor('ot', tanks.ot, 0, 0.35, 0)

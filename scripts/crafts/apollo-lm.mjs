@@ -145,6 +145,8 @@ export function buildLM(opts = {}) {
     // supercritical helium (double-walled sphere) and the ambient helium bottle, in quad III
     add(G.tanks, 'Supercritical helium tank (double-walled)', new T.SphereGeometry(0.30, 24, 16), M.ti, [-1.15, 2.35, -1.15])
     add(G.tanks, 'Ambient helium bottle', new T.SphereGeometry(0.16, 16, 12), M.ti, [-1.05, 1.75, -1.32])
+    { const d = Math.SQRT1_2; tube(G.tanks, 'Helium tank mount', [-1.15 - 0.27 * d, 2.35, -1.15 - 0.27 * d], [-1.15 - 0.37 * d, 2.35, -1.15 - 0.37 * d], 0.05, M.steel, 12) }
+    tube(G.tanks, 'Helium bottle strut', [-1.05, 1.75, -1.32], [-1.15, 2.35, -1.15], 0.03, M.steel, 8)
     anchor('he', G.tanks, -1.15, 2.4, -1.15)
   }
 
@@ -160,7 +162,7 @@ export function buildLM(opts = {}) {
     const geo = lathe(pts.map(([r, y]) => [r, y - gimbal]), 64)
     add(dpsBell, 'Descent engine (DPS): chamber and columbium extension', geo, M.nozzle)
     add(dpsBell, 'DPS nozzle, inside', lathe(pts.map(([r, y]) => [Math.max(0, r - 0.01), y - gimbal]), 64), M.nozzleIn)
-    add(dpsBell, 'Gimbal ring', new T.TorusGeometry(0.3, 0.03, 8, 48).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
+    add(dpsBell, 'Gimbal ring', new T.TorusGeometry(0.27, 0.03, 8, 48).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
     add(dpsBell, 'Throttle valve / injector', new T.CylinderGeometry(0.16, 0.2, 0.22, 24), M.steel, [0, 0.24, 0])
     anchor('dps', dpsBell, 0.55, exit + 0.35 - gimbal, 0.0)
     anchor('dpsTop', dpsBell, 0.2, 0.15, 0.0)
@@ -189,6 +191,7 @@ export function buildLM(opts = {}) {
       tube(g, 'Secondary strut', at(B - 0.05, D0 + 0.05, W), low, 0.04, M.silver)
       tube(g, 'Deployment truss', at(B, D0 + 0.55, 0), low, 0.03, M.foil)
       // footpad: 0.94 m dish, aluminium honeycomb between spun skins
+      add(g, 'Footpad ball joint', new T.SphereGeometry(0.075, 16, 12), M.silver, at(P.at, P.h + 0.04))
       add(g, 'Footpad (Ø 0.94 m)', lathe([[0, 0], [0.38, 0.0], [0.47, 0.07], [0.47, 0.12], [0.18, P.h], [0, P.h]], 40), M.silver, at(P.at, 0))
       // contact probe (none on the ladder leg)
       if (name !== 'forward') {
@@ -253,7 +256,8 @@ export function buildLM(opts = {}) {
       const w = add(G.asc, 'Triangular window (double pane)', new T.ExtrudeGeometry(tri, { depth: 0.03, bevelEnabled: false }), M.glass, [s * 0.18, c.y + 0.02, c.z1 + 0.03])
       w.rotation.set(-0.35, s * 0.25, 0)
     }
-    add(G.asc, 'Docking window', new T.PlaneGeometry(0.18, 0.28), M.glass, [-0.55, c.y + c.r - 0.02, c.z0 + 0.25]).rotation.x = -Math.PI / 2
+    { const h = Math.sqrt(c.r * c.r - 0.55 * 0.55) + 0.004, dw = add(G.asc, 'Docking window', new T.PlaneGeometry(0.18, 0.28), M.glass, [-0.55, c.y + h, c.z0 + 0.25])
+      dw.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.55, h, 0).normalize()) }
     // cabin floor, the two crew stations' panels, the APS cover inside
     box(G.cabin, 'Cabin floor', [-1.0, c.y - c.r + 0.25, c.z0], [1.0, c.y - c.r + 0.3, c.z1], M.panel)
     box(G.cabin, 'Main display panels (CDR, LMP)', [-0.95, c.y - 0.05, c.z1 - 0.18], [0.95, c.y + 0.55, c.z1 - 0.06], M.panel)
@@ -279,10 +283,14 @@ export function buildLM(opts = {}) {
     // antennas
     const rr = add(G.asc, 'Rendezvous radar dish (Ø 0.61 m)', new T.SphereGeometry(0.31, 24, 10, 0, Math.PI * 2, 0, 0.9), M.gold, [0.0, c.y + c.r + 0.25, c.z0 + 0.55])
     rr.rotation.x = 1.0
+    { const d = new T.Vector3(0, 1, 0).applyEuler(rr.rotation), e = rr.position.clone().addScaledVector(d, 0.29)
+      tube(G.asc, 'Rendezvous radar mast', [0, c.y + c.r - 0.03, c.z0 + 0.55], e.toArray(), 0.035, M.silver, 10) }
     anchor('rr', G.asc, 0.25, c.y + c.r + 0.3, c.z0 + 0.6)
     tube(G.asc, 'S-band steerable antenna boom', [-0.9, m.y1 - 0.1, -0.5], [-1.25, m.y1 + 0.35, -0.6], 0.025, M.silver)
     const sb = add(G.asc, 'S-band steerable dish (Ø 0.66 m)', new T.SphereGeometry(0.33, 24, 10, 0, Math.PI * 2, 0, 0.85), M.white, [-1.3, m.y1 + 0.5, -0.6])
     sb.rotation.set(0.5, 0, 0.6)
+    { const d = new T.Vector3(0, 1, 0).applyEuler(sb.rotation), e = sb.position.clone().addScaledVector(d, 0.335)
+      tube(G.asc, 'S-band dish gimbal arm', [-1.25, m.y1 + 0.35, -0.6], e.toArray(), 0.025, M.silver, 8) }
     anchor('sband', G.asc, -1.3, m.y1 + 0.5, -0.6)
     for (const s of [-1, 1]) tube(G.asc, 'VHF in-flight antenna', [s * 0.6, m.y1, -0.4], [s * 0.75, LM.H - 0.05, -0.55], 0.012, M.silver, 6)
     add(G.asc, 'Docking target', new T.CylinderGeometry(0.12, 0.12, 0.3, 12), M.white, [0.55, m.y1 + 0.15, 0.25])

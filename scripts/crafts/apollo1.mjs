@@ -273,7 +273,7 @@ export function buildApollo1(opts = {}) {
     holed('Insulation between shell and vessel', pv.map(([r, y]) => [r + 0.06, y]), M.insul)
     add(g, 'Aft bulkhead', new T.CircleGeometry(cmR(0.4) - t, 64).rotateX(-Math.PI / 2), M.vessel, [0, 0.4, 0])
     add(g, 'Forward bulkhead', new T.CircleGeometry(cmR(C.top - 0.15) - t, 48).rotateX(Math.PI / 2), M.vessel, [0, C.top - 0.15, 0])
-    add(g, 'Forward compartment (parachutes)', new T.CylinderGeometry(0.42, 0.5, 0.55, 24), M.insul, [0, C.top + 0.18, 0])
+    add(g, 'Forward compartment (parachutes)', new T.CylinderGeometry(0.42, 0.5, 0.55, 24), M.insul, [0, C.top + 0.125, 0])
     // the main display console: across the cabin above the crew's knees, tilted to face them
     // in front of the crew's faces, its face turned down toward their heads
     const mdc = add(g, 'Main display console', new T.BoxGeometry(1.8, 0.55, 0.08), M.panel, [0, 1.58, 0.0])
@@ -298,8 +298,8 @@ export function buildApollo1(opts = {}) {
     add(ecu, 'Oxygen panel', new T.BoxGeometry(0.06, 0.3, 0.3), M.panel, [0.18, 0.12, 0.38])
     tube(ecu, 'Waste-management line (stainless)', [0.25, -0.17, -0.25], [0.25, -0.17, 0.4], 0.012, M.pipe)
     tube(ecu, 'Wire bundle (Teflon, no chafe guard)', [0.24, -0.15, -0.25], [0.24, -0.14, 0.45], 0.016, M.dark)
-    tube(ecu, 'Oxygen line', [0.05, 0.2, -0.25], [0.05, 0.2, 0.42], 0.01, M.pipe)
-    tube(ecu, 'Water-glycol line', [-0.05, 0.22, -0.25], [-0.05, 0.22, 0.42], 0.012, M.pipe)
+    tube(ecu, 'Oxygen line', [0.05, 0.16, -0.25], [0.05, 0.16, 0.42], 0.01, M.pipe)
+    tube(ecu, 'Water-glycol line', [-0.05, 0.162, -0.25], [-0.05, 0.162, 0.42], 0.012, M.pipe)
     anchor('ecu', g, -0.92, 0.72, -0.55)
     anchor('origin', g, ...A1.origin)
     // the cabin pressure relief valve on a shelf above the left bay
@@ -310,15 +310,19 @@ export function buildApollo1(opts = {}) {
     netG.name = 'Raschel nets'
     g.add(netG)
     for (const [x, y, z, ry] of [[-0.85, 1.35, -0.45, 0.6], [0.85, 1.35, -0.45, -0.6], [-0.62, 1.85, 0.1, 0.9], [0.62, 1.85, 0.1, -0.9], [0, 1.55, -0.62, 0]]) {
-      const n = add(netG, 'Raschel nylon debris net', new T.PlaneGeometry(0.8, 0.5), M.netting, [x, y, z])
-      n.rotation.y = ry
+      // hung on the wall: pushed out along its own direction until it meets the pressure vessel
+      const dir = Math.hypot(x, z) > 1e-3 ? [x / Math.hypot(x, z), z / Math.hypot(x, z)] : [0, -1]
+      const rr = cmR(y) - t - 0.02
+      const n = add(netG, 'Raschel nylon debris net', new T.PlaneGeometry(0.8, 0.5), M.netting, [dir[0] * rr, y, dir[1] * rr])
+      n.lookAt(0, y, 0)
+      void ry
       n.castShadow = false
     }
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2 + 0.3
       const y = 1.0 + (i % 3) * 0.32
       const r = cmR(y) - t - 0.01
-      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.3 && y > 1.0) continue
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.3 && y >= 1.0) continue
       const v = add(g, 'Velcro patch', new T.PlaneGeometry(0.12, 0.08), M.velcro, [Math.sin(a) * r, y, Math.cos(a) * r])
       v.lookAt(0, y, 0)
     }
@@ -553,18 +557,22 @@ export function buildApollo1(opts = {}) {
     y -= B.sib - 1.8
     const ySib = y
     // the S-IB's nine tanks: a 105 in centre tank, eight 70 in round it, alternately LOX (white) and RP-1 (black)
-    add(g, 'S-IB centre LOX tank (105 in)', new T.CylinderGeometry(1.33, 1.33, sibTop - ySib - 2.5, 48), M.white, [0, (sibTop + ySib) / 2, 0])
+    add(g, 'S-IB centre LOX tank (105 in)', new T.CylinderGeometry(1.33, 1.33, sibTop - ySib - 2.2, 48), M.white, [0, (sibTop + ySib) / 2 + 0.15, 0])
     for (let i = 0; i < 8; i++) {
       const a = (i * 45 + 22.5) * D2R
       add(g, i % 2 ? 'S-IB RP-1 tank (70 in)' : 'S-IB LOX tank (70 in)', new T.CylinderGeometry(0.89, 0.89, sibTop - ySib - 2.6, 32), i % 2 ? M.black : M.white, [Math.cos(a) * 2.35, (sibTop + ySib) / 2 + 0.2, Math.sin(a) * 2.35])
     }
-    add(g, 'S-IB spider beam', new T.CylinderGeometry(B.r1, B.r1, 1.0, 64, 1, true), M.white, [0, sibTop - 0.6, 0])
+    add(g, 'S-IB spider beam', new T.CylinderGeometry(B.r1, B.r1, 1.0, 64, 1, true), M.white, [0, sibTop - 0.5, 0])
+    // the spider beam's deck: the nine tanks hang from it
+    add(g, 'S-IB spider beam deck', new T.CylinderGeometry(B.r1 - 0.005, B.r1 - 0.005, 0.2, 64), M.dark, [0, sibTop - 0.85, 0])
     add(g, 'S-IB tail', new T.CylinderGeometry(B.r1 - 0.2, B.r1, 1.6, 64, 1, true), M.white, [0, ySib + 0.8, 0])
     for (let i = 0; i < 8; i++) {
       const a = (i * 45 + 22.5) * D2R
       const f = add(g, 'S-IB fin', new T.BoxGeometry(0.08, 2.6, 1.6), M.white, [Math.cos(a) * (B.r1 + 0.7), ySib + 1.3, Math.sin(a) * (B.r1 + 0.7)])
-      f.rotation.y = -a
+      f.rotation.y = Math.PI / 2 - a // the fin's long side runs radially, its root in the tail skirt
     }
+    // the thrust structure the eight H-1s hang from
+    add(g, 'S-IB thrust structure', new T.CylinderGeometry(B.r1 - 0.05, B.r1 - 0.05, 0.12, 64), M.dark, [0, ySib + 0.26, 0])
     for (let i = 0; i < 8; i++) {
       const a = (i * 45) * D2R
       const rr = i % 2 ? 1.6 : 0.75

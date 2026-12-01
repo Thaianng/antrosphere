@@ -21,7 +21,7 @@ import { finish, blanketTex, foilTex } from './finish.mjs'
 export const BEPI = {
   mtm: { w: 3.2, d: 3.1, y0: -1.51, y1: -0.07, bay: 0.63, cone: [0.833, 0.655], wingLen: 15.0, panels: 5, panelH: 1.72, yoke: 1.0, wingY: -0.78 },
   mpo: { w: 3.6, d: 2.2, y0: 0.06, y1: 1.86, radW: 3.7, wingTilt: 24, panels: 3, panelL: 1.55, panelW: 2.3, hga: 1.1, mgaBoom: 2.0 },
-  mosif: { y0: 1.88, y1: 4.0, r0: 1.18, r1: 1.38 },
+  mosif: { y0: 1.86, y1: 4.0, r0: 1.18, r1: 1.38 },
   mio: { r: 0.9, y0: 1.96, h: 1.1, hga: 0.8, wire: 15, mast: 5 },
   t6: { r: 0.17, len: 0.34, at: 0.86 },
   launchKg: 4043.2, // [BEN] Table 1
@@ -224,7 +224,7 @@ export function buildBepi(opts = {}) {
     })
     anchor('xenon', g, 1.05, (y0 + yb) / 2 + 0.6, 0.95 + 0.32)
     // power processing units (2 x PPU for the SEP) and the power box, on the inner walls
-    for (const [x, z] of [[1.3, 0], [-1.3, 0]]) add(g, 'Power processing unit', new T.BoxGeometry(0.3, 0.5, 0.7), M.black, [x, y0 + 0.4, z])
+    for (const sx of [1, -1]) add(g, 'Power processing unit', new T.BoxGeometry(0.3, 0.5, 0.7), M.black, [sx * (w / 2 - 0.16), y0 + 0.4, 0]) // bolted to the side walls
     anchor('ppu', g, 1.3, y0 + 0.65, 0.35)
     // four T6 gridded ion engines on gimbals at the corners of a square under the floor
     const { r: tr, len: tl, at } = BEPI.t6
@@ -310,7 +310,8 @@ export function buildBepi(opts = {}) {
       ['SERENA particle analysers', [-0.4, y0 + 0.2, -0.75], [0.28, 0.3, 0.26]],
     ]
     for (const [name, p, s] of inst) {
-      add(g, name, new T.BoxGeometry(...s), M.black, p)
+      // each box stands on the nadir panel; its aperture goes through the panel
+      add(g, name, new T.BoxGeometry(...s), M.black, [p[0], y0 + s[1] / 2, p[2]])
       add(g, `${name} aperture`, new T.CylinderGeometry(0.06, 0.07, 0.06, 16), M.lens, [p[0], y0 - 0.01, p[2]])
     }
     anchor('bela', g, 0.9, y0 - 0.02, 0.55)
@@ -326,7 +327,7 @@ export function buildBepi(opts = {}) {
     // 5 N attitude thrusters on the radiator side
     for (const sx of [-1, 1]) for (const sy of [0.2, 1.6]) add(g, 'RCS 5 N', new T.ConeGeometry(0.02, 0.05, 8, 1, true), M.nozzle, [sx * 1.7, y0 + sy, -d / 2 - 0.02]).rotation.x = -Math.PI / 2
     // HGA: 1.1 m dish on the top panel at +x, two-axis pointing mechanism
-    const hgaBase = new T.Group(); hgaBase.name = 'HGA pointing mechanism'; hgaBase.position.set(w / 2 - 0.45, y1 + 0.05, 0); g.add(hgaBase)
+    const hgaBase = new T.Group(); hgaBase.name = 'HGA pointing mechanism'; hgaBase.position.set(w / 2 - 0.45, y1 + 0.02, 0); g.add(hgaBase)
     add(hgaBase, 'HGA mast', new T.CylinderGeometry(0.06, 0.08, 0.28, 12), M.alu, [0, 0.12, 0])
     const hgaEl = new T.Group(); hgaEl.position.set(0, 0.28, 0); hgaBase.add(hgaEl)
     const R = BEPI.mpo.hga / 2
@@ -340,7 +341,10 @@ export function buildBepi(opts = {}) {
     // MGA horn on its 2 m boom, stowed against the +z face (corner +z/top/-x)
     const mga = new T.Group(); mga.name = 'MGA boom'; mga.position.set(-w / 2 + 0.1, y1 - 0.05, d / 2 + 0.08); g.add(mga)
     tube(mga, 'MGA boom (2.0 m)', [0, 0, 0], [BEPI.mpo.mgaBoom, 0, 0], 0.03, M.cfrp, 8)
-    add(mga, 'MGA horn (X band)', new T.ConeGeometry(0.12, 0.25, 16, 1, true), M.alu, [BEPI.mpo.mgaBoom + 0.05, 0, 0.08]).rotation.x = -Math.PI / 2
+    // the hinge bracket that holds the boom to the +z panel, and the horn's mount at the boom's end
+    add(mga, 'MGA boom hinge', new T.BoxGeometry(0.1, 0.1, 0.1), M.alu, [0, 0, -0.04])
+    add(mga, 'MGA horn mount', new T.BoxGeometry(0.1, 0.08, 0.08), M.alu, [BEPI.mpo.mgaBoom, 0, 0.03])
+    add(mga, 'MGA horn (X band)', new T.ConeGeometry(0.12, 0.25, 16, 1, true), M.alu, [BEPI.mpo.mgaBoom, 0, 0.18]).rotation.x = -Math.PI / 2
     P.mga = mga
     anchor('mga', mga, BEPI.mpo.mgaBoom, 0.05, 0.1)
     // MAG boom (3.2 m), stowed along the -x side
@@ -374,12 +378,12 @@ export function buildBepi(opts = {}) {
     const { y0, y1, r0, r1 } = BEPI.mosif
     // an octagonal truss cone covered in MLI, open at the top
     const sh = add(g, 'MOSIF sunshield (MLI on a truss)', new T.CylinderGeometry(r1, r0, y1 - y0, 8, 1, true), M.quiltMosif, [0, (y0 + y1) / 2, 0])
-    sh.rotation.y = Math.PI / 8
+    // the truss runs along the octagon's corners (the cylinder's vertices sit at k x 45 deg, as the struts do)
     for (let k = 0; k < 8; k++) {
       const a = (k * Math.PI) / 4
       tube(g, 'MOSIF truss', [r0 * Math.cos(a), y0, r0 * Math.sin(a)], [r1 * Math.cos(a), y1, r1 * Math.sin(a)], 0.02, M.ti, 6)
     }
-    add(g, 'MOSIF top ring', new T.TorusGeometry(r1, 0.025, 6, 8).rotateX(Math.PI / 2).rotateY(Math.PI / 8), M.ti, [0, y1, 0])
+    add(g, 'MOSIF top ring', new T.TorusGeometry(r1, 0.025, 6, 8).rotateX(Math.PI / 2).rotateY(Math.PI / 2), M.ti, [0, y1, 0])
     add(g, 'MOSIF base ring (Mio interface)', new T.TorusGeometry(0.62, 0.03, 8, 48).rotateX(Math.PI / 2), M.alu, [0, y0 + 0.05, 0])
     anchor('mosif', g, r1 * 0.85, y1 - 0.4, r1 * 0.4)
   }
@@ -408,6 +412,7 @@ export function buildBepi(opts = {}) {
     oct(-0.2, 'Mio inner deck', M.cfrp)
     for (let k = 0; k < 4; k++) add(body, 'Mio bulkhead', new T.BoxGeometry(0.02, h * 0.9, r * 0.75), M.alu, [Math.sin((k * Math.PI) / 2 + 0.4) * 0.6, 0, Math.cos((k * Math.PI) / 2 + 0.4) * 0.6]).rotation.y = (k * Math.PI) / 2 + 0.4
     add(body, 'N2 tank (14.9 L)', new T.SphereGeometry(0.15, 20, 12), M.tank, [0, 0, 0])
+    add(body, 'N2 tank mounting post', new T.CylinderGeometry(0.025, 0.025, 0.4, 12), M.alu, [0, 0, 0])
     anchor('mioIn', body, 0, 0, 0.3)
     // the despun flat HGA on a short mast
     const hgaMast = add(body, 'HGA despin mechanism', new T.CylinderGeometry(0.07, 0.09, 0.3, 16), M.alu, [0, h / 2 + 0.15, 0])

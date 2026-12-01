@@ -142,16 +142,16 @@ export function buildVostok(opts = {}) {
     const pts = [[t.rExit, 0], [t.rExit * 0.7, t.yThroat * 0.45], [0.05, t.yThroat], [0.07, t.yThroat + 0.04], [0.1, t.yHead - 0.04], [0.06, t.yHead]]
     add(pa, 'TDU-1 nozzle', lathe(pts.map(([r, y]) => [r + 0.01, y]), 48), M.nozzle)
     add(pa, 'TDU-1 nozzle, inside', lathe(pts, 48), M.nozzleIn).userData.chamberInner = true
-    add(pa, 'TDU-1 chamber and valves', new T.CylinderGeometry(0.11, 0.12, 0.26, 24), M.tank, [0, 0.52, 0])
+    add(pa, 'TDU-1 chamber and valves', new T.CylinderGeometry(0.11, 0.12, 0.26, 24), M.tank, [0, t.yHead + 0.12, 0])
     // propellant: nitric acid and amine, 275 kg in all [S]; two tanks [E]
     add(pa, 'TDU-1 nitric acid tank', new T.SphereGeometry(0.3, 28, 18), M.tank, [0.32, 0.98, 0])
     add(pa, 'TDU-1 amine tank', new T.SphereGeometry(0.24, 28, 18), M.tank, [-0.36, 0.92, 0.12])
     for (const [x, z] of [[0.32, 0], [-0.36, 0.12]]) tube(pa, 'TDU-1 feed line', [x * 0.5, 0.65, z * 0.5], [x, 0.8, z], 0.025, M.steel, 8)
     // the louvre drives and the equipment on a ring frame [E layout]
-    add(pa, 'Equipment frame', new T.CylinderGeometry(0.95, 0.95, 0.03, 48), M.box, [0, 1.38, 0])
+    add(pa, 'Equipment frame', new T.CylinderGeometry(VK.rMax - 0.017, VK.rMax - 0.017, 0.03, 48), M.box, [0, 1.38, 0])
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2 + 0.4
-      add(pa, k % 2 ? 'Silver-zinc battery' : 'Radio / telemetry unit', new T.BoxGeometry(0.34, 0.32, 0.26), M.box, [Math.cos(a) * 0.68, 1.58, Math.sin(a) * 0.68]).rotation.y = -a
+      add(pa, k % 2 ? 'Silver-zinc battery' : 'Radio / telemetry unit', new T.BoxGeometry(0.34, 0.32, 0.26), M.box, [Math.cos(a) * 0.68, 1.395 + 0.16, Math.sin(a) * 0.68]).rotation.y = -a
     }
     add(pa, 'Sun sensor / IR vertical', new T.CylinderGeometry(0.05, 0.05, 0.08, 16), M.glass, [0.95, 1.86, -0.45])
   }
@@ -321,7 +321,9 @@ export function buildVostok(opts = {}) {
     for (const [pol, az, s] of [[110, 60, [0.3, 0.3, 0.25]], [115, 300, [0.34, 0.26, 0.3]], [125, 160, [0.4, 0.22, 0.3]], [70, 250, [0.28, 0.3, 0.22]]]) {
       const d = dirOf(pol, az)
       const b = add(sa, 'Cabin equipment (radio, life support, food)', new T.BoxGeometry(...s), M.box)
-      along(b, d.clone().negate()); b.position.copy(d).multiplyScalar(VK.rHull - 0.2)
+      // pushed out until its outer corners meet the lining
+      const rc = Math.sqrt((VK.rHull - 0.012) ** 2 - (s[0] / 2) ** 2 - (s[2] / 2) ** 2) - s[1] / 2
+      along(b, d.clone().negate()); b.position.copy(d).multiplyScalar(rc)
     }
   }
   anchor('sa', sa, dirOf(70, 30).multiplyScalar(VK.rSA + 0.02))

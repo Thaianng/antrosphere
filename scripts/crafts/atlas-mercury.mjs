@@ -169,7 +169,7 @@ export function buildAtlasMercury(opts = {}) {
   add(tank, 'Intermediate bulkhead', dome(AT.bulk, AT.bulkRise, R - 0.02), M.dome)
   add(tank, 'Forward dome', dome(AT.top - 0.02, 0.45, AT.rTop - 0.02), M.dome)
   add(tank, 'LOX boil-off valve', new T.CylinderGeometry(0.07, 0.09, 0.18, 12), M.pipe, [0, AT.top + 0.5, 0])
-  for (const y of [6.5, 12.5, 15]) add(tank, 'Slosh baffle', new T.RingGeometry(R - 0.32, R - 0.02, 64).rotateX(-Math.PI / 2), M.dome, [0, y, 0])
+  for (const y of [6.5, 12.5, 15]) add(tank, 'Slosh baffle', new T.RingGeometry(R - 0.32, R - 0.002, 64).rotateX(-Math.PI / 2), M.dome, [0, y, 0])
   tube(tank, 'LOX duct (outside the RP-1 tank)', [R + 0.14, AT.bulk + 0.4, -0.45], [R + 0.14, AT.ring - 0.2, -0.45], 0.11, M.pipe, 14)
   tube(tank, 'Cable and plumbing raceway', [AT.rTop + 0.06, AT.top - 0.1, 0.32], [R + 0.06, AT.cyl1, 0.5], 0.06, M.fairing, 6)
   tube(tank, 'Cable and plumbing raceway', [R + 0.06, AT.cyl1, 0.5], [R + 0.06, AT.podLong[1], 0.5], 0.06, M.fairing, 6)

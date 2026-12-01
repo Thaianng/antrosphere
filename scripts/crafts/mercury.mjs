@@ -280,7 +280,8 @@ export function buildMercury(opts = {}) {
     add(canister, 'Antenna canister (Rene 41)', lathe([[MC.rCyl - 0.03, MC.yCyl], [MC.rCan0, MC.yRing], [MC.rCan1, MC.yCan - 0.2], [MC.rCan1 + 0.002, MC.yCan - 0.2], [MC.rCan1, MC.yCan], [0.06, MC.yCan + 0.01], [0, MC.yCan + 0.01]], 64), M.canister)
     add(canister, 'Dielectric ring (antennas)', lathe([[MC.rCan1 + 0.003, MC.yCan - 0.2], [MC.rCan1 + 0.003, MC.yCan - 0.01]], 64), new T.MeshStandardMaterial({ color: 0xcfc7b0, roughness: 0.7 }))
     add(canister, 'Stub antenna', new T.CylinderGeometry(0.012, 0.012, 0.22, 8), M.dark, [0, MC.yCan + 0.11, 0])
-    add(canister, 'Drogue (6 ft ribbon) in its mortar tube', new T.CylinderGeometry(0.09, 0.09, 0.36, 16), M.bag, [0, MC.yRing + 0.22, 0])
+    add(canister, 'Drogue mortar mounting plate', new T.CylinderGeometry(MC.rCan0 - 0.004, MC.rCan0 - 0.004, 0.012, 32), M.dark, [0, MC.yRing + 0.006, 0])
+    add(canister, 'Drogue (6 ft ribbon) in its mortar tube', new T.CylinderGeometry(0.09, 0.09, 0.36, 16), M.bag, [0, MC.yRing + 0.192, 0])
   }
   anchor('canister', canister, 0.0, MC.yCan - 0.15, MC.rCan1)
 
@@ -349,15 +350,16 @@ export function buildMercury(opts = {}) {
     const visor = add(cabin, 'Visor', new T.SphereGeometry(0.152, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.36), M.visor, P(0.6, 0.25).toArray())
     visor.rotation.z = -0.25
     // the panel in front of the face, the periscope screen in its centre-bottom, the hand controllers
-    const panel = add(cabin, 'Main instrument panel', new T.BoxGeometry(0.06, 0.04, 0.62), M.panel, P(0.32, 0.86).toArray())
-    panel.scale.set(6, 1, 1)
+    const panel = add(cabin, 'Main instrument panel', new T.BoxGeometry(0.36, 0.04, 0.62), M.panel, P(0.32, 0.86).toArray())
     panel.rotation.z = -0.45
-    for (let i = 0; i < 9; i++) add(cabin, 'Dial', new T.CylinderGeometry(0.03, 0.03, 0.012, 16), M.dial, P(0.16 + (i % 3) * 0.12, 0.84 - (i % 3) * 0.055 + 0.025, -0.2 + Math.floor(i / 3) * 0.2).toArray()).rotation.z = -0.45
-    add(cabin, 'Periscope screen', new T.CylinderGeometry(0.07, 0.07, 0.012, 24), new T.MeshStandardMaterial({ color: 0x24465c, roughness: 0.2, metalness: 0.1, emissive: 0x0c2230 }), P(0.04, 0.98).toArray()).rotation.z = -0.45
+    // the dials and the periscope screen sit in the panel's face (children of the panel: its -y face looks at the pilot)
+    const onPanel = (name, geo, mat, x, z) => { const m = new T.Mesh(geo, mat); m.name = name; m.position.set(x, -0.026, z); panel.add(m); return m }
+    for (const x of [-0.11, -0.03, 0.05, 0.13]) for (const z of [-0.24, -0.15, 0.15, 0.24]) onPanel('Dial', new T.CylinderGeometry(0.03, 0.03, 0.012, 16), M.dial, x, z)
+    onPanel('Periscope screen', new T.CylinderGeometry(0.07, 0.07, 0.012, 24), new T.MeshStandardMaterial({ color: 0x24465c, roughness: 0.2, metalness: 0.1, emissive: 0x0c2230 }), 0.0, 0)
     tube(cabin, '3-axis hand controller', P(0.02, 0.4, -0.27), P(0.06, 0.58, -0.27), 0.018, M.dark, 8)
     tube(cabin, 'Abort handle', P(0.02, 0.4, 0.27), P(0.06, 0.58, 0.27), 0.018, new T.MeshStandardMaterial({ color: 0xc4361f, roughness: 0.5 }), 8)
     // equipment round the couch
-    for (const [x, y, z, w, h, d] of [[-0.5, 0.25, 0.42, 0.18, 0.3, 0.16], [-0.5, 0.25, -0.42, 0.18, 0.3, 0.16], [0.2, 0.15, 0.5, 0.36, 0.2, 0.14], [0.2, 0.15, -0.5, 0.36, 0.2, 0.14], [-0.2, 0.9, 0.3, 0.14, 0.16, 0.14]]) add(cabin, 'Equipment package', new T.BoxGeometry(w, h, d), M.box, P(x, y, z).toArray())
+    for (const [x, y, z, w, h, d] of [[-0.5, 0.25, 0.42, 0.18, 0.3, 0.16], [-0.5, 0.25, -0.42, 0.18, 0.3, 0.16], [0.2, 0.03, 0.5, 0.36, 0.2, 0.14], [0.2, 0.03, -0.5, 0.36, 0.2, 0.14], [-0.23, 0.9, 0.345, 0.14, 0.16, 0.14]]) add(cabin, 'Equipment package', new T.BoxGeometry(w, h, d), M.box, P(x, y, z).toArray())
     anchor('astronaut', cabin, 0.12, yb + 0.3, 0.17)
     anchor('helmet', cabin, 0.6, yb + 0.32, 0.12)
     anchor('couch', cabin, -0.25, yb + 0.1, 0.25)

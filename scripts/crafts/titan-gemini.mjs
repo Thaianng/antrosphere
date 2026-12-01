@@ -130,6 +130,12 @@ export function buildGemini(opts = {}) {
   const anchors = {}
   const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o }
   const rA = (y) => tgR(y + y0)
+  const tube = (g, name, a, b, r, mat, sides = 10) => {
+    const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A)
+    const m = add(g, name, new T.CylinderGeometry(r, r, d.length(), sides), mat)
+    m.position.copy(A).add(B).multiplyScalar(0.5)
+    m.quaternion.setFromUnitVectors(Y, d.normalize()); return m
+  }
   const nozzle = (g, name, at, dir, r = 0.035, len = 0.09) => {
     const m = add(g, name, new T.CylinderGeometry(r * 0.5, r, len, 12, 1, true), M.engine)
     m.position.set(...at)
@@ -143,17 +149,24 @@ export function buildGemini(opts = {}) {
   add(eq, 'Adapter skin (equipment section)', lathe([[rA(0), 0], [rA(yJ), yJ]], 128), M.adapter)
   add(eq, 'Adapter inside', lathe([[rA(0) - 0.02, 0], [rA(yJ) - 0.02, yJ]], 64), M.adapterIn)
   add(eq, 'Adapter base ring', new T.TorusGeometry(rA(0), 0.03, 8, 96).rotateX(Math.PI / 2), M.pipe, [0, 0.02, 0])
-  add(eq, 'Blast shield (fiberglass honeycomb)', new T.CircleGeometry(rA(yJ) - 0.03, 64).rotateX(-Math.PI / 2), M.fairing, [0, yJ - 0.03, 0])
+  add(eq, 'Blast shield (fiberglass honeycomb)', new T.CircleGeometry(rA(yJ - 0.03) - 0.021, 64).rotateX(-Math.PI / 2), M.fairing, [0, yJ - 0.03, 0])
   // OAMS propellant tanks round the axis, the ECS primary oxygen, power: batteries on No. 6, fuel cells on No. 7 [S]
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4
     add(eq, 'OAMS propellant tank', new T.CapsuleGeometry(0.17, 0.55, 6, 16), M.tankS, [0.75 * Math.cos(a), 0.55, 0.75 * Math.sin(a)])
+    // strapped to the adapter's frame outboard, tied to the oxygen sphere inboard
+    for (const y of [0.4, 0.7]) tube(eq, 'OAMS tank mounting strut', [0.9 * Math.cos(a), y, 0.9 * Math.sin(a)], [(rA(y) - 0.015) * Math.cos(a), y, (rA(y) - 0.015) * Math.sin(a)], 0.022, M.pipe, 8)
+    tube(eq, 'Oxygen sphere strut', [0.28 * Math.cos(a), 0.6, 0.28 * Math.sin(a)], [0.6 * Math.cos(a), 0.6, 0.6 * Math.sin(a)], 0.022, M.pipe, 8)
   }
   add(eq, 'ECS primary oxygen (sphere)', new T.SphereGeometry(0.3, 24, 16), M.tankS, [0, 0.6, 0])
   if (fl === '7') {
     for (const sx of [1, -1]) add(eq, 'Fuel cell stack', new T.CylinderGeometry(0.16, 0.16, 0.6, 16), M.box, [sx * 0.42, 0.55, -0.9])
     add(eq, 'OAMS reserve fuel tank', new T.CapsuleGeometry(0.14, 0.4, 6, 14), M.tankS, [0, 0.55, 0.95])
-  } else for (let k = 0; k < 3; k++) add(eq, 'Silver-zinc battery', new T.BoxGeometry(0.28, 0.22, 0.36), M.box, [(k - 1) * 0.34, 0.25, -0.95])
+  } else for (let k = 0; k < 3; k++) {
+    const x = (k - 1) * 0.34
+    add(eq, 'Silver-zinc battery', new T.BoxGeometry(0.28, 0.22, 0.36), M.box, [x, 0.25, -0.95])
+    for (const dx of [-0.08, 0.08]) tube(eq, 'Battery mounting rail', [x + dx, 0.18, -1.12], [x + dx, 0.18, -Math.sqrt((rA(0.18) - 0.015) ** 2 - (x + dx) ** 2)], 0.018, M.pipe, 6)
+  }
   // 10 OAMS on the base rim: 2 x 95 lbf aft-firing (push forward), 8 x 23 lbf attitude [S, clock angles ?]
   const yR = 0.22
   const oamsAft = []
@@ -246,8 +259,8 @@ export function buildGemini(opts = {}) {
     add(s, 'Torso', new T.CapsuleGeometry(0.17, 0.42, 6, 14), M.suit, [0, 0.28, -0.08])
     add(s, 'Helmet', new T.SphereGeometry(0.15, 20, 14), M.suit, [0, 0.82, -0.06])
     add(s, 'Visor', new T.SphereGeometry(0.135, 20, 14, -0.9, 1.8, 0.6, 1.2), M.visor, [0, 0.82, -0.02]).rotation.y = Math.PI
-    add(s, 'Thighs', new T.CapsuleGeometry(0.08, 0.38, 4, 10), M.suit, [0.1, -0.16, 0.22]).rotation.x = Math.PI / 2
-    add(s, 'Thighs', new T.CapsuleGeometry(0.08, 0.38, 4, 10), M.suit, [-0.1, -0.16, 0.22]).rotation.x = Math.PI / 2
+    add(s, 'Thighs', new T.CapsuleGeometry(0.08, 0.38, 4, 10), M.suit, [0.1, -0.18, 0.22]).rotation.x = Math.PI / 2
+    add(s, 'Thighs', new T.CapsuleGeometry(0.08, 0.38, 4, 10), M.suit, [-0.1, -0.18, 0.22]).rotation.x = Math.PI / 2
     seats.push(s)
   }
   add(crew, 'Instrument panel', new T.BoxGeometry(1.1, 0.06, 0.5), M.panel, [0, yB + 1.55, 0.25]).rotation.x = -0.9
@@ -302,9 +315,9 @@ export function buildTitanGemini(opts = {}) {
   /** a liquid between y0 and y1 in a tank with elliptic domes of rise `rise`; set(f) moves its surface */
   const liquid = (g, k, name, mat, y0, y1, rise) => {
     const pts = [[0, y0 - rise * 0.92]]
-    for (let i = 1; i <= 8; i++) { const u = i / 8; pts.push([(R - 0.04) * Math.sin(u * Math.PI / 2), y0 - rise * 0.92 * Math.cos(u * Math.PI / 2)]) }
-    pts.push([R - 0.04, y1])
-    for (let i = 1; i <= 8; i++) { const u = i / 8; pts.push([(R - 0.04) * Math.cos(u * Math.PI / 2), y1 + rise * 0.92 * Math.sin(u * Math.PI / 2)]) }
+    for (let i = 1; i <= 8; i++) { const u = i / 8; pts.push([(R - 0.03) * Math.sin(u * Math.PI / 2), y0 - rise * 0.92 * Math.cos(u * Math.PI / 2)]) }
+    pts.push([R - 0.03, y1])
+    for (let i = 1; i <= 8; i++) { const u = i / 8; pts.push([(R - 0.03) * Math.cos(u * Math.PI / 2), y1 + rise * 0.92 * Math.sin(u * Math.PI / 2)]) }
     const body = add(g, name, lathe(pts, 64), mat.clone())
     const lo = y0 - rise * 0.92, hi = y1 + rise * 0.92
     const plane = new T.Plane(new T.Vector3(0, -1, 0), hi)
@@ -348,6 +361,7 @@ export function buildTitanGemini(opts = {}) {
     bell(c, 'LR87 chamber', 0, 0, y0, L.rExit, L.len, L.rT)
     add(c, 'Turbopump', new T.CylinderGeometry(0.17, 0.17, 0.5, 16), M.engine, [sx * 0.28, y0 + L.len + 0.45, 0.3]).rotation.x = Math.PI / 2
     add(c, 'Gas generator', new T.CylinderGeometry(0.07, 0.07, 0.3, 12), M.engine, [sx * 0.35, y0 + L.len + 0.2, -0.3])
+    tube(c, 'Gas generator to turbine duct', [sx * 0.35, y0 + L.len + 0.33, -0.3], [sx * 0.28, y0 + L.len + 0.45, 0.08], 0.045, M.engine, 10)
     chambers.push(c)
   }
   add(eng1, 'Thrust frame', new T.BoxGeometry(1.9, 0.14, 0.5), M.pipe, [0, TG.mount1 - 0.05, 0])
@@ -387,7 +401,7 @@ export function buildTitanGemini(opts = {}) {
   const eng2 = grp('engine2', 'LR91-AJ-7', s2)
   const L2 = TG.lr91
   const yE2 = bell(eng2, 'LR91 chamber', 0, 0, TG.noz2 + 0.0, L2.rExit, TG.sep - 0.25 - TG.noz2, L2.rT)
-  add(eng2, 'LR91 ablative skirt', lathe([[L2.rExit + 0.015, TG.noz2], [L2.rExit * 0.84, TG.noz2 + L2.len]], 64), M.ablative)
+  add(eng2, 'LR91 ablative skirt', lathe([[L2.rExit + 0.008, TG.noz2], [L2.rExit * 0.84, TG.noz2 + L2.len]], 64), M.ablative)
   add(eng2, 'Turbopump', new T.CylinderGeometry(0.13, 0.13, 0.4, 14), M.engine, [0.32, yE2 + 0.2, 0.25]).rotation.x = Math.PI / 2
   const roll = new T.Group(); roll.name = 'Roll nozzle (turbine exhaust)'; roll.position.set(-0.55, TG.sep - 0.1, 0.0); eng2.add(roll)
   add(roll, 'Roll nozzle', lathe([[0.07, -0.25], [0.04, -0.08], [0.06, 0], [0, 0.05]], 16), M.engine)

@@ -122,6 +122,7 @@ export function buildMercuryRedstone(opts = {}) {
     // the graphite jet vane in the exhaust, under this fin
     const vg = new T.Group(); vg.name = 'Jet vane'; vg.position.set(0.36, MR.yExit - 0.05, 0); fg.add(vg)
     add(vg, 'Graphite jet vane', new T.BoxGeometry(0.22, 0.36, 0.04), M.vane, [0.0, -0.18, 0])
+    add(vg, 'Vane shaft', new T.CylinderGeometry(0.022, 0.022, 0.08, 10), M.pipe, [0.0, 0.03, 0])
     tube(fg, 'Vane actuator arm', [0.36, MR.yExit, 0], [R - 0.05, MR.yExit + 0.25, 0], 0.025, M.pipe, 6)
     vanes.push(vg)
   }
@@ -137,6 +138,12 @@ export function buildMercuryRedstone(opts = {}) {
     add(eng, 'H2O2 tank', new T.SphereGeometry(0.22, 20, 14), M.h2o2, [-0.45, yt + 1.2, 0.25])
     add(eng, 'Extra H2O2 tank (MRLV)', new T.SphereGeometry(0.18, 20, 14), M.h2o2, [-0.42, yt + 1.25, -0.35])
     add(eng, 'Nitrogen bottle', new T.CylinderGeometry(0.09, 0.09, 0.6, 16), M.pipe, [0.3, yt + 1.3, -0.5])
+    // mounting struts out to the aft unit's frames
+    const strut = (name, x, y, z, r) => { const d = Math.hypot(x, z), ux = x / d, uz = z / d; tube(eng, name, [x + ux * (r - 0.01), y, z + uz * (r - 0.01)], [ux * (R - 0.015), y, uz * (R - 0.015)], 0.022, M.pipe, 8) }
+    strut('H2O2 tank strut', -0.45, yt + 1.2, 0.25, 0.22)
+    strut('Extra H2O2 tank strut', -0.42, yt + 1.25, -0.35, 0.18)
+    strut('Nitrogen bottle strap', 0.3, yt + 1.3, -0.5, 0.09)
+    strut('Nitrogen bottle strap', 0.3, yt + 1.5, -0.5, 0.09)
     tube(eng, 'LOX line', [0.2, yt + 0.8, 0.1], [0.0, MR.lox[0], 0.0], 0.07, M.pipe, 12)
     tube(eng, 'Alcohol line', [-0.2, yt + 0.8, -0.1], [-0.42, MR.lox[0], -0.25], 0.06, M.pipe, 12)
     anchor('eng', eng, 0.3, MR.yExit + 0.3, 0.2)
@@ -171,15 +178,17 @@ export function buildMercuryRedstone(opts = {}) {
   add(inst, 'Compartment floor', new T.CylinderGeometry(R - 0.02, R - 0.02, 0.04, 48), M.dome, [0, MR.inst[0] - 0.3, 0])
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2
-    add(inst, 'Guidance / abort-sensing package', new T.BoxGeometry(0.36, 0.42, 0.3), M.box, [0.5 * Math.cos(a), MR.inst[0] + 0.25 + (k % 2) * 0.5, 0.5 * Math.sin(a)]).rotation.y = -a
+    add(inst, 'Guidance / abort-sensing package', new T.BoxGeometry(0.36, 0.42, 0.3), M.box, [(R - 0.195) * Math.cos(a), MR.inst[0] - 0.07 + (k % 2) * 0.46, (R - 0.195) * Math.sin(a)]).rotation.y = -a
   }
   add(inst, 'ST-80 stabilised platform', new T.SphereGeometry(0.2, 20, 14), M.pipe, [0, MR.inst[0] + 0.9, 0])
+  add(inst, 'ST-80 pedestal', new T.CylinderGeometry(0.06, 0.1, 0.92, 16), M.pipe, [0, MR.inst[0] + 0.24, 0])
   anchor('inst', inst, 0.3, MR.inst[0] + 0.7, 0.55)
   const adapter = grp('adapter', 'Spacecraft adapter')
   add(adapter, 'Spacecraft adapter', lathe([[R, MR.adapter[0]], [MC.rMax + 0.01, MR.adapter[1]]], 128), M.adapter)
   add(adapter, 'Adapter inside', lathe([[R - 0.015, MR.adapter[0]], [MC.rMax - 0.005, MR.adapter[1]]], 64), M.inside)
   add(adapter, 'Clamp ring (Marman)', new T.TorusGeometry(MC.rMax + 0.015, 0.025, 8, 64).rotateX(Math.PI / 2), M.pipe, [0, MR.adapter[1] - 0.02, 0])
-  add(adapter, 'Ballast, 340 lb', new T.CylinderGeometry(0.5, 0.5, 0.12, 32), M.ballast, [0, MR.adapter[0] + 0.25, 0])
+  { const yb = 0.25, rIn = (y) => (R - 0.015) + (MC.rMax - 0.005 - (R - 0.015)) * y / (MR.adapter[1] - MR.adapter[0])
+    add(adapter, 'Ballast, 340 lb', new T.CylinderGeometry(rIn(yb + 0.06) - 0.002, rIn(yb - 0.06) - 0.002, 0.12, 48), M.ballast, [0, MR.adapter[0] + yb, 0]) }
   anchor('adapter', adapter, 0, MR.adapter[1] - 0.3, MC.rMax)
 
   // ======================================================================= the spacecraft

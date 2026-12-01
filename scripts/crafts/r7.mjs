@@ -160,7 +160,9 @@ export function buildR7(opts = {}) {
       add(g, 'Anti-roll pin', new T.CylinderGeometry(0.03, 0.03, 0.22, 10).rotateZ(Math.PI / 2), M.bright, [1.55, R7.ball.y - 0.3, 0.16])
     }
     // frames and stringers inside the dry bays
-    for (const y of [1.4, 2.0, 2.6, 3.2, 13.6, 14.0, 24.4, 25.0, 25.6]) ring(G.hull, 'Skin frame', coreR(y) - 0.03, 0.015, y, M.paintIn)
+    // the skin's radius as the lathe draws it (straight between its points)
+    const skinR = (y) => { for (let i = 1; i < pts.length; i++) { const [r0, y0] = pts[i - 1], [r1, y1] = pts[i]; if (y >= y0 && y <= y1 && y1 > y0) return r0 + (r1 - r0) * (y - y0) / (y1 - y0) } return coreR(y) }
+    for (const y of [1.4, 2.0, 2.6, 3.2, 13.6, 14.0, 24.4, 25.0, 25.6]) ring(G.hull, 'Skin frame', skinR(y) - 0.0185, 0.015, y, M.paintIn)
   }
   // ---------------- tanks: LOX on top, kerosene below; the toroids under the kerosene
   const coreTank = (k, name, t, liq) => {
@@ -194,7 +196,7 @@ export function buildR7(opts = {}) {
   {
     const y0 = C.ins.y0 + 0.12
     add(G.gyro, 'Instrument deck', new T.CylinderGeometry(1.25, 1.25, 0.03, 64), M.grey, [0, y0, 0])
-    add(G.gyro, 'Upper bulkhead', new T.CylinderGeometry(1.3, 1.3, 0.03, 64), M.grey, [0, R7.CORE - 0.05, 0])
+    add(G.gyro, 'Upper bulkhead', new T.CylinderGeometry(coreR(R7.CORE - 0.035) - 0.006, coreR(R7.CORE - 0.065) - 0.006, 0.03, 64), M.grey, [0, R7.CORE - 0.05, 0])
     const bx = (name, s, at, mat = M.green) => add(G.gyro, name, new T.BoxGeometry(...s), mat, at)
     for (const [name, x, z] of [['Gyro horizon (pitch)', 0.45, 0.35], ['Gyro vertical (yaw, roll)', -0.45, 0.35]]) {
       bx(name + ' case', [0.34, 0.34, 0.34], [x, y0 + 0.2, z], M.grey)
@@ -221,7 +223,9 @@ export function buildR7(opts = {}) {
     const c = new T.Group(); c.name = name; c.position.set(...at); g.add(c)
     add(c, name, lathe(pts.map(([r, y]) => [r + 0.012, y]), 48), M.nozzle)
     const inner = add(c, name + ', inside', lathe(pts, 48), M.nozzleIn); inner.userData.chamberInner = true
-    for (const y of [s.yThroat * 0.35, s.yThroat * 0.7]) ring(c, 'Regenerative jacket band', (s.rExit * (y < s.yThroat * 0.5 ? 0.78 : 0.55)) + 0.016, 0.008, y, M.steel)
+    // the bands clamp the outer wall: its radius at y, interpolated along the profile
+    const rAt = (y) => { for (let i = 1; i < pts.length; i++) { const [r0, y0] = pts[i - 1], [r1, y1] = pts[i]; if (y >= Math.min(y0, y1) && y <= Math.max(y0, y1) && y1 !== y0) return r0 + (r1 - r0) * (y - y0) / (y1 - y0) } return s.rExit }
+    for (const y of [s.yThroat * 0.35, s.yThroat * 0.7]) ring(c, 'Regenerative jacket band', rAt(y) + 0.012 + 0.004, 0.008, y, M.steel)
     add(c, 'Injector head', new T.CylinderGeometry(s.rCyl * 0.9, s.rCyl, 0.08, 24), M.bright, [0, s.yHead + 0.03, 0])
     return c
   }
@@ -321,13 +325,14 @@ export function buildR7(opts = {}) {
     }
     const rotor = turbopump(body, cx, 'RD-107')
     ring(body, 'RD-107 frame ring', 0.62, 0.035, 1.9, M.steel, cx)
+    for (const m of mains) { const d = Math.hypot(m.position.x - cx, m.position.z); tube(body, 'RD-107 frame strut', [cx + (m.position.x - cx) / d * 0.62, 1.9, m.position.z / d * 0.62], [m.position.x, R7.main.yHead + 0.05, m.position.z], 0.03, M.steel, 8) }
     for (const m of mains) pipe(body, 'RD-107 propellant manifold', [[m.position.x, R7.main.yHead + 0.06, m.position.z], [(m.position.x + cx) / 2, R7.tna.y - 0.25, m.position.z * 0.5], [cx, R7.tna.y - 0.18, 0]], 0.045, M.alu)
     // the triangular air rudder on the outboard side, hinged on a radial axis
     const rd = R7.rudder
     const rg = new T.Group(); rg.position.set(cx + 1.34, (rd.y0 + rd.y1) * 0.4, 0); body.add(rg)
     const tri = new T.Shape([new T.Vector2(0, rd.y0), new T.Vector2(rd.span, rd.y0), new T.Vector2(rd.span, rd.y0 + 0.25), new T.Vector2(0, rd.y1)].map(v => new T.Vector2(v.x, v.y - (rd.y0 + rd.y1) * 0.4)))
     add(rg, 'Air rudder (electric drive)', new T.ExtrudeGeometry(tri, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 }).translate(0, 0, -0.03), M.paint)
-    add(body, 'Rudder drive', new T.BoxGeometry(0.2, 0.3, 0.2), M.grey, [cx + 1.15, 1.4, 0])
+    { const x0 = c(1.4) + soR(1.4) - 0.03, x1 = cx + 1.345; add(body, 'Rudder drive', new T.BoxGeometry(x1 - x0, 0.3, 0.2), M.grey, [(x0 + x1) / 2, 1.4, 0]) }
     // the lower tie to the core (pyro-locks) on the inboard side
     tube(body, 'Lower tie rod with pyro-lock', [c(3.5) - soR(3.5) + 0.02, 3.5, 0], [coreR(3.5) + 0.01, 3.5, 0], 0.05, M.steel, 12)
     add(body, 'Pyro-lock', new T.CylinderGeometry(0.07, 0.07, 0.14, 12).rotateZ(Math.PI / 2), M.copper, [(c(3.5) - soR(3.5) + coreR(3.5)) / 2, 3.5, 0])

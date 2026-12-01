@@ -189,7 +189,7 @@ export function buildVenera13(opts = {}) {
     for (const [x, yy, z, w, h, d, m] of [[0.12, 0.12, 0.1, 0.2, 0.18, 0.18, M.box], [-0.14, 0.12, 0.05, 0.18, 0.2, 0.2, M.boxG], [0.02, 0.12, -0.18, 0.26, 0.16, 0.14, M.box], [0.1, -0.14, -0.08, 0.22, 0.2, 0.2, M.boxG], [-0.12, -0.14, 0.1, 0.2, 0.18, 0.2, M.box]])
       add(sph, 'Electronics unit', new T.BoxGeometry(w, h, d), m, [x, yy, z])
     add(sph, 'Heat sink: lithium nitrate trihydrate (melts at 30 °C)', new T.CylinderGeometry(0.12, 0.12, 0.16, 24), M.salt, [0, 0.26, 0])
-    add(sph, 'Circulating fan', new T.CylinderGeometry(0.06, 0.06, 0.04, 16), M.box, [0, -0.3, 0])
+    add(sph, 'Circulating fan', new T.CylinderGeometry(0.06, 0.06, 0.04, 16), M.box, [0, -0.26, 0])
     anchor('hull', sph, rOut * 0.7, 0.2, rOut * 0.6)
     anchor('inside', sph, 0.1, 0.05, 0.2)
     anchor('heatsink', sph, 0, 0.32, 0.1)
@@ -330,7 +330,8 @@ export function buildVenera13(opts = {}) {
     dish.rotation.x = -Math.PI / 2
     anchor('hga', dg, 0, R * 0.8, -0.6)
     for (const a of [0.8, 2.2]) add(g, 'Astro-sensor', new T.BoxGeometry(0.12, 0.16, 0.12), M.blue, [Math.cos(a) * (r + 0.05), y0 + len * 0.82, Math.sin(a) * (r + 0.05)])
-    for (const a of [3.6, 4.4, 5.2]) add(g, 'N₂ tank (350 atm)', new T.SphereGeometry(0.14, 20, 10), M.busPaint, [Math.cos(a) * (r + 0.12), y0 + len * 0.15, Math.sin(a) * (r + 0.12)])
+    // the three N2 bottles hang under the toroidal compartment
+    for (const a of [3.6, 4.4, 5.2]) add(g, 'N₂ tank (350 atm)', new T.SphereGeometry(0.14, 20, 10), M.busPaint, [Math.cos(a) * (r + 0.18), y0 + len * 0.35 - 0.33, Math.sin(a) * (r + 0.18)])
   }
 
   // ------------------------------------------------------------ controls

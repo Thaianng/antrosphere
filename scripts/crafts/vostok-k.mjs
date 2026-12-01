@@ -84,11 +84,11 @@ export function buildVostokK(opts = {}) {
     ring(G.gyro, 'Bay joint ring', b.r + 0.006, 0.012, b.y1 - 0.02, M.seam)
     for (let i = 0; i < 4; i++) {
       const a = (i * 90 + 20) * D2R
-      add(G.gyro, 'RUP radio-control receiver', new T.BoxGeometry(0.42, 0.34, 0.3), M.green, [Math.cos(a) * 0.75, 26.45, Math.sin(a) * 0.75]).rotation.y = -a
+      add(G.gyro, 'RUP radio-control receiver', new T.BoxGeometry(0.42, 0.34, 0.3), M.green, [Math.cos(a) * 0.75, 26.21 + 0.17, Math.sin(a) * 0.75]).rotation.y = -a
     }
-    add(G.gyro, 'Plywood partition', new T.CylinderGeometry(1.28, 1.28, 0.02, 64), M.grey, [0, 26.2, 0])
+    add(G.gyro, 'Plywood partition', new T.CylinderGeometry(b.r - 0.006, b.r - 0.006, 0.02, 64), M.grey, [0, 26.2, 0])
     const d = VKK.defl
-    const pts = range(0, 1, 16).map(u => [1.31 * Math.cos(u * Math.PI / 2), d.y0 + (d.y1 - d.y0) * Math.sin(u * Math.PI / 2)])
+    const pts = range(0, 1, 16).map(u => [(b.r - 0.008) * Math.cos(u * Math.PI / 2), d.y0 + (d.y1 - d.y0) * Math.sin(u * Math.PI / 2)])
     add(G.gyro, 'Deflector dome (heat-resistant coating)', lathe(pts, 96), heat)
     anchor('defl', G.gyro, 0.35, d.y1 - 0.02, 0.25)
     anchor('bay', G.gyro, 0.75 * Math.cos(110 * D2R), 26.5, 0.75 * Math.sin(110 * D2R))
@@ -121,9 +121,11 @@ export function buildVostokK(opts = {}) {
     const toroid = (t, name, liq) => {
       const shell = new T.TorusGeometry(t.R, t.a, 24, 96).rotateX(Math.PI / 2).scale(1, t.b / t.a, 1).translate(0, t.y, 0)
       add(g, name, shell, M.bulk)
-      const inner = new T.TorusGeometry(t.R, t.a - 0.014, 24, 96).rotateX(Math.PI / 2).scale(1, (t.b - 0.014) / (t.a - 0.014), 1).translate(0, t.y, 0)
+      const inner = new T.TorusGeometry(t.R, t.a - 0.01, 24, 96).rotateX(Math.PI / 2).scale(1, (t.b - 0.01) / (t.a - 0.01), 1).translate(0, t.y, 0)
       const m = add(g, name + ' (liquid)', inner, liq)
-      m.userData.profile = toroidProfile({ ...t, a: t.a - 0.014, b: t.b - 0.014 })
+      m.userData.profile = toroidProfile({ ...t, a: t.a - 0.01, b: t.b - 0.01 })
+      // eight radial brackets from the torus's outer equator to the skin
+      for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); tube(g, 'Toroid mounting bracket', [(t.R + t.a - 0.01) * c, t.y, (t.R + t.a - 0.01) * s], [(E.r - 0.002) * c, t.y, (E.r - 0.002) * s], 0.02, M.grey, 8) }
       return m
     }
     tanks.eKer = { liquid: toroid(E.ker, 'Block E kerosene toroid (~1.9 t)', M.ker), spec: E.ker }

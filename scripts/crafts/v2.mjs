@@ -258,6 +258,7 @@ export function buildV2(opts = {}) {
   pipe(G.pump, 'T-Stoff line', [[-0.22, 3.62, -0.18], [-0.26, 3.45, 0.0], [-0.25, y0p(), 0.1]], 0.022, M.bright)
   pipe(G.pump, 'Z-Stoff line', [[-0.5, 3.4, 0.34], [-0.38, 3.3, 0.22], [-0.25, y0p(), 0.1]], 0.018, M.bright)
   // 7 air bottles (7 L, 200 bar) in a cluster on the thrust frame
+  for (const y of [3.5, 3.72]) add(G.pump, 'Air bottle strap', new T.TorusGeometry(0.625, 0.012, 6, 48, 120 * D2R).rotateX(Math.PI / 2).rotateY(-150 * D2R), M.grey, [0, y, 0])
   for (let i = 0; i < 7; i++) {
     const a = (150 + i * 20) * D2R
     add(G.pump, 'Compressed-air bottle (7 L, 200 bar)', new T.CapsuleGeometry(0.07, 0.36, 6, 16), M.grey, [Math.cos(a) * 0.56, 3.55 + (i % 2) * 0.12, Math.sin(a) * 0.56])

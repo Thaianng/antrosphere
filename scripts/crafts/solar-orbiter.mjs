@@ -269,7 +269,11 @@ export function buildSolo(opts = {}) {
     }
     anchor('tanks', g, 0, 0.35, 1.0)
     // four reaction wheels, two star trackers (on the -x/top rear corner)
-    for (const [x, y, z] of [[0.7, 0.9, 0.35], [-0.7, 0.9, 0.35], [0.7, -0.9, 0.35], [-0.7, -0.9, 0.35]]) add(g, 'Reaction wheel', new T.CylinderGeometry(0.16, 0.16, 0.09, 24), M.box, [x * 0.95, y, z], BUS_T).rotation.x = Math.PI / 2
+    for (const [sx, y, z] of [[1, 0.9, 0.35], [-1, 0.9, 0.35], [1, -0.9, 0.35], [-1, -0.9, 0.35]]) {
+      // each wheel on a bracket bolted to the side panel
+      add(g, 'Reaction wheel', new T.CylinderGeometry(0.16, 0.16, 0.09, 24), M.box, [sx * (hx - 0.26), y, z], BUS_T).rotation.x = Math.PI / 2
+      add(g, 'Wheel bracket', new T.BoxGeometry(0.12, 0.2, 0.08), M.alu, [sx * (hx - 0.06), y, z], BUS_T)
+    }
     anchor('wheels', g, 0.67, 0.9, 0.35)
     for (const x of [-0.6, -0.3]) add(g, 'Star tracker', new T.CylinderGeometry(0.07, 0.09, 0.22, 16), M.box, [x, hy + 0.1, 0.25], BUS_T).rotation.x = -0.6
     anchor('st', g, -0.45, hy + 0.2, 0.25)
@@ -281,7 +285,7 @@ export function buildSolo(opts = {}) {
       }
     anchor('thr', g, hx - 0.08, hy - 0.08, -0.08)
     // the electronics boxes on the inner walls (illustration)
-    for (const [x, y, z] of [[0.75, 0.3, 0.9], [0.75, -0.4, 0.9], [-0.75, 0.3, 0.9], [-0.75, -0.4, 0.9]]) add(g, 'Electronics unit', new T.BoxGeometry(0.3, 0.5, 0.6), M.box, [x, y, z], BUS_T)
+    for (const [sx, y, z] of [[1, 0.3, 0.9], [1, -0.4, 0.9], [-1, 0.3, 0.9], [-1, -0.4, 0.9]]) add(g, 'Electronics unit', new T.BoxGeometry(0.3, 0.5, 0.6), M.box, [sx * (hx - 0.155), y, z], BUS_T) // on the side walls
   }
 
   // ============================================================ the remote-sensing instruments behind the shield (inside)
@@ -386,7 +390,7 @@ export function buildSolo(opts = {}) {
     const station = (s) => (s <= h ? [inb, -s] : [out, -(s - h)])
     const sensor = (key, name, s, geo, mat) => { const [grp, z] = station(s); add(grp, name, geo, mat, [0, 0.06, z]); anchor(key, grp, 0, 0.1, z) }
     sensor('ibs', 'MAG-IBS (inboard fluxgate)', 1.3, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight)
-    sensor('scm', 'RPW-SCM (search coil)', 2.4, new T.CylinderGeometry(0.025, 0.025, 0.2, 10).rotateX(Math.PI / 2), M.box)
+    sensor('scm', 'RPW-SCM (search coil)', 2.4, new T.CylinderGeometry(0.04, 0.04, 0.2, 10).rotateX(Math.PI / 2), M.box)
     sensor('obs', 'MAG-OBS (outboard fluxgate)', 4.25, new T.BoxGeometry(0.08, 0.08, 0.1), M.boxLight)
     const [tg, tz] = station(SOLO.boom.len)
     add(tg, 'SWA-EAS (electrons, boom tip)', new T.CylinderGeometry(0.11, 0.11, 0.2, 20), M.boxLight, [0, 0, tz - 0.05])
