@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "soyuz-37-salyut-6",
+   "src": "s37-live",
+   "thumb": "s37",
+   "kind": "rocket",
+   "year": 1980,
+   "name": "Soyuz 37 · Salyut 6",
+   "vi": "Chuyến bay của Phạm Tuân, người Việt Nam và người châu Á đầu tiên bay vào vũ trụ: Soyuz-37 ghép nối vào cửa sau trạm Salyut-6 trong đêm 24/7/1980, một tuần với 30 thí nghiệm (Azola, Hạ Long, Biosfera-V chụp Việt Nam từ quỹ đạo), rồi về Trái Đất trên Soyuz-36.",
+   "en": "The flight of Phạm Tuân, the first Vietnamese and first Asian in space: Soyuz 37 docks at Salyut 6's aft port on the night of 24 July 1980, a week of 30 experiments (Azolla, Halong crystals, Biosfera-V mapping Vietnam from orbit), then home aboard Soyuz 36.",
+   "stats": [
+    [
+     "23/07/1980",
+     "Phóng",
+     "Launch"
+    ],
+    [
+     "7 ngày 20 giờ",
+     "Bay",
+     "Flight"
+    ],
+    [
+     "124",
+     "Vòng",
+     "Orbits"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",

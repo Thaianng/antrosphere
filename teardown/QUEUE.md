@@ -25,7 +25,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 14 | Solar Orbiter | tấm chắn nhiệt titan + lỗ quan sát có cửa, cánh tản nhiệt, nghiêng quỹ đạo nhờ Sao Kim | xong 01/12 |
 | 9 | Venera 13 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | xong 01/12 |
 | 10 | Magellan | radar khẩu độ tổng hợp quét bề mặt | xong 01/12 |
-| 15 | Soyuz 37 + trạm Salyut 6 (Phạm Tuân 1980) | Soyuz 7K-T 3 khoang, ghép nối Salyut 6, phi hành gia Việt Nam đầu tiên || model xong 01/12 (scripts/crafts/soyuz7kt.mjs, salyut6.mjs); trang + phim chưa làm |
+| 15 | Soyuz 37 + trạm Salyut 6 (Phạm Tuân 1980) | Soyuz 7K-T 3 khoang, ghép nối Salyut 6, phi hành gia Việt Nam đầu tiên || xong 01/12: trang /soyuz-37-salyut-6/ + phim 72 s (teardown/soyuz37-shared, s37-film, s37-live) |
 | 16 | Mariner 4 | 21 ảnh Sao Hỏa đầu tiên, băng từ, cánh điều áp mặt trời | |
 | 17 | Viking 1 lander | vỏ chắn, dù, 3 động cơ 18 vòi, cần lấy mẫu, phòng thí nghiệm sinh học | |
 | 18 | Venera 7 | khoang cầu, dù rách, tín hiệu yếu đầu tiên từ bề mặt hành tinh khác | model V-70 có trong scripts/crafts/venera-landers.mjs (01/12); trang + phim riêng chưa làm |
