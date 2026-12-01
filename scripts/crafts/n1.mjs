@@ -16,6 +16,7 @@ import * as T from 'three'
 import { finish, markPivot, paintPanelTex } from './finish.mjs'
 import { pressStringers } from './saturn-v.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { nk15ForN1 } from './nk33.mjs'
 
 export const N1 = {
   H: 105.3,
@@ -24,7 +25,7 @@ export const N1 = {
   B: { base: 30.09, shell: 47.5, top: 50.55, r0: 5.15, r1: 3.8, lox: { c: 35.4, r: 4.2 }, ker: { c: 44.0, r: 3.33 } },
   V: { base: 50.55, top: 62.06, r0: 3.8, r1: 3.0, lox: { c: 54.6, r: 2.95 }, ker: { c: 60.14, r: 2.44 } },
   eng: {
-    A: { rOut: 6.9, rIn: 2.3, exit: 0.75, len: 2.6 }, // NK-15: 2.7 m long, 1.5 m across [S]; ring radii [E]
+    A: { rOut: 6.9, rIn: 2.3, exit: 0.75, len: 2.6, mount: 2.58 }, // NK-15: 2.7 m long, 1.5 m across [S]; ring radii [E]; mount = NK15.yI (nk33.mjs)
     B: { r: 3.0, exit: 0.95, len: 3.6, top: 30.9 }, // NK-15V [E sizes]
     V: { r: 1.6, exit: 0.6, len: 2.6, top: 51.6 }, // NK-39 [E sizes]
   },
@@ -235,6 +236,16 @@ export function buildN1(opts = {}) {
   const engines = { A: [], B: [], V: [], roll: [] }
   const addEngine = (g, E, x, y, z, az, label) => {
     const e = new T.Group(); e.name = label; e.position.set(x, y, z); e.rotation.y = -az * D2R; g.add(e)
+    if (E === N1.eng.A) {
+      // Block A: the NK-15 from the NK-33 builder (same layout: TPA beside the chamber, radially outward, hot-gas dome,
+      // thrust truss on top), merged per material and shared by all 30 engines (scripts/crafts/nk33.mjs)
+      const nk = nk15ForN1(M)
+      const bell = new T.Mesh(nk.bell, M.bell); bell.name = label + ' bell'; bell.castShadow = bell.receiveShadow = true; e.add(bell)
+      const inner = new T.Mesh(nk.inner, M.bellIn.clone()); inner.name = label + ' bell, inside'; e.add(inner)
+      for (const p of nk.parts) { const m = new T.Mesh(p.geo, p.mat); m.name = p.name; m.castShadow = m.receiveShadow = true; e.add(m) }
+      e.userData.inner = inner
+      return e
+    }
     const geo = E._geo ?? (E._geo = engineGeo(E))
     const bell = new T.Mesh(geo.bell, M.bell); bell.name = label + ' bell'; bell.castShadow = bell.receiveShadow = true; e.add(bell)
     const inner = new T.Mesh(geo.inner, M.bellIn.clone()); inner.name = label + ' bell, inside'; e.add(inner)
@@ -276,6 +287,9 @@ export function buildN1(opts = {}) {
       const [x, z] = engPos(n)
       const e = addEngine(g, N1.eng.A, x, 0.02, z, engAz(n), `NK-15 No. ${n}`)
       e.userData.n = n
+      // each engine its own node (KORD numbering: outer No. 1-24, opposites n / n+12; inner No. 25-30 [?]), origin at
+      // its mount (the top of the thrust truss) so a shutdown sequence can be staged per engine
+      markPivot(e, `blockA_engine_${String(n).padStart(2, '0')}`, [x, 0.02 + N1.eng.A.mount, z])
       engines.A.push(e)
     }
     // 4 swivelling roll engines at the edge (7L) [S]; fed with gas-generator gas + kerosene
@@ -420,7 +434,8 @@ export function buildN1(opts = {}) {
       add(strut, 'Leg strut', tubeGeo([0, 0, 0], [1.0, -1.0, 0], 0.07, 10), M.alu)
       add(strut, 'Leg brace', tubeGeo([0, -0.5, 0], [0.75, -0.75, 0], 0.045, 8), M.alu)
       add(strut, 'Footpad', new T.CylinderGeometry(0.32, 0.22, 0.1, 20), M.pad, [1.0, -1.02, 0])
-      add(strut, 'Hold-down motor', new T.CylinderGeometry(0.07, 0.07, 0.45, 10), M.solid, [0.2, 0.25, 0])
+      // beside the strut (not above the hinge: folded, that would swing into the LPA)
+      add(strut, 'Hold-down motor', tubeGeo([0.22, -0.22, 0.135], [0.55, -0.55, 0.135], 0.07, 10), M.solid)
       leg.userData.strut = strut
       legs.push(leg)
     }
@@ -559,9 +574,10 @@ export function buildN1(opts = {}) {
     sk3.visible = fl !== '7L'
     for (const e of engines.roll) e.visible = fl === '7L'
   }
-  /** LK legs: 0 folded (launch), 1 deployed (span 4.5 m) */
+  /** LK legs: 0 folded (launch: swung up along the LPA, inside the internal adapter), 1 deployed (span 4.5 m) */
+  const LEG_FOLD = 108 // deg: the strut ~63 deg up from horizontal clears the LPA rim and keeps the pads inside rAd [M]
   const setLegs = (k) => {
-    for (const l of legs) l.userData.strut.rotation.z = (1 - k) * 52 * D2R
+    for (const l of legs) l.userData.strut.rotation.z = (1 - k) * LEG_FOLD * D2R
   }
   setLegs(0)
   // separation planes (the GLB node of each separating piece gets its origin there; nothing moves here): Block A

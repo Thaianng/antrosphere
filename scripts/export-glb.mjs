@@ -66,7 +66,9 @@ const LIST = {
   'mars3-station': ['mars3.mjs', 'buildMars3Station'],
   'viking-orbiter': ['viking-orbiter.mjs', 'buildVikingOrbiter'],
   'viking-stack': ['viking-orbiter.mjs', 'buildVikingStack'],
-  shuttle: ['shuttle.mjs', 'buildShuttle'],
+  nk33: ['nk33.mjs', 'buildNK33'],
+  aj26: ['nk33.mjs', 'buildAJ26'],
+  'nk33-covered': ['nk33.mjs', 'buildNK33Covered'],
   soyuz7ktm: ['soyuz7ktm.mjs', 'buildSoyuz7KTM'],
   'astp-dm': ['astp-dm.mjs', 'buildAstpDM'],
   'sokol-seated': ['sokol.mjs', 'buildSokolSeated'],
@@ -75,6 +77,7 @@ const LIST = {
   'mir-1995': ['mir.mjs', 'buildMir1995'],
   'apollo-csm': ['apollo-csm.mjs', 'buildApolloCSM'],
   dsky: ['dsky.mjs', 'buildDSKY1202'],
+  shuttle: ['shuttle.mjs', 'buildShuttle'],
 };
 const VENERA = ['3MV', 'V-67', 'V-69', 'V-70', 'V-72', '4V-1', '4V-1b', '4V-1M', '5VK', 'balloon', '4V-2'];
 for (const k of VENERA) LIST[`venera-${k.toLowerCase()}`] = ['venera-landers.mjs', 'BUILDERS', k];
