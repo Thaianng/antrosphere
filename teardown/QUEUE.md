@@ -28,7 +28,9 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 15 | Soyuz 37 + trạm Salyut 6 (Phạm Tuân 1980) | Soyuz 7K-T 3 khoang, ghép nối Salyut 6, phi hành gia Việt Nam đầu tiên || model xong 01/12 (scripts/crafts/soyuz7kt.mjs, salyut6.mjs); trang + phim chưa làm |
 | 16 | Mariner 4 | 21 ảnh Sao Hỏa đầu tiên, băng từ, cánh điều áp mặt trời | |
 | 17 | Viking 1 lander | vỏ chắn, dù, 3 động cơ 18 vòi, cần lấy mẫu, phòng thí nghiệm sinh học | |
-| 18 | Venera 7 | khoang cầu, dù rách, tín hiệu yếu đầu tiên từ bề mặt hành tinh khác | |
+| 18 | Venera 7 | khoang cầu, dù rách, tín hiệu yếu đầu tiên từ bề mặt hành tinh khác | model V-70 có trong scripts/crafts/venera-landers.mjs (01/12); trang + phim riêng chưa làm |
+
+Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/venera-evo-live, 11 thế hệ trong scripts/crafts/venera-landers.mjs, fitcheck 0; dữ liệu teardown/venera-evo-shared/FACTS.md).
 | 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | |
 | 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
 

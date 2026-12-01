@@ -107,6 +107,15 @@ ${BACK}
 `)
 urls.push('/tien-hoa/')
 
+// the Venera evolution page (a kit-built page that is a document, not a console)
+{
+  const file = join(PAGES, 'venera-evo-live.html')
+  if (!existsSync(file)) throw new Error(`missing ${file}: node <kit>/sims/build.mjs ./teardown/venera-evo-live`)
+  mkdirSync(join(OUT, 'venera-tien-hoa'), { recursive: true })
+  writeFileSync(join(OUT, 'venera-tien-hoa', 'index.html'), page(file, { title: 'Tiến hoá Venera 1961 → 1985 · Antrosphere', desc: '29 lần Liên Xô phóng tới Sao Kim: hỏng gì, sửa gì. 11 thế hệ tàu đổ bộ dựng 3D, từ quả cầu làm để nổi trên biển tới khinh khí cầu bay trong mây.', path: '/venera-tien-hoa/', image: '/thumbs/vevo.webp' }))
+  urls.push('/venera-tien-hoa/')
+}
+
 // hub: the catalog goes in the page, so the first paint already has every card
 const hub = readFileSync(join(SRC, 'index.html'), 'utf8').replace('<!--CATALOG-->', `<script id="catalog" type="application/json">${JSON.stringify(catalog).replace(/</g, '\\u003c')}</script>`)
 writeFileSync(join(OUT, 'index.html'), hub)

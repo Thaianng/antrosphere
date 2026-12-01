@@ -120,6 +120,7 @@
 
     /* evolution band */
     .evo { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: center; border: 1px solid var(--faint); border-radius: 22px; padding: clamp(22px, 3vw, 44px); background: linear-gradient(120deg, rgba(255, 125, 69, .06), rgba(8, 14, 26, .5) 45%); text-decoration: none; transition: border-color .3s; }
+    .evo-img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--faint); display: block; }
     .evo:hover { border-color: rgba(255, 125, 69, .5); }
     #mini { width: 100%; height: auto; display: block; overflow: visible; }
     .soon { display: grid; align-content: center; justify-items: start; gap: 12px; padding: 28px; border: 1px dashed rgba(200, 220, 255, .22); border-radius: 18px; color: var(--dim); }
@@ -262,6 +263,23 @@
       </a>
     </section>
 
+    <section class="wrap" aria-labelledby="h-vevo">
+      <a class="evo" href="/venera-tien-hoa/">
+        <div class="evo-txt">
+          <p class="kicker" data-t="k2v">Tiến hoá một con tàu</p>
+          <h2 id="h-vevo" data-t="h2v">Venera: mỗi lần hỏng, một lần sửa</h2>
+          <p data-t="vevo">29 lần Liên Xô phóng tới Sao Kim, 1961–1984. Vỏ nhôm bị ép vỡ ở 27 atm, rồi quả cầu titan 180 atm, rồi nắp ống kính kẹt, 78 lần thử ở 450 °C, và cuối cùng là một khinh khí cầu. 11 thế hệ tàu đổ bộ dựng 3D để so sánh và cắt lớp.</p>
+          <dl class="evo-stats">
+            <div><dt data-t="v1">Lần phóng</dt><dd>29</dd></div>
+            <div><dt data-t="v2">Thế hệ</dt><dd>11</dd></div>
+            <div><dt data-t="v3">Phút trên mặt đất</dt><dd>23 → 127</dd></div>
+          </dl>
+          <span class="link"><span data-t="vevo-go">Xem tiến hoá Venera</span><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg></span>
+        </div>
+        <img class="evo-img" src="/thumbs/vevo.webp" alt="11 thế hệ tàu đổ bộ Venera xếp hàng theo tỉ lệ cạnh một người" loading="lazy" width="980" height="612">
+      </a>
+    </section>
+
     <section class="wrap two" aria-label="Cách dùng và sắp ra mắt">
       <div>
         <p class="kicker" data-t="k3">Cách xem</p>
@@ -313,6 +331,7 @@
       evo: ['Từ V-2 năm 1942 tới Starship: 65 tên lửa của 8 nền vũ trụ, nối với nhau bằng thứ thật sự được truyền lại, một bản thiết kế, một động cơ hay một ý tưởng. Kèm 9 chu trình động cơ và 12 câu chuyện thừa kế.',
             'From the V-2 in 1942 to Starship: 65 rockets from 8 space programmes, linked by what was really passed on, a design, an engine or an idea. With 9 engine cycles and 12 inheritance stories. Page in Vietnamese.'],
       e1: ['Tên lửa', 'Rockets'], e2: ['Đường thừa kế', 'Inheritance links'], e3: ['Chu trình động cơ', 'Engine cycles'], 'evo-go': ['Mở cây phả hệ', 'Open the family tree'],
+      k2v: ['Tiến hoá một con tàu', 'One craft, evolving'], h2v: ['Venera: mỗi lần hỏng, một lần sửa', 'Venera: every failure, a fix'], vevo: ['29 lần Liên Xô phóng tới Sao Kim, 1961–1984. Vỏ nhôm bị ép vỡ ở 27 atm, rồi quả cầu titan 180 atm, rồi nắp ống kính kẹt, 78 lần thử ở 450 °C, và cuối cùng là một khinh khí cầu. 11 thế hệ tàu đổ bộ dựng 3D để so sánh và cắt lớp.', '29 Soviet launches to Venus, 1961–1984. An aluminium hull crushed at 27 atm, then a 180 atm titanium sphere, then stuck lens caps, 78 tests at 450 °C, and at last a balloon. 11 lander generations in 3D to compare and cut open.'], v1: ['Lần phóng', 'Launches'], v2: ['Thế hệ', 'Generations'], v3: ['Phút trên mặt đất', 'Minutes on the ground'], 'vevo-go': ['Xem tiến hoá Venera', 'See the Venera evolution'],
       k3: ['Cách xem', 'How to look'], h2c: ['Ba cách để nhìn vào bên trong', 'Three ways to look inside'],
       s1: ['Để nó tự chạy', 'Let it run'], s1p: ['Trang tự đi một vòng: từng bộ phận sáng lên, máy quay đổi góc, các bảng số liệu chạy theo.', 'The page tours itself: each part lights up, the camera moves, the panels follow.'],
       s2: ['Cầm lái', 'Take the controls'], s2p: ['Kéo để xoay, cuộn để phóng to, bấm một bộ phận để tách nó ra. Để yên 25 giây, vòng tham quan chạy tiếp.', 'Drag to turn, scroll to zoom, tap a part to pull it out. Leave it for 25 seconds and the tour resumes.'],
