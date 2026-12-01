@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "apollo-1",
+   "src": "apollo1-live",
+   "thumb": "apollo1",
+   "kind": "rocket",
+   "year": 1967,
+   "name": "Apollo 1 · CM-012",
+   "vi": "Khoang lái Block I trên bệ LC-34: ba ghế nằm, cửa ba lớp mở vào trong, 100 % oxy ở 1,15 bar; vụ cháy ngày 27/1/1967 dưới dạng sơ đồ, giây theo giây, và chiếc cửa mới.",
+   "en": "The Block I command module on Pad 34: three couches, a three-layer hatch that opened inward, pure oxygen at 1.15 bar; the fire of 27 January 1967 as a schematic, second by second, and the new hatch.",
+   "stats": [
+    [
+     "1,15 bar",
+     "Oxy tinh khiết",
+     "Pure oxygen"
+    ],
+    [
+     "14,7 s",
+     "Gọi → vỡ khoang",
+     "Call → rupture"
+    ],
+    [
+     "5:27",
+     "Mở 3 lớp cửa",
+     "To open 3 hatches"
+    ]
+   ]
+  },
+  {
    "slug": "bepicolombo",
    "src": "bepi-live",
    "thumb": "bepi",

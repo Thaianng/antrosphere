@@ -146,7 +146,8 @@ VIEWS.sort((a, b) => a[0] - b[0]);
 
 const blend = (a, b, k) => {
   const o = {};
-  for (const key in b) o[key] = key === 'az' ? a.az + (((b.az - a.az + 540) % 360) - 180) * k : a[key] + ((b[key] ?? 0) - (a[key] ?? 0)) * k;
+  const def = (x, key) => x[key] ?? (key === 'fov' ? 30 : 0);
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) o[key] = key === 'az' ? a.az + (((b.az - a.az + 540) % 360) - 180) * k : def(a, key) + (def(b, key) - def(a, key)) * k;
   return o;
 };
 export const camBlend = (a, b, k) => {

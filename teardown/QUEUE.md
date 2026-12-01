@@ -21,7 +21,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | # | Tàu | Cơ cấu mở ra | Trạng thái |
 |---|---|---|---|
 | 8 | BepiColombo (MPO + Mio + MTM) | chồng 3 module tách ra, động cơ ion, Sao Thủy bắt giữ nhẹ 2026 | xong 01/12 |
-| 13 | Apollo CSM Block I (Apollo 1) | khoang lái Block I, cửa sập mở vào trong, oxy tinh khiết 16,7 psi, vụ cháy 27/01/1967 | |
+| 13 | Apollo CSM Block I (Apollo 1) | khoang lái Block I, cửa sập mở vào trong, oxy tinh khiết 16,7 psi, vụ cháy 27/01/1967 | xong 01/12 |
 | 14 | Solar Orbiter | tấm chắn nhiệt titan + lỗ quan sát có cửa, cánh tản nhiệt, nghiêng quỹ đạo nhờ Sao Kim | |
 | 9 | Venera 13 | vỏ cầu chịu 89 bar, đĩa phanh, khoan đất | |
 | 10 | Magellan | radar khẩu độ tổng hợp quét bề mặt | |
