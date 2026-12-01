@@ -161,7 +161,7 @@ export const SZ_MAT = () => {
 }
 
 /**
- * returns {root, groups:{pao, sa, bo, probe, inside}, anchors, mat, setLamp(k), setProbe(ext)}
+ * returns {root, groups:{pao, sa, bo, probe, inside}, anchors, mat, setLamp(k), setProbe(ext), setWhips(f)}
  * opts.crew (default true): two seated figures in the SA (seen in the section).
  */
 export function buildSoyuz7KT(opts = {}) {
@@ -180,6 +180,7 @@ export function buildSoyuz7KT(opts = {}) {
   const lathe = (pts, seg = 96) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(0, r), y)), seg)
   const polar = (r, az) => [Math.cos(az * Math.PI / 180) * r, Math.sin(az * Math.PI / 180) * r]
   const anchors = {}
+  const whips = []
   const anchor = (k, g, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); anchors[k] = o; return o }
   /** a mesh sat on a surface point p with its +y along the outward normal n */
   const onSurf = (g, name, geo, mat, p, n, lift = 0) => { const m = add(g, name, geo, mat); m.quaternion.setFromUnitVectors(Y, n.clone().normalize()); m.position.copy(p).addScaledVector(n.clone().normalize(), lift); return m }
@@ -382,7 +383,13 @@ export function buildSoyuz7KT(opts = {}) {
     add(g, 'Docking collar face', new T.RingGeometry(0.2, 0.505, 96).rotateX(-Math.PI / 2), M.steel, [0, SZ.collar.y1, 0])
     for (let k = 0; k < 8; k++) { const [x, z] = polar(0.44, 22.5 + 45 * k); add(g, 'Docking latch', new T.BoxGeometry(0.08, 0.06, 0.05), M.dark, [x, SZ.collar.y1 + 0.03, z]).rotation.y = -(22.5 + 45 * k) * Math.PI / 180 }
     // the forward Igla whips, either side of the probe [MODEL]
-    for (const s of [-1, 1]) tube(g, 'Igla whip antenna', [s * 0.48, SZ.collar.y1, 0.0], [s * 0.95, SZ.collar.y1 + 0.75, 0.0], 0.008, M.white, 6)
+    // MODEL: hinged at the base so they lie back flat by the time the collar meets a port (setWhips(1)); straight out
+    // they would reach 0.75 m past the collar face, into the station's end
+    for (const s of [-1, 1]) {
+      const hw = pivot(g, s < 0 ? 'igla_whip_L' : 'igla_whip_R', [s * 0.48, SZ.collar.y1, 0], [0, 0, 1])
+      tube(hw, 'Igla whip antenna', [0, 0, 0], [s * 0.47, 0.75, 0], 0.008, M.white, 6)
+      whips.push([hw, s])
+    }
     G.bo.userData.yc = yc
   }
 
@@ -418,6 +425,8 @@ export function buildSoyuz7KT(opts = {}) {
 
   // ===================================================================== helpers for the page
   const setLamp = (k) => { M.lamp.emissive.setRGB(k * 3, k * 2.8, k * 2.4) }
+  /** fold the forward Igla whips: 0 out (free flight), 1 laid back clear of the port (docked) [MODEL] */
+  const setWhips = (f) => { for (const [hw, s] of whips) hw.rotation.z = -s * 1.25 * f }
   const setProbe = (ext) => { probe.position.y = SZ.probe.y0 - 0.02 - (1 - ext) * 0.3 }
   // module separation planes (the live page moves these groups by name; the export re-origins them at the plane)
   markPivot(G.pao, 'PAO_separation', [0, SZ.pao.y1, 0], [0, 1, 0])
@@ -427,5 +436,5 @@ export function buildSoyuz7KT(opts = {}) {
   for (const g of [G.pao, G.sa, G.bo]) for (const m of g.children) if (/, inside$/.test(m.name)) markCutaway(m)
   markCutaway(G.inside)
   finish(root, opts.finish)
-  return { root, groups: G, anchors, mat: M, setLamp, setProbe, saR }
+  return { root, groups: G, anchors, mat: M, setLamp, setProbe, setWhips, saR }
 }

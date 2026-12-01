@@ -153,6 +153,8 @@ export function buildCraft() {
     h37.position.y = -SZ.collar.y1 - (st.range ?? 0);
     h37.visible = !st.hide37;
     s37.setProbe(st.probe ?? 0);
+    s37.setWhips(Math.min(1, Math.max(0, (3 - (st.range ?? 0)) / 2))); // whips lie back over the last 3 m (MODEL)
+    s36.setWhips(1);
     const lk = st.lamp ?? 0;
     lensMat.color.setRGB(1, 0.95, 0.85).multiplyScalar(0.25 + 2.2 * lk);
     spot.intensity = 1400 * lk * (st.spotGain ?? 1);
