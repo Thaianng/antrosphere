@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "venera-13",
+   "src": "v13-live",
+   "thumb": "v13",
+   "kind": "lander",
+   "year": 1982,
+   "name": "Venera 13",
+   "vi": "Tàu đổ bộ Liên Xô xuống Sao Kim 1/3/1982: tách khỏi tàu mẹ, lao vào khí quyển với 11,2 km/s, dù bung ở 62 km, rơi gần một giờ trên chiếc đĩa hãm 2,1 m, rồi khoan đá và chụp ảnh màu ở 462 °C suốt 127 phút.",
+   "en": "The Soviet lander that reached Venus on 1 March 1982: leaving the bus, entry at 11.2 km/s, chutes at 62 km, almost an hour falling on a 2.1 m drag plate, then a drill and colour cameras at 462 °C for 127 minutes.",
+   "stats": [
+    [
+     "462 °C",
+     "Bên ngoài",
+     "Outside"
+    ],
+    [
+     "89 atm",
+     "Áp suất",
+     "Pressure"
+    ],
+    [
+     "127 phút",
+     "Gửi dữ liệu",
+     "Of data"
+    ]
+   ]
+  },
+  {
    "slug": "solar-orbiter",
    "src": "solo-live",
    "thumb": "solo",
@@ -461,11 +488,6 @@
   }
  ],
  "queue": [
-  [
-   "Venera 13",
-   "Vỏ cầu chịu 89 bar trên Sao Kim",
-   "A pressure sphere for 89 bar on Venus"
-  ],
   [
    "Magellan",
    "Radar quét bề mặt Sao Kim",
