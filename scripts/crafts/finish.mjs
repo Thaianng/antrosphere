@@ -480,7 +480,7 @@ export function metresTex(tex, tileM) {
   return tex
 }
 /** attach a drawn relief to a metres texture: H (size², roughly -1..1, grooves negative), optional R (0..1), gain k */
-function withRelief(tex, H, R, N, k, strength = 1) {
+export function withRelief(tex, H, R, N, k, strength = 1) {
   RELIEF.set(tex, { H, R, N, k, strength })
   return tex
 }

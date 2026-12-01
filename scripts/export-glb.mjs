@@ -54,6 +54,8 @@ const LIST = {
   venera13: ['venera13.mjs', 'buildVenera13'],
   'vostok-k': ['vostok-k.mjs', 'buildVostokK'],
   vostok: ['vostok.mjs', 'buildVostok'],
+  voskhod2: ['voskhod2.mjs', 'buildVoskhod2'],
+  'voskhod2-stowed': ['voskhod2.mjs', 'buildVoskhod2Stowed'],
   'starlink-v15': ['starlink.mjs', 'buildStarlink'],
   'starlink-v2mini': ['starlink.mjs', 'buildStarlinkV2Mini'],
 };
