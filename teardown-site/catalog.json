@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "solar-orbiter",
+   "src": "solo-live",
+   "thumb": "solo",
+   "kind": "probe",
+   "year": 2020,
+   "name": "Solar Orbiter",
+   "vi": "Tàu núp sau tấm khiên titan đen để tới 0,28 AU: Mặt Trời to gấp 3,6 lần, 8 ô cửa xuyên khiên, cửa Metis kẹt năm 2026, lần lướt Sao Kim đêm Giáng sinh 2026 và quỹ đạo nghiêng dần lên hai cực.",
+   "en": "A craft hiding behind a black titanium shield to reach 0.28 AU: the Sun 3.6 times wider, eight feedthroughs, Metis's door stuck in 2026, the Christmas 2026 Venus flyby and the orbit tilting toward the poles.",
+   "stats": [
+    [
+     "≈500 °C",
+     "Mặt khiên",
+     "Shield front"
+    ],
+    [
+     "17.300 W/m²",
+     "Nắng ở 0,28 AU",
+     "Sunlight at 0.28 AU"
+    ],
+    [
+     "24°",
+     "Nghiêng từ 24/12/2026",
+     "Tilt from 24/12/2026"
+    ]
+   ]
+  },
+  {
    "slug": "apollo-1",
    "src": "apollo1-live",
    "thumb": "apollo1",
