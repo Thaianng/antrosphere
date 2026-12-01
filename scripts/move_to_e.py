@@ -1,4 +1,4 @@
-"""Move bulky regenerable folders (Blender caches, intermediate frames) to drive E, keeping the same path under E:\MotChutVuTru.
+r"""Move bulky regenerable folders (Blender caches, intermediate frames) to drive E, keeping the same path under E:\MotChutVuTru.
 Copies, verifies every file by size, then deletes the local copy and leaves MOVED-TO-E.txt.
 Usage: python scripts/move_to_e.py lib3d/scenes/cache videos/_lab/saturn-launch/cache [...]"""
 import datetime, os, shutil, sys
