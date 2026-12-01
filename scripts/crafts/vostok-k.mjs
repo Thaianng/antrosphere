@@ -13,6 +13,7 @@
 // The 8K72K strap-ons are 19.825 m against the 8K71PS's 19.6 (FACTS 0a): r7.mjs keeps 19.6 (1 %), noted in the README.
 // buildVostokK() returns {root, core, upper, groups, boosters, engines, tanks, anchors, petals, vostok, steer}.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { buildR7, MAT, R7 } from './r7.mjs'
 import { buildVostok, VOSTOK_MAT, VK } from './vostok.mjs'
 
@@ -223,5 +224,6 @@ export function buildVostokK(opts = {}) {
   for (const [k, o] of Object.entries(vostok.anchors)) anchors[k] = o
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, core, upper, groups: G, boosters: r7.boosters, engines: r7.engines, tanks, anchors, petals, vostok, steer, r7 }
 }

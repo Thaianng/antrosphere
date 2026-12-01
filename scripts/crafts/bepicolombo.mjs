@@ -16,6 +16,7 @@
 //   tall, upper band 70 % cells / 30 % OSR, lower band OSR, the 0.8 m flat helical-array HGA (despun) on top, four
 //   15 m wires and two 5 m masts stowed (the page deploys them).
 import * as T from 'three'
+import { finish, blanketTex, foilTex } from './finish.mjs'
 
 export const BEPI = {
   mtm: { w: 3.2, d: 3.1, y0: -1.51, y1: -0.07, bay: 0.63, cone: [0.833, 0.655], wingLen: 15.0, panels: 5, panelH: 1.72, yoke: 1.0, wingY: -0.78 },
@@ -42,6 +43,7 @@ function canvasTex(w, h, draw, srgb = true, rep = [1, 1]) {
 }
 /** high-temperature MLI: off-white ceramic cloth quilted in a grid (the MPO and MOSIF look) */
 function quiltMap(base = '#e6e4de', seed = 3, cells = 8) {
+  if (typeof document !== 'undefined') return blanketTex({ base, seed, tileM: 1.2 + cells * 0.05 })
   const r = rng(seed)
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h)
@@ -54,6 +56,7 @@ function quiltMap(base = '#e6e4de', seed = 3, cells = 8) {
 }
 /** gold Kapton blanket, creased */
 function kaptonMap(seed = 5) {
+  if (typeof document !== 'undefined') return foilTex({ base: '#c89a3c', seed })
   const r = rng(seed)
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#c89a3c'; g.fillRect(0, 0, w, h)
@@ -456,5 +459,6 @@ export function buildBepi(opts = {}) {
   }
   const setHga = (az = 0, el = 0) => { P.hga.base.rotation.y = (az * Math.PI) / 180; P.hga.el.rotation.z = (el * Math.PI) / 180 }
   setMioDeploy(0, 0)
+  finish(root, opts.finish)
   return { root, groups: G, parts: P, anchors, tanks, mat: M, setMtmWings, setMpoWing, setT6, setMioDeploy, setHga }
 }

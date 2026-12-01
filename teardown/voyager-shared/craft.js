@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {V} from './mission.js';
+import {finish} from '../../scripts/crafts/finish.mjs';
 
 const V3 = THREE.Vector3;
 const D2R = Math.PI / 180;
@@ -745,5 +746,6 @@ export function buildCraft() {
     });
   }
 
+  finish(root);
   return {root, parts, anchors, update, section, materials: M, glow, magAxis, scanEl, EXPLODE};
 }

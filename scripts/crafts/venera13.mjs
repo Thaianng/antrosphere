@@ -11,6 +11,7 @@
 // The entry sphere: 2.4 m, two hemispheres split horizontally (MODEL), dark shutters. The bus: a 1.1 m cylinder,
 // 2.8 m long with a toroidal instrument ring, two 1.25 x 2.1 m wings, the 1.6 m dish, the KTDU-425A at the bottom.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const V13 = {
   ring: { R: 0.5, r: 0.1, y: 0.12 }, // MODEL: 1.2 m outside, the most that fits in the 2.4 m sphere with the 2.1 m plate
@@ -356,5 +357,6 @@ export function buildVenera13(opts = {}) {
     for (const [n, c] of Object.entries(P.chutes)) { c.visible = n === kind && k > 0.01; c.scale.setScalar(Math.max(0.01, k)) ; c.position.y = V13.cyl.y1 }
   }
   setCaps(0); setDrill(0); setArm(0); setChart(1); setEntry(0); setChute(0)
+  finish(root, opts.finish)
   return { root, groups: G, parts: P, anchors, mat: M, setCaps, setDrill, setArm, setChart, setEntry, setChute }
 }

@@ -12,6 +12,7 @@
 //    docking tunnel and drogue, rendezvous radar, S-band steerable dish, VHF antennas.
 // Several sizes are [E] fits to the published envelope (FACTS §4); they are flagged where they are set.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const LM = {
   H: 6.985, // gear deployed [S]
@@ -331,5 +332,6 @@ export function buildLM(opts = {}) {
     }
     anchor('rcs', G.rcs, Math.sin(45 * D2R) * q.r + 0.2, q.y + 0.15, Math.cos(45 * D2R) * q.r)
   }
+  finish(root, opts.finish)
   return { root, desc, asc, groups: G, anchors, tanks, legs, probes, dpsBell, apsBell, rcs }
 }

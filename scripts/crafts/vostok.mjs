@@ -12,6 +12,7 @@
 //    four steel straps over the sphere (pyro-locks; the command-radio whips ride on two of them), the cable mast.
 // buildVostok() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const VK = {
   H: 4.40, rSA: 1.15, rHull: 1.10, C: 3.25, // sphere centre (4.40 - 1.15)
@@ -329,5 +330,6 @@ export function buildVostok(opts = {}) {
   anchor('shield', sa, dirOf(150, 30).multiplyScalar(VK.rSA))
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, sa, pa, hatchEntry, hatchChute, seat, seatFrame, straps, mast, mastPts, anchors, mats: M }
 }

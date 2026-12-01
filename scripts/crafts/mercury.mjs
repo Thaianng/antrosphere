@@ -13,6 +13,7 @@
 // Frame: the astronaut faces +y, his head toward +x (the window side), his right hand toward -z (the hatch).
 // buildMercury({flight: 'MR3' | 'MA6'}) returns named groups and the moving parts; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 const IN = 0.0254
 export const st = (z) => (z - 77.5) * IN
@@ -364,5 +365,6 @@ export function buildMercury(opts = {}) {
     anchor('stick', cabin, 0.04, yb + 0.55, -0.27)
   }
 
+  finish(root, opts.finish)
   return { root, groups: G, tower, retro, shield: G.shield, bag, canister, cabin: G.cabin, anchors, mats: M, flight }
 }

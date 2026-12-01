@@ -12,6 +12,7 @@
 // ESTIMATES (drawn, labelled on the page): where each feedthrough sits on the shield, the instruments' boxes inside,
 // the tank layout, which shield corners carry the cut-outs (both on the +x side here), the arrays' z position.
 import * as T from 'three'
+import { finish, blanketTex } from './finish.mjs'
 
 export const SOLO = {
   bus: { w: 1.97, h: 2.6, d: 2.2 },
@@ -51,6 +52,7 @@ function canvasTex(w, h, draw, srgb = true, rep = [1, 1]) {
 }
 /** black MLI (carbon-loaded Kapton) quilted with tape seams */
 function blackQuilt(seed = 3, cells = 6) {
+  if (typeof document !== 'undefined') return blanketTex({ base: '#222326', seed, tileM: 1.3, seam: 0.9, gloss: true })
   const r = rng(seed)
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#1d1e20'; g.fillRect(0, 0, w, h)
@@ -424,5 +426,6 @@ export function buildSolo(opts = {}) {
   const setRpw = (k = 1) => { for (const a of P.rpw) { const L = Math.max(0.02, SOLO.rpw.stacer * k); a.st.scale.set(1, L, 1); a.st.position.y = SOLO.rpw.stub + L / 2; a.st.visible = k > 0.003 } }
   const setShieldApart = (k = 0) => { P.front.position.z = 1.3 * k; P.brackets.position.z = 0.75 * k; P.base.position.z = 0.4 * k; P.blades.position.z = 0.12 * k }
   setWings(0); setDoors({}); setHga(0, 0); setBoom(1); setRpw(1)
+  finish(root, opts.finish)
   return { root, groups: G, parts: P, anchors, mat: M, setWings, setDoors, setHga, setBoom, setRpw, setShieldApart }
 }

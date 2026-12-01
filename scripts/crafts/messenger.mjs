@@ -11,6 +11,7 @@
 // face, P1-P2 through the shade; MDIS on its pivot, MLA, MASCS, XRS, GRS, NS on the instrument deck; the 3.6 m MAG boom
 // out of the back; the front and back phased-array + fanbeam assemblies. Positions marked [E] are drawn from photos.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const MSGR = {
   bus: [1.42, 1.85, 1.27],
@@ -444,5 +445,6 @@ export function buildMessenger(opts = {}) {
   }
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, groups: G, tanks, wings, mdis: mdisPivot, anchors, setPanelAngle, setMdis, mat: M }
 }

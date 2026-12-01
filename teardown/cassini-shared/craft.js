@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {craft} from '../../scripts/spacecraft-parts.mjs';
 import {buildCassiniOrbiter} from '../../scripts/crafts/cassini.mjs';
 import {buildHuygensDescent, buildHuygensHeatshield, buildHuygensMainChute, huygensParachute} from '../../scripts/crafts/titan-probe.mjs';
+import {finish} from '../../scripts/crafts/finish.mjs';
 import {plume} from '../titan-shared/exhaust.js';
 
 const V3 = THREE.Vector3;
@@ -476,6 +477,7 @@ export function buildCraft() {
     m.depthWrite = o > 0.5;
   };
 
+  finish(root);
   return {root, parts, anchors, update, section, probe, spin, shield, chutes, materials: M, EXPLODE, gphsList};
 }
 

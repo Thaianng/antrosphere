@@ -17,6 +17,7 @@
 //  - LES: the boost protective cover over the CM, the lattice tower, the motor with four canted nozzles, the canards.
 // buildSaturnV() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { buildLM, LM } from './apollo-lm.mjs'
 
 export const SV = {
@@ -528,5 +529,6 @@ export function buildSaturnV(opts = {}) {
     anchor('lesTower', g, 0.8, 102.0, 0.8)
     anchor('bpc', g, 1.0, 99.6, 1.2)
   }
+  finish(root, opts.finish)
   return { root, groups: G, engines, tanks, solids, panels, anchors, lm }
 }

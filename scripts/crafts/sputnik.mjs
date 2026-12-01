@@ -8,6 +8,7 @@
 // rear pole. Four whip antennas (2 x 2.4 m, 2 x 2.9 m) root on the front half, 35 deg from the axis when deployed,
 // folded back tighter inside the rocket's conical adapter under 8 latches (TSR). fold(k): 0 deployed, 1 stowed.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const PS1 = {
   R: 0.29, // outer radius (0.580 m)
@@ -137,5 +138,6 @@ export function buildSputnik(opts = {}) {
   fold(0)
   anchor('ant', G.ant, Math.sin(PS1.sweep * D2R) * 1.2, -Math.cos(PS1.sweep * D2R) * 1.2, 0)
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, groups: G, fold, anchors }
 }

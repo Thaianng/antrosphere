@@ -5,6 +5,7 @@
 // teardown/v2-shared/FACTS.md (stations, tank sizes, the 18-cup chamber, the horizontal-shaft turbopump).
 // buildV2() returns named groups so the teardown page can cut, ghost and pose them; nothing here moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const V2 = {
@@ -311,5 +312,6 @@ export function buildV2(opts = {}) {
   anchor('fin', G.hull, 1.4, 1.6, 0)
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, groups: G, vanes, rudders, rotor, tanks, anchors, tTank }
 }

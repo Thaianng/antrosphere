@@ -15,6 +15,7 @@
 // Paint on GLV-6 is not sourced [? FACTS 1e]: white stages, a dark aft skirt and dark interstage band here [E].
 // buildTitanGemini() / buildGemini() return named groups; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 export const TG = {
   H: 32.8, r: 1.525,
@@ -275,6 +276,7 @@ export function buildGemini(opts = {}) {
     for (const [x, z] of [[-0.2, 0.1], [-0.2, -0.1]]) lights.push(add(nose, 'Acquisition light', new T.SphereGeometry(0.04, 12, 8), M.lightG, [x, yTip + 0.03, z]))
   }
   anchor('nose', nose, 0, yTip - 0.15, rm.rTip)
+  finish(root, opts.finish)
   return { root, groups: G, anchors, hatches, seats, retros, oamsAft, oamsRad, fairing, lights, mats: M }
 }
 
@@ -399,5 +401,6 @@ export function buildTitanGemini(opts = {}) {
   const gemini = buildGemini({ flight: '6', mat: opts.geminiMat ?? M })
   const spacecraft = new T.Group(); spacecraft.name = 'Spacecraft'; spacecraft.position.y = TG.ad[0]; root.add(spacecraft)
   spacecraft.add(gemini.root)
+  finish(root, opts.finish)
   return { root, groups: G, gemini, spacecraft, levels, anchors, ports, chambers, roll, mats: M }
 }

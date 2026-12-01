@@ -11,6 +11,7 @@
 // Paint: white with black roll-pattern quadrants on the aft unit and the instrument compartment, "UNITED STATES" down the
 // tank [? from launch photos, FACTS 2]. buildMercuryRedstone() returns named groups; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { buildMercury, MC, MERCURY_MAT } from './mercury.mjs'
 
 const D2R = Math.PI / 180
@@ -185,5 +186,6 @@ export function buildMercuryRedstone(opts = {}) {
   const mercury = buildMercury({ flight: 'MR3', mat: opts.capsuleMat ?? MERCURY_MAT('MR3') })
   const capsule = new T.Group(); capsule.name = 'Spacecraft'; capsule.position.y = MR.sc; root.add(capsule)
   capsule.add(mercury.root)
+  finish(root, opts.finish)
   return { root, groups: G, mercury, capsule, levels, anchors, vanes, rudders }
 }

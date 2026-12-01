@@ -13,6 +13,7 @@
 // Engine azimuths are measured from +x toward +z: outer engine k at 15(k-1)+7.5 deg, fins (planes I-IV) at 0/90/180/270
 // beside engines 24, 6, 12, 18. buildN1() returns named groups and the moving parts; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const N1 = {
@@ -451,5 +452,6 @@ export function buildN1(opts = {}) {
     for (const l of legs) l.userData.strut.rotation.z = (1 - k) * 52 * D2R
   }
   setLegs(0)
+  finish(root, opts.finish)
   return { root, groups: G, engines, tanks, legs, anchors, setLivery, setLegs, mat: M }
 }

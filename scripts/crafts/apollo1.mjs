@@ -21,6 +21,7 @@
 //    its 9-tank cluster and 8 fins, S-IVB 6.60 m, IU, SLA 8.53 m] [S]/[D].
 // buildApollo1() returns named groups, the moving pieces and anchors; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 
 const D2R = Math.PI / 180
 export const A1 = {
@@ -65,7 +66,7 @@ export const A1_MAT = () => {
     g.fillStyle = '#c9c4ba'
     g.fillRect(0, 0, w, h)
     for (let i = 0; i < 900; i++) {
-      g.fillStyle = `rgba(${90 + rnd() * 40},${85 + rnd() * 30},${70 + rnd() * 30},${0.03 + rnd() * 0.05})`
+      g.fillStyle = `rgba(${90 + rnd() * 40},${85 + rnd() * 30},${70 + rnd() * 30},${0.015 + rnd() * 0.025})`
       g.beginPath()
       g.arc(rnd() * w, rnd() * h, 4 + rnd() * 26, 0, 7)
       g.fill()
@@ -588,5 +589,6 @@ export function buildApollo1(opts = {}) {
     H.outer.visible = !on
     H.uniHinge.rotation.y = -open * 100 * D2R
   }
+  finish(root, opts.finish)
   return {root, groups: G, parts, anchors, mat: M, setHatch, setUnified}
 }

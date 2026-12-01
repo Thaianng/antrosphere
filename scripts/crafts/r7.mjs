@@ -11,6 +11,7 @@
 //    tail with its two vernier fairings and the triangular air rudder, RD-107, the ball head and the nose vent.
 // buildR7() returns named groups and the moving parts; nothing here moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildSputnik, SPUTNIK_MAT } from './sputnik.mjs'
 
@@ -371,5 +372,6 @@ export function buildR7(opts = {}) {
   anchor('adapter', G.nose, 0.7, 27.0, 0.3)
 
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } })
+  finish(root, opts.finish)
   return { root, groups: G, boosters, engines, tanks, anchors, cap, ps }
 }

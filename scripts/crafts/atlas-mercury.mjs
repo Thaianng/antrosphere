@@ -12,6 +12,7 @@
 // Finish: bare stainless, no paint; frost on the LOX tank on the pad (materials.frost fades it) [E]. No lettering: none
 // is sourced for 109-D [?]. buildAtlasMercury() returns named groups; nothing moves by itself.
 import * as T from 'three'
+import { finish } from './finish.mjs'
 import { buildMercury, MC, MERCURY_MAT } from './mercury.mjs'
 
 export const AT = {
@@ -218,5 +219,6 @@ export function buildAtlasMercury(opts = {}) {
   const mercury = buildMercury({ flight: 'MA6', mat: opts.capsuleMat ?? MERCURY_MAT('MA6') })
   const capsule = new T.Group(); capsule.name = 'Spacecraft'; capsule.position.y = AT.sc; root.add(capsule)
   capsule.add(mercury.root)
+  finish(root, opts.finish)
   return { root, groups: G, mercury, capsule, levels, anchors, booster, verniers, frost, mats: M }
 }
