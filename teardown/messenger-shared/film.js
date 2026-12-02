@@ -312,6 +312,17 @@ export const resolveCam = (cam, g) => {
 };
 
 const NO_CURSOR = {x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0};
+// the neighbouring frame at 30 fps (the slowest rate the film is captured at: the QC pass, Reels; at 60 fps it is two
+// frames), the one before, or after across a cut or a sequence change: its geometry and camera give the stage the ground
+// step, so relief the ground carries further than its own size per frame is filtered (no strobe)
+const FRAME = 1 / 30;
+const neighbour = (t) => {
+  const here = viewAt(t)[0];
+  const tp = t - FRAME >= 0 && viewAt(t - FRAME)[0] === here && seqAt(t - FRAME).seq === seqAt(t).seq ? t - FRAME : t + FRAME;
+  const {seq, tau} = seqAt(tp);
+  const g = missionGeom(seq, SEQ[seq].m(tau));
+  return {geom: g, cam: resolveCam(camAt(tp, displayAt(tp).orbit), g)};
+};
 export function makeFilm() {
   return async ({canvas, capture}) => {
     await installFonts();
@@ -333,7 +344,7 @@ export function makeFilm() {
         const fk = focus ? ss(fAt, fAt + 0.7, t) : 1 - ss(fAt, fAt + 0.7, t);
         const [vt0, view] = viewAt(t);
         const cam = resolveCam(camAt(t, disp.orbit), g);
-        st.frame(craftState(seq, g, {T: t, section: easedDisplay('section', t, 0.9), explode: easedDisplay('exploded', t, 0.9), focus: focus || pf, focusK: fk, thermal: easedDisplay('thermal', t, 0.8)}, view, t - Math.max(vt0, fAt)), cam);
+        st.frame(craftState(seq, g, {T: t, section: easedDisplay('section', t, 0.9), explode: easedDisplay('exploded', t, 0.9), focus: focus || pf, focusK: fk, thermal: easedDisplay('thermal', t, 0.8)}, view, t - Math.max(vt0, fAt)), cam, neighbour(t));
         const lab = easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t) * (seq === 'end' ? 0 : 1);
         frame({mission: g.x, seq, focus, view, display: disp, labels: lab, cursor: NO_CURSOR, thermalK: easedDisplay('thermal', t, 0.5), offSun: g.offSun, slow: seq === 'end' && c > -0.3 && c < 0.05});
         return {};

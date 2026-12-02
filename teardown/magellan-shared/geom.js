@@ -37,7 +37,8 @@ const SUN_END = new V3(-0.35, 0.2, 0.92).normalize();
 export function endGeom(h) {
   const x = endAt(h);
   // altitude through one low pass: periapsis at the sequence's clock (MODEL timing), a slow drift of the ground
-  const alt = x.q + 6e3 * Math.sin(h * 0.9) ** 2;
+  // (none in the September windmill: its clock runs ~53 h per film second, and a 3.5 h wobble flipped every frame)
+  const alt = x.q + (h < 0 ? 0 : 6e3 * Math.sin(h * 0.9) ** 2);
   const centre = new V3(0, -(RV + alt), 0); // nadir is world -y (the craft is turned by film.js's Q_MAP)
   return {x: {...x, alt}, centre, R: RV, sun: SUN_END, worldToBody: bodyOf(POLE_END, h * 0.05), flame: 0};
 }

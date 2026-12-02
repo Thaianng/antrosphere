@@ -5,6 +5,7 @@
 // pad (an illustration: FACTS 6), the flames. The rocket pivots about PIVOT at the world origin; the ground moves.
 // World frame: +x = down range (azimuth 37 deg, north-east), +y up, +z = azimuth 127 deg.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -137,6 +138,7 @@ export function createR7Stage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.32, 0.35, 1.5);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

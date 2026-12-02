@@ -130,7 +130,7 @@ export const VIEW_FN = {
   fail: (u) => ({ty: 10, az: 75 + 3 * u, el: -4, d: 150 + 25 * u, roll: 0}),
   sas: (u) => ({ty: 60, az: 70 + 2 * u, el: 4, d: 260 + 30 * u, roll: 0}),
   // 3L
-  base3: (u) => ({ty: 2, az: 80 + 6 * u, el: -40, d: 72, roll: 0, body: true}),
+  base3: (u) => ({ty: 2, az: 260 + 6 * u, el: -40, d: 72, roll: 0, body: true}),
   tail3: (u) => ({ty: 14, az: 50 + 3 * u, el: -3, d: 120, roll: 0}),
   // 5L: a fixed camera 1.5 km out in the night (the rocket climbs ~300 m and falls back)
   // after the fall the lens pulls wide so the fireball reads as a ball over the pad, not an orange wash

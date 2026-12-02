@@ -8,6 +8,7 @@
 // rotation; the cycle-1 gaps a hashed 14 % of strips; cycle 2 fills them and the south cap); the % shown is sourced.
 import * as THREE from 'three';
 import {stabilize} from '../common/shadow.js';
+import {sanitizePass} from '../common/sanitize.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
@@ -106,7 +107,7 @@ const DOME_FRAG = /* glsl */ `
         float mu0 = dot(n, uSun);
         float mu1 = max(dot(n, -d), 0.0);
         float lit = smoothstep(-0.12, 0.25, mu0) * (0.55 + 0.45 * max(mu0, 0.0));
-        vec3 c = alb * lit * 1.9 * (0.85 + 0.15 * mu1);
+        vec3 c = alb * lit * 1.6 * (0.85 + 0.15 * mu1); // 1.9 clipped the cloud deck to white
         c += vec3(1.0, 0.97, 0.9) * pow(1.0 - mu1, 3.0) * smoothstep(-0.1, 0.3, mu0) * 0.35;
         // the night side: a faint grey so the planet still reads as a disc
         c += vec3(0.015, 0.014, 0.016) * (1.0 - smoothstep(-0.2, 0.1, mu0));
@@ -187,6 +188,7 @@ export function createMgnStage({canvas}) {
     };
   }
   composer.addPass(gtao);
+  composer.addPass(sanitizePass());
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.3, 0.4, 1.4);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());

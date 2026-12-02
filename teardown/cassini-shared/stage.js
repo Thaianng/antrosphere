@@ -5,6 +5,7 @@
 // ground is DISR's: a dark sandy plain with rounded ice pebbles 3-15 cm. Bloom takes only what runs over 1 (the
 // plume's core, the entry glow). frame(state, cam) poses the craft and draws; cam targets in the craft frame.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -170,6 +171,7 @@ export function createCassiniStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.22, 0.3, 1.6);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

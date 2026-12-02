@@ -6,6 +6,7 @@
 // crater tile made at load and sampled at four scales (20 km down to 6 m) so the last seconds of the impact pass still
 // show ground; the impact adds its own 16 m crater, a flash and an ejecta curtain at the site. frame(state, cam).
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -82,7 +83,7 @@ function craterTile(N = 1024, seed = 17) {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 8;
+  t.anisotropy = 16; // the motion filter stretches the footprint along the ground's motion
   t.needsUpdate = true;
   return t;
 }
@@ -94,10 +95,23 @@ const DOME_FRAG = /* glsl */ `
   uniform vec3 uC; uniform float uCc; uniform float uR; uniform mat3 uRot; uniform sampler2D uMap; uniform sampler2D uTile;
   uniform vec3 uImp; uniform float uCrater; uniform float uCraterK; uniform float uScorch; uniform float uPlanet;
   uniform vec3 uE; uniform vec3 uN; uniform float uPix;
+  // the previous frame: its ray for this screen point (uRe: this frame's direction -> that frame's), the planet centre
+  // and the reference point relative to that camera; uMo = 0 when there is none (the live page)
+  uniform float uMo; uniform mat3 uRe; uniform vec3 uPC; uniform float uPCc; uniform vec3 uPR;
   varying vec3 vD;
   float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   // a tile's slope (x along the first coordinate, y along the second) at a scale
-  vec3 tileAt(vec2 q){ vec4 t = texture2D(uTile, q); return vec3(t.r * 2.0 - 1.0, t.g * 2.0 - 1.0, t.b); }
+  // sampled with its pixel footprint (gx, gy) stretched along mv, the ground's motion over ~2.4 frames (tile units):
+  // detail the ground carries further than its own size in one frame strobes (the time-lapsed descent), so it is
+  // filtered away along the motion like a motion blur; across the motion the pixel footprint stays
+  vec3 tileAt(vec2 q, vec2 gx, vec2 gy, vec2 mv){
+    float lm = length(mv);
+    if (lm > max(length(gx), length(gy))){
+      vec2 per = vec2(-mv.y, mv.x) / lm;
+      float bp = max(abs(dot(gx, per)), abs(dot(gy, per)));
+      gx = mv; gy = per * bp;
+    }
+    vec4 t = textureGrad(uTile, q, gx, gy); return vec3(t.r * 2.0 - 1.0, t.g * 2.0 - 1.0, t.b); }
   void main(){
     vec3 d = normalize(vD);
     float sd = dot(d, uSun);
@@ -137,12 +151,26 @@ const DOME_FRAG = /* glsl */ `
         float sc[5]; sc[0] = 420000.0; sc[1] = 38000.0; sc[2] = 3600.0; sc[3] = 340.0; sc[4] = 30.0;
         float amp[5]; amp[0] = 0.45; amp[1] = 0.55; amp[2] = 0.6; amp[3] = 0.65; amp[4] = 0.6;
         float pix = dist * uPix; // metres per pixel at this distance (30 deg over 900 px)
+        // the ground step: how far the ground under this pixel moved since the previous frame (metres)
+        vec2 gmv = vec2(0.0);
+        if (uMo > 0.5){
+          vec3 d2 = normalize(uRe * d);
+          float b2 = dot(uPC, d2); // > 0 toward the planet
+          float D2 = b2 * b2 - uPCc;
+          if (D2 > 0.0 && b2 > 0.0){
+            float t2 = uPCc / (b2 + sqrt(D2)); // the near root, without cancellation
+            vec3 dq = q - (d2 * t2 - uPR);
+            gmv = vec2(dot(dq, uE), dot(dq, uN));
+          } else gmv = vec2(1e9, 0.0);
+        }
+        vec2 dgx = dFdx(g); vec2 dgy = dFdy(g);
         for (int i = 0; i < 5; i++){
           // a scale shows once its texels are about a pixel, and only within ~100 tiles of the reference point
           float vis = smoothstep(0.25, 1.1, (sc[i] / 1024.0) / max(pix, 1e-3));
           vis *= 1.0 - smoothstep(sc[i] * 60.0, sc[i] * 140.0, length(g));
           if (vis < 0.01) continue;
-          vec3 tl = tileAt(g / sc[i] + vec2(float(i) * 0.37, float(i) * 0.71));
+          // nothing finer than ~2.4 ground steps survives along the motion; a scale stepped past whole goes flat (top mip)
+          vec3 tl = tileAt(g / sc[i] + vec2(float(i) * 0.37, float(i) * 0.71), dgx / sc[i], dgy / sc[i], gmv * (2.4 / sc[i]));
           nn += (uE * tl.x + uN * tl.y) * amp[i] * vis;
           hgt += (tl.z - 0.5) * vis * amp[i];
         }
@@ -205,6 +233,7 @@ export function createMessengerStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.25, 0.35, 1.5);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -232,6 +261,11 @@ export function createMessengerStage({canvas}) {
     uScorch: {value: 0},
     uPlanet: {value: 0},
     uPix: {value: 0.0006},
+    uMo: {value: 0},
+    uRe: {value: new THREE.Matrix3()},
+    uPC: {value: new V3()},
+    uPCc: {value: 0},
+    uPR: {value: new V3()},
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(9000, 64, 32), new THREE.ShaderMaterial({vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: domeU, side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false}));
   dome.renderOrder = -10;
@@ -380,8 +414,24 @@ export function createMessengerStage({canvas}) {
   /**
    * st: craft state + {spaceK, geom: {centre, sun, quat, worldToBody, R, site?}, impactT (s after impact or -1)}
    * cam: {tx, ty, tz, az, el, d, sx, sy} or {pos, look} for a free camera; targets in the world (craft at the origin)
+   * prev (optional, the film): {geom, cam} of the neighbouring frame, for the ground step that filters the relief
    */
-  const frame = (st, cam) => {
+  const place = (c, cam) => {
+    if (cam.pos) {
+      c.position.copy(cam.pos);
+      c.up.copy(cam.up ?? new V3(0, 1, 0));
+      c.lookAt(cam.look);
+    } else {
+      c.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
+      c.up.set(0, 1, 0);
+      c.lookAt(cam.tx, cam.ty, cam.tz);
+    }
+    c.updateMatrixWorld();
+  };
+  const camP = new THREE.PerspectiveCamera();
+  const mA = new THREE.Matrix3();
+  const mB = new THREE.Matrix3();
+  const frame = (st, cam, prev = null) => {
     craft.update(st);
     const sk = st.spaceK ?? 0;
     const g = st.geom;
@@ -390,15 +440,7 @@ export function createMessengerStage({canvas}) {
     else holder.quaternion.identity();
     holder.visible = !(st.hideCraft ?? false);
     // camera
-    if (cam.pos) {
-      camera.position.copy(cam.pos);
-      camera.up.copy(cam.up ?? new V3(0, 1, 0));
-      camera.lookAt(cam.look);
-    } else {
-      camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
-      camera.up.set(0, 1, 0);
-      camera.lookAt(cam.tx, cam.ty, cam.tz);
-    }
+    place(camera, cam);
     camera.fov = cam.fov ?? 30;
     camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0), -(cam.sy ?? 0), size.w, size.h);
     camera.near = (cam.d ?? 10) > 40 ? 0.3 : 0.05;
@@ -426,6 +468,23 @@ export function createMessengerStage({canvas}) {
       domeU.uImp.value.copy(g.ref).sub(camera.position);
       domeU.uE.value.copy(g.refE);
       domeU.uN.value.copy(g.refN);
+      // the previous frame's camera: a direction here -> the one through the same screen point there
+      // (world axes are fixed within a sequence; the reference point is fixed on the ground)
+      const pg = prev?.geom;
+      domeU.uMo.value = pg && pg.centre && pg.ref ? 1 : 0;
+      if (domeU.uMo.value) {
+        place(camP, prev.cam);
+        const k = Math.tan(((prev.cam.fov ?? 30) * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);
+        mA.setFromMatrix4(camera.matrixWorld).transpose(); // world -> this view
+        mB.setFromMatrix4(camP.matrixWorld); // that view -> world
+        const e = mB.elements;
+        for (let i = 0; i < 6; i++) e[i] *= k; // columns x, y scaled (screen point kept, fov changed)
+        domeU.uRe.value.multiplyMatrices(mB, mA);
+        const pc = domeU.uPC.value.copy(pg.centre).sub(camP.position);
+        const Lp = pc.length();
+        domeU.uPCc.value = (Lp - pg.R) * (Lp + pg.R);
+        domeU.uPR.value.copy(pg.ref).sub(camP.position);
+      }
       planetLight.position.copy(up).multiplyScalar(-20);
       planetLight.target.position.set(0, 0, 0);
       const below = Math.max(0, up.dot(sunNow)) * 0.5 + 0.25;

@@ -4,6 +4,7 @@
 // with the Bahamas banks and cloud). Light: the Sun, the sky, the flame, a soft fill from the camera. The rocket pivots
 // about PIVOT at the world origin; the ground moves. World frame: +x = down range (azimuth 105 deg), +y up.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -131,6 +132,7 @@ export function createMr3Stage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.22, 0.3, 1.6);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

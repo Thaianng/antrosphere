@@ -5,6 +5,7 @@
 // light (the Sun) with soft VSM shadows, a weak fill from the sunlit ground. The LM turns about PIVOT at the origin;
 // the ground moves. World frame: +x = west (the track), +y up, +z = north.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -175,6 +176,7 @@ export function createLMStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.25, 0.3, 1.6);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

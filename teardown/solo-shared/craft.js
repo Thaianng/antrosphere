@@ -45,6 +45,17 @@ export function buildCraft() {
       const key = o.material.uuid + (cut ? 'c' : '');
       if (!cache.has(key)) {
         const m = o.material.clone();
+        // the arrays' OSR stripes are near-mirrors (roughness 0.14, metal 1): when the camera sits near the Sun's mirror
+        // angle (the Venus flyby shots) the key light's GGX lobe goes far past 1.0 over whole panels, they clip white
+        // and bloom smears them into a streak. A soft knee caps the direct specular at ~0.55 (the stripes still read as
+        // a bright sheen, never HDR); a rougher finish would only widen the lobe over more of the panel.
+        if (/^Array: cells/.test(m.name)) {
+          m.envMapIntensity = 0.5;
+          m.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.directSpecular /= 1.0 + reflectedLight.directSpecular / 0.55;');
+          };
+          m.customProgramCacheKey = () => 'solo-cells-knee';
+        }
         m.userData.cut = cut;
         m.userData.op = m.opacity;
         m.userData.tr = m.transparent;

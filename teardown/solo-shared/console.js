@@ -4,7 +4,7 @@
 // 06 views; 07 display; the timeline along the bottom; labels with leaders; the thermal legend.
 import {GAMS, INCL0, LAT_BY_YEAR, METIS, metisAt, mmss, PERI, periAt, polesAt, RV, S0, VENUS, venusAt} from './mission.js';
 
-export const C = {ink: '#1f2428', mute: '#86909a', faint: '#cfd6dc', line: '#dfe4e8', panel: 'rgba(250,251,252,.95)', or: '#e3562a', gold: '#c48a1e', blue: '#2f6fa3', green: '#2f9e6b'};
+export const C = {ink: '#1f2428', mute: '#86909a', faint: '#cfd6dc', line: '#dfe4e8', panel: 'rgba(246,248,250,.95)', or: '#e3562a', gold: '#c48a1e', blue: '#2f6fa3', green: '#2f9e6b'};
 export const PARTS = ['shield', 'doors', 'inst', 'wings', 'hga', 'boom'];
 export const PART_LABEL = {shield: 'KHIÊN', doors: 'CỬA SỔ', inst: 'THIẾT BỊ', wings: 'CÁNH PIN', hga: 'ĂNG-TEN', boom: 'CẦN ĐO'};
 export const VIEWS = ['hero', 'wide', 'front', 'rear'];

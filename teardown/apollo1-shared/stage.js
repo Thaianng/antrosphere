@@ -6,6 +6,7 @@
 //  - dark: the cabin alone in the dark for the fire and the rescue (a schematic: no room, no tower).
 // The camera is {tx, ty, tz, az, el, d, sx, sy, fov} (radians) or {pos, look}; in pad mode the world is the pad frame.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -62,6 +63,7 @@ export function createApolloStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.25, 0.35, 1.5);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

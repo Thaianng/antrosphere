@@ -4,6 +4,7 @@
 // the MESSENGER-derived map and its relief from a crater tile at five scales. Deep-space shots have no planet. The
 // orbit view swaps the craft for Mercury to scale (1 unit = 1,000 km) with the two final orbits as designed lines.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -204,6 +205,7 @@ export function createBepiStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.25, 0.35, 1.5);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

@@ -157,7 +157,7 @@ export const A1_MAT = () => {
     hose: std('Suit oxygen hose (corrugated, grey)', 0x8e9296, 0.55, 0.15, {userData: {kind: 'paint'}}),
     helmet: std('Helmet shell (white fibreglass, painted)', 0xeeeeea, 0.35, 0.0),
     visor: std('Helmet visor (tinted polycarbonate)', 0x1b2026, 0.06, 0.5, {userData: {kind: null}}),
-    netting: std('Raschel nylon net', 0xffffff, 0.9, 0.0, {map: net, transparent: true, alphaTest: 0.3, side: T.DoubleSide}),
+    netting: std('Raschel nylon net', 0xffffff, 0.9, 0.0, {map: net, transparent: true, depthWrite: false, side: T.DoubleSide}),
     velcro: std('Velcro patches', 0xd8d2c2, 0.95, 0.0),
     window: std('Window (fused silica)', 0x1c2a36, 0.06, 0.2, {transparent: true, opacity: 0.85}),
     hatchIn: std('Inner hatch (pressure plug)', 0xa7adb2, 0.4, 0.7),
@@ -301,7 +301,7 @@ export function buildApollo1(opts = {}) {
     for (const m of g.children.slice(nIns)) markCutaway(m) // only ever seen in the section
     add(g, 'Aft bulkhead', new T.CircleGeometry(cmR(0.4) - t, 64).rotateX(-Math.PI / 2), M.vessel, [0, 0.4, 0])
     add(g, 'Forward bulkhead', new T.CircleGeometry(cmR(C.top - 0.15) - t, 48).rotateX(Math.PI / 2), M.vessel, [0, C.top - 0.15, 0])
-    markCutaway(add(g, 'Forward compartment (parachutes)', new T.CylinderGeometry(0.42, 0.5, 0.55, 24), M.insul, [0, C.top + 0.125, 0]))
+    markCutaway(add(g, 'Forward compartment (parachutes)', new T.CylinderGeometry(0.42, 0.5, 0.55, 24), M.insul, [0, C.top + 0.135, 0])) // 1 cm above the bulkhead: its cap z-fought with it
     // the main display console: across the cabin above the crew's knees, tilted to face them
     // in front of the crew's faces, its face turned down toward their heads
     const mdc = add(g, 'Main display console', new T.BoxGeometry(1.8, 0.55, 0.08), M.panel, [0, 1.58, 0.0])

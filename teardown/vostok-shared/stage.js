@@ -5,6 +5,7 @@
 // origin; the ground moves. World frame: +x = down range (azimuth 37.5 deg, north-east), +y up, +z = azimuth 127.5 deg.
 // The pad is Site 1 from teardown/r7-shared/site.js (the same pad, Gagarin's Start), its floodlights off by day.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -120,6 +121,7 @@ export function createVostokStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.22, 0.3, 1.6);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

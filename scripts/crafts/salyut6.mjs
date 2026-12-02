@@ -190,7 +190,7 @@ export const S6_MAT = () => {
     steel: std('Docking steel', 0xc3c6c9, 0.3, 0.9, { side: T.DoubleSide }),
     frame: std('Aluminium frame', 0xa9adb0, 0.4, 0.8, { side: T.DoubleSide }),
     nozzle: std('Nozzle', 0x4d4a46, 0.45, 0.8, { side: T.DoubleSide }),
-    cells: std('Solar array front (cells)', cells ? 0xffffff : 0x182647, 0.3, 0.5, { map: cells }),
+    cells: std('Solar array front (cells)', cells ? 0xffffff : 0x182647, 0.3, 0.5, { map: cells, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     back: std('Solar array back (substrate, harness, frame)', back ? 0xffffff : 0xa2a49d, 0.7, 0.15, { map: back }),
     white: std('White paint (antennas)', 0xeeeee9, 0.5, 0.05, { side: T.DoubleSide }),
     glass: std('Window glass', 0x1d2a33, 0.08, 0.2, { emissive: 0x05090c }),
@@ -450,7 +450,7 @@ export function buildSalyut6(opts = {}) {
       const spin = new T.Group(); spin.name = `${name}, rotating`; mount.add(spin)
       add(spin, 'Array boom', new T.CylinderGeometry(0.05, 0.05, 0.5, 12), M.frame, [0, 0.25, 0])
       add(spin, 'Array cells (front)', new T.PlaneGeometry(W.W, W.L), M.cells, [0, 0.5 + W.L / 2, 0.012])
-      add(spin, 'Array back panel', new T.BoxGeometry(W.W, W.L, 0.02), M.back, [0, 0.5 + W.L / 2, 0])
+      add(spin, 'Array back panel', new T.BoxGeometry(W.W, W.L, 0.02), M.back, [0, 0.5 + W.L / 2, -0.008]) // 1 cm below the cells: 2 mm z-fought at film distances
       add(spin, 'Array frame spar', new T.BoxGeometry(0.08, W.L, 0.06), M.frame, [0, 0.5 + W.L / 2, -0.04])
       add(spin, 'Array root yoke', new T.BoxGeometry(W.W, 0.08, 0.08), M.frame, [0, 0.5, 0])
       // the back frame [E photos; spacing MODEL]: edge members and a cross member at every module joint (1.75 m)

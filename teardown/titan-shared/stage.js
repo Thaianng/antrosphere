@@ -3,6 +3,7 @@
 // so a close-up of one engine keeps sharp shadows. frame(state, cam) poses the rocket and draws one frame.
 // cam: {tx, ty, tz, az, el, d, sx, sy} (radians, metres), target in the rocket frame.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -64,6 +65,7 @@ export function createTitanStage({canvas}) {
   composer.addPass(gtao);
   // bloom takes only what runs over 1 (the flame cores, the hot smoke), so the studio whites stay crisp
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.26, 0.3, 1.7);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

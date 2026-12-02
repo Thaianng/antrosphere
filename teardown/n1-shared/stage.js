@@ -6,6 +6,7 @@
 // frame(state, cam): cam {tx, ty, tz, az, el, d, roll, sx, sy} with the target ON THE ROCKET'S AXIS at height ty (rocket
 // frame, metres) plus a world offset (tx, tz); or cam.ground = [x, y, z] (pad frame) for a camera standing on the ground.
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -89,6 +90,7 @@ export function createN1Stage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.28, 0.3, 1.6);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

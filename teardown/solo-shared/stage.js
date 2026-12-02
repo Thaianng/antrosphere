@@ -6,6 +6,7 @@
 // for an orrery: the Sun (enlarged, labelled), the solar equator, the orbits of Venus and Earth, and Solar Orbiter's
 // orbit tilting up flyby by flyby (designed lines, 1 AU = 20 units).
 import * as THREE from 'three';
+import {sanitizePass} from '../common/sanitize.js';
 import {stabilize} from '../common/shadow.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
@@ -118,7 +119,7 @@ const DOME_FRAG = /* glsl */ `
         float mu1 = max(dot(n, -d), 0.0);
         // thick cloud: soft terminator, little limb darkening, a brighter limb
         float lit = smoothstep(-0.12, 0.25, mu0) * (0.55 + 0.45 * max(mu0, 0.0));
-        vec3 c = alb * lit * 1.9 * (0.85 + 0.15 * mu1);
+        vec3 c = alb * lit * 1.6 * (0.85 + 0.15 * mu1); // 1.9 sat the clouds at ~246/255 sRGB: the console's panels over them clipped
         c += vec3(1.0, 0.97, 0.9) * pow(1.0 - mu1, 3.0) * smoothstep(-0.1, 0.3, mu0) * 0.35;
         col = c;
       } else if (bh > 0.0 && -b > 0.0){
@@ -163,6 +164,7 @@ export function createSoloStage({canvas}) {
   }
   composer.addPass(gtao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(800, 450), 0.3, 0.4, 1.4);
+  composer.addPass(sanitizePass()); // NaN/Inf guard: bloom would smear one bad pixel over the frame
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
