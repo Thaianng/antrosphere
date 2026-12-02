@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /c/space_web
+cd /c/space_web && mkdir -p teardown-out/qc
 export CHROMIUM="$(cygpath -w ~/AppData/Local/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-win64/chrome-headless-shell.exe)"
 S=~/.claude/skills/teardown/sims
 for f in teardown/*-film; do
