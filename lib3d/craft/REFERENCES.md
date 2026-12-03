@@ -1,4 +1,4 @@
-# Craft reference sheets: Sputnik 1, V-2, R-7 8K71PS, Vanguard TV-3, Vostok 3KA, Vostok-K, Sputnik 2, Luna 3, Explorer 1, Sputnik 3
+# Craft reference sheets: Sputnik 1, V-2, R-7 8K71PS, Vanguard TV-3, Vostok 3KA, Vostok-K, Sputnik 2, Luna 3, Explorer 1, Sputnik 3, N1-L3
 
 Compiled 2026-11-26 for the procedural Blender models in `lib3d/craft/`.
 All dimensions are in **metres** unless noted. Station "Z" means distance along the
@@ -514,6 +514,64 @@ Sources: https://en.wikipedia.org/wiki/Explorer_1 · https://www.nasa.gov/histor
 
 ---
 
+## 10. N1-L3 (11A52), 1969 flight configuration (3L, 21 Feb 1969; 5L, 3 Jul 1969)
+
+Model: `n1.py` (added 2026-12-04 for CDKG-04). z = 0 at the bottom lip of the Block A skirt = outer NK-15 nozzle exits.
+
+### Dimensions
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Overall height with L3 + SAS | **105.3** | [S][!] | en/ru Wikipedia 105.3; RSW "105 m"; ru scheme drawing 105.00 |
+| Max diameter (skirt lip) | **16.875** | [S] | RSW `n1_a` 16.875; Wikipedia 17.0; Astronautix 16.9. N1F cylindrical base would be 15.8 [S Astronautix] |
+| Block A length (incl. its A/B truss) | **30.1** | [S] | RSW 30.090; ru.wiki 30.1 |
+| Block A diameter, top / base | 10.3 / 16.9 | [S] | ru.wiki, ru scheme "10,3/16,9" |
+| Block B length (incl. B/V truss) | **20.5** | [S] | RSW 20.461; ru.wiki 20.5 |
+| Block B diameter, top / base | 7.3 / 10.3 | [S] | ru.wiki; RSW max 10.3 |
+| Block V length | 11.1–11.5 | [S][!] | ru.wiki 11.1, RSW 11.51. Model: 11.1 (z 50.6–61.7) so the stack sums to 105.3 |
+| Block V diameter, top / base | 5.5 / 7.6 | [S][!] | ru.wiki. The top cannot be narrower than the 5.9 shroud sitting on it; model 5.9 top, 7.5 base |
+| L3 section (G, D, LOK, LK + shroud + SAS) | 43.2 long, fairing Ø 5.9 | [S][!] | ru.wiki "43,2 m", common fairing 5.9; ru scheme says Ø 6.10; ortho scan of the scheme gives 5.90 exactly at 58.95 px/m |
+| A/B truss | z 24.0–30.1, 24 bays × 2 tiers | [E] | scaled from 1M1 pad photo and scheme (band ≈ 0.6 × local diameter tall) |
+| B/V truss | z 46.2–50.6, 16 bays × 2 tiers | [E] | same |
+| Domes seen through trusses | A LOX top dome rises ≈3.9 m; B top dome ≈2.5 m | [E] | scheme drawing; B LOX 8.4 m / fuel 6.66 m, V LOX 6.06 / fuel 4.88 m spheres [S RSW `n1_b`, `n1_v`] |
+| Shroud profile | cylinder to z 81.1, cone to Ø 3.4 at 91.3, nose to 94.0; white from z 65 | [E] | ortho scan of ru scheme; paint break from 3L rollout + 1M1 photos |
+| SAS tower | z 94.0–105.3, body Ø 1.04, waist Ø 0.75, 4 canted nozzles, red band | [E] | ru scheme |
+
+### Block A base and engines
+
+| Item | Value | Flag | Source |
+|---|---|---|---|
+| Engines | 30 NK-15 (11D51): outer ring 24, inner ring 6 | [S] | RSW `n1_a`, Wikipedia |
+| Outer ring radius | **6.67** | [E] | measured on RSW base photo `n1_block_a_112` with the nozzle exit (1.49) as the scale; the same photo gives a 15.8 m bulkhead = N1F base, so the scale checks |
+| Inner ring radius | **2.33** | [E] | same photo (ratio 0.35 of the outer ring) |
+| Air-gap frame between the rings | r 4.85–5.95, 24 box ribs | [E] | same photo |
+| NK-15 | height **2.70**, diameter **1.50**, 1,247 kg, 154 tf SL | [S][!] | Wikipedia, Astronautix. NK-33 (same power pack): 3.705 × 1.4905 [S RSW `nk33`]; model NK-15 exit 1.49 |
+| NK-15V (Block B, 8) | exit 1.6–1.8, 3.6 tall | [E] | count [S RSW]; "extended nozzle" [S], size not found |
+| Block V engines (4) | NK-21 per ru.wiki ("NK-31 (NK-21)"); RSW and en.wiki infobox say NK-19/11D53 | [S][!] | size [E] exit 1.0, 2.05 tall |
+| F-1 (comparison) | 5.79 tall, 3.76 exit | [S] | brief/NASA; `build_engine('f1')` reuses `saturn_v.py` profiles widened to 3.76 |
+| Roll control (3L/5L) | 12 small nozzles in 6 pairs on the aft section | [S] count / [E] place | RSW `n1_a` |
+| Grid fins | 4, hinged at the skirt top, folded down on the pad (3L–6L); welded on 7L | [S] count / [E] size 3.0 × 4.2 × 0.5 | substack "N-1 Block A" (graphicsnickstevens), photos |
+| Air-duct fairings on lower A | 16 at azimuth 11.25 + 22.5k, z 7.6–18.2, pointed tops | [E] | angles measured on the 1M1 photo (−54, −39, −14, 11, 38, 60°) match 22.5° spacing |
+
+### Paint
+
+- **3L (Feb 1969) and the 1M1 mockup:** khaki grey-green body, white L3 shroud (colour photos on RSW). `scheme='3l'`.
+- **5L (Jul 1969):** light grey in the black-and-white pad close-ups; white shroud. `scheme='5l'` (default) = light grey, mid-grey trusses and joint rings. The "darker grey tank areas" in the brief were not seen in any photo found; colour photos of 5L in daylight are needed to settle this [!].
+- **7L (1972):** near-white overall (Roskosmos film). `scheme='7l'`.
+
+### Reference images (local copies in `ref/n1/`, not committed)
+| File | Licence |
+|---|---|
+| `n1_1m1_pad_1967.jpg`: https://commons.wikimedia.org/wiki/File:N1_1M1_mockup_on_the_launch_pad_at_the_Baikonur_Cosmodrome_in_late_1967.jpg | see Commons page |
+| `n1_stage_scheme_ru.jpg`: https://commons.wikimedia.org/wiki/File:Носитель_1.jpg (render with stage dimensions) | see Commons page |
+| `n1_vs_saturn5.jpg`: https://commons.wikimedia.org/wiki/File:N1+Saturn5.jpg | see Commons page |
+| `kh8_n1.jpg`: https://commons.wikimedia.org/wiki/File:KH-8_N1.jpg (19 Sep 1968) | Public domain (NRO) |
+| `rsw_*.jpg`: thumbnails from russianspaceweb.com `n1_3l`, `n1_5l`, `n1_7l`, `n1_a`, `nk33` (base photo `n1_block_a_112`, NK-33 photo) | © RSW / Roskosmos, reference only |
+
+Sources: https://www.russianspaceweb.com/n1.html · https://russianspaceweb.com/n1_a.html · https://russianspaceweb.com/n1_b.html · https://russianspaceweb.com/n1_v.html · https://www.russianspaceweb.com/nk33.html · https://en.wikipedia.org/wiki/N1_(rocket) · https://ru.wikipedia.org/wiki/Н-1 · https://en.wikipedia.org/wiki/NK-15 · http://www.astronautix.com/n/nk-15.html · http://www.astronautix.com/n/n1.html · https://graphicsnickstevens.substack.com/p/n-1-block-a
+
+---
+
 ## Open items / what to verify visually before final render
 1. Sputnik antenna root polar angle and rod taper: measure off `Sputnik asm.jpg` (the sphere diameter of 0.58 gives the scale).
 2. V-2 tail base diameter, fin planform curve and antenna presence: trace from the Meillerwagen photo (side-on, so the 14.04 length gives the scale).
@@ -525,3 +583,4 @@ Sources: https://en.wikipedia.org/wiki/Explorer_1 · https://www.nasa.gov/histor
 8. 8K72K truss height and tube count, plus the fairing ogive/cylinder break: trace `ref/vostok_k/vostok_8k72k_vdnkh.jpg` (38.36 overall gives the scale). Only one source gives the Block E 2.84 × 2.56 figures.
 9. Sputnik 2 cabin orientation (transverse in the replicas vs "forward bulkhead" window in RSW) and skirt/truss heights: trace `ref/sputnik2/sputnik2_replica.jpg` (4.0 × 2.0 gives the scale).
 10. Luna 3 solar belt facet count and antenna lengths: use the 1959 official photo in `ref/luna3/luna3_brewbooks.jpg`, not the museum model.
+11. N1: 5L paint in daylight colour photos, grid-fin size and azimuths, air-duct count (16 from one photo), NK-15V/NK-21 sizes, Block V top diameter (5.5 vs the 5.9 shroud).
