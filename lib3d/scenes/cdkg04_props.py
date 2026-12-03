@@ -1337,7 +1337,119 @@ if SHOT == 'BOAT':
     sc.view_settings.exposure = arg('--ev', default=0.0)
 
 # ================================================================== WARE
-if SHOT == 'WARE':
+# ================================================================== WARE (--ware-model user): the user's NK-33 store GLB
+WARE_MODEL = arg('--ware-model', default='built', cast=str)
+if SHOT == 'WARE' and WARE_MODEL == 'user':
+    """out/glb/engine-warehouse.glb (scripts/crafts/engine-warehouse.mjs; WAREHOUSE-FACTS.md): 36 x 84 m hall, 96 NK-33s
+    under tarpaulins standing on transport stands on low racks (rows x = +-4.7, +-13.3; aisles x = +-9, 0). Materials are
+    upgraded here (Poly Haven), the hero engine's tarp skirt is gathered up on the aisle side over a bare NK-33
+    (out/glb/nk33.glb), sun through the ribbon windows / roof lanterns into dusty air; slow dolly down aisle x = -9."""
+    GLB = os.path.join(ROOT, 'out', 'glb')
+    if '--spp' not in argv: sc.cycles.samples = 20                       # ~8-12 s/frame at 1080p on the shared GPU
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, 'engine-warehouse.glb'))
+    bpy.context.view_layer.update()
+    # ---- materials: real textures over the GLB's flat paint
+    floor_m = pbr('UConcrete', 'hangar_concrete_floor', 0.30, tint=(0.80, 0.78, 0.74), val=0.95, coord='Object')
+    nt = floor_m.node_tree; fb = nt.nodes[floor_m['bsdf']]; lk = next(l for l in nt.links if l.to_socket == fb.inputs['Base Color'])
+    tcf = nt.nodes.new('ShaderNodeTexCoord'); st1 = noise(nt, tcf.outputs['Object'], 0.22, 4, 0.6, dist=0.6); st2 = noise(nt, tcf.outputs['Object'], 1.6, 3, 0.55)
+    stm = nt.nodes.new('ShaderNodeMix'); stm.data_type = 'RGBA'; stm.blend_type = 'MULTIPLY'; stm.inputs['B'].default_value = (0.28, 0.26, 0.23, 1)
+    ef = Ex(nt, a=st1.outputs['Fac'], b=st2.outputs['Fac']); nt.links.new(lk.from_socket, stm.inputs['A'])
+    nt.links.new(ef('clamp((a - 0.56)*4.0) * (0.5 + 0.5*b) + clamp((b - 0.70)*3.0)*0.45'), stm.inputs['Factor'])   # oil stains, damp patches
+    nt.links.new(stm.outputs['Result'], fb.inputs['Base Color'])
+    col_m = pbr('UColumn', 'plastered_wall_04', 0.6, tint=(0.62, 0.64, 0.60), val=0.85, coord='Object', box=0.3)
+    nt = col_m.node_tree; cb = nt.nodes[col_m['bsdf']]; lk = next(l for l in nt.links if l.to_socket == cb.inputs['Base Color'])
+    gm = nt.nodes.new('ShaderNodeNewGeometry'); gz = sepxyz(nt, gm.outputs['Position']); gn = noise(nt, gm.outputs['Position'], 0.9, 4, 0.6)
+    gr = nt.nodes.new('ShaderNodeMix'); gr.data_type = 'RGBA'; gr.blend_type = 'MULTIPLY'; gr.inputs['B'].default_value = (0.45, 0.42, 0.38, 1)
+    eg = Ex(nt, z=gz[2], n=gn.outputs['Fac']); nt.links.new(lk.from_socket, gr.inputs['A'])
+    nt.links.new(eg('clamp((1.6 - z)/1.6)*0.8 + clamp((n - 0.55)*2.5)*0.5'), gr.inputs['Factor'])    # scuffed, grimy base; weather streaks
+    nt.links.new(gr.outputs['Result'], cb.inputs['Base Color'])
+    wall_m = pbr('UWall', 'plastered_wall_04', 0.35, tint=(0.55, 0.55, 0.52), val=0.8, coord='Object', box=0.3)
+    canvas = pbr('UCanvas', 'rough_linen', 1.8, tint=(0.13, 0.14, 0.075), sat=0.0, val=0.85, rough_add=0.15, nstr=1.3, coord='Object', box=0.3)
+    nt = canvas.node_tree; b = nt.nodes[canvas['bsdf']]
+    gm = nt.nodes.new('ShaderNodeNewGeometry'); nz = sepxyz(nt, gm.outputs['Normal']); dn = noise(nt, gm.outputs['Position'], 1.7, 4, 0.6)
+    lk = next(l for l in nt.links if l.to_socket == b.inputs['Base Color']); src = lk.from_socket
+    dm = nt.nodes.new('ShaderNodeMix'); dm.data_type = 'RGBA'; dm.inputs['B'].default_value = (0.40, 0.38, 0.32, 1)
+    e = Ex(nt, n=nz[2], q=dn.outputs['Fac']); nt.links.new(src, dm.inputs['A'])
+    nt.links.new(e('clamp((n - 0.45)*2.0) * clamp((q - 0.30)*2.5) * 0.8 + 0.12*q'), dm.inputs['Factor'])   # dust settled on the shoulders
+    nt.links.new(dm.outputs['Result'], b.inputs['Base Color'])
+    glass_m, nt = node_mat('UGlass'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (0.80, 0.80, 0.76, 1)
+    dfs = nt.nodes.new('ShaderNodeBsdfDiffuse'); dfs.inputs[0].default_value = (0.35, 0.34, 0.30, 1)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); gnz = noise(nt, tc.outputs['Object'], 3.0, 4, 0.6); eg = Ex(nt, q=gnz.outputs['Fac'])
+    mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(eg('0.10 + clamp((q - 0.5)*1.5)*0.35'), mx.inputs[0])   # grimy, a few panes near-opaque
+    nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(dfs.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    REMAP = (('Concrete floor slab', floor_m), ('Precast concrete column', col_m), ('Concrete wall panel', wall_m),
+             ('Tarpaulin (khaki canvas)', canvas), ('Window glass (dirty)', glass_m), ('Lantern glass', glass_m))
+    for o in bpy.data.objects:
+        if o.type != 'MESH': continue
+        for sl in o.material_slots:
+            if sl.material is None: continue
+            for key, m_ in REMAP:
+                if sl.material.name.startswith(key):
+                    sl.link = 'OBJECT'; sl.material = m_
+    # ---- hero: the engine nearest (-4.7, 11.5); skirt gathered up on the aisle side (-x) over a bare NK-33
+    roots = [o for o in bpy.data.objects if o.name.startswith('NK-33 #')]
+    hero = min(roots, key=lambda o: (o.matrix_world.translation.xy - Vector((-4.7, 11.5))).length)
+    HM = hero.matrix_world.copy(); HMi = HM.inverted(); HP = HM.translation.copy()
+    AISLE = (HMi.to_3x3() @ Vector((-1.0, 0.0, 0.0))); AISLE.z = 0; AISLE.normalize()
+    EXIT_Z = 0.36                                                            # stand height: exit 0.36 m above the rack deck
+    ZH = arg('--hinge', default=1.85)
+    for c in hero.children_recursive:
+        if c.type != 'MESH': continue
+        if any(k in c.name for k in ('Tie rope (above the exit)', 'Rope end', 'Rope knot')): c.hide_render = True; continue
+        if 'Tarpaulin' in c.name:
+            c.data = c.data.copy(); me = c.data; M = c.matrix_world; Mi = M.inverted()
+            for v in me.vertices:
+                p = HMi @ (M @ v.co); r = math.hypot(p.x, p.y)
+                if r < 1e-4 or p.z >= ZH: continue
+                cang = (p.x * AISLE.x + p.y * AISLE.y) / r
+                ws = ss((cang - 0.15) / 0.55)
+                if ws <= 0: continue
+                t = (ZH - p.z) / ZH                                          # 0 at the hinge, ~1 at the hem
+                nz_ = ZH - (ZH - p.z) * (1 - 0.88 * ws)                     # hem hauled up and gathered under the lashing
+                rr = r + ws * (0.10 + 0.20 * math.sin(math.pi * min(t, 1.0))) + ws * 0.035 * math.sin(t * 38.0)
+                p2 = Vector((p.x / r * rr, p.y / r * rr, nz_))
+                v.co = Mi @ (HM @ p2)
+            me.update()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, 'nk33.glb'))
+    eng = bpy.data.objects['nk33']; eng.matrix_world = HM @ Matrix.Translation((0, 0, EXIT_Z))
+    # ---- light: low sun through the west ribbon windows (x = -18.6, z 4.8-8.4) + lanterns; cold sky; dust
+    SUN_EL, SUN_AZ = arg('--sel', default=24.0), arg('--saz', default=12.0)     # azimuth from -x toward +y: sun outside the west wall
+    d_sun = Vector((-math.cos(math.radians(SUN_EL)) * math.cos(math.radians(SUN_AZ)), -math.cos(math.radians(SUN_EL)) * math.sin(math.radians(SUN_AZ)), math.sin(math.radians(SUN_EL))))
+    sun('Sun', d_sun, arg('--sun', default=9.0), (1.0, 0.82, 0.62), angle=0.6)
+    world_color((0.55, 0.64, 0.80), arg('--sky', default=1.6))
+    tgt = HM @ Vector((AISLE.x * 0.55, AISLE.y * 0.55, EXIT_Z + 0.55))
+    spot('HeroShaft', tgt + d_sun * 12.0, tgt, arg('--hs', default=250.0), (1.0, 0.84, 0.64), 7, 0.35, 0.05)
+    area('AisleFill', (-9.0, -6.0, 9.5), (-9.0, 14.0, 0.5), 12.0, arg('--fill', default=900.0), (0.75, 0.82, 1.0), size_y=6.0)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    dust = mesh_obj('Dust', bm); dust.scale = (18.6, 52.0, 11.0); dust.location = (-9.3, 16.0, 5.5)
+    m, nt = node_mat('DustAir'); pv = nt.nodes.new('ShaderNodeVolumePrincipled'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(pv.outputs[0], out.inputs['Volume'])
+    tc = nt.nodes.new('ShaderNodeTexCoord'); dn1 = noise(nt, tc.outputs['Object'], 3.0, 3, 0.55); pz = sepxyz(nt, tc.outputs['Object'])
+    e = Ex(nt, q=dn1.outputs['Fac'], z=pz[2])
+    nt.links.new(e(f"{arg('--dust', default=0.035)} * (0.45 + 1.2*clamp((q - 0.38)*2.0)) * (0.8 + 0.6*clamp(z + 0.5))"), pv.inputs['Density'])
+    pv.inputs['Color'].default_value = (0.85, 0.82, 0.76, 1); pv.inputs['Anisotropy'].default_value = 0.55
+    dust.data.materials.append(m)
+    mote_m = principled('Mote', (0.9, 0.85, 0.75), 0.9)
+    bm = bmesh.new(); mr = random.Random(5)
+    for k in range(900):
+        c = Vector((mr.uniform(-15.0, -4.0), mr.uniform(-4.0, 16.0), mr.uniform(0.4, 6.0)))
+        g = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=mr.uniform(0.0015, 0.0035)); bmesh.ops.translate(bm, verts=g['verts'], vec=c)
+    motes = mesh_obj('Motes', bm, mote_m)
+    sc.cycles.volume_step_rate = arg('--vsr', default=4.0)
+    glare(threshold=1.5, strength=0.12, size=8)
+    HN = HM @ Vector((AISLE.x * 0.5, AISLE.y * 0.5, EXIT_Z + 0.5))          # the opened nozzle, where the dolly ends
+    def state(T):
+        u = clamp((T - T0) / (T1 - T0)); us = u * u * (3 - 2 * u) * 0.35 + u * 0.65
+        y = lerp(-3.5, 7.2, us)
+        aim = Vector((-6.5, y + 12.0, 1.4)).lerp(HN, ss((u - 0.35) / 0.65))
+        set_cam(Vector((lerp(-9.6, -8.6, us), y, 1.6 + 0.08 * u)), aim, 35.0, dof=None)
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (HN - cam.location).length; cam.data.dof.aperture_fstop = 4.0
+        motes.location = (0.02 * math.sin(T * 0.3), 0.03 * math.sin(T * 0.21), -0.004 * (T - T0))
+    STATE['fn'] = state
+    sc.view_settings.exposure = arg('--ev', default=1.1)
+
+if SHOT == 'WARE' and WARE_MODEL != 'user':
     import numpy as np
     import n1
     CACHE = os.path.join(DL, '..', 'cache'); os.makedirs(CACHE, exist_ok=True)
