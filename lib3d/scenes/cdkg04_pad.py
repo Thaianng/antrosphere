@@ -963,7 +963,7 @@ if SHOT == 'L3L':
     # LOX venting before ignition (-44 C air: heavy white plumes falling away downwind) [look E]
     wind = Vector((3.0, 0.8, 0.0))
     vents = []
-    for zv, az0 in ((22.0, 232.0), (44.0, 250.0), (60.0, 215.0), (12.0, 262.0)):
+    for zv, az0 in ((22.0, 150.0), (44.0, 330.0), (60.0, 165.0), (12.0, 315.0), (34.0, 140.0)):   # math angles: both flanks seen from set-up A
         for k in range(5):
             def vent(T, zv=zv, az0=az0, k=k):
                 ph = ((T * 0.16 + k / 5.0) % 1.0); r0 = (n1.a_radius(zv) if zv < 24 else n1.b_radius(zv) if zv < 47 else n1.v_radius(zv)) + 0.5
@@ -972,7 +972,15 @@ if SHOT == 'L3L':
                 R_ = (1.8 + 7.0 * ph) * (1 - ss((ph - 0.7) / 0.3))
                 return (p.x, p.y, p.z, R_, R_ * 1.6)
             vents.append(vent)
-    VENT = lobes_vol('Vent', (-45, -45, 0), (45, 45, 80), vents, lambda T: 2.2 * (1 - ramp(T, T_IGN - 1.0, T_IGN + 0.5)), col=(0.95, 0.95, 0.97), noise=0.18, turb=0.9, sharp=1.6, aniso=0.5)
+    for k in range(4):                                                  # cold vapour pouring off the deck edge downwind, hugging the ground
+        def pour(T, k=k):
+            ph = ((T * 0.12 + k / 4.0) % 1.0); a = math.radians((120.0, 160.0, 340.0, 15.0)[k])
+            p = Vector((13.0 * math.cos(a), 13.0 * math.sin(a), 5.0)) + wind * ph * 8 + Vector((math.cos(a), math.sin(a), 0)) * 14.0 * ph
+            p.z = max(0.8, 5.0 - 6.0 * ph); R_ = 3.0 + 9.0 * ph; return (p.x, p.y, p.z, R_, R_ * 0.35)
+        vents.append(pour)
+    VENT = lobes_vol('Vent', (-60, -60, 0), (60, 60, 80), vents, lambda T: arg('--vden', default=0.55) * (1 - ramp(T, T_IGN - 1.0, T_IGN + 0.5)), col=(0.99, 0.99, 1.0),
+                     noise=0.45, turb=1.8, sharp=0.9, aniso=arg('--vani', default=0.6), warp=(1 / 3.0, 4.0), floor=0.3,
+                     glow=(lambda T: arg('--vglow', default=2.5) * (1 - ramp(T, T_IGN - 1.0, T_IGN + 0.5)), 1.0e5, (0.82, 0.88, 1.0)))   # thin white LOX condensation; glow = its multiple scattering (white, cool shadows)
     # tail fire: a ruptured line burning on the skirt (313.7 on), smoke streaming down the plume [look E]
     FAZ = math.radians(-100.0)
     def fire_lobe(k):
