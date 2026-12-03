@@ -43,7 +43,7 @@ T0, T1 = SPANS[SHOT]
 FRAMES = json.load(open(arg('--frames', cast=str))) if '--frames' in argv else \
     [{'T': arg('--t', default=(T0 + T1) / 2), 'out': arg('--out', default=os.path.join(ROOT, 'out', f'cdkg04_{SHOT}.png'), cast=str)}]
 RES = arg('--res', 2, [1920, 1080], int)
-SPP_DEFAULT = {'PLANE': 64, 'MATCH': 96, 'BOAT': 48, 'MATCH6': 48, 'WARE': 64}
+SPP_DEFAULT = {'PLANE': 24, 'MATCH': 96, 'BOAT': 24, 'MATCH6': 16, 'WARE': 36}
 SPP = arg('--spp', default=SPP_DEFAULT[SHOT], cast=int)
 
 def ss(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
@@ -543,15 +543,15 @@ def fill_drawer(dr, stick_m, head_m, n=40, seed=3):
 
 class Burn:
     """one match's fire as a pure function of the time since it was struck (tau, s)."""
-    def __init__(self, name, n_sparks=48, seed=7, scale=1.0, gain=1.0):
-        self.gain = gain
+    def __init__(self, name, n_sparks=48, seed=7, scale=1.0, gain=1.0, size=1.0):
+        self.gain = gain; self.size = size          # size: flame H/R only (object scale breaks the volume's mm domain)
         self.fl = flame_volume(name + 'Flame'); self.sm = smoke_volume(name + 'Smoke'); self.sp = sparks(name + 'Sp', n_sparks)
         self.li = point(name + 'Light', (0, 0, 0), 0.0, (1.0, 0.62, 0.30), 0.004)
         self.seed = seed; self.scale = scale
     def hide(self):
         self.fl.hide_render = True; self.sm.hide_render = True; self.li.hide_render = True
         for o in self.sp: o.hide_render = True
-    def set(self, T, t_strike, head, stick, vel=Vector((0, 0, 0)), spark_origin=None, spark_dir=(0, -1, 0.3), lying=False):
+    def set(self, T, t_strike, head, stick, vel=Vector((0, 0, 0)), spark_origin=None, spark_dir=(0, -1, 0.3), lying=False, lean=(0.0, 0.0), smoke_until=1e9):
         tau = T - t_strike
         if tau < 0: self.hide(); head['burnt'] = 0.0; head['glow'] = 0.0; stick['char'] = 0.0; stick['ember'] = 0.0; return
         hp = head.matrix_world.translation.copy()
@@ -565,21 +565,22 @@ class Burn:
         dip = 1.0 - 0.35 * math.exp(-((tau - 0.75) / 0.25) ** 2)
         H = (0.010 + 0.016 * flare + 0.012 * steady * dip) * self.scale
         R = (0.0034 + 0.0042 * flare + 0.0022 * steady) * self.scale
-        if lying: H *= 0.9
+        H *= self.size; R *= self.size
+        if lying: H *= 1.05; R *= 0.78                                 # lying match: the flame still rises, slim, licking up the stick
         br = (1300 * flare + 300 * steady * dip + 260 * clamp(tau / 0.02) * (1 - steady)) / self.scale
         fl = self.fl; fl.hide_render = False
         fl.location = hp + Vector((0, 0, -0.0012 * self.scale)); fl.scale = (self.scale, self.scale, self.scale)
         fl['H'] = H; fl['R'] = R; fl['bright'] = br * self.gain; fl['blue'] = 0.25 + 0.75 * steady
         fl['sputter'] = 1.2 * flare + 0.15; fl['w'] = T
         lx, ly = -vel.x * 0.9, -vel.y * 0.9                          # flame trails its motion
-        fl['lean_x'] = clamp(lx, -1.2, 1.2); fl['lean_y'] = clamp(ly, -1.2, 1.2)
+        fl['lean_x'] = clamp(lx + lean[0], -1.2, 1.2); fl['lean_y'] = clamp(ly + lean[1], -1.2, 1.2)
         fl.visible_glossy = True
         flick = 1.0 + 0.08 * math.sin(T * 37.0) * math.sin(T * 13.3 + 1.0) + 0.05 * math.sin(T * 71.0)
         self.li.hide_render = False; self.li.location = hp + Vector((0, 0, H * 0.35))
         self.li.data.energy = LIGHT_K * (2.7 * flare + 0.55 * steady * dip + 0.25 * (1 - steady) * clamp(tau / 0.02)) * flick * self.scale ** 2 * self.gain
         self.li.data.shadow_soft_size = max(R * 0.8, 0.002)
         # smoke: one puff from the flare, then a faint trail off the tip
-        sm = self.sm; sm.hide_render = '--nosmoke' in argv; sm.location = hp; sm['age'] = tau; sm['amt'] = clamp(tau / 0.08) * 1.0
+        sm = self.sm; sm.hide_render = '--nosmoke' in argv or tau > smoke_until; sm.location = hp; sm['age'] = tau; sm['amt'] = clamp(tau / 0.08) * 1.0
         sm['trail'] = 0.25 * steady; sm['w'] = T; sm['base'] = H * 0.95
         head['burnt'] = clamp(tau / 0.9); head['glow'] = clamp(tau / 0.05) * (0.4 + 0.6 * math.exp(-tau / 2.0))
         stick['char'] = 0.0012 + 0.0028 * ss(tau / 1.5) + 0.0024 * max(tau - 1.2, 0); stick['ember'] = clamp((tau - 0.6) / 0.5)
@@ -659,7 +660,8 @@ if SHOT == 'MATCH6':
     SLOTS = [Vector((-0.030 + 0.0105 * k, -0.004 + 0.0007 * math.sin(k * 2.1), 0.0)) for k in range(6)]
     YAW_ROW = math.radians(90)                         # heads toward the box (+y), tails toward camera
     six = [build_match(f'Six{k}', stick_m, head_m) for k in range(6)]
-    burns = {0: Burn('B0', 22, seed=21, gain=0.32), 1: Burn('B1', 22, seed=33, gain=0.32)}
+    burns = {0: Burn('B0', 22, seed=21, gain=0.45, size=0.85), 1: Burn('B1', 22, seed=33, gain=0.45, size=0.85)}
+    sc.cycles.volume_step_rate = arg('--vsr', default=1.0); sc.cycles.max_bounces = 4; sc.cycles.volume_bounces = 0
     STRIKE = {0: 245.0, 1: 246.0}
     SF6 = BW_ / 2 + 0.00015                            # striker face is at box-local y = -SF6
     def bpt(x, y, z): return box.matrix_world @ Vector((x, y, z))
@@ -711,11 +713,12 @@ if SHOT == 'MATCH6':
             root, st, hd = six[k]
             pa, _ = pose(k, T + 1 / 48); pb_, _ = pose(k, T - 1 / 48)
             b.set(T, STRIKE[k] + 0.02, hd, st, vel=(pa - pb_) * 24, spark_dir=(-0.8, -0.7, 0.4),
-                  spark_origin=hd.matrix_world.translation + Vector((0, 0.0008, 0)), lying=T > STRIKE[k] + 0.9)
+                  spark_origin=hd.matrix_world.translation + Vector((0, 0.0008, 0)), lying=T > STRIKE[k] + 0.9,
+                  lean=(0.0, 0.30 * clamp(T - STRIKE[k] - 0.9)), smoke_until=1.6)
         # camera: high three-quarter view down on the row, very slow drift right and in
         u = (T - T0) / (T1 - T0)
         aim = Vector((-0.006, 0.003, 0.004)) + Vector((0.004, 0.0, 0.0)) * u
-        VD = Vector((0.18, 1.0, -0.62)).normalized(); dist = 0.205 - 0.015 * ss(u)
+        VD = Vector((0.18, 1.0, -0.40)).normalized(); dist = 0.200 - 0.015 * ss(u)       # low enough that the flames stand up
         cp = aim - VD * dist
         set_cam(cp, aim, 50.0, dof=(Vector((-0.004, 0.002, 0.003)) - cp).length, fstop=7.1)
     STATE['fn'] = state
@@ -813,16 +816,17 @@ if SHOT == 'PLANE':
     try: bsdf(cowl_m).inputs['Coat Weight'].default_value = 0.4
     except KeyError: pass
     lip_m = principled('InletLip', (0.80, 0.80, 0.81), 0.26, 1.0)
-    liner_m = principled('InletLiner', (0.045, 0.045, 0.05), 0.7, 0.2)
+    liner_m = principled('InletLiner', (0.30, 0.30, 0.31), 0.75, 0.0)    # light acoustic liner: dark blades read against it
     core_m = principled('CoreCowl', (0.30, 0.30, 0.31), 0.45, 0.6)
     plug_m = principled('Plug', (0.22, 0.18, 0.15), 0.5, 0.7)
-    blade_m = principled('FanBlade', (0.62, 0.63, 0.65), 0.18, 1.0)
+    blade_m = principled('FanBlade', (0.42, 0.42, 0.44), 0.32, 0.8)   # titanium blades over a black core: spokes read when slow
+    duct_m = principled('CoreDuct', (0.01, 0.01, 0.01), 0.8, 0.0)   # titanium blades read dark inside the inlet
     # spinner: black cone with a white spiral (painted swirl, as on real spinners)
     m, nt = node_mat('Spinner'); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(b.outputs[0], out.inputs['Surface'])
     tc = nt.nodes.new('ShaderNodeTexCoord'); P = sepxyz(nt, tc.outputs['Object']); e = Ex(nt, x=P[0], y=P[1], z=P[2])
     e('sp = fract((atan2(y, x) / 6.28318) + z*1.1)')
-    wsp = e('wsp = smoothstep(0.08, 0.06, abs(sp - 0.5)) * smoothstep(0.06, 0.12, sqrt(x*x + y*y))')
-    cs = nt.nodes.new('ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs['A'].default_value = (0.02, 0.02, 0.022, 1); cs.inputs['B'].default_value = (0.85, 0.85, 0.85, 1)
+    wsp = e('wsp = smoothstep(0.14, 0.11, abs(sp - 0.5)) * smoothstep(0.03, 0.08, sqrt(x*x + y*y))')
+    cs = nt.nodes.new('ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs['A'].default_value = (0.80, 0.80, 0.80, 1); cs.inputs['B'].default_value = (0.015, 0.015, 0.017, 1)
     nt.links.new(wsp, cs.inputs['Factor']); nt.links.new(cs.outputs['Result'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.55
     spin_m = m
     R_FAN, R_HUB = 1.18, 0.42
@@ -840,7 +844,7 @@ if SHOT == 'PLANE':
         lat('_Liner', [(1.185, 0.72), (1.19, 0.30), (1.19, -0.05), (1.18, -0.6)], liner_m)
         lat('_Core', [(1.12, -4.1), (1.05, -4.2), (0.92, -5.4), (0.75, -6.1)], core_m)
         lat('_Plug', [(0.66, -6.0), (0.62, -6.5), (0.40, -7.3), (0.0, -7.7)], plug_m, 48)
-        lat('_Duct', [(1.12, -4.05), (0.93, -4.06)], liner_m)
+        lat('_Duct', [(1.12, -4.05), (0.93, -4.06)], duct_m)
         # pylon: tapered blade from the cowl top up and aft into the wing underside
         bmp = bmesh.new(); pts = [(-0.9, 1.30), (-4.8, 1.30), (-8.2, 2.30), (-3.4, 2.30)]
         vs = [bmp.verts.new((x_, -0.22 * s_, z_)) for s_ in (1, -1) for (x_, z_) in pts]
@@ -866,7 +870,8 @@ if SHOT == 'PLANE':
             for r0, r1 in zip(rows, rows[1:]): bmb.faces.new((r0[0], r0[1], r1[1], r1[0]))
         bl = mesh_obj(name + '_Blades', bmb, blade_m); bl.parent = rotor
         so = bl.modifiers.new('t', 'SOLIDIFY'); so.thickness = 0.02
-        lat('_FanHub', [(R_HUB + 0.03, 0.15), (R_HUB + 0.03, -0.30), (0.0, -0.30)], liner_m, 48).location = (0, 0, 0)
+        lat('_FanHub', [(R_HUB + 0.03, 0.15), (R_HUB + 0.03, -0.30), (0.0, -0.30)], duct_m, 48)
+        lat('_FanBack', [(1.17, -0.55), (0.0, -0.55)], duct_m, 48)      # black core behind the fan.location = (0, 0, 0)
         for o in (rotor,): o.cycles.motion_steps = 6
         sp.cycles.motion_steps = 6; bl.cycles.motion_steps = 6
         return root, rotor
@@ -902,14 +907,15 @@ if SHOT == 'PLANE':
             for i in range(n + 1):
                 a = math.radians(a0 + 90 * i / n); pts.append((cx + r_ * math.cos(a), cy + r_ * math.sin(a)))
         return pts
-    bez_m = principled('Bezel', (0.78, 0.77, 0.73), 0.55, 0.0)
+    bez_m = principled('Bezel', (0.62, 0.62, 0.60), 0.45, 0.0)                    # off-white moulded plastic
+    gap_m = principled('BezelGap', (0.02, 0.02, 0.02), 0.6, 0.0)
     def window_tunnel(name, pts_in, pts_out, depth, mat):
         bm = bmesh.new(); a_ = [bm.verts.new((x_, 0.0, y_)) for x_, y_ in pts_in]; b_ = [bm.verts.new((x_ * 1.0, -depth, y_)) for x_, y_ in pts_out]
         n_ = len(a_)
         for k in range(n_): bm.faces.new((a_[k], a_[(k + 1) % n_], b_[(k + 1) % n_], b_[k]))
         return mesh_obj(name, bm, mat)
-    inner = rrect(0.30, 0.42, 0.11, 12); outer = rrect(0.25, 0.36, 0.09, 12)
-    wt = window_tunnel('Reveal', inner, outer, 0.11, bez_m); wt.location = WIN_C + Vector((0, 0.11, 0))
+    inner = rrect(0.36, 0.50, 0.14, 12); outer = rrect(0.25, 0.36, 0.095, 12)     # splayed bezel, shallow reveal
+    wt = window_tunnel('Reveal', inner, outer, 0.07, bez_m); wt.location = WIN_C + Vector((0, 0.07, 0))
     # bezel panel: big plate with the inner opening (cabin wall), slightly curved
     bm = bmesh.new(); big_ = rrect(1.6, 1.4, 0.2, 4)
     vo_ = [bm.verts.new((x_, 0, y_)) for x_, y_ in big_]; vi_ = [bm.verts.new((x_, 0, y_)) for x_, y_ in inner]
@@ -919,7 +925,7 @@ if SHOT == 'PLANE':
         k2 = (k + 1) % ni_; j = int(k * no_ / ni_); j2 = int(k2 * no_ / ni_) % no_
         if j != j2: bm.faces.new((vi_[k], vi_[k2], vo_[j2], vo_[j]))
         else: bm.faces.new((vi_[k], vi_[k2], vo_[j]))
-    wall = mesh_obj('CabinWall', bm, bez_m); wall.location = WIN_C + Vector((0, 0.11, 0))
+    wall = mesh_obj('CabinWall', bm, bez_m); wall.location = WIN_C + Vector((0, 0.07, 0))
     # thin acrylic pane: no refraction offset, Fresnel reflection with faint smudges and hairline scratches
     pane_m, nt = node_mat('Pane'); out = nt.nodes.new('ShaderNodeOutputMaterial')
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); gl_ = nt.nodes.new('ShaderNodeBsdfGlossy')
@@ -935,12 +941,24 @@ if SHOT == 'PLANE':
     nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl_.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
     for k, d_ in enumerate((0.03, 0.09)):
         bm = bmesh.new(); vs = [bm.verts.new((x_, 0, y_)) for x_, y_ in rrect(0.26, 0.37, 0.095, 10)]; bm.faces.new(vs)
-        pn = mesh_obj(f'Pane{k}', bm, pane_m); pn.location = WIN_C + Vector((0, 0.11 - d_, 0)); pn.visible_shadow = False
+        pn = mesh_obj(f'Pane{k}', bm, pane_m); pn.location = WIN_C + Vector((0, 0.07 - d_ * 0.6, 0)); pn.visible_shadow = False
     # interior: dim warm cabin light falling on the bezel from behind the camera
     if '--nowin' in argv:
         for o in bpy.data.objects:
             if o.name in ('Reveal', 'CabinWall', 'Pane0', 'Pane1'): o.hide_render = True
-    cab = area('CabinFill', WIN_C + Vector((0.4, 0.9, 0.5)), WIN_C, 0.8, 6.0, (1.0, 0.85, 0.70))
+    # thin dark gap + edge of the outer (structural) pane frame, just inside the reveal
+    gp = window_tunnel('PaneGap', rrect(0.262, 0.372, 0.10, 12), rrect(0.24, 0.35, 0.09, 12), 0.02, gap_m); gp.location = WIN_C + Vector((0, 0.0, 0))
+    cab = area('CabinFill', WIN_C + Vector((0.5, 0.9, 0.4)), WIN_C, 1.2, arg('--cab', default=14.0), (0.92, 0.95, 1.0))
+    # the low sun must not paint the cabin bezel orange: light-link it away from the plastic
+    try:
+        rc = bpy.data.collections.new('SunReceivers')
+        for o in bpy.data.objects:
+            if o.name in ('Reveal', 'CabinWall', 'PaneGap'): rc.objects.link(o)
+        sun_o = next(o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN')
+        sun_o.light_linking.receiver_collection = rc
+        for co in rc.collection_objects: co.light_linking.link_state = 'EXCLUDE'
+    except Exception as ex: print('light linking failed', ex)
+    SPOOL = 1.8
     ENG_AT = 5.0                                              # inboard engine (2) shut down: fan spools down to a windmill
     def n1_rps(k, T):
         base = 52.0 + 0.6 * k                                 # ~3100 rpm at cruise
@@ -949,14 +967,16 @@ if SHOT == 'PLANE':
     def fan_angle(k, T):
         base = 52.0 + 0.6 * k
         if k != 0 or T < ENG_AT: return 2 * math.pi * base * T + k
-        tau = T - ENG_AT; return 2 * math.pi * (base * ENG_AT + 1.0 * tau + (base - 1.0) * 0.6 * (1 - math.exp(-tau / 0.6))) + k
+        s_ = clamp((T - ENG_AT) / SPOOL)                          # speed = base (1 - s)^3: blur -> slow turn -> stopped at 6.8 s
+        return 2 * math.pi * (base * ENG_AT + base * SPOOL * (1 - (1 - s_) ** 4) / 4) + k
     def state(T):
         for k, (root, rotor) in enumerate(ENGS): rotor.rotation_euler = (fan_angle(k, T), 0, 0)
         CLOUD_MAP.inputs['Location'].default_value = (V_AIR * T, 0, 0)     # deck drifts aft
         # camera: eye behind the window, looking aft and out at the wing; a slow breathing drift
-        eye = WIN_C + Vector((0.13, 0.165, 0.04)) + Vector((0.006 * math.sin(T * 0.7), 0.0, 0.004 * math.sin(T * 1.1)))
-        aim = Vector((-11.5, -21.0, -2.6)) + Vector((0.12 * T, 0, 0))
-        set_cam(eye, aim, 24.0, dof=17.0, fstop=2.8)
+        aim = Vector((-11.5, -21.0, -2.2)) + Vector((0.12 * T, 0, 0))
+        d_ = (aim - WIN_C).normalized()
+        eye = WIN_C - d_ * arg('--eyed', default=0.42) + Vector((0.006 * math.sin(T * 0.7), 0.0, 0.004 * math.sin(T * 1.1)))
+        set_cam(eye, aim, arg('--lens', default=40.0), dof=17.0, fstop=2.8)
     STATE['fn'] = state
     sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5
     sc.view_settings.exposure = arg('--ev', default=0.0)
@@ -979,8 +999,9 @@ if SHOT == 'BOAT':
     env = wn.nodes.new('ShaderNodeTexEnvironment'); env.image = img(os.path.join(asset('kloofendal_28d_misty_puresky'), 'kloofendal_28d_misty_puresky.hdr'))
     bgw = wn.nodes.new('ShaderNodeBackground'); bgw.inputs[1].default_value = 0.9; ow = wn.nodes.new('ShaderNodeOutputWorld')
     wn.links.new(env.outputs[0], bgw.inputs[0]); wn.links.new(bgw.outputs[0], ow.inputs[0])
-    SUN_D = Vector((math.sin(math.radians(205)) * math.cos(math.radians(17)), math.cos(math.radians(205)) * math.cos(math.radians(17)), math.sin(math.radians(17))))
-    sun_o = sun('Sun', SUN_D, 3.4, (1.0, 0.84, 0.64), 0.6)
+    SEL, SAZ = arg('--sel', default=68.0), arg('--saz', default=215.0)     # high morning sun: its glitter path lies in the frame
+    SUN_D = Vector((math.sin(math.radians(SAZ)) * math.cos(math.radians(SEL)), math.cos(math.radians(SAZ)) * math.cos(math.radians(SEL)), math.sin(math.radians(SEL))))
+    sun_o = sun('Sun', SUN_D, 4.0, (1.0, 0.90, 0.76), 2.5)
     def phase(T): return ((T - 190.5) / PER) % 1.0          # catch at phase 0
     def stroke_n(T): return math.floor((T - 190.5) / PER)
     def boat_x(T):
@@ -1017,13 +1038,13 @@ if SHOT == 'BOAT':
     canvas_m = principled('Canvas', (0.80, 0.78, 0.72), 0.6, 0.0)
     rig_m = principled('Rigger', (0.70, 0.71, 0.72), 0.3, 1.0)
     shaft_m = principled('Shaft', (0.05, 0.05, 0.06), 0.35, 0.0)
-    blade_m = principled('Blade', (0.05, 0.16, 0.45), 0.35, 0.0)
+    blade_m = principled('Blade', (0.035, 0.08, 0.20), 0.4, 0.0)
     tip_m = principled('BladeTip', (0.85, 0.85, 0.82), 0.35, 0.0)
     grip_m = principled('Grip', (0.08, 0.08, 0.08), 0.8, 0.0)
-    suit_m = principled('Unisuit', (0.012, 0.018, 0.045), 0.5, 0.0, **{'Sheen Weight': 0.3})
+    suit_m = principled('Unisuit', (0.035, 0.045, 0.075), 0.55, 0.0, **{'Sheen Weight': 0.3})   # muted navy club kit
     skin_m = principled('Skin', (0.42, 0.25, 0.17), 0.5, 0.0, **{'Subsurface Weight': 0.2, 'Subsurface Radius': (0.01, 0.004, 0.002)})
-    cap_m = principled('Cap', (0.82, 0.82, 0.80), 0.6, 0.0)
-    sleeve_m = principled('Sleeve', (0.55, 0.57, 0.60), 0.7, 0.0, **{'Sheen Weight': 0.4})
+    cap_m = principled('Cap', (0.42, 0.44, 0.47), 0.65, 0.0)
+    sleeve_m = principled('Sleeve', (0.10, 0.11, 0.14), 0.7, 0.0, **{'Sheen Weight': 0.4})
     hair_m = principled('Hair', (0.06, 0.04, 0.03), 0.6, 0.0)
     seat_m = principled('SeatPart', (0.2, 0.2, 0.2), 0.4, 0.5)
     # ---- hull: lofted spindle, deck at +0.12 m, cockpit opening between the bow and stern canvases
@@ -1075,7 +1096,7 @@ if SHOT == 'BOAT':
     OARS = {}
     for s in SEATS:
         root = link(bpy.data.objects.new(f'Oar{s}', None)); root.parent = boat; root.rotation_mode = 'QUATERNION'
-        sh = lathe(f'Shaft{s}', [(0.0, -L_IN), (0.019, -L_IN), (0.019, -L_IN + 0.35), (0.021, -L_IN + 0.36), (0.022, 0.0), (0.019, L_OUT - 0.55), (0.0, L_OUT - 0.5)], shaft_m, 12)
+        sh = lathe(f'Shaft{s}', [(0.0, -L_IN), (0.026, -L_IN), (0.026, -L_IN + 0.35), (0.028, -L_IN + 0.36), (0.030, 0.0), (0.026, L_OUT - 0.55), (0.0, L_OUT - 0.5)], shaft_m, 12)
         sh.parent = root; sh.rotation_euler = (0, math.radians(90), 0)
         gr = lathe(f'Grip{s}', [(0.0, -L_IN - 0.005), (0.024, -L_IN - 0.005), (0.024, -L_IN + 0.33), (0.0, -L_IN + 0.33)], grip_m, 12); gr.parent = root; gr.rotation_euler = (0, math.radians(90), 0)
         cl = lathe(f'Collar{s}', [(0.0, -0.07), (0.035, -0.07), (0.035, 0.05), (0.0, 0.05)], rig_m, 12); cl.parent = root; cl.rotation_euler = (0, math.radians(90), 0)
@@ -1089,9 +1110,9 @@ if SHOT == 'BOAT':
     # rowers
     BODY = {}
     for s in SEATS:
-        B = {'torso': unit_ball(f'Torso{s}', suit_m), 'head': unit_ball(f'Head{s}', cap_m), 'hair': unit_ball(f'Nape{s}', hair_m),
+        B = {'torso': unit_ball(f'Torso{s}', suit_m), 'head': unit_ball(f'Head{s}', cap_m), 'hair': unit_ball(f'Nape{s}', hair_m), 'brim': unit_ball(f'Brim{s}', cap_m), 'shoulders': unit_ball(f'Shoulders{s}', suit_m),
              'pelvis': unit_ball(f'Pelvis{s}', suit_m)}
-        for k_ in ('uarmL', 'uarmR', 'farmL', 'farmR'): B[k_] = unit_cyl(f'{k_}{s}', skin_m if 'farm' in k_ else sleeve_m, 1.0, 16)
+        for k_ in ('uarmL', 'uarmR', 'farmL', 'farmR'): B[k_] = unit_cyl(f'{k_}{s}', sleeve_m, 1.0, 16)
         for k_ in ('thighL', 'thighR'): B[k_] = unit_cyl(f'{k_}{s}', suit_m, 1.0, 10)
         for k_ in ('shinL', 'shinR'): B[k_] = unit_cyl(f'{k_}{s}', skin_m, 1.0, 10)
         B['seat'] = box_obj(f'Seat{s}', (0.26, 0.22, 0.04), seat_m, bevel=0.01); B['seat'].parent = boat
@@ -1120,19 +1141,22 @@ if SHOT == 'BOAT':
         spine = Vector((-math.sin(lr), 0, math.cos(lr)))
         neck = hip + spine * 0.56
         sh_axis = Vector((math.sin(tw) * 0.3, math.cos(tw), 0)).normalized()
-        shL = neck - spine * 0.06 + sh_axis * 0.20; shR = neck - spine * 0.06 - sh_axis * 0.20
+        shL = neck - spine * 0.07 + sh_axis * 0.22; shR = neck - spine * 0.07 - sh_axis * 0.22
         t = B['torso']; t.location = hip + spine * 0.30; t.rotation_quaternion = spine.to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), tw)
-        t.scale = (0.13, 0.20, 0.31)
+        t.scale = (0.14, 0.21, 0.31)
         B['pelvis'].location = hip + Vector((0, 0, 0.03)); B['pelvis'].scale = (0.16, 0.18, 0.10)
         hd = neck + spine * 0.15 + Vector((-0.02, 0, 0)); B['head'].location = hd; B['head'].scale = (0.105, 0.09, 0.11)
         B['hair'].location = hd + Vector((0.035, 0, -0.02)); B['hair'].scale = (0.07, 0.07, 0.06)
+        B['brim'].location = hd + Vector((-0.085, 0, -0.02)); B['brim'].scale = (0.07, 0.075, 0.012)   # cap peak toward the stern (faces aft)
+        sh_c = neck - spine * 0.07; B['shoulders'].location = sh_c; B['shoulders'].scale = (0.11, 0.26, 0.085)
+        B['shoulders'].rotation_quaternion = spine.to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), tw)
         # hands on the handle: outside hand at the end, inside hand 0.25 m nearer the pin; elbows bend outward/down
         hO, hI = handle, inner
         if sy > 0: hL, hR = hI, hO
         else: hL, hR = hO, hI
         for side_, sh_, hand_ in (('L', shL, hL), ('R', shR, hR)):
             el = ik(sh_, hand_, 0.31, 0.30, Vector((0.3, (0.6 if side_ == 'L' else -0.6), -1.0)))
-            place(B['uarm' + side_], sh_, el, 0.045); place(B['farm' + side_], el, hand_, 0.038)
+            place(B['uarm' + side_], sh_, el, 0.055); place(B['farm' + side_], el, hand_, 0.044)
         # legs: hips to the foot stretcher (feet toward the stern); knees rise as the seat comes up the slide
         feet = Vector((seat_x(s) - 0.12, 0.0, 0.18))
         for side_, yy in (('L', 0.10), ('R', -0.10)):
@@ -1161,14 +1185,14 @@ if SHOT == 'BOAT':
     at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'fx'; FXS = sepxyz(nt, at.outputs['Color'])
     tc = nt.nodes.new('ShaderNodeTexCoord'); mpw = nt.nodes.new('ShaderNodeMapping'); nt.links.new(tc.outputs['Object'], mpw.inputs[0]); WATER_MAP = mpw
     aniso = nt.nodes.new('ShaderNodeVectorMath'); aniso.operation = 'MULTIPLY'; aniso.inputs[1].default_value = (1.0, 2.6, 1.0); nt.links.new(mpw.outputs[0], aniso.inputs[0])
-    r1 = noise(nt, aniso.outputs[0], 1.3, 5, 0.6, w=0.0); r2 = noise(nt, aniso.outputs[0], 5.0, 3, 0.55, w=0.0); WATER_W = (r1, r2)
+    r1 = noise(nt, aniso.outputs[0], 1.3, 5, 0.6, w=0.0); r2 = noise(nt, aniso.outputs[0], 5.0, 3, 0.55, w=0.0); r3 = noise(nt, aniso.outputs[0], 16.0, 2, 0.5, w=0.0); WATER_W = (r1, r2, r3)
     fo = noise(nt, mpw.outputs[0], 40.0, 3, 0.6); fo2 = noise(nt, mpw.outputs[0], 9.0, 2, 0.5); bg_ = noise(nt, mpw.outputs[0], 0.045, 3, 0.5)
-    e = Ex(nt, foam=FXS[0], calm=FXS[1], a=r1.outputs['Fac'], c=r2.outputs['Fac'], f=fo.outputs['Fac'], g=fo2.outputs['Fac'], bigp=bg_.outputs['Fac'])
-    e('rip = (a*0.8 + c*0.35) * (1 - calm*0.85) * (0.25 + 1.1*clamp((bigp - 0.35)*2.2))')
+    e = Ex(nt, foam=FXS[0], calm=FXS[1], a=r1.outputs['Fac'], c=r2.outputs['Fac'], cc=r3.outputs['Fac'], f=fo.outputs['Fac'], g=fo2.outputs['Fac'], bigp=bg_.outputs['Fac'])
+    e('rip = (a*0.8 + c*0.35 + cc*0.10) * (1 - calm*0.9) * (0.25 + 1.1*clamp((bigp - 0.35)*2.2))')   # cat's-paw patches; puddles/wake stay glassy
     e('fm = clamp((foam*1.4 - (1 - f)*0.9 - (1 - g)*0.35) * 2.5)')
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; bp.inputs['Distance'].default_value = 0.04
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; bp.inputs['Distance'].default_value = 0.12
     nt.links.new(e('rip'), bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
-    wc = nt.nodes.new('ShaderNodeMix'); wc.data_type = 'RGBA'; wc.inputs['A'].default_value = (0.012, 0.022, 0.020, 1); wc.inputs['B'].default_value = (0.70, 0.73, 0.73, 1)
+    wc = nt.nodes.new('ShaderNodeMix'); wc.data_type = 'RGBA'; wc.inputs['A'].default_value = (0.020, 0.032, 0.028, 1); wc.inputs['B'].default_value = (0.70, 0.73, 0.73, 1)
     nt.links.new(e('fm'), wc.inputs['Factor']); nt.links.new(wc.outputs['Result'], b.inputs['Base Color'])
     nt.links.new(e('mix(0.03, 0.55, fm)'), b.inputs['Roughness']); b.inputs['IOR'].default_value = 1.33
     water.data.materials.append(m)
@@ -1263,15 +1287,31 @@ if SHOT == 'WARE':
         return objs
     # ---- tarp drape: one cloth sim per variant, cached as vertex positions (pure function of the variant)
     TNX, TNY, TSX, TSY = 58, 62, 3.7, 4.0
-    def tarp_sim(key, pin_fn=None, tilt=0.0, frames=70):
+    def pump_lumps(name):
+        """turbopump / gas-duct lumps on the power-pack column (engine lying along x, exit at EXIT_X)."""
+        out_ = []
+        for k, (zl, yy, zz, r) in enumerate(((1.75, 0.30, 0.28, 0.24), (2.20, -0.32, 0.24, 0.20), (1.55, 0.0, 0.46, 0.17))):
+            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r)
+            o = mesh_obj(f'{name}{k}', bm, proxy_m); o.location = (EXIT_X - zl, yy, AXZ + zz); out_.append(o)
+        return out_
+    def torus(name, R, r, mat, segs=48, tsegs=8):
+        bm = bmesh.new(); rings = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs; c = Vector((0, R * math.cos(a), R * math.sin(a))); n = Vector((0, math.cos(a), math.sin(a)))
+            rings.append([bm.verts.new(c + n * r * math.cos(2 * math.pi * j / tsegs) + Vector((r * math.sin(2 * math.pi * j / tsegs), 0, 0))) for j in range(tsegs)])
+        for i in range(segs):
+            A, B_ = rings[i], rings[(i + 1) % segs]
+            for j in range(tsegs): bm.faces.new((A[j], A[(j + 1) % tsegs], B_[(j + 1) % tsegs], B_[j]))
+        return mesh_obj(name, bm, mat)
+    def tarp_sim(key, pin_fn=None, tilt=0.0, frames=70, xoff=0.0):
         fn = os.path.join(CACHE, f'ware_tarp_{key}.npy')
         if os.path.exists(fn) and '--resim' not in argv: return np.load(fn)
         bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=TNX, y_segments=TNY, size=0.5)
         rr = random.Random(hash(key) % 997)
         ph = [rr.uniform(0, 6.28) for _ in range(6)]
         for v in bm.verts:   # a loose, slightly rumpled sheet thrown on: low-frequency ripples seed real folds
-            x_, y_ = v.co.x * TSX, v.co.y * TSY
-            v.co = Vector((x_, y_, 2.05 + tilt * y_ + 0.06 * math.sin(2.3 * x_ + ph[0]) * math.sin(1.7 * y_ + ph[1]) + 0.03 * math.sin(5.1 * x_ + 3.3 * y_ + ph[2])))
+            x_, y_ = v.co.x * TSX + xoff, v.co.y * TSY
+            v.co = Vector((x_, y_, 2.02 + tilt * y_ + 0.05 * math.sin(2.3 * x_ + ph[0]) * math.sin(1.7 * y_ + ph[1]) + 0.015 * math.sin(5.1 * x_ + 3.3 * y_ + ph[2])))
         o = mesh_obj('TarpSim', bm); bm = None
         pins = []
         if pin_fn:
@@ -1282,6 +1322,7 @@ if SHOT == 'WARE':
         if pins: vg.add(pins, 1.0, 'REPLACE')
         col = []
         pr = lathe('SimProxy', [(r * 1.03, z) for r, z in PROF], None, 32); lying(pr); col.append(pr)
+        col += pump_lumps('SimLump')
         if key == 'hero':                        # drape over the real engine (its pipes stand proud of the envelope)
             he = n1.build_engine('nk15', name='SimNK15'); lying(he); bpy.context.view_layer.update()
             col += list(he.children_recursive) + [he]
@@ -1289,11 +1330,11 @@ if SHOT == 'WARE':
         fl = box_obj('SimFloor', (12, 12, 0.02), loc=(0, 0, -0.01)); col.append(fl)
         for c in col:
             if c.type != 'MESH': continue
-            c.modifiers.new('col', 'COLLISION'); c.collision.thickness_outer = 0.012; c.collision.cloth_friction = 8.0
+            c.modifiers.new('col', 'COLLISION'); c.collision.thickness_outer = 0.012; c.collision.cloth_friction = 80.0
         cm = o.modifiers.new('cloth', 'CLOTH'); s = cm.settings
-        s.quality = 10; s.mass = 0.6; s.tension_stiffness = 60; s.compression_stiffness = 60; s.shear_stiffness = 20
-        s.bending_stiffness = 4.0; s.air_damping = 2.0; s.vertex_group_mass = 'pin' if pins else ''
-        cs = cm.collision_settings; cs.distance_min = 0.008; cs.collision_quality = 4; cs.use_self_collision = False; cs.self_distance_min = 0.006
+        s.quality = 10; s.mass = 1.3; s.tension_stiffness = 60; s.compression_stiffness = 60; s.shear_stiffness = 20
+        s.bending_stiffness = 10.0;   # heavy canvas: big rounded folds s.air_damping = 2.0; s.vertex_group_mass = 'pin' if pins else ''
+        cs = cm.collision_settings; cs.distance_min = 0.008; cs.collision_quality = 4; cs.use_self_collision = False; cs.friction = 80.0; cs.self_distance_min = 0.006
         cm.point_cache.frame_start = 1; cm.point_cache.frame_end = frames
         t0 = time.time()
         for f in range(1, frames + 1): sc.frame_set(f)
@@ -1304,12 +1345,13 @@ if SHOT == 'WARE':
             if c.name in bpy.data.objects: bpy.data.objects.remove(c, do_unlink=True)
         bpy.data.objects.remove(o, do_unlink=True); sc.frame_set(1)
         np.save(fn, P); return P
+    HXO = -0.40                                 # hero tarp pulled back 40 cm off the nozzle end
     def hero_pin(p):                            # front-left corner (nozzle end, camera side) thrown up onto the top
-        c = Vector((TSX / 2, -TSY / 2, p.z)); d = (p.xy - c.xy).length
-        if d < 0.30: return Vector((0.95 + (p.x - c.x) * 0.5, -0.62 + (p.y - c.y) * 0.5, 1.78))
+        c = Vector((TSX / 2 + HXO, -TSY / 2, p.z)); d = (p.xy - c.xy).length
+        if d < 0.75: return Vector((0.35 + (p.x - c.x) * 0.3, -0.25 + (p.y - c.y) * 0.3, 1.98))
         return None
-    VAR = [tarp_sim('a'), tarp_sim('b', tilt=0.06), tarp_sim('hero', pin_fn=hero_pin)]
-    canvas = pbr('Canvas', 'rough_linen', 7.0, tint=(0.15, 0.15, 0.08), sat=0.0, val=0.85, rough_add=0.15, nstr=1.4, coord='UV')
+    VAR = [tarp_sim('a3'), tarp_sim('b3', tilt=0.06), tarp_sim('hero4', pin_fn=hero_pin, xoff=HXO)]
+    canvas = pbr('Canvas', 'rough_linen', 7.0, tint=(0.12, 0.13, 0.07), sat=0.0, val=0.85, rough_add=0.15, nstr=1.4, coord='UV')
     # dust on the top surfaces of the canvas
     nt = canvas.node_tree; b = nt.nodes[canvas['bsdf']]
     gm = nt.nodes.new('ShaderNodeNewGeometry'); nz = sepxyz(nt, gm.outputs['Normal'])
@@ -1329,11 +1371,19 @@ if SHOT == 'WARE':
         for k, v in enumerate(bm.verts): v.co = Vector(P[k])
         o = mesh_obj(name, bm, canvas); o.location = loc
         if flip: o.scale = (1, -1, 1)
-        so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = 0.004; so.offset = 1.0
+        sm_ = o.modifiers.new('sm', 'SMOOTH'); sm_.factor = 0.35; sm_.iterations = 2                 # round off sim creases
+        so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = 0.010; so.offset = 1.0; so.use_rim = True
+        sb = o.modifiers.new('sub', 'SUBSURF'); sb.levels = 1; sb.render_levels = 1
         return o
     # ---- room: 17 x 54 m, 8.6 m to the eaves; engines in two rows
     RX0, RX1, RY0, RY1, RH = -9.0, 8.0, -14.0, 40.0, 8.6
     floor_m = pbr('Concrete', 'hangar_concrete_floor', 0.35, tint=(0.85, 0.83, 0.80), val=1.0, coord='Object')
+    nt = floor_m.node_tree; fb = nt.nodes[floor_m['bsdf']]; lk = next(l for l in nt.links if l.to_socket == fb.inputs['Base Color'])
+    tcf = nt.nodes.new('ShaderNodeTexCoord'); st1 = noise(nt, tcf.outputs['Object'], 0.35, 4, 0.6, dist=0.6); st2 = noise(nt, tcf.outputs['Object'], 2.5, 3, 0.55)
+    stm = nt.nodes.new('ShaderNodeMix'); stm.data_type = 'RGBA'; stm.blend_type = 'MULTIPLY'; stm.inputs['B'].default_value = (0.30, 0.28, 0.25, 1)
+    ef = Ex(nt, a=st1.outputs['Fac'], b=st2.outputs['Fac']); nt.links.new(lk.from_socket, stm.inputs['A'])
+    nt.links.new(ef('clamp((a - 0.58)*4.0) * (0.5 + 0.5*b) + clamp((b - 0.72)*3.0)*0.4'), stm.inputs['Factor'])   # oil stains, damp patches
+    nt.links.new(stm.outputs['Result'], fb.inputs['Base Color'])
     brick_m = pbr('Brick', 'red_brick_03', 0.55, tint=(0.80, 0.72, 0.66), val=0.6, coord='Object', box=0.3)
     plaster_m = pbr('Dado', 'plastered_wall_04', 0.4, tint=(0.38, 0.47, 0.40), val=0.85, coord='Object', box=0.3)  # Soviet green dado
     iron_m = pbr('Roof', 'corrugated_iron_02', 0.5, tint=(0.55, 0.53, 0.50), val=0.7, coord='Object', box=0.3)
@@ -1384,7 +1434,7 @@ if SHOT == 'WARE':
         sh.location = (3.8, ly, RH - 2.0)
     # ---- engines: row A (x = 0) and row B (x = -5.6), 3.7 m pitch; the hero in row A uncovered at its nozzle corner
     PITCH = 3.7; ROWS = {'A': 0.0, 'B': -5.6}
-    HERO = ('A', 4)
+    HERO = ('A', 4); COVERED = []; ENG_T = None
     rnd = random.Random(11)
     for row, x0 in ROWS.items():
         for k in range(13):
@@ -1392,21 +1442,47 @@ if SHOT == 'WARE':
             if row == 'B' and k in (7, 8): continue          # a gap in the back row
             cradle((x0, y0), f'Cr{row}{k}')
             if (row, k) == HERO:
-                eng = n1.build_engine('nk15', name='HeroNK15'); lying(eng); eng.location = (x0 + EXIT_X, y0, AXZ)
+                eng = n1.build_engine('nk15', name='HeroNK15'); lying(eng); eng.location = (x0 + EXIT_X, y0, AXZ); bpy.context.view_layer.update()
+                for c_ in eng.children_recursive:              # pipes that would poke through the canvas stay hidden
+                    if c_.type == 'MESH' and max((c_.matrix_world @ Vector(b_)).z for b_ in c_.bound_box) > AXZ + 0.79: c_.hide_render = True
+                ENG_T = eng
                 tarp_obj(f'Tarp{row}{k}', VAR[2], (x0, y0, 0))
             else:
-                pr = lathe(f'Form{row}{k}', PROF, proxy_m, 32); lying(pr); pr.location = (x0 + EXIT_X, y0, AXZ)
+                COVERED.append((row, k, x0, y0))
                 tarp_obj(f'Tarp{row}{k}', VAR[rnd.randint(0, 1)], (x0 + rnd.uniform(-0.05, 0.05), y0, 0), flip=rnd.random() < 0.5)
+    rope_m = principled('Rope', (0.30, 0.25, 0.17), 0.85, 0.0)
+    for row, x0 in ROWS.items():                            # two lashings per tarp (only the rear one on the opened hero)
+        for k in range(13):
+            if row == 'B' and k in (7, 8): continue
+            y0 = RY0 + 2.6 + PITCH * k
+            for xl, R in ((0.75, 0.72), (-1.15, 0.50)):
+                if (row, k) == HERO and xl > 0: continue
+                t_ = torus(f'Rope{row}{k}{xl}', R, 0.011, rope_m); t_.location = (x0 + xl, y0, AXZ)
+    # covered engines: linked copies of the hero NK-15 (meshes shared, so the gaps under the canvas show real hardware)
+    def dup_tree(src, parent=None):
+        o = src.copy(); link(o); o.parent = parent
+        if parent is not None: o.matrix_parent_inverse = src.matrix_parent_inverse.copy()
+        for ch in src.children: dup_tree(ch, o)
+        return o
+    dups = []
+    for row, k, x0, y0 in COVERED:
+        d_ = dup_tree(ENG_T); d_.location = (x0 + EXIT_X, y0, AXZ); dups.append(d_)
+    bpy.context.view_layer.update()
+    for d_ in dups:                                     # anything standing proud of the draped envelope stays hidden
+        for c_ in d_.children_recursive:
+            if c_.type == 'MESH' and max((c_.matrix_world @ Vector(b_)).z for b_ in c_.bound_box) > AXZ + 0.79: c_.hide_render = True
     # a few crates and a stencilled stack of planks by the wall
     for k, (cx, cy, cz) in enumerate([(5.6, 1.2, 0), (6.4, 1.6, 0), (6.0, 1.4, 0.9), (6.2, 14.0, 0), (5.4, 22.0, 0)]):
         c_ = box_obj(f'Crate{k}', (1.2, 0.9, 0.9), timber, bevel=0.015, loc=(cx, cy, cz + 0.45)); c_.rotation_euler.z = math.radians(rnd.uniform(-8, 8))
     # ---- light: low sun through the high windows into dusty air; cold sky fill
     SUN_EL, SUN_AZ = 30.0, -20.0                            # azimuth from +x toward +y
     d_sun = Vector((math.cos(math.radians(SUN_EL)) * math.cos(math.radians(SUN_AZ)), math.cos(math.radians(SUN_EL)) * math.sin(math.radians(SUN_AZ)), math.sin(math.radians(SUN_EL))))
-    area('AisleFill', (4.0, -6.0, 6.5), (1.0, 8.0, 0.5), 10.0, arg('--fill', default=220.0), (0.75, 0.82, 1.0), size_y=4.0)
+    area('AisleFill', (4.0, -6.0, 6.5), (1.0, 8.0, 0.5), 10.0, arg('--fill', default=500.0), (0.75, 0.82, 1.0), size_y=4.0)
     hy_ = RY0 + 2.6 + PITCH * HERO[1]
+    tgt = Vector((EXIT_X + 0.1, hy_, AXZ - 0.1)); sp_pos = tgt + d_sun * 8.0
+    spot('HeroShaft', sp_pos, tgt, arg('--hs', default=1500.0), (1.0, 0.84, 0.64), 9, 0.35, 0.05)
     area('HeroBounce', (3.4, hy_ - 1.2, 0.35), (1.0, hy_, AXZ), 1.2, arg('--hb', default=12.0), (1.0, 0.80, 0.60), spread=35)
-    sun('Sun', d_sun, arg('--sun', default=7.0), (1.0, 0.82, 0.62), angle=0.6)
+    sun('Sun', d_sun, arg('--sun', default=12.0), (1.0, 0.82, 0.62), angle=0.6)
     w_, wn, bgn = world_color((0.55, 0.64, 0.80), arg('--sky', default=2.0))
     for wy in WIN_Y:                                        # skylight portals so the fill converges
         a_ = area(f'Portal{wy}', (RX1 + 0.3, wy, (WIN_Z0 + WIN_Z1) / 2), (RX1 - 5, wy, (WIN_Z0 + WIN_Z1) / 2), WIN_W, 0, size_y=WIN_Z1 - WIN_Z0)
@@ -1418,7 +1494,7 @@ if SHOT == 'WARE':
     nt.links.new(pv.outputs[0], out.inputs['Volume'])
     tc = nt.nodes.new('ShaderNodeTexCoord'); dn1 = noise(nt, tc.outputs['Object'], 3.0, 3, 0.55); pz = sepxyz(nt, tc.outputs['Object'])
     e = Ex(nt, q=dn1.outputs['Fac'], z=pz[2])
-    nt.links.new(e(f"{arg('--dust', default=0.030)} * (0.45 + 1.2*clamp((q - 0.38)*2.0)) * (0.8 + 0.6*clamp(z + 0.5))"), pv.inputs['Density'])
+    nt.links.new(e(f"{arg('--dust', default=0.040)} * (0.45 + 1.2*clamp((q - 0.38)*2.0)) * (0.8 + 0.6*clamp(z + 0.5))"), pv.inputs['Density'])
     pv.inputs['Color'].default_value = (0.85, 0.82, 0.76, 1); pv.inputs['Anisotropy'].default_value = 0.55
     dust.data.materials.append(m)
     # floating motes in the shafts
@@ -1434,13 +1510,15 @@ if SHOT == 'WARE':
 
     def state(T):
         u = clamp((T - T0) / (T1 - T0)); us = u * u * (3 - 2 * u) * 0.35 + u * 0.65
-        y = lerp(-8.6, -2.2, us)
-        set_cam(Vector((5.0, y, 1.55 + 0.08 * u)), Vector((lerp(1.6, 0.6, us), y + 9.5, 1.0)), 35.0, dof=None)
+        y = lerp(-8.6, -0.6, us)
+        hn = Vector((EXIT_X - 0.2, RY0 + 2.6 + PITCH * HERO[1], AXZ - 0.05))    # the dolly ends turned onto the opened nozzle
+        aim = Vector((1.6, y + 9.5, 1.0)).lerp(hn, ss((u - 0.35) / 0.65))
+        set_cam(Vector((lerp(5.0, 4.6, us), y, 1.55 + 0.08 * u)), aim, 35.0, dof=None)
         hy = RY0 + 2.6 + PITCH * HERO[1]
         cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (Vector((ROWS['A'] + 1.4, hy, 1.0)) - cam.location).length; cam.data.dof.aperture_fstop = 4.0
         motes.location = (0.02 * math.sin(T * 0.3), 0.03 * math.sin(T * 0.21), -0.004 * (T - T0))
     STATE['fn'] = state
-    sc.view_settings.exposure = arg('--ev', default=0.9)
+    sc.view_settings.exposure = arg('--ev', default=1.1)
 
 # ================================================================== render loop
 if '--hide' in argv:                                     # debug: --hide Name1,Name2
