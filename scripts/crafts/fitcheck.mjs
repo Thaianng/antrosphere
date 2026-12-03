@@ -43,7 +43,7 @@ const tris = parts.map((o) => {
 });
 
 // a coarse grid of triangles (each triangle in every cell its bounds overlap, grown by tol)
-const cell = 0.25;
+const cell = Number(process.env.FIT_CELL ?? 0.25); // big scenes (a launch site): FIT_CELL=2
 const grid = new Map();
 const ck = (x, y, z) => `${x},${y},${z}`;
 tris.forEach((t, pi) => {
