@@ -4,7 +4,8 @@ Flags: **[S]** sourced, **[E]** modelled (label it MÔ HÌNH on screen).
 
 ## The story [S]
 - The N1 was cancelled in May 1974. Kuznetsov's bureau was ordered to destroy the NK-33 engines that had been built for 8L and 9L. It stored them instead (RSW, Aerojet histories).
-- The usual figure is **about 150 engines**. Aerojet bought 36 of them in the 1990s and found the rest still stored. The script's "gần 100" ("nearly 100") is below that. If it stays, say "hàng trăm" ("hundreds"), or check the figure first: the engine count is a builder option (`opts.count`).
+- **94 flight-ready engines** of all stages were kept, plus 50–60 experimental ones (Siddiqi, [NASA SP-4408 pt 2](https://history.nasa.gov/SP-4408pt2.pdf)); RSW counts ~80 NK-33. The "about 150" often quoted adds the experimental engines. The film's "gần một trăm chiếc" ("nearly a hundred") matches the 94 and stays (CDKG-04 `research/claims.json`). The model's 96 (`opts.count`) fits it.
+- Aerojet bought 36 in the mid-1990s ("hàng chục" in the film).
 - Engine size: about 3.7 m tall and 1.5 m across at the nozzle (see `NK33-FACTS.md`).
 
 ## The hall [E]

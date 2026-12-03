@@ -4,7 +4,7 @@
 // windows, a sliding gate, a parked overhead crane, pendant dome lamps (most off), and rows of NK-33s under khaki
 // tarpaulins on low steel racks: 2 bays x 2 rows x 2 runs x 2 racks x 6 = 96 engines (opts.count trims it).
 // Story [S: RSW, Aerojet]: after the N1 was cancelled (1974) Kuznetsov's bureau was told to destroy the NK-33s and hid
-// them instead (about 150 per most accounts; the film says "gần 100"); Aerojet found them in the 1990s.
+// them instead: 94 flight-ready engines + 50-60 experimental [S: Siddiqi SP-4408], the film's "gần một trăm"; Aerojet bought 36 in the 1990s.
 // Frame: metres, +y up, origin on the floor at the hall's centre, x across the bays, z along the hall; the gate is in
 // the end wall at -z in bay 1 (x < 0).
 // Exports: buildEngineWarehouse(opts) -> {root, anchors, lamps, engines, dims}.
