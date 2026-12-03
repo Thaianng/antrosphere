@@ -660,7 +660,82 @@ if SHOT == 'MATCH6':
     SLOTS = [Vector((-0.030 + 0.0105 * k, -0.004 + 0.0007 * math.sin(k * 2.1), 0.0)) for k in range(6)]
     YAW_ROW = math.radians(90)                         # heads toward the box (+y), tails toward camera
     six = [build_match(f'Six{k}', stick_m, head_m) for k in range(6)]
-    burns = {0: Burn('B0', 22, seed=21, gain=0.45, size=0.85), 1: Burn('B1', 22, seed=33, gain=0.45, size=0.85)}
+    # flames here are cheap emissive cards (Z-locked billboards) instead of the MATCH volume: 3 layered cards per match
+    def card_mat(name, kind):
+        """teardrop gradient on a card (Generated x = across, z = up), distorted by animated noise; props: w (time), lean, br."""
+        m, nt = node_mat(name); out = nt.nodes.new('ShaderNodeOutputMaterial')
+        tc = nt.nodes.new('ShaderNodeTexCoord'); P = sepxyz(nt, tc.outputs['Generated'])
+        def attr(nm):
+            a_ = nt.nodes.new('ShaderNodeAttribute'); a_.attribute_type = 'OBJECT'; a_.attribute_name = nm; return a_.outputs['Fac']
+        W, LE, BR, SD = attr('w'), attr('lean'), attr('br'), attr('seed')
+        cx = nt.nodes.new('ShaderNodeCombineXYZ'); e = Ex(nt, u=P[0], v=P[2], W=W, LE=LE, BR=BR, SD=SD)
+        nt.links.new(e('u*3.0 + SD'), cx.inputs[0]); nt.links.new(e('v*2.2 - W*3.5'), cx.inputs[1])     # noise scrolls upward
+        nz = noise(nt, cx.outputs[0], 2.2, 2, 0.5, w=e('W*1.7 + SD'))
+        e.env['n'] = nz.outputs['Fac']
+        e('x = (u - 0.5)*2.0 - LE*v*v - (n - 0.5)*0.55*v*v')
+        if kind == 'blue':
+            e('prof = 0.95*sqrt(clamp(v/0.35))*clamp(1 - v)**0.9')
+            e('a = smoothstep(1.0, 0.45, abs(x)/max(prof, 0.001)) * smoothstep(0.0, 0.15, v) * smoothstep(1.0, 0.5, v) * (0.35 + 0.65*smoothstep(0.2, 0.8, abs(x)/max(prof, 0.001)))')
+            col = (0.25, 0.42, 1.0); strength = e('BR*0.35')
+        else:
+            core = kind == 'core'
+            e('prof = 0.92*sqrt(clamp((v + 0.02)/0.30))*clamp(1 - v)**0.85')
+            e(f"a = smoothstep(1.0, {0.35 if core else 0.55}, abs(x)/max(prof, 0.001)) * smoothstep(0.02, 0.14, v) * smoothstep(1.0, 0.82, v)")
+            col = None
+            ramp_in = e('clamp(v*0.9 + abs(x)*0.35)')
+            stops = [(0.0, (1.0, 0.93, 0.75)), (0.45, (1.0, 0.72, 0.30)), (1.0, (0.95, 0.38, 0.07))] if core else                     [(0.0, (1.0, 0.70, 0.30)), (0.5, (1.0, 0.50, 0.12)), (1.0, (0.85, 0.25, 0.04))]
+            col_s = color_ramp(nt, ramp_in, stops); strength = e(f"BR*{1.0 if core else 0.55}*(1 - 0.5*clamp((v - 0.6)/0.4))")
+        em = nt.nodes.new('ShaderNodeEmission')
+        if col is not None: em.inputs['Color'].default_value = (*col, 1)
+        else: nt.links.new(col_s, em.inputs['Color'])
+        nt.links.new(strength, em.inputs['Strength'])
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(e('a'), mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], out.inputs['Surface'])
+        return m
+    CARD_M = {k_: card_mat('Card_' + k_, k_) for k_ in ('outer', 'core', 'blue')}
+    # (kind, width m, height m, base offset below the head m, depth offset toward camera m)
+    CARDS = (('outer', 0.0125, 0.030, 0.0035, 0.0), ('core', 0.0072, 0.019, 0.0025, 0.0004), ('blue', 0.0085, 0.0075, 0.0022, 0.0008))
+    class CardBurn(Burn):
+        def __init__(self, name, seed, **kw):
+            super().__init__(name, 22, seed=seed, **kw); self.cards = []
+            for kind, w_, h_, dz, dd in CARDS:
+                bm = bmesh.new(); vs = [bm.verts.new(c_) for c_ in ((-0.5, 0, 0), (0.5, 0, 0), (0.5, 0, 1), (-0.5, 0, 1))]; bm.faces.new(vs)
+                o = mesh_obj(f'{name}_{kind}', bm, CARD_M[kind], smooth=False); o.rotation_mode = 'XYZ'
+                o.visible_shadow = False; o.visible_diffuse = False; o.visible_volume_scatter = False
+                o['w'] = 0.0; o['lean'] = 0.0; o['br'] = 0.0; o['seed'] = seed * 1.37 + len(self.cards) * 5.1
+                self.cards.append((o, w_, h_, dz, dd))
+            self.fl.hide_render = True; self.fpos = None
+        def hide(self):
+            super().hide()
+            for o, *_ in self.cards: o.hide_render = True
+            self.fpos = None
+        def set(self, T, t_strike, head, stick, vel=Vector((0, 0, 0)), **kw):
+            super().set(T, t_strike, head, stick, vel=vel, **kw)
+            self.fl.hide_render = True
+            tau = T - t_strike
+            if tau < 0: return
+            sd = self.seed
+            flare = clamp(tau / 0.03) * math.exp(-max(tau - 0.04, 0) / 0.16)          # ~0.2 s phosphorus flash
+            grow = ss((tau - 0.05) / 0.9)
+            fl4 = lambda f, ph: math.sin(2 * math.pi * f * T + ph)
+            flick = 1.0 + 0.07 * fl4(4.3, sd) + 0.05 * fl4(6.7, sd * 2.1) + 0.04 * fl4(7.9, sd * 0.7)     # 4-8 Hz height flicker
+            sway = 0.18 * fl4(2.9, sd * 1.3) + 0.10 * fl4(5.3, sd * 0.4)
+            lean = 0.22 + sway                                                   # slight steady lean + sway (half-widths at the tip)
+            hscale = (0.45 + 0.55 * grow) * flick * (1 + 0.6 * flare)
+            br = (5.5 * (0.4 + 0.6 * grow) + 30.0 * flare) * (0.92 + 0.08 * flick)
+            self.fpos = head.matrix_world.translation.copy()
+            for o, w_, h_, dz, dd in self.cards:
+                o.hide_render = False; o['w'] = T; o['lean'] = lean; o['br'] = br
+                o.scale = (w_ * (0.8 + 0.2 * grow) * (1 + 0.5 * flare), 1, h_ * hscale)
+            self.li.data.energy *= (0.92 + 0.08 * flick) / max(1e-6, 1.0)
+        def face(self, cam_loc):
+            if self.fpos is None: return
+            d = cam_loc - self.fpos; yaw = math.atan2(d.y, d.x) - math.pi / 2
+            dn = Vector((d.x, d.y, 0)).normalized()
+            for o, w_, h_, dz, dd in self.cards:
+                o.rotation_euler = (0, 0, yaw); o.location = self.fpos + Vector((0, 0, -dz)) + dn * dd
+    burns = {0: CardBurn('B0', 21, gain=0.45), 1: CardBurn('B1', 33, gain=0.45)}
     sc.cycles.volume_step_rate = arg('--vsr', default=1.0); sc.cycles.max_bounces = 4; sc.cycles.volume_bounces = 0
     STRIKE = {0: 245.0, 1: 246.0}
     SF6 = BW_ / 2 + 0.00015                            # striker face is at box-local y = -SF6
@@ -714,13 +789,14 @@ if SHOT == 'MATCH6':
             pa, _ = pose(k, T + 1 / 48); pb_, _ = pose(k, T - 1 / 48)
             b.set(T, STRIKE[k] + 0.02, hd, st, vel=(pa - pb_) * 24, spark_dir=(-0.8, -0.7, 0.4),
                   spark_origin=hd.matrix_world.translation + Vector((0, 0.0008, 0)), lying=T > STRIKE[k] + 0.9,
-                  lean=(0.0, 0.30 * clamp(T - STRIKE[k] - 0.9)), smoke_until=1.6)
+                  lean=(0.0, 0.30 * clamp(T - STRIKE[k] - 0.9)), smoke_until=-1.0)   # no smoke volume: keeps the card flames cheap
         # camera: high three-quarter view down on the row, very slow drift right and in
         u = (T - T0) / (T1 - T0)
         aim = Vector((-0.006, 0.003, 0.004)) + Vector((0.004, 0.0, 0.0)) * u
         VD = Vector((0.18, 1.0, -0.40)).normalized(); dist = 0.200 - 0.015 * ss(u)       # low enough that the flames stand up
         cp = aim - VD * dist
         set_cam(cp, aim, 50.0, dof=(Vector((-0.004, 0.002, 0.003)) - cp).length, fstop=7.1)
+        for b_ in burns.values(): b_.face(cp)
     STATE['fn'] = state
     sc.view_settings.exposure = arg('--ev', default=0.0)
 
