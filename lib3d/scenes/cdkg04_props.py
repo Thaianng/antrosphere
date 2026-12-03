@@ -1337,8 +1337,8 @@ if SHOT == 'BOAT':
     sc.view_settings.exposure = arg('--ev', default=0.0)
 
 # ================================================================== WARE
-# ================================================================== WARE (--ware-model user): the user's NK-33 store GLB
-WARE_MODEL = arg('--ware-model', default='built', cast=str)
+# ================================================================== WARE (default; --ware-model built = old store): the user's NK-33 store GLB
+WARE_MODEL = arg('--ware-model', default='user', cast=str)      # 'user' (default, approved 04/12) or 'built' (the old procedural store)
 if SHOT == 'WARE' and WARE_MODEL == 'user':
     """out/glb/engine-warehouse.glb (scripts/crafts/engine-warehouse.mjs; WAREHOUSE-FACTS.md): 36 x 84 m hall, 96 NK-33s
     under tarpaulins standing on transport stands on low racks (rows x = +-4.7, +-13.3; aisles x = +-9, 0). Materials are
@@ -1398,21 +1398,77 @@ if SHOT == 'WARE' and WARE_MODEL == 'user':
         if c.type != 'MESH': continue
         if any(k in c.name for k in ('Tie rope (above the exit)', 'Rope end', 'Rope knot')): c.hide_render = True; continue
         if 'Tarpaulin' in c.name:
+            # the hem on the aisle side is rolled up into a soft spiral roll (3 turns) under the lashing; the roll height
+            # falls off toward the sector edges so the skirt eases back down to the stand
             c.data = c.data.copy(); me = c.data; M = c.matrix_world; Mi = M.inverted()
-            for v in me.vertices:
-                p = HMi @ (M @ v.co); r = math.hypot(p.x, p.y)
+            NA_, NZ_ = 48, 40
+            P_ = [HMi @ (M @ v.co) for v in me.vertices]
+            acc = {}
+            for p in P_:
+                r = math.hypot(p.x, p.y)
+                if r < 1e-4: continue
+                ka = int((math.atan2(p.y, p.x) + math.pi) / (2 * math.pi) * NA_) % NA_; kz = min(max(int(p.z / ZH * NZ_), 0), NZ_)
+                acc.setdefault((ka, kz), []).append(r)
+            RT = {k_: sum(v_) / len(v_) for k_, v_ in acc.items()}
+            def r_at(ka, z):
+                kz = min(max(int(z / ZH * NZ_), 0), NZ_)
+                for dk in range(NZ_):
+                    for kk in (kz - dk, kz + dk):
+                        if (ka, kk) in RT: return RT[(ka, kk)]
+                return 0.8
+            RB0, KR = 0.05, 0.004
+            for v, p in zip(me.vertices, P_):
+                r = math.hypot(p.x, p.y)
                 if r < 1e-4 or p.z >= ZH: continue
                 cang = (p.x * AISLE.x + p.y * AISLE.y) / r
-                ws = ss((cang - 0.15) / 0.55)
+                ws = ss((cang - 0.30) / 0.40)
                 if ws <= 0: continue
-                t = (ZH - p.z) / ZH                                          # 0 at the hinge, ~1 at the hem
-                nz_ = ZH - (ZH - p.z) * (1 - 0.88 * ws)                     # hem hauled up and gathered under the lashing
-                rr = r + ws * (0.10 + 0.20 * math.sin(math.pi * min(t, 1.0))) + ws * 0.035 * math.sin(t * 38.0)
-                p2 = Vector((p.x / r * rr, p.y / r * rr, nz_))
-                v.co = Mi @ (HM @ p2)
+                zh = lerp(0.0, ZH, ws)                                       # local roll height
+                if p.z >= zh: continue
+                ka = int((math.atan2(p.y, p.x) + math.pi) / (2 * math.pi) * NA_) % NA_
+                rho0 = r_at(ka, zh) + clamp(r - r_at(ka, p.z), -0.012, 0.012)   # keeps only the canvas's own thickness offset
+                s_ = (zh - p.z) * 1.08                                       # cloth length below the roll line
+                phi = (-RB0 + math.sqrt(RB0 * RB0 + 2 * KR * s_)) / KR      # s = RB0 phi + KR phi^2 / 2
+                rr = RB0 + KR * phi
+                rho = rho0 + rr * (1 - math.cos(phi)); z2 = zh - rr * math.sin(phi)
+                v.co = Mi @ (HM @ Vector((p.x / r * rho, p.y / r * rho, z2)))
             me.update()
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, 'nk33.glb'))
     eng = bpy.data.objects['nk33']; eng.matrix_world = HM @ Matrix.Translation((0, 0, EXIT_Z))
+    # hero paint: dark oxidised steel chamber/nozzle with coolant-tube ribbing and heat tint at the throat, grey-green
+    # enamel on the pumps and lines, dark green stand (scene overrides; the GLB stays as built)
+    noz_m, nt = node_mat('HeroNozzle'); bn = nt.nodes.new('ShaderNodeBsdfPrincipled'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(bn.outputs[0], out.inputs['Surface'])
+    tc = nt.nodes.new('ShaderNodeTexCoord'); P = sepxyz(nt, tc.outputs['Object']); gn = noise(nt, tc.outputs['Object'], 6.0, 5, 0.6)
+    e = Ex(nt, x=P[0], y=P[1], z=P[2], n=gn.outputs['Fac'])
+    rib = e('rib = 0.5 + 0.5*sin(atan2(y, x)*240)')                     # 240 corrugations / tube ribs
+    heat = e('heat = exp(-((z - 1.72)/0.22)**2)')
+    blue = e('blueb = exp(-((z - 1.98)/0.10)**2)')
+    c1 = nt.nodes.new('ShaderNodeMix'); c1.data_type = 'RGBA'; c1.inputs['A'].default_value = (0.075, 0.062, 0.050, 1); c1.inputs['B'].default_value = (0.26, 0.17, 0.08, 1)
+    nt.links.new(e('heat*0.8'), c1.inputs['Factor'])
+    c2 = nt.nodes.new('ShaderNodeMix'); c2.data_type = 'RGBA'; nt.links.new(c1.outputs['Result'], c2.inputs['A']); c2.inputs['B'].default_value = (0.08, 0.08, 0.14, 1)
+    nt.links.new(e('blueb*0.7'), c2.inputs['Factor'])
+    c3 = nt.nodes.new('ShaderNodeMix'); c3.data_type = 'RGBA'; c3.blend_type = 'MULTIPLY'; nt.links.new(c2.outputs['Result'], c3.inputs['A'])
+    nt.links.new(e('0.75 + 0.5*n'), c3.inputs['Factor']); c3.inputs['B'].default_value = (0.7, 0.68, 0.65, 1)
+    nt.links.new(c3.outputs['Result'], bn.inputs['Base Color']); bn.inputs['Metallic'].default_value = 0.75
+    nt.links.new(e('0.42 + 0.18*n'), bn.inputs['Roughness'])
+    bpn = nt.nodes.new('ShaderNodeBump'); bpn.inputs['Strength'].default_value = 0.6; bpn.inputs['Distance'].default_value = 0.004
+    nt.links.new(rib, bpn.inputs['Height']); nt.links.new(bpn.outputs[0], bn.inputs['Normal'])
+    enamel_m = principled('HeroEnamel', (0.20, 0.23, 0.19), 0.55, 0.0)
+    lip_m = principled('HeroLip', (0.30, 0.29, 0.27), 0.4, 0.9)
+    stand_m = principled('HeroStand', (0.025, 0.045, 0.025), 0.6, 0.0)
+    HERO_REMAP = (('NK-33 chamber and nozzle', noz_m), ('Turbopump housing', enamel_m), ('Lines (stainless', enamel_m),
+                  ('Small lines', enamel_m), ('Coolant manifolds', enamel_m), ('Turbine and preburner', enamel_m), ('Nozzle exit lip', lip_m))
+    for c_ in eng.children_recursive:
+        if c_.type != 'MESH': continue
+        for sl in c_.material_slots:
+            if sl.material is None: continue
+            for key, m_ in HERO_REMAP:
+                if sl.material.name.startswith(key): sl.link = 'OBJECT'; sl.material = m_
+    for c_ in hero.children_recursive:
+        if c_.type != 'MESH': continue
+        for sl in c_.material_slots:
+            if sl.material is not None and sl.material.name.startswith('Transport stand'): sl.link = 'OBJECT'; sl.material = stand_m
     # ---- light: low sun through the west ribbon windows (x = -18.6, z 4.8-8.4) + lanterns; cold sky; dust
     SUN_EL, SUN_AZ = arg('--sel', default=24.0), arg('--saz', default=12.0)     # azimuth from -x toward +y: sun outside the west wall
     d_sun = Vector((-math.cos(math.radians(SUN_EL)) * math.cos(math.radians(SUN_AZ)), -math.cos(math.radians(SUN_EL)) * math.sin(math.radians(SUN_AZ)), math.sin(math.radians(SUN_EL))))
