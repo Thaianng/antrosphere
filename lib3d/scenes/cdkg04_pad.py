@@ -48,11 +48,11 @@ def arg(name, n=1, default=None, cast=float):
     return default
 SHOT = arg('--shot', default='L3L', cast=str).upper()
 T0, T1 = SPANS[SHOT]
-KEY = {'L3L': 310.2, 'L5L': 340.4, 'GLOW': 347.2, 'PAD71': 360.0, 'ROLL': 369.6, 'L7L': 394.5, 'STEPPE': 405.0}
+KEY = {'L3L': 310.2, 'L5L': 340.4, 'GLOW': 350.0, 'PAD71': 360.0, 'ROLL': 369.6, 'L7L': 394.5, 'STEPPE': 405.0}
 FRAMES = json.load(open(arg('--frames', cast=str))) if '--frames' in argv else \
     [{'T': arg('--t', default=KEY[SHOT]), 'out': arg('--out', default=os.path.join(ROOT, 'out', f'cdkg04_{SHOT}.png'), cast=str)}]
 RES = arg('--res', 2, [1920, 1080], int)
-SPP = arg('--spp', default={'L3L': 24, 'L5L': 24, 'GLOW': 24, 'PAD71': 24, 'ROLL': 24, 'L7L': 24, 'STEPPE': 24}[SHOT], cast=int)
+SPP = arg('--spp', default=32, cast=int)
 CACHE = os.path.join(HERE, 'cache', 'cdkg04')
 DL1 = os.path.join(ROOT, 'videos', 'CDKG', 'CDKG-01', 'assets', 'dl'); DL3 = os.path.join(ROOT, 'videos', 'CDKG', 'CDKG-03', 'assets', 'dl')
 def asset(aid):
@@ -135,6 +135,7 @@ def scan_mat(name, folder, size, tint=(1, 1, 1), rough_min=0.0):
 
 import common as C
 import n1
+_b, _s, _t, _d = n1.SCHEMES['3l']; n1.SCHEMES['3l'] = (_b, (0.50, 0.50, 0.43), _t, _d)   # 3L: khaki-grey shroud too (1969 pad photos)
 
 class MB:
     """mesh accumulator: square-section bars and boxes, one object per material (fast lattices)."""
@@ -219,41 +220,81 @@ def build_ground(season, R=30000.0, n=241, seed=1969):
     me.polygons.add(nf); me.polygons.foreach_set('loop_start', (np.arange(nf) * 4).astype(np.int32))
     me.update(calc_edges=True); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(nf, bool))
     g = bpy.data.objects.new('Ground', me); sc.collection.objects.link(g)
-    # material: scanned steppe (+ wind-packed snow for winter), large-scale tonal variation, transparent over pad pits
-    m, nt, b, mix = scan_mat('Steppe', asset('withered_grass'), 3.0, (0.62, 0.57, 0.44) if season != 'summer' else (0.78, 0.72, 0.56), 0.75)
+    # material: scanned steppe / bare earth / wind-packed snow (several Poly Haven sets blended by large noise), drifts, ruts,
+    # tonal variation; transparent over the pad pits
+    m, nt, b, mix = scan_mat('Steppe', asset('withered_grass'), 3.0, (0.62, 0.57, 0.44) if season != 'summer' else (0.86, 0.72, 0.48), 0.75)
     tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.0025; nz.inputs['Detail'].default_value = 8; nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
     nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 0.06; nz2.inputs['Detail'].default_value = 6; nt.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
+    nz3 = nt.nodes.new('ShaderNodeTexNoise'); nz3.inputs['Scale'].default_value = 0.012; nz3.inputs['Detail'].default_value = 6; nt.links.new(tc.outputs['Object'], nz3.inputs['Vector'])
+    def texset(aid, size, tint=(1, 1, 1)):
+        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; nt.links.new(tc.outputs['Object'], mp.inputs[0])
+        im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.join(asset(aid), 'Diffuse.jpg'), check_existing=True)
+        nt.links.new(mp.outputs[0], im.inputs[0]); mx_ = nt.nodes.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs['Factor'].default_value = 1
+        nt.links.new(im.outputs['Color'], mx_.inputs['A']); mx_.inputs['B'].default_value = (*tint, 1); return mx_.outputs['Result']
+    def blend(A, B, fac):
+        x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; nt.links.new(fac, x.inputs['Factor']); nt.links.new(A, x.inputs['A']); nt.links.new(B, x.inputs['B']); return x.outputs['Result']
+    def band(v, lo, hi): return M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', M(nt, 'SUBTRACT', v, lo), hi - lo)))
     base = mix.outputs['Result']
+    # bare patches: dry cracked ground and aerial dirt (large scale) in the hollows
+    dirt = blend(texset('dry_ground_01', 4.0, (0.80, 0.72, 0.58)), texset('dirt_aerial_02', 30.0, (0.85, 0.78, 0.66)), band(nz.outputs['Fac'], 0.42, 0.6))
+    base = blend(base, dirt, M(nt, 'MULTIPLY', band(M(nt, 'ADD', M(nt, 'MULTIPLY', nz3.outputs['Fac'], 0.7), M(nt, 'MULTIPLY', nz2.outputs['Fac'], 0.3)), 0.50, 0.62), 0.85 if season == 'summer' else 0.6))
+    rough_s = None; bump_h = None
     if season in ('snow', 'light_snow'):
-        sm, snt, sb, smix = None, None, None, None
-        st = nt.nodes.new('ShaderNodeTexImage'); st.image = bpy.data.images.load(os.path.join(asset('snow_02'), 'Diffuse.jpg'), check_existing=True); st.projection = 'BOX'
-        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / 2.5,) * 3; nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], st.inputs[0])
-        cover = 0.72 if season == 'snow' else 0.35                            # snow fraction: dense in Feb 1969 (-44 C [S]), patchy in late Nov
-        k = M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', M(nt, 'ADD', M(nt, 'MULTIPLY', nz2.outputs['Fac'], 0.6), M(nt, 'MULTIPLY', nz.outputs['Fac'], 0.6)), 1.0 - cover * 1.05), 5.0)))
-        snow = nt.nodes.new('ShaderNodeMix'); snow.data_type = 'RGBA'; snow.blend_type = 'MULTIPLY'; snow.inputs['Factor'].default_value = 1
-        nt.links.new(st.outputs['Color'], snow.inputs['A']); snow.inputs['B'].default_value = (0.92, 0.94, 1.0, 1)
-        sx = nt.nodes.new('ShaderNodeMix'); sx.data_type = 'RGBA'; nt.links.new(k, sx.inputs['Factor'])
-        nt.links.new(base, sx.inputs['A']); nt.links.new(snow.outputs['Result'], sx.inputs['B']); base = sx.outputs['Result']
-        nt.links.new(M(nt, 'ADD', M(nt, 'MULTIPLY', k, -0.35), 0.95), b.inputs['Roughness'])
+        # wind-packed snow: two scanned sets + an aerial snowfield for the large scale; drift streaks along the wind (NE wind 1969)
+        sn = blend(texset('snow_02', 2.5, (0.93, 0.95, 1.0)), texset('snow_03', 3.5, (0.95, 0.96, 1.0)), band(nz2.outputs['Fac'], 0.4, 0.6))
+        sn = blend(sn, texset('snow_field_aerial', 40.0, (0.98, 0.99, 1.0)), M(nt, 'MULTIPLY', band(nz3.outputs['Fac'], 0.35, 0.65), 0.6))
+        wdir = math.radians(60.0); ca_, sa_ = math.cos(wdir), math.sin(wdir)
+        al = M(nt, 'ADD', M(nt, 'MULTIPLY', sp.outputs['X'], sa_), M(nt, 'MULTIPLY', sp.outputs['Y'], ca_)); la = M(nt, 'SUBTRACT', M(nt, 'MULTIPLY', sp.outputs['X'], ca_), M(nt, 'MULTIPLY', sp.outputs['Y'], sa_))
+        dv = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(M(nt, 'MULTIPLY', al, 0.04), dv.inputs[0]); nt.links.new(M(nt, 'MULTIPLY', la, 0.45), dv.inputs[1])
+        dn = nt.nodes.new('ShaderNodeTexNoise'); dn.inputs['Scale'].default_value = 1.0; dn.inputs['Detail'].default_value = 7; dn.inputs['Roughness'].default_value = 0.65; nt.links.new(dv.outputs[0], dn.inputs['Vector'])
+        drift = dn.outputs['Fac']; bump_h = M(nt, 'ADD', M(nt, 'MULTIPLY', drift, 1.0), M(nt, 'MULTIPLY', nz2.outputs['Fac'], 0.5))
+        cover = 0.80 if season == 'snow' else 0.38                            # snow fraction: dense in Feb 1969 (-44 C [S]), patchy in late Nov
+        k = M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', M(nt, 'ADD', M(nt, 'ADD', M(nt, 'MULTIPLY', nz2.outputs['Fac'], 0.5), M(nt, 'MULTIPLY', nz.outputs['Fac'], 0.5)), M(nt, 'MULTIPLY', drift, 0.35)), 1.17 - cover * 1.05), 4.0)))
+        sn = blend(sn, texset('snow_02', 2.5, (0.72, 0.76, 0.86)), M(nt, 'MULTIPLY', band(drift, 0.52, 0.7), 0.45))   # blue-grey wind scours
+        base = blend(base, sn, k); rough_s = M(nt, 'ADD', M(nt, 'MULTIPLY', k, -0.30), 0.92)
     def strip(dist, w):                                                   # 1 inside a road of half-width w, soft edge
         return M(nt, 'SUBTRACT', 1.0, M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', M(nt, 'SUBTRACT', M(nt, 'ABSOLUTE', dist), w), 1.5))))
-    road = None
+    road = None; rut = None
+    def ruts(la, w_):                                                       # two wheel ruts 2.6 m apart, 0.5 m wide, broken by noise
+        r_ = None
+        for off in (-1.3, 1.3):
+            for k_, sh in ((0, -w_ * 0.45), (1, w_ * 0.45)):
+                v_ = M(nt, 'SUBTRACT', 1.0, M(nt, 'MINIMUM', 1.0, M(nt, 'DIVIDE', M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', la, sh + off)), 0.3)))
+                r_ = v_ if r_ is None else M(nt, 'MAXIMUM', r_, v_)
+        return M(nt, 'MULTIPLY', r_, band(nz2.outputs['Fac'], 0.35, 0.5))
     for P in PADS:
         dx = M(nt, 'SUBTRACT', sp.outputs['X'], P.x); dy = M(nt, 'SUBTRACT', sp.outputs['Y'], P.y)
         rr_ = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', dx, dx), M(nt, 'MULTIPLY', dy, dy)))
         r1 = strip(M(nt, 'SUBTRACT', rr_, 255.0), 4.0)                    # ring road round the pad
-        for az_, w_ in ((DR + 120, 13.0), (DR + 205, 3.5), (DR + 15, 3.5)):     # erector track bed, two service roads
+        u1 = ruts(M(nt, 'SUBTRACT', rr_, 255.0), 4.0)
+        for az_, w_ in ((DR + 120, 13.0), (DR + 205, 3.5), (DR + 15, 3.5), (DR + 250, 3.0), (DR - 40, 3.0)):     # erector bed, service roads, tracks
             ux, uy = math.sin(math.radians(az_)), math.cos(math.radians(az_))
             al = M(nt, 'ADD', M(nt, 'MULTIPLY', dx, ux), M(nt, 'MULTIPLY', dy, uy)); la = M(nt, 'SUBTRACT', M(nt, 'MULTIPLY', dx, uy), M(nt, 'MULTIPLY', dy, ux))
-            r1 = M(nt, 'MAXIMUM', r1, M(nt, 'MULTIPLY', strip(la, w_), M(nt, 'GREATER_THAN', al, 120.0)))
-        road = r1 if road is None else M(nt, 'MAXIMUM', road, r1)
+            # gentle meander so the tracks don't read as ruler lines
+            la = M(nt, 'ADD', la, M(nt, 'MULTIPLY', M(nt, 'SINE', M(nt, 'MULTIPLY', al, 0.011 + 0.002 * (az_ % 7))), 6.0 if w_ < 10 else 0.0))
+            gate = M(nt, 'GREATER_THAN', al, 120.0 if w_ > 10 else 135.0)
+            r1 = M(nt, 'MAXIMUM', r1, M(nt, 'MULTIPLY', strip(la, w_), gate)); u1 = M(nt, 'MAXIMUM', u1, M(nt, 'MULTIPLY', ruts(la, w_), gate))
+        road = r1 if road is None else M(nt, 'MAXIMUM', road, r1); rut = u1 if rut is None else M(nt, 'MAXIMUM', rut, u1)
     if road is not None:
-        rx = nt.nodes.new('ShaderNodeMix'); rx.data_type = 'RGBA'; nt.links.new(M(nt, 'MULTIPLY', road, 0.85), rx.inputs['Factor'])
-        nt.links.new(base, rx.inputs['A']); rx.inputs['B'].default_value = (0.16, 0.15, 0.13, 1) if season != 'summer' else (0.30, 0.27, 0.22, 1); base = rx.outputs['Result']
+        if season in ('snow', 'light_snow'):                                # packed, dirty snow on the roads, dark slush in the ruts
+            base = blend(base, texset('snow_03', 3.0, (0.62, 0.62, 0.62)), M(nt, 'MULTIPLY', road, 0.9))
+            base = blend(base, texset('dirt_aerial_02', 8.0, (0.28, 0.27, 0.26)), M(nt, 'MULTIPLY', rut, 0.85))
+        else:
+            base = blend(base, texset('dry_ground_01', 3.0, (0.55, 0.50, 0.42)), M(nt, 'MULTIPLY', road, 0.9))
+            base = blend(base, texset('dirt_aerial_02', 8.0, (0.40, 0.36, 0.30)), M(nt, 'MULTIPLY', rut, 0.7))
+        rd_ = road
+        bump_h = M(nt, 'SUBTRACT', bump_h if bump_h is not None else 0.0, M(nt, 'ADD', M(nt, 'MULTIPLY', rd_, 0.4), M(nt, 'MULTIPLY', rut, 0.5)))
     tone = nt.nodes.new('ShaderNodeMix'); tone.data_type = 'RGBA'; tone.blend_type = 'MULTIPLY'
     nt.links.new(M(nt, 'MINIMUM', 1.0, M(nt, 'MULTIPLY', M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', nz.outputs['Fac'], 0.5)), 2.2)), tone.inputs['Factor'])
-    nt.links.new(base, tone.inputs['A']); tone.inputs['B'].default_value = (0.7, 0.68, 0.62, 1); nt.links.new(tone.outputs['Result'], b.inputs['Base Color'])
+    nt.links.new(base, tone.inputs['A']); tone.inputs['B'].default_value = (0.78, 0.76, 0.72, 1) if season != 'summer' else (0.72, 0.68, 0.60, 1); nt.links.new(tone.outputs['Result'], b.inputs['Base Color'])
+    if rough_s is not None: nt.links.new(rough_s, b.inputs['Roughness'])
+    if bump_h is not None:
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6; bp.inputs['Distance'].default_value = 1.0
+        nt.links.new(bump_h, bp.inputs['Height'])
+        nm_ = next((n for n in nt.nodes if n.type == 'NORMAL_MAP'), None)
+        if nm_: nt.links.new(nm_.outputs[0], bp.inputs['Normal'])
+        nt.links.new(bp.outputs[0], b.inputs['Normal'])
     # see-through mask: inside an apron disc (r 130) or a channel strip (to 190 m) of any pad -> transparent
     hole = None
     for P in PADS:
@@ -503,8 +544,9 @@ def build_pad110(origin=PAD_P, state='launch', night=False, lod=0, name='110P', 
 # ------------------------------------------------------------------ the N1, engine control
 class Rocket:
     """n1.build(scheme='3l') under a rig Empty (pitch/roll/position). near=True builds the 30 per-engine plumes (close shots)."""
-    def __init__(s, near=False, split=False, lit=True):
-        s.root = n1.build(scheme='3l', engines_lit='all' if lit else None, plumes=near, split=split, fins='deployed')
+    def __init__(s, near=False, split=False, lit=True, egain=30.0, elen=18.0):
+        s.root = n1.build(scheme='3l', engines_lit='all' if lit else None, plumes=False, split=split, fins='deployed')
+        s.ep = EnginePlumes(s.root, egain, elen) if near else None
         s.rig = bpy.data.objects.new('N1Rig', None); sc.collection.objects.link(s.rig); s.rig.rotation_mode = 'QUATERNION'
         s.root.parent = s.rig; s.eng = []
         for i in range(30):
@@ -520,8 +562,9 @@ class Rocket:
                 nt.links.new(src, mm.inputs[0]); nt.links.new(mm.outputs[0], em.inputs['Strength']); mul = mm.inputs[1]
             s.eng.append(dict(anchor=a, plume=pl, light=lt, glow=gn, mul=mul, e0=lt.data.energy if lt else 0.0))
         s.up = None
-    def set_engines(s, lv, plume_gain=1.0, light_gain=1.0):
+    def set_engines(s, lv, plume_gain=1.0, light_gain=1.0, T=0.0, length=1.0):
         """lv: list of 30 levels 0..1 (0 = shut down)."""
+        if s.ep is not None: s.ep.set([k * plume_gain for k in lv], T, length)
         for i, e in enumerate(s.eng):
             k = lv[i]
             if e['glow']: e['glow'].inputs['Strength'].default_value = 40.0 * k
@@ -554,13 +597,28 @@ def vol_box(name, lo, hi, parent=None):
     o.visible_shadow = True; return o
 
 def lobes_vol(name, lo, hi, lobes, dens_fn, col=(0.8, 0.8, 0.8), noise=0.03, turb=1.2, aniso=0.3, emit=None, temp_fn=None,
-              parent=None, flow=None, absorb=None, sharp=3.0, detail=7, step=1.0, hot_pow=2.0):
+              parent=None, flow=None, absorb=None, sharp=3.0, detail=7, step=1.0, hot_pow=2.0, warp=None, glow=None, floor=None):
     """Volume made of moving ellipsoid 'lobes' (cx, cy, cz, rh, rz) = fn(T) in the box's coordinates, merged with MAXIMUM and
-    broken up by 4-D noise; dens_fn(T) scales it. emit=fn(T): blackbody emission (temperature temp_fn(T)) for fire."""
+    broken up by 4-D noise; dens_fn(T) scales it. emit=fn(T): blackbody emission (temperature temp_fn(T)) for fire.
+    warp=(scale, amp): domain warp (low-frequency vector noise displaces the lookup) -> billowing cauliflower masses instead of
+    smooth ellipsoids. glow=(fn(T), radius, colour, centre): light scattered inside the cloud from a source (the plume at the
+    pit), emission = density x fn(T) x exp(-distance / radius). floor=z: no density below that box z (cloud sits on the ground)."""
     o = vol_box(name, lo, hi, parent); m, nt = node_mat(name + 'M'); o.data.materials.append(m)
     m.cycles.volume_step_rate = step
     tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
     X, Y, Z = sp.outputs['X'], sp.outputs['Y'], sp.outputs['Z']
+    if warp:
+        wn_ = nt.nodes.new('ShaderNodeTexNoise'); wn_.noise_dimensions = '4D'; wn_.inputs['Scale'].default_value = warp[0]; wn_.inputs['Detail'].default_value = 3.0
+        wv = tc.outputs['Object']
+        if flow:
+            cmw = nt.nodes.new('ShaderNodeCombineXYZ')
+            for k, ax in enumerate((X, Y, Z)): nt.links.new(M(nt, 'SUBTRACT', ax, tval(nt, lambda T, k=k: flow(T)[k] * 0.5)), cmw.inputs[k])
+            wv = cmw.outputs[0]
+        nt.links.new(wv, wn_.inputs['Vector']); nt.links.new(tval(nt, lambda T: 0.05 * T), wn_.inputs['W'])
+        vs = nt.nodes.new('ShaderNodeVectorMath'); vs.operation = 'SUBTRACT'; nt.links.new(wn_.outputs['Color'], vs.inputs[0]); vs.inputs[1].default_value = (0.5, 0.5, 0.5)
+        va = nt.nodes.new('ShaderNodeVectorMath'); va.operation = 'MULTIPLY_ADD'; nt.links.new(vs.outputs[0], va.inputs[0]); va.inputs[1].default_value = (warp[1], warp[1], warp[1] * 0.6)
+        nt.links.new(tc.outputs['Object'], va.inputs[2]); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(va.outputs[0], sp.inputs[0])
+        X, Y, Z = sp.outputs['X'], sp.outputs['Y'], sp.outputs['Z']
     d = None
     for li, fn in enumerate(lobes):
         cx = tval(nt, lambda T, fn=fn: fn(T)[0]); cy = tval(nt, lambda T, fn=fn: fn(T)[1]); cz = tval(nt, lambda T, fn=fn: fn(T)[2])
@@ -570,7 +628,7 @@ def lobes_vol(name, lo, hi, lobes, dens_fn, col=(0.8, 0.8, 0.8), noise=0.03, tur
         d = q if d is None else M(nt, 'MAXIMUM', d, q)
     n4 = nt.nodes.new('ShaderNodeTexNoise'); n4.noise_dimensions = '4D'; n4.inputs['Scale'].default_value = noise; n4.inputs['Detail'].default_value = detail
     n4.inputs['Roughness'].default_value = 0.62
-    vec = tc.outputs['Object']
+    vec = tc.outputs['Object'] if not warp else va.outputs[0]
     if flow:                                                           # noise field advected: offset = flow(T) (x, y, z)
         cm = nt.nodes.new('ShaderNodeCombineXYZ')
         for k, ax in enumerate((X, Y, Z)): nt.links.new(M(nt, 'SUBTRACT', ax, tval(nt, lambda T, k=k: flow(T)[k])), cm.inputs[k])
@@ -578,6 +636,9 @@ def lobes_vol(name, lo, hi, lobes, dens_fn, col=(0.8, 0.8, 0.8), noise=0.03, tur
     nt.links.new(vec, n4.inputs['Vector']); nt.links.new(tval(nt, lambda T: 0.08 * T), n4.inputs['W'])
     den = M(nt, 'MAXIMUM', 0.0, M(nt, 'ADD', d, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', n4.outputs['Fac'], 0.5), turb)))
     den = M(nt, 'MINIMUM', 1.0, M(nt, 'MULTIPLY', den, sharp))
+    if floor is not None:
+        s0 = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], s0.inputs[0])
+        den = M(nt, 'MULTIPLY', den, M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s0.outputs['Z'], floor), 3.0))))
     pv = nt.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Color'].default_value = (*col, 1); pv.inputs['Anisotropy'].default_value = aniso
     if absorb: pv.inputs['Absorption Color'].default_value = (*absorb, 1)
     dd = M(nt, 'MULTIPLY', den, tval(nt, dens_fn)); nt.links.new(dd, pv.inputs['Density'])
@@ -585,6 +646,14 @@ def lobes_vol(name, lo, hi, lobes, dens_fn, col=(0.8, 0.8, 0.8), noise=0.03, tur
         hot = M(nt, 'POWER', den, hot_pow)
         nt.links.new(M(nt, 'MULTIPLY', hot, tval(nt, emit)), pv.inputs['Blackbody Intensity'])
         nt.links.new(tval(nt, temp_fn or (lambda T: 1500.0)), pv.inputs['Temperature'])
+    if glow:
+        gfn, grad, gcol = glow[0], glow[1], glow[2]; gc = glow[3] if len(glow) > 3 else (lambda T: (0.0, 0.0, 0.0))
+        s1 = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], s1.inputs[0])
+        dx_ = M(nt, 'SUBTRACT', s1.outputs['X'], tval(nt, lambda T: gc(T)[0])); dy_ = M(nt, 'SUBTRACT', s1.outputs['Y'], tval(nt, lambda T: gc(T)[1]))
+        dz_ = M(nt, 'SUBTRACT', s1.outputs['Z'], tval(nt, lambda T: gc(T)[2]))
+        dist = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'ADD', M(nt, 'MULTIPLY', dx_, dx_), M(nt, 'MULTIPLY', dy_, dy_)), M(nt, 'MULTIPLY', dz_, dz_)))
+        g_ = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', den, M(nt, 'EXPONENT', M(nt, 'DIVIDE', dist, -grad))), tval(nt, gfn))
+        pv.inputs['Emission Color'].default_value = (*gcol, 1); nt.links.new(g_, pv.inputs['Emission Strength'])
     out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(pv.outputs[0], out.inputs['Volume'])
     return o
 
@@ -616,6 +685,123 @@ def flame(name, parent, R0, LF, k_fn, spread_fn, gain, t_fn=lambda T: T, smoke=0
     nt.links.new(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', heat, k), tval(nt, gain if callable(gain) else (lambda T, g=gain: g))), pv.inputs['Emission Strength'])
     out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(pv.outputs[0], out.inputs['Volume'])
     return o
+
+# ------------------------------------------------------------------ exhaust as emissive noise shells (the approved cdkg04_base BASE_P look)
+def _oattr(nt, nm):
+    a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_type = 'OBJECT'; a.attribute_name = nm; return a.outputs['Fac']
+PMAT = {}
+def plume_mat(kind, L, r, gain, flow=60.0):
+    """additive shell (transparent + emission) in object coordinates. Exhaust runs along local Z x S (S = object property: -1 for
+    the merged plume under the rig, +1 on an engine anchor). K = brightness, W = time (object properties, set per frame).
+    'core': blinding white-yellow, short; 'mantle': yellow at the exit -> orange -> dull red, turbulent filaments moving downstream;
+    'outer': faint broad orange-red glow of the mixing layer. Kerosene/LOX at sea level: luminous, sooty edges (soot_mat)."""
+    key = (kind, round(L, 2), round(r, 3), round(gain, 3), flow)
+    if key in PMAT: return PMAT[key]
+    m, nt = node_mat('Plume_' + kind); N, Lk = nt.nodes, nt.links
+    tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); Lk.new(tc.outputs['Object'], sp.inputs[0])
+    K, Wt, S = _oattr(nt, 'K'), _oattr(nt, 'W'), _oattr(nt, 'S')
+    Z = M(nt, 'MULTIPLY', sp.outputs['Z'], S)
+    lw = N.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+    cen = M(nt, 'SUBTRACT', 1.0, lw.outputs['Facing'])                        # 1 looking through the axis, 0 at the silhouette
+    t = M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', Z, L)))
+    head = M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', Z, 0.2 * r)))
+    def noise(scale, stretch, det, wk, rough=0.62):
+        cm = N.new('ShaderNodeCombineXYZ'); Lk.new(sp.outputs['X'], cm.inputs[0]); Lk.new(sp.outputs['Y'], cm.inputs[1])
+        Lk.new(M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', Z, M(nt, 'MULTIPLY', Wt, flow)), stretch), cm.inputs[2])
+        nz = N.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = det
+        nz.inputs['Roughness'].default_value = rough; Lk.new(cm.outputs[0], nz.inputs['Vector']); Lk.new(M(nt, 'MULTIPLY', Wt, wk), nz.inputs['W']); return nz.outputs['Fac']
+    rp = N.new('ShaderNodeValToRGB'); cr = rp.color_ramp
+    def stops(pairs):
+        cr.elements[0].position = pairs[0][0]; cr.elements[0].color = (*pairs[0][1], 1)
+        cr.elements[1].position = pairs[-1][0]; cr.elements[1].color = (*pairs[-1][1], 1)
+        for p_, c_ in pairs[1:-1]: cr.elements.new(p_).color = (*c_, 1)
+    if kind == 'core':
+        n = noise(1.1 / r, 0.3, 2.0, 2.0)
+        f = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'POWER', cen, 3.2), M(nt, 'POWER', M(nt, 'SUBTRACT', 1.0, t), 1.6)), M(nt, 'MULTIPLY', head, M(nt, 'ADD', 0.7, M(nt, 'MULTIPLY', n, 0.6))))
+        Lk.new(t, rp.inputs['Fac']); stops([(0.0, (1.0, 0.95, 0.84)), (0.5, (1.0, 0.86, 0.60)), (1.0, (1.0, 0.70, 0.36))])
+    elif kind == 'mantle':
+        n = noise(1.5 / r, 0.22, 5.0, 1.6); nb = noise(0.45 / r, 0.35, 2.0, 0.7)
+        fil = M(nt, 'MINIMUM', 1.8, M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', n, 0.36), 3.0)))
+        blob = M(nt, 'MAXIMUM', 0.12, M(nt, 'ADD', M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', nb, 0.5), 2.6), 1.0))
+        f = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'POWER', cen, 1.5), M(nt, 'POWER', M(nt, 'SUBTRACT', 1.0, t), 1.25)), M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', fil, blob), head))
+        Lk.new(M(nt, 'ADD', M(nt, 'MULTIPLY', t, 0.85), M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', 1.0, cen), 0.4)), rp.inputs['Fac'])
+        stops([(0.0, (1.0, 0.86, 0.58)), (0.16, (1.0, 0.64, 0.24)), (0.42, (0.96, 0.36, 0.08)), (0.72, (0.62, 0.15, 0.03)), (1.0, (0.22, 0.05, 0.01))])
+    else:                                                                   # outer mixing layer
+        n = noise(0.8 / r, 0.3, 4.0, 1.0)
+        f = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'POWER', cen, 1.2), M(nt, 'MULTIPLY', M(nt, 'POWER', t, 0.5), M(nt, 'POWER', M(nt, 'SUBTRACT', 1.0, t), 1.6))),
+              M(nt, 'MULTIPLY', M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', n, 0.40), 2.5)), head))
+        Lk.new(t, rp.inputs['Fac']); stops([(0.0, (1.0, 0.45, 0.12)), (1.0, (0.55, 0.10, 0.02))])
+    em = N.new('ShaderNodeEmission'); Lk.new(rp.outputs['Color'], em.inputs['Color'])
+    Lk.new(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', f, K), gain), em.inputs['Strength'])
+    tr = N.new('ShaderNodeBsdfTransparent'); ad = N.new('ShaderNodeAddShader'); out = N.new('ShaderNodeOutputMaterial')
+    Lk.new(tr.outputs[0], ad.inputs[0]); Lk.new(em.outputs[0], ad.inputs[1]); Lk.new(ad.outputs[0], out.inputs['Surface'])
+    PMAT[key] = m; return m
+
+def soot_mat(L, r0, r1, flow=60.0, col=(0.05, 0.045, 0.04)):
+    """thin sooty sheath round the lower plume (kerosene): dark turbulent volume in the outer part of the radius, from ~15 % of
+    the length on. Density x object property K (0 = off)."""
+    m, nt = node_mat('PlumeSoot'); N, Lk = nt.nodes, nt.links; m.cycles.volume_step_rate = 2.0
+    tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); Lk.new(tc.outputs['Object'], sp.inputs[0])
+    K, Wt = _oattr(nt, 'K'), _oattr(nt, 'W')
+    Z = M(nt, 'MULTIPLY', sp.outputs['Z'], -1.0); t = M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', Z, L)))
+    rho = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', sp.outputs['X'], sp.outputs['X']), M(nt, 'MULTIPLY', sp.outputs['Y'], sp.outputs['Y'])))
+    q = M(nt, 'DIVIDE', rho, M(nt, 'ADD', r0, M(nt, 'MULTIPLY', t, r1 - r0)))
+    shell = M(nt, 'MAXIMUM', 0.0, M(nt, 'SUBTRACT', 1.0, M(nt, 'DIVIDE', M(nt, 'ABSOLUTE', M(nt, 'SUBTRACT', q, 0.78)), 0.24)))
+    cm = N.new('ShaderNodeCombineXYZ'); Lk.new(sp.outputs['X'], cm.inputs[0]); Lk.new(sp.outputs['Y'], cm.inputs[1]); Lk.new(M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', Z, M(nt, 'MULTIPLY', Wt, flow)), 0.4), cm.inputs[2])
+    nz = N.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 1.2 / r0; nz.inputs['Detail'].default_value = 5
+    Lk.new(cm.outputs[0], nz.inputs['Vector']); Lk.new(M(nt, 'MULTIPLY', Wt, 1.2), nz.inputs['W'])
+    d = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', nz.outputs['Fac'], 0.42), 4.0)), shell),
+          M(nt, 'MULTIPLY', M(nt, 'MINIMUM', 1.0, M(nt, 'MAXIMUM', 0.0, M(nt, 'DIVIDE', M(nt, 'SUBTRACT', t, 0.12), 0.3))), K))
+    pv = N.new('ShaderNodeVolumePrincipled'); pv.inputs['Color'].default_value = (*col, 1); Lk.new(d, pv.inputs['Density'])
+    out = N.new('ShaderNodeOutputMaterial'); Lk.new(pv.outputs[0], out.inputs['Volume']); return m
+
+def _shell(name, prof, mat, parent, S):
+    o = C.lathe(name, prof, 40); sc.collection.objects.link(o); o.parent = parent; o.data.materials.append(mat); o['S'] = S; o['K'] = 0.0; o['W'] = 0.0
+    o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_transmission = False
+    try: o.visible_volume_scatter = False
+    except AttributeError: pass
+    return o
+
+class Plume:
+    """merged first-stage exhaust below the rig's exit plane (local -Z): white-yellow core, turbulent orange mantle, faint outer
+    mixing glow, optional soot sheath. R0 = cluster radius, L = luminous length, spread = growth of the radius per metre.
+    set(k, T, length, width) every frame (k = brightness 0..1, e.g. fraction of engines burning)."""
+    def __init__(s, parent, R0=7.6, L=120.0, spread=0.10, gain=30.0, soot=0.0, flow=80.0, core_len=0.30, name='Plume', outer=0.09):
+        s.objs = []
+        def prof(r_fn, L_):
+            return [(r_fn(0.0), 0.3)] + [(r_fn(u), -L_ * u) for u in [k / 28 for k in range(29)]]
+        Lc = L * core_len
+        s.core = _shell(name + 'Core', prof(lambda u: R0 * 0.92 * (1 - 0.75 * u ** 0.8) + 0.2, Lc), plume_mat('core', Lc, R0, gain, flow), parent, -1.0)
+        s.mantle = _shell(name + 'Mantle', prof(lambda u: R0 * (1.0 + 0.30 * math.sqrt(u)) + spread * L * u, L), plume_mat('mantle', L, R0, gain * 0.32, flow), parent, -1.0)
+        s.outer = _shell(name + 'Outer', prof(lambda u: R0 * (1.15 + 0.5 * math.sqrt(u)) + 1.7 * spread * L * u, 1.3 * L), plume_mat('outer', 1.3 * L, R0, gain * outer, flow), parent, -1.0)
+        s.objs = [s.core, s.mantle, s.outer]; s.soot = None
+        if soot > 0:
+            r1 = R0 * 1.6 + 2.0 * spread * L
+            o = C.lathe(name + 'Soot', [(0.0, 0.0)] + [(R0 * 1.25 + (r1 - R0 * 1.25) * u, -1.3 * L * u) for u in [k / 12 for k in range(13)]] + [(0.0, -1.3 * L)], 32)
+            sc.collection.objects.link(o); o.parent = parent; o.data.materials.append(soot_mat(1.3 * L, R0 * 1.25, r1, flow)); o.visible_shadow = False
+            s.soot = o; s.soot_k = soot
+    def set(s, k, T, length=1.0, width=1.0):
+        on = k > 0.01
+        for o in s.objs:
+            o.hide_render = not on; o['K'] = float(k); o['W'] = float(T); o.scale = (width, width, max(0.05, length))
+        if s.soot is not None:
+            s.soot.hide_render = not on; s.soot['K'] = float(s.soot_k * min(1.0, k * 1.5)); s.soot['W'] = float(T); s.soot.scale = (width, width, max(0.05, length))
+
+class EnginePlumes:
+    """one core + mantle shell per Block A engine (close shots), on the n1 engine anchors (+Z = exhaust)."""
+    def __init__(s, root, gain=30.0, length=18.0):
+        s.E = []
+        for i in range(30):
+            a = n1.engine_anchor(root, i); r = a.get('r_exit', n1.NK15_EXIT); L = length
+            prof = lambda r_fn, L_: [(r_fn(0.0), -0.02)] + [(r_fn(u), L_ * u) for u in [k / 20 for k in range(21)]]
+            c = _shell(f'EngCore{i:02d}', prof(lambda u: r * 0.8 * (1 - 0.85 * u ** 0.7) + 0.03, L * 0.22), plume_mat('core', L * 0.22, r, gain * 0.6, 90.0), a, 1.0)
+            p = _shell(f'EngMantle{i:02d}', prof(lambda u: r * (0.95 + 0.9 * math.sqrt(u) + 0.6 * u * u), L), plume_mat('mantle', L, r, gain * 0.35, 90.0), a, 1.0)
+            s.E.append((c, p))
+    def set(s, lv, T, length=1.0):
+        for i, (c, p) in enumerate(s.E):
+            k = lv[i]
+            for o in (c, p):
+                o.hide_render = k < 0.02; o['K'] = float(k); o['W'] = float(T + 0.37 * i); o.scale = (1.0, 1.0, max(0.05, length * (0.3 + 0.7 * k)))
 
 class Sparks:
     """burning debris: short emissive streaks on drag-damped ballistic paths (pure function of T). Streak length = speed x 1/48 s."""
@@ -659,34 +845,43 @@ def make_flight(tw0=1.5, inner_off=None, dt=0.05, tmax=130.0):
     return at
 
 # ------------------------------------------------------------------ shared launch effects
-def ground_cloud(O, T_IGN, T_LIFT, h_fn, col, dens=0.9, wind=Vector((3.0, 0.8, 0.0)), name='GroundCloud', noise=0.035):
+def ground_cloud(O, T_IGN, T_LIFT, h_fn, col, dens=0.9, wind=Vector((3.0, 0.8, 0.0)), name='GroundCloud', noise=None, glow=3.0):
+    noise = noise or arg('--gcn', default=0.05)
     """exhaust + steam/dust boiling out of the three channel mouths (190 m out) and the open gratings, then, once the
     rocket climbs, the jet spreading over the deck and a column wrapped round the plume. Box coordinates = world - O."""
+    """v2: few big masses with domain-warped (billowing) surfaces instead of many small puffs. Each channel mouth pushes out a
+    low, wide wall that rolls along the ground (radius ~100 m after 6 s, height ~0.5 R), the main (downrange-opposite) channel
+    carrying most; the gratings breathe near the pit; once the rocket is up, the jet flattens over the apron into a skirt.
+    Inside, the cloud is lit by the plume (glow term + the pit light). Box coordinates = world - O."""
     def age(T): return max(0.0, T - T_IGN - 0.25)
     lobes = []
-    for caz in (DR + 60, DR + 180, DR + 300):
-        u = hdir(caz); v = Vector((u.y, -u.x, 0))
-        for j, (s0_, sv, rf) in enumerate(((175.0, 34.0, 1.0), (150.0, 16.0, 0.8), (205.0, 48.0, 0.85))):
-            def mouth(T, u=u, v=v, s0_=s0_, sv=sv, rf=rf, j=j):        # a wall of cloud rolling out of the channel mouth
-                a = age(T); R = (4.0 + 17.0 * a ** 0.62) * rf; c = u * (s0_ + sv * a ** 0.72) + v * ((j - 1) * 0.25 * R) + wind * a
-                return (c.x, c.y, R * 0.5 - 2.0, R, R * 0.75)
-            lobes.append(mouth)
+    for j, caz in enumerate((DR + 180, DR + 60, DR + 300)):
+        u = hdir(caz); v = Vector((u.y, -u.x, 0)); w = (1.25, 0.85, 0.85)[j]
+        def mouth(T, u=u, w=w):                                          # wall of cloud rolling out of the channel mouth, hugging the ground
+            a = age(T); R = (5.0 + 30.0 * a ** 0.6) * w; c = u * (178.0 + 24.0 * a ** 0.75) + wind * a
+            return (c.x, c.y, R * 0.22 - 3.0, R, R * 0.48)
+        def crest(T, u=u, v=v, w=w):                                     # the rolling front, higher, a bit further out
+            a = max(0.0, age(T) - 0.6); R = (3.0 + 24.0 * a ** 0.62) * w; c = u * (192.0 + 40.0 * a ** 0.7) + v * 0.3 * R + wind * a * 1.2
+            return (c.x, c.y, R * 0.55, R * 0.8, R * 0.6)
         def grate(T, u=u):                                               # out through the gratings near the pit
-            a = age(T); R = 2.0 + 7.0 * a ** 0.55; c = u * 26.0 + wind * a
-            return (c.x, c.y, 2.0 + 3.5 * a ** 0.8, R, R * 0.9)
-        lobes.append(grate)
-    def deck(T):                                                         # jet hitting the apron once the rocket is ~20 m up
-        h = h_fn(T); a = max(0.0, T - T_LIFT - 1.5) if h > 20 else 0.0
-        R = 0.0 if a <= 0 else 10.0 + 20.0 * a ** 0.8
-        return (wind.x * a, wind.y * a, R * 0.2, R, max(R * 0.3, 0.01))
+            a = age(T); R = 2.0 + 6.0 * a ** 0.5; c = u * 30.0 + wind * a
+            return (c.x, c.y, 1.0 + 1.5 * a ** 0.8, R, R * 0.6)
+        lobes += [mouth, crest, grate]
+    def deck(T):                                                         # jet flattening over the apron once the rocket is ~20 m up
+        h = h_fn(T); a = max(0.0, T - T_LIFT - 1.2) if h > 20 else 0.0
+        R = 0.0 if a <= 0 else 20.0 + 45.0 * a ** 0.75
+        return (wind.x * a, wind.y * a, 0.0, R, max(R * 0.16, 0.01))
     def column(T):                                                       # smoke climbing round the lower plume, well below the rocket
         h = h_fn(T)
         if h < 45: return (0, 0, 0, 0.001, 0.001)
-        hh = min(h - 30.0, 120.0); a = max(0.0, T - T_LIFT)
-        return (wind.x * a * 0.5, wind.y * a * 0.5, hh * 0.35, 16.0 + 0.1 * hh, hh * 0.35 + 4)
+        hh = min(h - 30.0, 140.0); a = max(0.0, T - T_LIFT)
+        return (wind.x * a * 0.5, wind.y * a * 0.5, hh * 0.4, 22.0 + 0.15 * hh, hh * 0.4 + 6)
     lobes += [deck, column]
-    o = lobes_vol(name, (-420, -420, -24), (420, 420, 280), lobes, lambda T: dens * ramp(T, T_IGN + 0.2, T_IGN + 1.0), col=col, noise=noise, turb=2.0, aniso=0.2,
-                  flow=lambda T: (-wind.x * T, -wind.y * T, -1.5 * T), sharp=7.0, detail=9, step=0.5)
+    def glow_k(T):
+        h = h_fn(T); return 0.0 if T < T_IGN else glow * ramp(T, T_IGN, T_IGN + 1.0) * max(0.0, 1.0 - h / 160.0)
+    o = lobes_vol(name, (-480, -480, -24), (480, 480, 300), lobes, lambda T: dens * ramp(T, T_IGN + 0.2, T_IGN + 1.0), col=col, noise=noise, turb=arg('--gcturb', default=1.2), aniso=0.25,
+                  flow=lambda T: (-wind.x * T, -wind.y * T, -2.0 * T), sharp=arg('--gcsharp', default=8.0), detail=6, step=arg('--gcstep', default=0.4),
+                  warp=(1 / 45.0, arg('--gcwarp', default=100.0)), glow=(glow_k, 70.0, (1.0, 0.52, 0.22), lambda T: (0.0, 0.0, 0.0)), floor=-0.5)
     o.location = O; return o
 
 def black_png(path, res):
@@ -704,11 +899,12 @@ SET = None
 if SHOT == 'L3L':
     sel, saz, *_ = SUNMOON['3L']
     sky_day(sel, saz, sunE=5.2, aerosol=0.4); sc.view_settings.exposure = arg('--ev', default=-2.3)
+    CB_AZ = arg('--cbaz', default=20.0)                                 # set-up B: NNE, into the sun -> the cloud is back-lit, tower clear to the right
     pad = build_pad110(PAD_P, 'launch'); build_pad110(PAD_L, 'launch', lod=1, name='110L')
     build_ground('snow'); haze(arg('--haze', default=2.5e-5), H=900)
     if int(arg('--grass', default=1)):
         grass_field(on_ground(PAD_P + hdir(232) * 740), 52.0, 9000, r1=300, hmin=0.12, hmax=0.35, seed=3)
-        grass_field(on_ground(PAD_P + hdir(175) * 620), 355.0, 6000, r1=300, hmin=0.12, hmax=0.35, seed=4)
+        grass_field(on_ground(PAD_P + hdir(CB_AZ) * 620), CB_AZ + 180.0, 6000, r1=300, hmin=0.12, hmax=0.35, seed=4)
     R = Rocket(near=False)
     T_IGN, T_LIFT = 307.5, 308.6
     fly = make_flight(tw0=1.4)
@@ -726,11 +922,12 @@ if SHOT == 'L3L':
     def state(T):
         tu = tau(T); s, h, th, v = fly(tu); return tu, s, h, th, v
     def h_of(T): return state(T)[2] if T < 313.1 else 999.0
-    def alt_spread(T): h = state(T)[2]; return 0.05 + 0.12 * clamp(h / 15000.0)
-    FL = flame('Flame', R.rig, 7.6, 150.0, thrust, alt_spread, arg('--fgain', default=700.0), smoke=0.08)
+    PL = Plume(R.rig, 7.6, 110.0, 0.09, arg('--pg', default=150.0), soot=arg('--soot', default=0.0), flow=90.0, outer=0.05, core_len=0.22)
+    def plume_wl(T):                                                  # the plume balloons with altitude (lower ambient pressure)
+        h = state(T)[2] if T >= 313.1 else 0.0; return 1.0 + h / 5000.0, 1.0 + h / 9000.0
     FLL = point('FlameLight', (0, 0, -12), 0.0, size=6.0, parent=R.rig)
     PIT = point('PitFire', (0, 0, -14), 0.0, size=9.0)
-    GC = ground_cloud(PAD_P, T_IGN, T_LIFT, h_of, (0.97, 0.97, 0.975), dens=0.6)
+    GC = ground_cloud(PAD_P, T_IGN, T_LIFT, h_of, (0.97, 0.97, 0.975), dens=arg('--gcd', default=3.0), glow=arg('--gglow', default=8.0))
     # LOX venting before ignition (-44 C air: heavy white plumes falling away downwind) [look E]
     wind = Vector((3.0, 0.8, 0.0))
     vents = []
@@ -770,11 +967,13 @@ if SHOT == 'L3L':
         c = o.copy(); c.data = o.data; sc.collection.objects.link(c); c.parent = head; c.matrix_parent_inverse = Matrix(); c.location = o.location; c.rotation_euler = o.rotation_euler
     nose = C.lathe('HeadNose', [(n1.R_SHR_K, 86.0), (n1.R_SHR_K - (n1.R_SHR_K - 0.55) * 0.5, 92.6), (0.55, 94.0), (0.0, 94.05)], 48)
     sc.collection.objects.link(nose); nose.parent = head; nose.data.materials.append(bpy.data.materials['N1_Shroud'])
-    SASF = flame('SASFlame', head, 0.6, 30.0, lambda T: 1.0 if T_SAS <= T < T_SAS + 3.5 else 0.0, lambda T: 0.12, 120.0, smoke=0.05)
-    SASF.location = (0, 0, 96.0); SASF.rotation_euler = (0, 0, 0)
-    SAST = lobes_vol('SASTrail', (-25, -25, -600), (25, 25, 0), [lambda T: (0, 0, -300.0, 9.0 + 4.0 * clamp(T - T_SAS), 300.0 * clamp((T - T_SAS) / 2.0) + 0.001)],
-                     lambda T: 0.25 if T >= T_SAS else 0.0, col=(0.92, 0.92, 0.92), noise=0.05, turb=1.2, parent=head, sharp=2.0)
-    SAST.location = (0, 0, 96.0)
+    # SAS motor: four canted nozzles just under the tower's tip -> one bright solid-motor flare + a thick white smoke trail
+    SASE = bpy.data.objects.new('SASExh', None); sc.collection.objects.link(SASE); SASE.parent = head; SASE.location = (0, 0, 97.0)
+    SASP = Plume(SASE, 1.6, 40.0, 0.12, arg('--pg', default=160.0) * 1.3, flow=200.0, core_len=0.45, name='SASPlume')
+    SASL = point('SASLight', (0, 0, -4), 0.0, (1.0, 0.75, 0.5), 2.0, SASE)
+    SAST = lobes_vol('SASTrail', (-40, -40, -900), (40, 40, 0), [lambda T: (0, 0, -450.0, 7.0 + 9.0 * clamp((T - T_SAS) / 3.0), 450.0 * clamp((T - T_SAS) / 2.2) + 0.001)],
+                     lambda T: 0.45 if T >= T_SAS else 0.0, col=(0.95, 0.95, 0.95), noise=0.06, turb=1.1, parent=SASE, sharp=2.5, warp=(1 / 12.0, 5.0))
+    SAST.location = (0, 0, -6.0)
     CAM_C = on_ground(PAD_P + hdir(DR + 95) * 9000.0 + hdir(DR) * 4000, 3.0)
     def set_time(T):
         tu, s, h, th, v = state(T)
@@ -787,10 +986,11 @@ if SHOT == 'L3L':
         TRIG.location = PAD_P + DRV * s + Vector((0, 0, VEH_Z + h)) if T >= 313.1 else pos; TRIG.rotation_quaternion = Quaternion(Vector((0, 0, 1)).cross(DRV).normalized(), th)
         lit = 0.0 if T < T_IGN else thrust(T)
         R.set_engines(lv_all(lit, off=(0, 12) if T >= T_LIFT + 0.15 else ()))
+        Lw, Ww = plume_wl(T); PL.set(thrust(T) * (28 / 30 if T >= T_LIFT + 0.15 else 1.0), T, Lw * (0.35 + 0.65 * thrust(T)), Ww)
         k = thrust(T); FLL.data.energy = 2.6e6 * k if T < 313.1 else 2.0e6 * k
         PIT.data.energy = 3.0e6 * k * max(0.0, 1 - h / 40.0) if T < 313.1 else 0.0
         TFL.data.energy = 4.0e5 * ramp(T, 313.7, 315.0) * (1 - 0.5 * ramp(T, T_CUT, T_CUT + 2)) * (0.8 + 0.2 * math.sin(T * 23.0))
-        GC.hide_render = T >= 313.1; VENT.hide_render = T >= 309.0; TRAIL.hide_render = T < 313.1
+        GC.hide_render = T >= 313.1 or T < T_IGN; VENT.hide_render = T >= 309.0; TRAIL.hide_render = T < 313.1; TF.hide_render = T < 313.7
         # escape head: SAS ~100 m/s^2 for 1.2 s, canted out of the axis; afterwards coasting, drag-damped
         hv = head
         a_ = max(0.0, T - T_SAS)
@@ -798,7 +998,10 @@ if SHOT == 'L3L':
         else:
             hv.hide_render = False; t1 = min(a_, 1.2); rel = 0.5 * 100 * t1 * t1 + (120.0 * 2.0 * (1 - math.exp(-(a_ - 1.2) / 2.0)) if a_ > 1.2 else 0.0)
         for o in sas_src: o.hide_render = a_ > 0
-        for c in head.children_recursive: c.hide_render = a_ <= 0 or (c.name.startswith('SASFlame') and a_ > 3.5)
+        for c in head.children_recursive: c.hide_render = a_ <= 0
+        burn = 1.0 if 0 < a_ < 1.2 else (max(0.0, 1.0 - (a_ - 1.2) / 0.5) if a_ >= 1.2 else 0.0)
+        SASP.set(burn, T); SASL.data.energy = 4.0e6 * burn
+        if a_ <= 0: SASP.set(0.0, T)
         ax = R.axis(); side = (ax.cross(Vector((0, 0, 1))).normalized() if ax.cross(Vector((0, 0, 1))).length > 1e-4 else Vector((1, 0, 0)))
         head.location = R.rig.location + ax * rel + side * rel * 0.22 - Vector((0, 0, 9.81)) * 0.5 * a_ * a_ * 0.0
         head.rotation_quaternion = R.rig.rotation_quaternion @ Quaternion((1, 0, 0), math.radians(12.0) * clamp(a_ / 3.0))
@@ -806,12 +1009,14 @@ if SHOT == 'L3L':
         if T < 307.5:
             u = ramp(T, 301.4, 307.5); p = on_ground(PAD_P + hdir(232) * (760 - 40 * u), 12.0); aim(p, (0, 0, 62 + 2 * u), 80.0)
         elif T < 313.1:
-            p = on_ground(PAD_P + hdir(175) * 620, 6.0); aim(p, (0, 0, 60 + 0.6 * h), 55.0)
+            p = on_ground(PAD_P + hdir(CB_AZ) * 620, 6.0); aim(p, (0, 0, 60 + 0.6 * h), 55.0)
         elif T < 321.2:
             tgt = R.world((0, 0, 40.0 if T < 317.6 else 25.0)); D = (tgt - CAM_C).length
             aim(CAM_C, tgt, tele(D, 300.0 if T < 317.6 else 170.0))
         else:
-            tgt = (R.world((0, 0, 50.0)) + head.location) * 0.5 if T >= T_SAS else R.world((0, 0, 50.0)); D = (tgt - CAM_C).length; aim(CAM_C, tgt, tele(D, 520.0))
+            hp = head.location + R.rig.rotation_quaternion @ Vector((0, 0, 92.0))
+            tgt = R.world((0, 0, 70.0)).lerp(hp, 0.5 * clamp(a_ / 1.5)) if T >= T_SAS else R.world((0, 0, 60.0)); D = (tgt - CAM_C).length
+            aim(CAM_C, tgt, tele(D, 240.0 + 1.5 * rel))
     SET = set_time
 
 # =====================================================================================================================
@@ -819,13 +1024,14 @@ if SHOT == 'L3L':
 # =====================================================================================================================
 if SHOT in ('L5L',):
     sel, saz, mel, maz, mfr = SUNMOON['5L']
-    sky_night('1969-07-03T20:18', 'sky_5l', stars=arg('--stars', default=1.6), glow=(0.0012, 0.0016, 0.0028))
-    moon(mel, maz, arg('--moonE', default=0.09) * mfr); sc.view_settings.exposure = arg('--ev', default=-0.3)
+    sky_night('1969-07-03T20:18', 'sky_5l', stars=arg('--stars', default=1.0), glow=(0.0016, 0.0030, 0.0080))
+    moon(mel, maz, arg('--moonE', default=0.05) * mfr); sc.view_settings.exposure = arg('--ev', default=0.0)
     pad = build_pad110(PAD_P, 'launch', night=True); build_pad110(PAD_L, 'launch', night=True, lod=1, name='110L')
-    for lo in pad['floods']: lo.data.energy = arg('--floodE', default=1.2e6)
-    MAT['lampE'].inputs['Strength'].default_value = 400.0; MAT['windowE'].inputs['Strength'].default_value = 6.0
-    build_ground('summer'); haze(arg('--haze', default=6e-5), H=500, col=(0.9, 0.85, 0.8))
-    R = Rocket(near=True)
+    for j, lo in enumerate(pad['floods']):                              # sodium + mercury-vapour banks [colour E]
+        lo.data.energy = arg('--floodE', default=3.0e5); lo.data.color = (1.0, 0.70, 0.40) if j == 1 else (0.86, 0.91, 1.0)
+    MAT['lampE'].inputs['Strength'].default_value = 300.0; MAT['windowE'].inputs['Strength'].default_value = 4.0
+    build_ground('summer'); haze(arg('--haze', default=1.2e-5), H=400, col=(0.80, 0.84, 0.92))
+    R = Rocket(near=True, egain=arg('--eg', default=60.0), elen=16.0)
     T_IGN, T_BOOM, T_REL, TS = 331.0, 333.5, 333.75, 1.5
     def tau(T): return max(0.0, (T - T_REL) * TS)
     def alt(tu):                                                     # climb at 5 m/s^2, engines failing -> -5.9, apex ~195 m at tau 12, then falls
@@ -849,9 +1055,9 @@ if SHOT in ('L5L',):
     def frac(T): return sum(levels(T)) / 30.0
     def h_of(T): return alt(tau(T))
     def tilt(T): tu = tau(T); return math.radians(0.5 * max(0.0, tu - 8.0) ** 2)
-    FL = flame('Flame', R.rig, 7.6, 130.0, frac, lambda T: 0.05, arg('--fgain', default=45.0), smoke=0.08)
+    PL = Plume(R.rig, 7.6, 100.0, 0.09, arg('--pg', default=40.0), soot=arg('--soot', default=0.0), flow=90.0)
     FLL = point('FlameLight', (0, 0, -12), 0.0, size=6.0, parent=R.rig); PIT = point('PitFire', (0, 0, -14), 0.0, size=9.0)
-    GC = ground_cloud(PAD_P, T_IGN, T_REL, h_of, (0.70, 0.64, 0.56), dens=0.75, wind=Vector((2.0, -1.0, 0)), noise=0.06)
+    GC = ground_cloud(PAD_P, T_IGN, T_REL, h_of, (0.78, 0.78, 0.80), dens=2.0, wind=Vector((2.0, -1.0, 0)), glow=arg('--gglow', default=0.8))
     ROLL0 = math.radians(-90.0 + 120.0)                               # engine 8 (local -120 deg) faces the close camera (bearing 180)
     # the burst: flash, fire ball under the skirt, burning fragments
     def e8(): return R.world((*n1.engine_xy(8), -0.8))
@@ -864,18 +1070,20 @@ if SHOT in ('L5L',):
         if T >= 344.8: return True
         tu = tau(T); h = alt(tu); lv = levels(T); k = frac(T)
         tl = tilt(T); R.place(PAD_P + Vector((0, 0, VEH_Z + h)) + hdir(300) * (0.15 * max(0.0, tu - 9.0) ** 2), tl, roll=ROLL0, az=300.0)
-        R.set_engines(lv, plume_gain=1.0)
-        FLL.data.energy = 6.0e6 * k; PIT.data.energy = 8.0e6 * k * max(0.0, 1 - h / 50.0)
+        R.set_engines(lv, plume_gain=1.0, T=T)
+        PL.set(k, T, 0.35 + 0.65 * math.sqrt(k), 0.55 + 0.45 * math.sqrt(k))
+        FLL.data.energy = arg('--fll', default=3.0e6) * k; PIT.data.energy = 4.0e6 * k * max(0.0, 1 - h / 60.0)
+        BOOM.hide_render = not (T_BOOM <= T < T_BOOM + 2.6); GC.hide_render = T < T_IGN
         p8 = e8(); BOOM.location = p8; BL.location = p8 + Vector((0, 0, -1.0))
         BL.data.energy = 6.0e7 * math.exp(-(T - T_BOOM) / 0.25) if T >= T_BOOM else 0.0
         out_ = (p8 - R.rig.location); out_.z = 0; out_.normalize()
         SP.set(T, T_BOOM, p8, Vector(), speed=45.0, tau=0.9, life=3.0, bias=out_ * 1.2)
         if T < 332.0:
-            u = ramp(T, 325.8, 332.0); p = on_ground(PAD_P + hdir(205) * (900 - 60 * u), 4.0); aim(p, (0, 0, 72), 70.0)
+            u = ramp(T, 325.8, 332.0); p = on_ground(PAD_P + hdir(205) * (900 - 60 * u), 4.0); aim(p, (0, 0, 72), 70.0); sc.view_settings.exposure = arg('--ev', default=0.0)
         elif T < 334.8:
-            p = on_ground(PAD_P + hdir(180) * 235, 28.0); aim(p, (0, 0, 14.0 + 0.6 * h), 60.0)
+            p = on_ground(PAD_P + hdir(180) * 235, 28.0); aim(p, (0, 0, 14.0 + 0.6 * h), 60.0); sc.view_settings.exposure = arg('--evb', default=-1.8)
         else:
-            p = on_ground(PAD_P + hdir(207) * 1150, 4.0); aim(p, (0, 0, 165.0), 50.0)
+            p = on_ground(PAD_P + hdir(207) * 1150, 4.0); aim(p, (0, 0, 150.0), arg('--lens', default=70.0)); sc.view_settings.exposure = arg('--evc', default=0.4)
         return False
     SET = set_time
 
@@ -883,11 +1091,11 @@ if SHOT in ('L5L',):
 # GLOW / PAD71: one camera 8 km SSW of pad 110P, 120 mm. GLOW: the 5L explosion at night; PAD71: the same view, summer
 # evening 1971, N1 6L on the other pad (110L, 500 m west [S]); 110P still wrecked, one lightning mast gone [S].
 # =====================================================================================================================
-CAM_G = on_ground(PAD_P + hdir(200) * 8000.0, 3.0)
-AIM_G = Vector((-330.0, 0.0, 470.0)); LENS_G = 120.0                 # 110P sits right of centre: the left third stays calm for the card
+CAM_G = on_ground(PAD_P + hdir(200) * 10000.0, 3.0)
+AIM_G = Vector((-300.0, 0.0, 470.0)); LENS_G = 135.0                 # 110P sits right of centre: the left third stays calm for the card
 def cloud_deck(z0, z1, cover, dens, lo=(-30000, -12000), hi=(30000, 45000), col=(0.9, 0.9, 0.92), scale=0.00045):
     """a broken stratocumulus deck (noise thresholded, thick in the middle of the layer)."""
-    o = vol_box('CloudDeck', (lo[0], lo[1], z0), (hi[0], hi[1], z1)); m, nt = node_mat('CloudDeckM'); o.data.materials.append(m); m.cycles.volume_step_rate = 4.0
+    o = vol_box('CloudDeck', (lo[0], lo[1], z0), (hi[0], hi[1], z1)); m, nt = node_mat('CloudDeckM'); o.data.materials.append(m); m.cycles.volume_step_rate = arg('--cdstep', default=10.0)
     tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
     mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 1.0, 2.5); nt.links.new(tc.outputs['Object'], mp.inputs[0])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = 7; nz.inputs['Roughness'].default_value = 0.6
@@ -905,26 +1113,37 @@ if SHOT == 'GLOW':
     moon(mel, maz, arg('--moonE', default=0.035) * mfr); sc.view_settings.exposure = arg('--ev', default=0.0)
     pP = build_pad110(PAD_P, 'launch', night=True, lod=1); pL = build_pad110(PAD_L, 'launch', night=True, lod=1, name='110L')
     for lo in pP['floods'] + pL['floods']: lo.data.energy = 1.4e5
-    build_ground('summer'); haze(arg('--haze', default=4.0e-5), H=700, col=(0.92, 0.88, 0.82))
-    cloud_deck(1500.0, 2100.0, 0.45, arg('--cdens', default=0.02))
+    build_ground('summer'); haze(arg('--haze', default=1.5e-5), H=700, col=(0.92, 0.88, 0.82))
+    cloud_deck(900.0, 1400.0, 0.45, arg('--cdens', default=0.03))
     TB = 345.62                                                      # the impact flash (the rocket hit the pad at T+23 s)
     def tb(T): return max(0.0, T - TB)
-    def fb_R(T): t = tb(T); return 0.001 if T < TB else 210.0 * (1 - math.exp(-t / 0.45)) + 7.0 * t
-    def fb_z(T): t = tb(T); return fb_R(T) * 0.7 + 16.0 * t ** 0.9
-    lobes = [lambda T: (0, 0, fb_z(T), fb_R(T), fb_R(T) * 0.85),
-             lambda T: (0, 0, fb_z(T) + fb_R(T) * 0.45, fb_R(T) * 1.15 * ramp(T, TB + 1.5, TB + 5.0) + 0.001, fb_R(T) * 0.55 * ramp(T, TB + 1.5, TB + 5.0) + 0.001),
-             lambda T: (0, 0, 20.0, (40.0 + 230.0 * (1 - math.exp(-tb(T) / 0.6))) * (T >= TB) + 0.001, 30.0 + 25.0 * ramp(T, TB, TB + 4)),
-             lambda T: (0, 0, fb_z(T) * 0.5, (0.35 * fb_R(T)) * ramp(T, TB + 0.8, TB + 3.0) + 0.001, fb_z(T) * 0.5 + 0.001)]
-    FB = lobes_vol('Fireball', (-700, -700, -10), (700, 700, 900), lobes, lambda T: (0.25 * ramp(T, TB + 0.3, TB + 2.5) + 0.03) if T >= TB else 0.0, col=(0.10, 0.09, 0.085), noise=0.009, turb=1.6,
-                   emit=lambda T: (90.0 * math.exp(-tb(T) / 0.6) + 14.0 * math.exp(-tb(T) / 2.5) + 2.5) if T >= TB else 0.0,
-                   temp_fn=lambda T: 1050.0 + 1500.0 * math.exp(-tb(T) / 1.4), sharp=2.2, step=1.0, detail=8, hot_pow=3.0)
-    FBL = point('FireballLight', (0, 0, 100), 0.0, (1.0, 0.6, 0.3), 120.0)
-    GF = point('PadFires', (0, 0, 15), 0.0, (1.0, 0.5, 0.2), 60.0)
+    # fireball of ~2,300 t of kerosene/LOX [S mass]: hemispherical flash, then a buoyant ball rising ~25 m/s, rolling into a cap
+    # (ring of sub-lobes) over a stem; its skin cools to black soot while the core still burns -> dark smoke lit from inside/below
+    def fb_R(T): t = tb(T); return 0.001 if T < TB else 230.0 * (1 - math.exp(-t / 0.5)) + 9.0 * t
+    def fb_z(T): t = tb(T); return fb_R(T) * 0.55 + 26.0 * t ** 1.05
+    lobes = [lambda T: (0, 0, fb_z(T), fb_R(T), fb_R(T) * 0.8)]
+    for k in range(7):                                               # the cap's rolling sub-lobes
+        def cap(T, k=k):
+            if T < TB: return (0, 0, 0, 0.001, 0.001)
+            R_ = fb_R(T); a = 2 * math.pi * k / 7 + 0.4 * math.sin(k * 2.1); g = ramp(T, TB + 0.6, TB + 4.0)
+            rr = R_ * (0.35 + 0.35 * g); return (rr * math.cos(a), rr * math.sin(a), fb_z(T) + R_ * (0.15 + 0.1 * math.sin(k * 1.7)) * g, R_ * (0.45 + 0.08 * (k % 3)), R_ * 0.42)
+        lobes.append(cap)
+    lobes += [lambda T: (0, 0, fb_z(T) * 0.45, (0.30 * fb_R(T)) * ramp(T, TB + 1.0, TB + 3.5) + 0.001, fb_z(T) * 0.48 + 0.001),          # stem
+              lambda T: (0, 0, 10.0, (60.0 + 330.0 * (1 - math.exp(-tb(T) / 0.7))) * (T >= TB) + 0.001, 26.0 + 30.0 * ramp(T, TB, TB + 4))]  # base surge
+    FB = lobes_vol('Fireball', (-700, -700, -10), (700, 700, 1100), lobes, lambda T: (0.08 + 1.2 * ramp(T, TB + 0.3, TB + 3.0)) if T >= TB else 0.0,
+                   col=(0.035, 0.032, 0.03), noise=0.012, turb=0.9, aniso=0.2,
+                   emit=lambda T: (40.0 * math.exp(-tb(T) / 0.35) + 16.0 * math.exp(-tb(T) / 2.5) + 3.0) if T >= TB else 0.0,
+                   temp_fn=lambda T: 1250.0 + 1300.0 * math.exp(-tb(T) / 1.6), sharp=5.0, step=arg('--fbstep', default=0.5), detail=6, hot_pow=6.0,
+                   warp=(1 / 140.0, 110.0), flow=lambda T: (0.0, 0.0, -14.0 * T))
+    FBL = point('FireballLight', (0, 0, 100), 0.0, (1.0, 0.6, 0.3), 150.0)
+    GF = point('PadFires', (0, 0, 15), 0.0, (1.0, 0.5, 0.2), 120.0)
+    FL0 = point('Flash', (0, 0, 60), 0.0, (1.0, 0.92, 0.8), 60.0)
     def set_time(T):
-        t = tb(T)
-        FBL.location = (0, 0, fb_z(T)); FBL.data.energy = (4.0e9 * math.exp(-t / 0.4) + 2.5e9 * math.exp(-t / 3.0)) if T >= TB else 0.0
-        FBL.data.color = (1.0, 0.55 + 0.3 * math.exp(-t / 1.0), 0.25 + 0.4 * math.exp(-t / 0.8))
-        GF.data.energy = 6.0e8 * ramp(T, TB + 0.5, TB + 3.0) * (0.85 + 0.15 * math.sin(T * 7.0))
+        t = tb(T); FB.hide_render = T < TB
+        FBL.location = (0, 0, fb_z(T) * 0.75); FBL.data.energy = (1.5e8 * math.exp(-t / 0.5) + 1.5e9 * math.exp(-t / 6.0)) if T >= TB else 0.0
+        FBL.data.color = (1.0, 0.50 + 0.3 * math.exp(-t / 1.0), 0.22 + 0.4 * math.exp(-t / 0.8))
+        FL0.data.energy = 1.5e8 * math.exp(-t / 0.12) if T >= TB else 0.0
+        GF.data.energy = 2.0e9 * ramp(T, TB + 0.3, TB + 2.0) * (0.85 + 0.15 * math.sin(T * 7.0))
         pw = 0.0 if T >= TB + 0.4 else 1.0                              # the whole site lost power [S]
         for lo in pP['floods'] + pL['floods']: lo.data.energy = 1.4e5 * pw
         MAT['lampE'].inputs['Strength'].default_value = 400.0 * pw; MAT['windowE'].inputs['Strength'].default_value = 6.0 * pw
@@ -933,13 +1152,16 @@ if SHOT == 'GLOW':
 
 if SHOT == 'PAD71':
     sel, saz, *_ = SUNMOON['PAD71']
-    w_, wn_, bg_, so_ = sky_day(sel, saz, sunE=3.6, aerosol=1.0); so_.data.color = (1.0, 0.72, 0.48); sc.view_settings.exposure = arg('--ev', default=-1.8)
-    build_pad110(PAD_P, 'wrecked', lod=1); build_pad110(PAD_L, 'launch', lod=1, name='110L')
-    build_ground('summer'); haze(arg('--haze', default=3.5e-5), H=700, col=(0.95, 0.9, 0.82))
+    w_, wn_, bg_, so_ = sky_day(sel, saz, sunE=arg('--sunE', default=6.5), aerosol=1.0); so_.data.color = (1.0, 0.70, 0.44); sc.view_settings.exposure = arg('--ev', default=-2.0)
+    # from 2 km west of 110L, the low Sun (az 295) behind the camera: 6L lit warm on its pad, wrecked 110P 500 m behind it
+    build_pad110(PAD_P, 'wrecked', lod=1); build_pad110(PAD_L, 'launch', lod=0, name='110L')
+    build_ground('summer'); haze(arg('--haze', default=2.0e-5), H=700, col=(0.95, 0.9, 0.82))
     cloud_deck(2600.0, 3000.0, 0.16, 0.006, col=(0.95, 0.92, 0.88))
     R = Rocket(near=False, lit=False); R.place(PAD_L + Vector((0, 0, VEH_Z)), 0.0, roll=math.radians(5.0))
+    CAM_P = on_ground(PAD_L + hdir(252.0) * 2000.0, 2.2)
+    if int(arg('--grass', default=1)): grass_field(CAM_P, 72.0, int(arg('--ngrass', default=9000)), r0=4.0, r1=260.0, spread=0.35, hmin=0.15, hmax=0.5, seed=21)
     def set_time(T):
-        aim(CAM_G, AIM_G, LENS_G)
+        u = ramp(T, 356.6, 363.0); aim(CAM_P + hdir(72.0) * 12.0 * u, PAD_L + Vector((0, 0, 50.0)), arg('--lens', default=160.0))
     SET = set_time
 
 # =====================================================================================================================
@@ -961,7 +1183,7 @@ if SHOT == 'ROLL':
         sk = wn.nodes.new('ShaderNodeTexSky'); sk.sky_type = 'MULTIPLE_SCATTERING'; sk.sun_disc = False
         sk.sun_elevation = math.radians(sel); sk.sun_rotation = math.radians(saz); sk.sun_intensity = 0.6
         mm = wn.nodes.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1
-        wn.links.new(sk.outputs[0], mm.inputs['A']); mm.inputs['B'].default_value = (arg('--twi', default=0.5),) * 3 + (1,); return mm.outputs['Result']
+        wn.links.new(sk.outputs[0], mm.inputs['A']); mm.inputs['B'].default_value = (arg('--twi', default=1.6),) * 3 + (1,); return mm.outputs['Result']
     sky_night('1971-06-26T23:15', 'sky_6l', stars=arg('--stars', default=1.2), extra=twi); sc.view_settings.exposure = arg('--ev', default=-1.0)
     R = Rocket(near=False, split=True); UP = stage_up(R)
     fly = make_flight(tw0=1.5)
@@ -970,35 +1192,38 @@ if SHOT == 'ROLL':
     def roll(tu):
         tu = min(tu, 50.1); return math.radians(0.0125 * max(0.0, tu - 10.0) ** 3)
     def spread(T): h = fly(tau(T))[1]; return 0.07 + 0.12 * clamp(h / 12000.0)
-    FL = flame('Flame', R.rig, 7.8, 170.0, lambda T: 1.0, spread, arg('--fgain', default=260.0), t_fn=lambda T: T * 1.0, smoke=0.06)
-    FLL = point('FlameLight', (0, 0, -30), 2.5e7, size=25.0, parent=R.rig); point('PlumeGlow', (0, 0, -80), 6.0e7, size=40.0, parent=R.rig)
+    PL = Plume(R.rig, 7.8, 130.0, 0.10, arg('--pg', default=9.0), soot=0.0, flow=160.0, core_len=0.16)
+    FLL = point('FlameLight', (0, 0, -20), arg('--fll', default=3.0e7), size=12.0, parent=R.rig)
     TRIG = bpy.data.objects.new('TrailRig', None); sc.collection.objects.link(TRIG); TRIG.rotation_mode = 'QUATERNION'
     TRAIL = lobes_vol('Trail', (-70, -70, -1500), (70, 70, -60), [lambda T: (0, 0, -780, 30.0, 720.0)], lambda T: 0.02, col=(0.8, 0.8, 0.8), noise=0.012, turb=1.4,
                       parent=TRIG, flow=lambda T: (0, 0, -(fly(tau(T))[0] + fly(tau(T))[1])), sharp=2.0)
     BU = lobes_vol('BreakUp', (-200, -200, -200), (200, 200, 200), [lambda T: (0, 0, 0, 0.001 + (95.0 * (1 - math.exp(-max(0, T - T_BU) / 0.35))) * (T >= T_BU), 0.001 + 80.0 * (1 - math.exp(-max(0, T - T_BU) / 0.35)) * (T >= T_BU))],
-                   lambda T: 0.05 if T >= T_BU else 0.0, col=(0.2, 0.18, 0.16), noise=0.03, turb=1.4,
-                   emit=lambda T: (90.0 * math.exp(-max(0, T - T_BU) / 0.6) + 6.0 * math.exp(-max(0, T - T_BU) / 2.0)) if T >= T_BU else 0.0,
+                   lambda T: 0.012 if T >= T_BU else 0.0, col=(0.08, 0.075, 0.07), noise=0.03, turb=1.4,
+                   emit=lambda T: (3.0 * math.exp(-max(0, T - T_BU) / 0.5) + 0.5 * math.exp(-max(0, T - T_BU) / 2.0)) if T >= T_BU else 0.0,
                    temp_fn=lambda T: 1300.0 + 1200.0 * math.exp(-max(0, T - T_BU) / 0.8), sharp=2.0)
     BUL = point('BreakUpLight', (0, 0, 0), 0.0, (1.0, 0.6, 0.3), 20.0)
-    SP = Sparks('BUSpark', 120, 50, strength=120.0, width=0.5, dark=0.3)
+    SP = Sparks('BUSpark', 200, 50, strength=600.0, width=0.9, dark=0.2)
+    FLX = point('BUFlash', (0, 0, 0), 0.0, (1.0, 0.85, 0.65), 30.0)
     CAM_R = on_ground(PAD_L + hdir(DR - 90) * 4000.0 + DRV * 1500.0, 2.0)
     BU_AT = {}
     def set_time(T):
         tu = tau(T); s_, h, th, v = fly(tu)
         pos = PAD_L + DRV * s_ + Vector((0, 0, VEH_Z + h)); R.place(pos, th, roll=roll(tu) + math.radians(5))
         TRIG.location = pos; TRIG.rotation_quaternion = Quaternion(Vector((0, 0, 1)).cross(DRV).normalized(), th)
-        R.set_engines(lv_all(1.0))
-        a = max(0.0, T - T_BU)
+        R.set_engines(lv_all(1.0)); hk = clamp(h / 12000.0)
+        PL.set(1.0, T, 1.0 + 1.6 * hk, 1.0 + 1.2 * hk)
+        a = max(0.0, T - T_BU); BU.hide_render = T < T_BU
         if 'p' not in BU_AT:                                              # where the joint is at break-up (fixed in the air afterwards)
             tb_ = 50.1; s0, h0, th0, _ = fly(tb_); q0 = Quaternion(Vector((0, 0, 1)).cross(DRV).normalized(), th0)
             BU_AT['p'] = PAD_L + DRV * s0 + Vector((0, 0, VEH_Z + h0)) + q0 @ Vector((0, 0, n1.Z_B)); BU_AT['v'] = (q0 @ Vector((0, 0, 1))) * v
         UP.location = (3.0 * a * a, 0.0, n1.Z_B - 0.5 * 26.0 * a * a); UP.rotation_quaternion = Quaternion((1, 0, 0), math.radians(60.0) * a * a)
         BU.location = BU_AT['p'] + BU_AT['v'] * a * 0.85; BUL.location = BU.location
-        BUL.data.energy = (5.0e9 * math.exp(-a / 0.4) + 1.0e8 * math.exp(-a / 2.0)) if T >= T_BU else 0.0
-        SP.set(T, T_BU, BU_AT['p'], BU_AT['v'] * 0.85, speed=80.0, tau=1.5, life=3.0)
-        mid = R.world((0, 0, 45.0))
+        BUL.data.energy = (3.0e8 * math.exp(-a / 0.4) + 2.0e7 * math.exp(-a / 2.0)) if T >= T_BU else 0.0
+        SP.set(T, T_BU, BU_AT['p'], BU_AT['v'] * 0.85, speed=90.0, tau=1.5, life=3.5)
+        FLX.location = BU_AT['p'] + BU_AT['v'] * a * 0.85; FLX.data.energy = 8.0e8 * math.exp(-a / 0.15) if T >= T_BU else 0.0
+        mid = R.world((0, 0, 40.0))
         if T >= T_BU: mid = mid.lerp(BU.location, 0.5 * ramp(T, T_BU, T_BU + 1.0))
-        D = (mid - CAM_R).length; fh = 250.0 + 450.0 * ramp(T, T_BU - 0.2, T_BU + 1.4)
+        D = (mid - CAM_R).length; fh = arg('--fh', default=170.0) + 600.0 * ramp(T, T_BU - 0.2, T_BU + 1.4)
         aim(CAM_R, mid, tele(D, fh))
     SET = set_time
 
@@ -1012,7 +1237,7 @@ if SHOT == 'L7L':
     w_, wn_, bg_, so_ = sky_day(sel, saz, sunE=4.6, aerosol=0.5); SKY = next(n for n in wn_.nodes if n.type == 'TEX_SKY')
     sc.view_settings.exposure = arg('--ev', default=-2.6)
     build_ground('light_snow')
-    R = Rocket(near=True, split=True); UP = stage_up(R)
+    R = Rocket(near=True, split=True, egain=arg('--eg', default=14.0), elen=30.0); UP = stage_up(R)
     fly = make_flight(tw0=1.5, inner_off=94.6)
     T_IN, T_E4, T_X = 380.9, 392.5, 398.0
     def tau(T):
@@ -1024,8 +1249,7 @@ if SHOT == 'L7L':
         for i in range(24, 30): l[i] = 1.0 - ramp(T, T_IN, T_IN + 0.25)
         for i in (4, 16): l[i] = l[i] * (1.0 - ramp(T, T_E4 + (0.0 if i == 4 else 0.12), T_E4 + (0.15 if i == 4 else 0.4)))
         return l
-    FL = flame('Flame', R.rig, 8.5, 260.0, lambda T: (0.9 - 0.1 * ramp(T, T_IN, T_IN + 0.3)) * (0.0 if T >= T_X + 0.05 else 1.0), lambda T: 0.32,
-               lambda T: arg('--fgain', default=60.0), smoke=0.03, rmax=95.0, core_white=0.8)
+    PL = Plume(R.rig, 8.5, 240.0, 0.30, arg('--pg', default=40.0), flow=300.0, core_len=0.12, outer=0.12)
     FLL = point('FlameLight', (0, 0, -15), 2.0e6, size=10.0, parent=R.rig)
     # fire at the tail, from engine 4 spreading round the skirt (rocket frame)
     a4 = math.atan2(n1.engine_xy(4)[1], n1.engine_xy(4)[0])
@@ -1036,8 +1260,25 @@ if SHOT == 'L7L':
             a = a4 + (k // 2 + 1) * math.radians(18) * (1 if k % 2 else -1) * (k > 0); r = 7.6 + 0.8 * math.sin(k)
             R_ = min(3.8, 1.0 + 1.6 * g) * (0.85 + 0.15 * math.sin(T * 19 + k)); return (r * math.cos(a), r * math.sin(a), 0.5 + 1.5 * (k % 3), R_, R_ * 2.0)
         return f
-    TF = lobes_vol('TailFire', (-17, -17, -30), (17, 17, 14), [tail_lobe(k) for k in range(9)], lambda T: 0.35, col=(0.1, 0.09, 0.08), noise=0.5, turb=1.2,
-                   emit=lambda T: 140.0 if T >= T_E4 else 0.0, temp_fn=lambda T: 1700.0, parent=R.rig, flow=lambda T: (0, 0, 60.0 * T), sharp=2.2)
+    def tongue(k):                                                      # flame tongues licking back from the skirt round engine 4
+        def f(T):
+            g = T - T_E4 - 0.3 * k
+            if g <= 0 or T >= T_X: return (0, 0, 0, 0.001, 0.001)
+            sp_ = math.radians(10 + 40 * min(1.0, g / 4.0)); a = a4 + sp_ * ((k % 5) - 2) / 2.0; gr = min(1.0, g / 1.5)
+            return (8.4 * math.cos(a), 8.4 * math.sin(a), -2.0 - 5.0 * gr - 2.0 * (k % 2), 1.6 + 1.4 * gr, (3.0 + 6.0 * gr) * (0.85 + 0.15 * math.sin(T * 13 + k)))
+        return f
+    TF = lobes_vol('TailFire', (-20, -20, -30), (20, 20, 8), [tongue(k) for k in range(10)], lambda T: 1.2, col=(0.03, 0.028, 0.026), noise=0.35, turb=0.9,
+                   emit=lambda T: 60.0 if T >= T_E4 else 0.0, temp_fn=lambda T: 1450.0, parent=R.rig, flow=lambda T: (0, 0, 45.0 * T), sharp=4.0, hot_pow=3.0,
+                   warp=(1 / 3.0, 3.0), step=0.5)
+    def smoke(k):                                                       # black smoke streaming back along the plume's edge
+        def f(T):
+            g = T - T_E4 - 0.6 - 0.25 * k
+            if g <= 0 or T >= T_X: return (0, 0, 0, 0.001, 0.001)
+            gr = min(1.0, g / 3.0); a = a4 + math.radians(25) * ((k % 4) - 1.5) / 1.5 * gr; z = -8.0 - 9.0 * k * gr
+            r = 9.0 + 0.25 * abs(z); return (r * math.cos(a), r * math.sin(a), z, (2.5 + 0.12 * abs(z)) * (0.4 + 0.6 * gr), 6.0 + 2.0 * gr)
+        return f
+    TS = lobes_vol('TailSmoke', (-40, -40, -90), (40, 40, 0), [smoke(k) for k in range(8)], lambda T: 0.9, col=(0.025, 0.023, 0.022), noise=0.12, turb=1.0,
+                   parent=R.rig, flow=lambda T: (0, 0, 70.0 * T), sharp=3.0, warp=(1 / 6.0, 5.0), step=0.5)
     TFL = point('TailFireLight', (7.0 * math.cos(a4), 7.0 * math.sin(a4), 2.0), 0.0, (1.0, 0.5, 0.2), 3.0, R.rig)
     SPE = Sparks('E4Spark', 50, 4, strength=90.0, width=0.06, dark=0.3)
     # the explosion, far: a fireball expanding fast in thin air, burning fragments on ballistic arcs
@@ -1057,16 +1298,20 @@ if SHOT == 'L7L':
             sh = 0.05 * ramp(T, 384.2, 385.0) * (1 - 0.6 * ramp(T, 389.5, 391.0)) + 0.04 * ramp(T, T_E4, T_E4 + 1.0)
         jit = Vector((math.sin(T * 61.0), math.sin(T * 47.0 + 1.0), 0)) * sh
         R.place(pos + jit, th, roll=math.radians(5.0))
-        R.set_engines(levels(T) if T < T_X else [0.0] * 30, plume_gain=0.35, light_gain=1.0); FL.hide_render = 383.8 <= T < 397.5
-        for e in R.eng:
-            if e['plume'] is not None: e['plume'].scale = (1.5, 1.5, e['plume'].scale.z * 1.8)
+        R.set_engines(levels(T) if T < T_X else [0.0] * 30, plume_gain=1.0, light_gain=1.0, T=T)
+        chase = 383.8 <= T < 397.5; kk = 0.0 if T >= T_X + 0.05 else (0.9 - 0.1 * ramp(T, T_IN, T_IN + 0.3))
+        PL.set(0.0 if chase else kk, T)
+        if R.ep is not None:
+            for c_, p_ in R.ep.E: c_.hide_render = c_.hide_render or not chase; p_.hide_render = p_.hide_render or not chase
+            for c_, p_ in R.ep.E: p_.scale = (1.8, 1.8, p_.scale.z)                 # thin air: each plume balloons
+        TS.hide_render = T < T_E4 + 0.6 or T >= T_X
         FLL.data.energy = 2.0e6 if T < T_X else 0.0
         TFL.data.energy = 6.0e5 * ramp(T, T_E4, T_E4 + 1.5) * (0.8 + 0.2 * math.sin(T * 23.0)) if T < T_X else 0.0
         SPE.set(T, T_E4, R.world((*n1.engine_xy(4), 1.0)), Vector(), speed=25.0, tau=0.7, life=2.5)
         if 'p' not in XA:
             s0, h0, th0, v0 = fly(111.2 + (T_X - 397.5)); q0 = Quaternion(Vector((0, 0, 1)).cross(DRV).normalized(), th0)
             XA['p'] = PAD_L + DRV * s0 + Vector((0, 0, VEH_Z + h0)) + q0 @ Vector((0, 0, 30.0)); XA['v'] = (q0 @ Vector((0, 0, 1))) * v0
-        a = max(0.0, T - T_X)
+        a = max(0.0, T - T_X); XB.hide_render = T < T_X; TF.hide_render = T < T_E4 or T >= T_X
         XB.location = XA['p'] + XA['v'] * a * 0.6; XL.location = XB.location
         XL.data.energy = (6.0e8 * math.exp(-a / 0.35) + 2.0e7 * math.exp(-a / 1.5)) if T >= T_X else 0.0
         SPX.set(T, T_X, XA['p'], XA['v'] * 0.6, speed=220.0, tau=1.6, life=2.4, g=G)
@@ -1119,6 +1364,10 @@ for f in FRAMES:
     T = f['T']; t0 = time.time(); os.makedirs(os.path.dirname(os.path.abspath(f['out'])), exist_ok=True)
     black = SET(T)
     for n, fn in TV: n.outputs[0].default_value = fn(T)
+    for pre in (arg('--hide', default='', cast=str) or '').split(','):
+        if pre:
+            for o in sc.objects:
+                if o.name.startswith(pre): o.hide_render = True
     if black: black_png(os.path.abspath(f['out']), RES); print('BLACK', f['out'], flush=True); continue
     sc.render.filepath = os.path.abspath(f['out']); bpy.ops.render.render(write_still=True)
     print('WROTE', f['out'], 'T=%.3f' % T, '%.1f s' % (time.time() - t0), flush=True)
