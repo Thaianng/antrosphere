@@ -6,10 +6,13 @@ voice time (spans in cdkg04_frames.py; frame k = t0 + (k-1)/24). Every shot is a
 
 Shots (cue times follow the words in assets/audio/scene-words.json):
   BASE_O  7.0-11.4    N1 Block A base from below, unlit: 30 dark nozzles (24 + 6), cool rim light, slow drift.
-  RACE    11.4-18.6   Saturn V (left) and N1 (right), 250 m apart, true scale, silhouettes against a dusk sky; slow push-in.
+  RACE    11.4-18.6   Saturn V (left) and N1 (right), 212 m apart, true scale, silhouettes against a dusk sky, each ~58-63 %
+                      of the frame height; slow push-in.
   BASE_L  21.8-26.2   same base view; outer 24 light in a 1.5 s sweep from 22.0, inner 6 at 23.7 ("ba mươi"); short plumes.
-  RACE_N  26.2-30.4   N1 alone at night on its launch table, xenon floods from below; rocket in the right half (card left).
-  SCALE   59.6-67.4   Saturn V beside a 35-storey, 111 m glass office block, daylight, side-on telephoto, slow truck.
+  RACE_N  26.2-30.4   N1 alone at night on its launch table, low angle from ~180 m (level camera + rise), ~70 % of the
+                      height in the right third; warm-white floods from below, vapour venting at the base; left third calm.
+  SCALE   59.6-67.4   Saturn V on Mobile Launcher 1 + LUT (craft/saturn_ml.py) beside a 35-storey, 111 m 1960s office
+                      tower, real cloudy sky (Poly Haven HDRI) + sun, side-on 50 mm from 420 m with rise, slow truck.
   ENGPAIR 150.2-158.0 NK-15 beside the F-1 (n1.engine_pair) on a black studio floor, soft top light, ~20 deg arc; pair right.
   BASE_R  158.0-164.8 base from below turning about the axis; outer ring glows softly at "hai mươi tư" (161.6), inner at
                       "sáu" (163.4). No plumes.
@@ -18,7 +21,7 @@ Shots (cue times follow the words in assets/audio/scene-words.json):
   BASE_X  184.8-191.0 base, all lit; engine 6 fails with a red flash and sparks at "hỏng" (188.5), engine 18 opposite
                       shuts down cleanly at "tắt" (189.4).
   BASE_D  252.4-260.8 base unlit in near darkness, pull-back from one outer nozzle to the whole base.
-Models: lib3d/craft/n1.py (scheme '3l'), lib3d/craft/saturn_v.py. No text in the render."""
+Models: lib3d/craft/n1.py (scheme '3l'), lib3d/craft/saturn_v.py, lib3d/craft/saturn_ml.py. No text in the render."""
 import bpy, bmesh, math, sys, os, json, time
 from mathutils import Vector, Quaternion, Matrix
 
@@ -41,8 +44,8 @@ OUTDIR = os.path.join(ROOT, 'videos', 'CDKG', 'CDKG-04', 'assets', 'blender')
 FRAMES = json.load(open(arg('--frames', cast=str))) if '--frames' in argv else \
     [{'T': arg('--t', default=(T0 + T1) / 2), 'out': arg('--out', default=os.path.join(OUTDIR, '_look', f'{SHOT}.png'), cast=str)}]
 RES = arg('--res', 2, [1920, 1080], int)
-SPP_DEFAULT = {'BASE_O': 64, 'RACE': 48, 'BASE_L': 64, 'RACE_N': 64, 'SCALE': 48, 'ENGPAIR': 96, 'BASE_R': 64,
-               'BASE_P': 64, 'BASE_X': 64, 'BASE_D': 64}
+SPP_DEFAULT = {'BASE_O': 64, 'RACE': 48, 'BASE_L': 64, 'RACE_N': 48, 'SCALE': 48, 'ENGPAIR': 96, 'BASE_R': 64,
+               'BASE_P': 32, 'BASE_X': 64, 'BASE_D': 64}
 SPP = arg('--spp', default=SPP_DEFAULT[SHOT], cast=int)
 
 def ss(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
@@ -230,13 +233,13 @@ def horizon_hills(name, r, h0, h1, haze, seed=0.0, a0=-180.0, a1=180.0, n=720, k
     """low ridge line all round (or over an azimuth sector) at distance r: hides the sky model's dark strip at 0 deg
     elevation and gives the plain a far edge. Heights from summed sines (deterministic), material fades into haze."""
     bm = bmesh.new(); top = []; bot = []
-    for k in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * k / n)
+    for j in range(n + 1):                                # (not k: k is the emission strength)
+        a = math.radians(a0 + (a1 - a0) * j / n)
         u = a * 7.0 + seed
         hh = h0 + (h1 - h0) * (0.5 + 0.25 * math.sin(u) + 0.15 * math.sin(2.7 * u + 1.3) + 0.1 * math.sin(6.1 * u + 0.4) + 0.05 * math.sin(15.3 * u))
         c, s_ = math.cos(a), math.sin(a)
         bot.append(bm.verts.new((r * c, r * s_, -5.0))); top.append(bm.verts.new((r * c, r * s_, hh)))
-    for k in range(n): bm.faces.new((bot[k], bot[k + 1], top[k + 1], top[k]))
+    for j in range(n): bm.faces.new((bot[j], bot[j + 1], top[j + 1], top[j]))
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     m, nt = node_mat(name + 'M'); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value = (0.02, 0.018, 0.016, 1)
     b.inputs['Roughness'].default_value = 0.95; b.inputs['Emission Color'].default_value = (*haze, 1); b.inputs['Emission Strength'].default_value = k
@@ -281,6 +284,35 @@ def _shell_mat(name, L, r, kind):
         cr = rp.color_ramp; cr.elements[0].color = (1.0, 0.70, 0.26, 1); cr.elements[1].position = 1.0; cr.elements[1].color = (0.50, 0.11, 0.02, 1)
         cr.elements.new(0.25).color = (1.0, 0.48, 0.10, 1); cr.elements.new(0.60).color = (0.85, 0.25, 0.04, 1)
         col = rp.outputs['Color']; gain = 9.0
+    elif kind == 'mantle_p':                     # BASE_P close-up: crisp filaments, deep orange edge, yellow centre
+        st_ = N.new('ShaderNodeVectorMath'); st_.operation = 'MULTIPLY'; st_.inputs[1].default_value = (1.0, 1.0, 0.07)
+        vsh = N.new('ShaderNodeVectorMath'); vsh.operation = 'SUBTRACT'; Lk.new(tc.outputs['Object'], vsh.inputs[0])
+        sh = N.new('ShaderNodeCombineXYZ'); Lk.new(MATH(nt, 'MULTIPLY', Wt, 90.0), sh.inputs['Z']); Lk.new(sh.outputs[0], vsh.inputs[1])
+        Lk.new(vsh.outputs[0], st_.inputs[0])
+        nz = N.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 3.2 / r
+        nz.inputs['Detail'].default_value = 3.0; nz.inputs['Roughness'].default_value = 0.7
+        Lk.new(st_.outputs[0], nz.inputs['Vector']); Lk.new(MATH(nt, 'MULTIPLY', Wt, 8.0), nz.inputs['W'])
+        nb = N.new('ShaderNodeTexNoise'); nb.noise_dimensions = '4D'; nb.inputs['Scale'].default_value = 0.9 / r; nb.inputs['Detail'].default_value = 1.0
+        Lk.new(vsh.outputs[0], nb.inputs['Vector']); Lk.new(MATH(nt, 'MULTIPLY', Wt, 5.0), nb.inputs['W'])
+        fil = MATH(nt, 'MINIMUM', MATH(nt, 'MAXIMUM', MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', nz.outputs['Fac'], 0.40), 3.2), 0.0), 1.6)
+        blob = MATH(nt, 'MAXIMUM', MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', nb.outputs['Fac'], 0.5), 2.4), 1.0), 0.15)
+        along = MATH(nt, 'POWER', MATH(nt, 'SUBTRACT', 1.0, t), 1.3)
+        f = MATH(nt, 'MULTIPLY', MATH(nt, 'MULTIPLY', MATH(nt, 'MULTIPLY', MATH(nt, 'POWER', cen, 1.4), along), MATH(nt, 'MULTIPLY', fil, blob)), head)
+        rp = N.new('ShaderNodeValToRGB'); Lk.new(MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', t, 0.75), MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', 1.0, cen), 0.55)), rp.inputs['Fac'])
+        cr = rp.color_ramp; cr.elements[0].color = (1.0, 0.78, 0.36, 1); cr.elements[1].position = 1.0; cr.elements[1].color = (0.45, 0.07, 0.01, 1)
+        cr.elements.new(0.22).color = (1.0, 0.50, 0.10, 1); cr.elements.new(0.55).color = (0.90, 0.24, 0.03, 1)
+        col = rp.outputs['Color']; gain = 4.0
+    elif kind == 'core_p':                       # BASE_P: white-yellow supersonic core, strong Mach diamonds near the exit
+        nzc = N.new('ShaderNodeTexNoise'); nzc.noise_dimensions = '4D'; nzc.inputs['Scale'].default_value = 2.0 / r; nzc.inputs['Detail'].default_value = 1.5
+        Lk.new(tc.outputs['Object'], nzc.inputs['Vector']); Lk.new(MATH(nt, 'MULTIPLY', Wt, 9.0), nzc.inputs['W'])
+        near = MATH(nt, 'MAXIMUM', MATH(nt, 'SUBTRACT', 1.0, MATH(nt, 'DIVIDE', Z, 5.5 * r)), 0.0)          # 3-4 diamonds, then mixed out
+        dia = MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', MATH(nt, 'POWER', MATH(nt, 'ABSOLUTE', MATH(nt, 'COSINE', MATH(nt, 'MULTIPLY', Z, math.pi / (1.35 * r)))), 6.0), MATH(nt, 'MULTIPLY', near, 1.8)), 0.55)
+        fade = MATH(nt, 'POWER', MATH(nt, 'MAXIMUM', MATH(nt, 'SUBTRACT', 1.0, MATH(nt, 'DIVIDE', Z, L)), 0.0), 1.2)
+        f = MATH(nt, 'MULTIPLY', MATH(nt, 'MULTIPLY', MATH(nt, 'MULTIPLY', MATH(nt, 'POWER', cen, 2.2), dia), fade),
+                 MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', nzc.outputs['Fac'], 0.6), 0.7))
+        rc = N.new('ShaderNodeValToRGB'); Lk.new(t, rc.inputs['Fac'])
+        cr = rc.color_ramp; cr.elements[0].color = (1.0, 0.84, 0.46, 1); cr.elements[1].position = 1.0; cr.elements[1].color = (1.0, 0.50, 0.12, 1)
+        col = rc.outputs['Color']; gain = 3.0
     else:
         nzc = N.new('ShaderNodeTexNoise'); nzc.noise_dimensions = '4D'; nzc.inputs['Scale'].default_value = 1.4 / r; nzc.inputs['Detail'].default_value = 3.0
         Lk.new(tc.outputs['Object'], nzc.inputs['Vector']); Lk.new(MATH(nt, 'MULTIPLY', Wt, 9.0), nzc.inputs['W'])
@@ -327,12 +359,13 @@ def _vol_mat(name, L, r):
     return m
 
 PLUME_MATS = {}
-VOL_PLUMES = SHOT in ('BASE_P',)
+VOL_PLUMES = False                                   # (the volume mantle was 48 s/frame in BASE_P; crisp shells instead)
 def plume_shells(anchor, L, r, core=0.26):
     """mantle (the n1.add_plume lathe profile) + core cone, both parented to the engine anchor (+Z = exhaust). With
     VOL_PLUMES (close-up BASE_P) the mantle is a closed lathe carrying an emission volume instead (~5x the cost)."""
     key = (round(L, 3), round(r, 3), core)
-    if key not in PLUME_MATS: PLUME_MATS[key] = (_shell_mat('PlumeMantle', L, r, 'mantle'), _shell_mat('PlumeCore', core * L, r, 'core'))
+    km, kc = ('mantle_p', 'core_p') if SHOT == 'BASE_P' else ('mantle', 'core')
+    if key not in PLUME_MATS: PLUME_MATS[key] = (_shell_mat('PlumeMantle', L, r, km), _shell_mat('PlumeCore', core * L, r, kc))
     mm, cm = PLUME_MATS[key]
     prof = [(r * 0.9, -0.02)] + [(r * (0.95 + 0.9 * math.sqrt(u) + 0.9 * u * u), L * u) for u in [k / 24 for k in range(1, 25)]] + [(0.0, L * 1.02)]
     if VOL_PLUMES:                                   # closed lathe for a volume
@@ -342,7 +375,8 @@ def plume_shells(anchor, L, r, core=0.26):
     if VOL_PLUMES:
         bm = bmesh.new(); bm.from_mesh(p.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(p.data); bm.free()
     lc = core * L
-    cprof = [(r * 0.85, -0.02)] + [(r * 0.85 * (1 - u) ** 0.7 + 0.02, lc * u) for u in [k / 16 for k in range(1, 17)]]
+    cr_ = 0.55 if SHOT == 'BASE_P' else 0.85                          # BASE_P: narrower core inside the mantle
+    cprof = [(r * cr_, -0.02)] + [(r * cr_ * (1 - u) ** 0.7 + 0.02, lc * u) for u in [k / 16 for k in range(1, 17)]]
     c = N1.C.lathe(anchor.name + '_Core', cprof, 32); c.data.materials.append(cm); link(c); c.parent = anchor
     for o in (p, c):
         o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_transmission = False
@@ -436,7 +470,7 @@ def setup_base_common():
 if SHOT in ('BASE_O', 'BASE_L', 'BASE_R', 'BASE_X', 'BASE_D', 'BASE_P'):
     root = setup_base_common()
     plen = {'BASE_L': 0.55, 'BASE_X': 0.55, 'BASE_P': 1.0}.get(SHOT, 0.6)
-    ENG = Engines(root, plume_len=plen, core=0.12 if SHOT == 'BASE_P' else 0.26)
+    ENG = Engines(root, plume_len=plen, core=0.40 if SHOT == 'BASE_P' else 0.26)
     if SHOT in ('BASE_L', 'BASE_X', 'BASE_P'): bloom(0.5, 1.0, 0.7, sat=1.25)
 
 if SHOT == 'BASE_O':
@@ -481,6 +515,7 @@ if SHOT == 'BASE_R':
 
 if SHOT == 'BASE_P':
     base_lights(0.6, 0.6)
+    sc.cycles.transparent_max_bounces = int(arg('--tb', default=40))      # ~10 shells deep is enough here (cost)
     T_CUT = 181.9                                       # "tắt"
     C0 = Vector((0, 0, 0))
     def cam_pose(T):
@@ -586,20 +621,20 @@ if SHOT == 'RACE':
     horizon_hills('Ridge', 14000.0, 50.0, 170.0, (0.09, 0.05, 0.045), seed=1.0, a0=20.0, a1=160.0)
     horizon_hills('Ridge2', 9000.0, 10.0, 60.0, (0.05, 0.03, 0.028), seed=4.0, a0=20.0, a1=160.0)
     conc = pbr_ground('PadConc', 'concrete_pavement', 4.0, tint=(0.6, 0.6, 0.6), macro=0.2)
-    XS, XN = -100.0, 100.0
+    XS, XN = -106.0, 106.0                                # 212 m apart (pad centres)
     sv = saturn_v.build(COL); sv.location = (XS, 0, 3.0); sv.rotation_euler = (0, 0, math.radians(-90))
     box('SVMount', (XS, 0, 1.5), (16, 16, 3.0), conc, 0.1)
     n1 = build_n1(); n1.location = (XN, 0, 4.0); n1.rotation_euler = (0, 0, math.radians(15))
     box('N1Table', (XN, 0, 2.0), (22, 22, 4.0), conc, 0.1)
     def state(T): pass
     def camera(T):
-        u = ss((T - T0) / (T1 - T0)); d = 800.0 - 110.0 * u
-        set_cam((0.0, -d, 1.8), (0.0, 0.0, 60.0 - 3.0 * u), 85)
+        u = ss((T - T0) / (T1 - T0)); d = 780.0 - 64.0 * u        # Saturn V ~58 % -> ~63 % of frame height
+        set_cam((0.0, -d, 1.8), (0.0, 0.0, 50.0), 85)
     sc.view_settings.exposure = arg('--ev', default=-1.0)
 
 # ------------------------------------------------------------------ RACE_N: N1 at night, xenon floods from below
 if SHOT == 'RACE_N':
-    sky_world(-11.0, 140.0, intensity=1.0, aerosol=1.2, strength=1.0, stars=0.25, star_scale=110.0, star_r=0.05)
+    sky_world(-8.5, 140.0, intensity=1.0, aerosol=1.2, strength=1.0, stars=0.5, star_scale=110.0, star_r=0.05, light_k=0.4)
     gm = pbr_ground('Steppe', 'dry_ground_01', 5.0, tint=(0.6, 0.55, 0.48), macro=0.5)
     ground_plane('Ground', gm)
     conc = pbr_ground('PadConc', 'concrete_pavement', 4.0, tint=(0.7, 0.7, 0.68), macro=0.2)
@@ -615,21 +650,45 @@ if SHOT == 'RACE_N':
     for k in range(4):                                   # support arms round the skirt
         a = math.radians(45 + 90 * k); u = Vector((math.cos(a), math.sin(a), 0))
         link(N1.C.cyl('Arm', u * 11.5 + Vector((0, 0, 6.0)), u * 8.6 + Vector((0, 0, 7.8)), 0.45, steel, 16))
-    XEN = (0.80, 0.88, 1.0)
-    for k, (x, y, e) in enumerate(((70, -28, 1.1e6), (-58, 40, 6.0e5), (-62, -48, 2.2e5), (40, 60, 3.0e5))):
-        P = Vector((x, y, 2.6)); d = (Vector((0, 0, 48.0)) - P).normalized()
-        spot(f'Flood{k}', P + d * 0.7, (0, 0, 48.0), e, XEN, 44, 0.45, 0.6)
+    # floodlights round the table, close in and aimed up the body: warm-white metal-halide / xenon mix, one sodium accent
+    WW = (1.0, 0.86, 0.68); XEN = (0.92, 0.95, 1.0)
+    FLOODS = ((-38, -46, 0.9e6, WW), (40, -40, 0.65e6, WW), (-50, 22, 0.5e6, XEN), (46, 36, 0.4e6, XEN), (4, -62, 0.4e6, WW))
+    for k, (x, y, e, c) in enumerate(FLOODS):
+        P = Vector((x, y, 2.6)); tgt = Vector((0, 0, 50.0)); d = (tgt - P).normalized()          # hot at the base, falling off up the body
+        spot(f'Flood{k}', P + d * 0.7, tgt, e, c, 46, 0.7, 0.6)
         box(f'FloodHousing{k}', (x, y, 0.9), (2.6, 2.6, 1.8), steel)
-        lm = principled(f'Lens{k}', (0, 0, 0), 0.3); b_ = bsdf(lm); b_.inputs['Emission Color'].default_value = (*XEN, 1); b_.inputs['Emission Strength'].default_value = 60.0
+        lm = principled(f'Lens{k}', (0, 0, 0), 0.3); b_ = bsdf(lm); b_.inputs['Emission Color'].default_value = (*c, 1); b_.inputs['Emission Strength'].default_value = 60.0
         o = box(f'FloodLens{k}', P + d * 0.55, (1.8, 1.8, 0.12), lm); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('Z', 'Y')
-    for k, (x, y, e) in enumerate(((34, -26, 0.8e5), (-30, -16, 0.5e5), (8, 34, 0.4e5))):          # sodium lamps on the pad
-        spot(f'Sodium{k}', (x, y, 7.5), (0, 0, 9.0), e, (1.0, 0.62, 0.28), 55, 0.6, 0.4)
-    def state(T): pass
+    spot('Sodium0', (30, -24, 7.5), (0, 0, 9.0), 0.25e5, (1.0, 0.62, 0.28), 55, 0.6, 0.4)
+    area('DeckFill', (0, -30, 14), (0, 0, 6), 12.0, 2.0e4, WW)                       # spill off the deck onto the base
+    # LOX / kerosene-tank venting: drifting vapour round the base, lit by the floods (emission-free scatter volume)
+    vm, nt = node_mat('Vapour'); out = nt.nodes.new('ShaderNodeOutputMaterial'); pv = nt.nodes.new('ShaderNodeVolumePrincipled')
+    pv.inputs['Color'].default_value = (0.98, 0.98, 0.99, 1); pv.inputs['Anisotropy'].default_value = 0.2
+    tc = nt.nodes.new('ShaderNodeTexCoord'); VT = nt.nodes.new('ShaderNodeValue'); VT.name = 'VT'
+    off = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(MATH(nt, 'MULTIPLY', VT.outputs[0], 1.2), off.inputs['Z'])
+    nt.links.new(MATH(nt, 'MULTIPLY', VT.outputs[0], 0.7), off.inputs['X'])
+    vs = nt.nodes.new('ShaderNodeVectorMath'); vs.operation = 'SUBTRACT'; nt.links.new(tc.outputs['Object'], vs.inputs[0]); nt.links.new(off.outputs[0], vs.inputs[1])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 0.16; nz.inputs['Detail'].default_value = 6
+    nz.inputs['Roughness'].default_value = 0.6; nt.links.new(vs.outputs[0], nz.inputs['Vector']); nt.links.new(MATH(nt, 'MULTIPLY', VT.outputs[0], 0.05), nz.inputs['W'])
+    sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sp.inputs[0])
+    gx = MATH(nt, 'SUBTRACT', sp.outputs['X'], 0.5); gy = MATH(nt, 'SUBTRACT', sp.outputs['Y'], 0.5)
+    rad = MATH(nt, 'SQRT', MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', gx, gx), MATH(nt, 'MULTIPLY', gy, gy)))
+    env = MATH(nt, 'MULTIPLY', MATH(nt, 'MAXIMUM', MATH(nt, 'SUBTRACT', 1.0, MATH(nt, 'MULTIPLY', rad, 2.0)), 0.0),
+               MATH(nt, 'POWER', MATH(nt, 'SUBTRACT', 1.0, sp.outputs['Z']), 1.5))
+    dens = MATH(nt, 'MULTIPLY', MATH(nt, 'MAXIMUM', MATH(nt, 'SUBTRACT', MATH(nt, 'MULTIPLY', nz.outputs['Fac'], 1.0), 0.42), 0.0), env)
+    nt.links.new(MATH(nt, 'MULTIPLY', dens, 2.4), pv.inputs['Density']); nt.links.new(pv.outputs[0], out.inputs['Volume'])
+    for k, (c, sz) in enumerate((((0, 0, 9.0), (46, 46, 22)), ((-6, -4, 20.0), (22, 22, 26)))):
+        vb = box(f'Vapour{k}', c, sz, vm); vb.visible_shadow = False
+    sc.cycles.volume_step_rate = 4.0
+    def state(T): VT_ = vm.node_tree.nodes['VT']; VT_.outputs[0].default_value = T
     def camera(T):
-        u = ss((T - T0) / (T1 - T0)); d = 150.0 - 14.0 * u
-        pos = Vector((-0.45, -1.0, 0)).normalized() * d + Vector((0, 0, 1.7))
-        aim = Vector((-25.0 + 2.0 * u, 0.0, 47.0))                          # rocket sits in the right half; left third calm
-        set_cam(pos, aim, 22)
+        """low angle from ~175 m, camera level with rise (lens shift) so the verticals stay vertical: the N1 fills ~70 %
+        of the height in the right third, the left third is calm night sky (card)."""
+        u = ss((T - T0) / (T1 - T0)); d = 182.0 - 10.0 * u
+        dirc = Vector((-0.35, -1.0, 0)).normalized(); side = Vector((dirc.y, -dirc.x, 0))       # side points to screen-left
+        pos = dirc * d + Vector((0, 0, 1.7))
+        aim = side * (d * math.tan(math.radians(14.5))) + Vector((0, 0, 1.7 + d * 0.02))
+        set_cam(pos, aim, 24); cam.data.shift_y = 0.24
     sc.view_settings.exposure = arg('--ev', default=0.0)
 
 # ------------------------------------------------------------------ SCALE: Saturn V beside a 35-storey block
@@ -652,20 +711,20 @@ def office_mat():
     ws = N_.new('ShaderNodeSeparateColor'); L_.new(wn.outputs['Color'], ws.inputs[0])
     # glass: dark, slightly blue-green, with blinds (lighter) in some panes
     blinds = MATH(nt, 'MULTIPLY', MATH(nt, 'GREATER_THAN', ws.outputs['Red'], 0.86), MATH(nt, 'LESS_THAN', fz, MATH(nt, 'ADD', 0.35, MATH(nt, 'MULTIPLY', ws.outputs['Green'], 0.6))))
-    gcol = N_.new('ShaderNodeMix'); gcol.data_type = 'RGBA'; gcol.inputs['A'].default_value = (0.018, 0.026, 0.030, 1); gcol.inputs['B'].default_value = (0.11, 0.11, 0.105, 1)
+    gcol = N_.new('ShaderNodeMix'); gcol.data_type = 'RGBA'; gcol.inputs['A'].default_value = (0.030, 0.038, 0.042, 1); gcol.inputs['B'].default_value = (0.11, 0.11, 0.105, 1)
     L_.new(MATH(nt, 'MULTIPLY', blinds, 0.7), gcol.inputs['Factor'])
     glass = N_.new('ShaderNodeBsdfPrincipled'); L_.new(gcol.outputs['Result'], glass.inputs['Base Color'])
     glass.inputs['Roughness'].default_value = 0.03; glass.inputs['Metallic'].default_value = 0.0
     glass.inputs['Coat Weight'].default_value = 1.0; glass.inputs['Coat Roughness'].default_value = 0.0
     # per-pane slight normal tilt: panes are never perfectly coplanar, the sky reflection breaks up
-    tilt = N_.new('ShaderNodeCombineXYZ'); L_.new(MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', ws.outputs['Blue'], 0.5), 0.02), tilt.inputs['X'])
-    L_.new(MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', ws.outputs['Green'], 0.5), 0.02), tilt.inputs['Z'])
+    tilt = N_.new('ShaderNodeCombineXYZ'); L_.new(MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', ws.outputs['Blue'], 0.5), 0.05), tilt.inputs['X'])
+    L_.new(MATH(nt, 'MULTIPLY', MATH(nt, 'SUBTRACT', ws.outputs['Green'], 0.5), 0.05), tilt.inputs['Z'])
     gn = N_.new('ShaderNodeNewGeometry'); vn = N_.new('ShaderNodeVectorMath'); vn.operation = 'ADD'
     L_.new(gn.outputs['Normal'], vn.inputs[0]); L_.new(tilt.outputs[0], vn.inputs[1])
     vnn = N_.new('ShaderNodeVectorMath'); vnn.operation = 'NORMALIZE'; L_.new(vn.outputs[0], vnn.inputs[0])
     L_.new(vnn.outputs[0], glass.inputs['Normal']); L_.new(vnn.outputs[0], glass.inputs['Coat Normal'])
-    pan = N_.new('ShaderNodeBsdfPrincipled'); pan.inputs['Base Color'].default_value = (0.30, 0.31, 0.31, 1); pan.inputs['Roughness'].default_value = 0.45
-    pan.inputs['Metallic'].default_value = 0.6
+    pan = N_.new('ShaderNodeBsdfPrincipled'); pan.inputs['Base Color'].default_value = (0.42, 0.44, 0.45, 1); pan.inputs['Roughness'].default_value = 0.35
+    pan.inputs['Metallic'].default_value = 0.0
     alu = N_.new('ShaderNodeBsdfPrincipled'); alu.inputs['Base Color'].default_value = (0.55, 0.56, 0.57, 1); alu.inputs['Roughness'].default_value = 0.35
     alu.inputs['Metallic'].default_value = 1.0
     m1 = N_.new('ShaderNodeMixShader'); L_.new(spand, m1.inputs[0]); L_.new(glass.outputs[0], m1.inputs[1]); L_.new(pan.outputs[0], m1.inputs[2])
@@ -673,37 +732,157 @@ def office_mat():
     L_.new(m2.outputs[0], out.inputs['Surface'])
     return m
 
+def hdri_world(path, rot_deg=0.0, strength=1.0):
+    """real sky photo (Poly Haven CC0, unclipped sun) for background and light; rot_deg turns it about Z."""
+    w = bpy.data.worlds.new('HDRI'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, math.radians(rot_deg))
+    env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(path, check_existing=True)
+    bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs[1].default_value = strength; out = nt.nodes.new('ShaderNodeOutputWorld')
+    nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0])
+    nt.links.new(env.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0]); return w
+
+def field_mat(haze, haze_d=(250.0, 9000.0)):
+    """open ground for SCALE: mown grass (aerial_grass_rock) broken by dry patches (withered_grass) and bare dirt
+    (dirt_aerial_02) on two large noise scales, darker mowing bands, then aerial perspective: with view distance the
+    albedo fades and the surface emits the sky's horizon radiance (measured from the HDRI)."""
+    m, nt = node_mat('Field'); N_, L_ = nt.nodes, nt.links
+    out = N_.new('ShaderNodeOutputMaterial'); b = N_.new('ShaderNodeBsdfPrincipled'); tc = N_.new('ShaderNodeTexCoord')
+    def tex(path, size, nonc=False):
+        mp = N_.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; L_.new(tc.outputs['Object'], mp.inputs[0])
+        im = N_.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(path, check_existing=True)
+        if nonc: im.image.colorspace_settings.name = 'Non-Color'
+        L_.new(mp.outputs[0], im.inputs[0]); return im.outputs['Color']
+    g_d = tex(os.path.join(PH, 'aerial_grass_rock_diff.jpg'), 47.0); g_n = tex(os.path.join(PH, 'aerial_grass_rock_nor_gl.jpg'), 47.0, True)
+    w_d = tex(os.path.join(DL, 'withered_grass', 'Diffuse.jpg'), 9.0); w_n = tex(os.path.join(DL, 'withered_grass', 'nor_gl.jpg'), 9.0, True)
+    d_d = tex(os.path.join(DL, 'dirt_aerial_02', 'Diffuse.jpg'), 30.0)
+    def noise(scale, det=4):
+        n = N_.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = det
+        L_.new(tc.outputs['Object'], n.inputs['Vector']); return n.outputs['Fac']
+    def mix(fac, A, B, kind='RGBA'):
+        mx = N_.new('ShaderNodeMix'); mx.data_type = kind
+        L_.new(fac, mx.inputs['Factor']) if not isinstance(fac, float) else None
+        if isinstance(fac, float): mx.inputs['Factor'].default_value = fac
+        L_.new(A, mx.inputs['A'] if kind == 'RGBA' else mx.inputs[4]); L_.new(B, mx.inputs['B'] if kind == 'RGBA' else mx.inputs[5])
+        return mx.outputs['Result'] if kind == 'RGBA' else mx.outputs[1]
+    def band(fac, lo, hi):
+        mr = N_.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = lo; mr.inputs['From Max'].default_value = hi
+        L_.new(fac, mr.inputs['Value']); return mr.outputs[0]
+    dry = band(noise(0.006, 6), 0.48, 0.60); dirt = band(noise(0.02, 5), 0.62, 0.70)
+    tint = N_.new('ShaderNodeMix'); tint.data_type = 'RGBA'; tint.blend_type = 'MULTIPLY'; tint.inputs['Factor'].default_value = 1.0
+    L_.new(g_d, tint.inputs['A']); tint.inputs['B'].default_value = (0.78, 0.86, 0.62, 1)
+    wt = N_.new('ShaderNodeMix'); wt.data_type = 'RGBA'; wt.blend_type = 'MULTIPLY'; wt.inputs['Factor'].default_value = 1.0
+    L_.new(w_d, wt.inputs['A']); wt.inputs['B'].default_value = (0.85, 0.80, 0.62, 1)
+    c = mix(dry, tint.outputs['Result'], wt.outputs['Result']); c = mix(MATH(nt, 'MULTIPLY', dirt, 0.8), c, d_d)
+    # mowing bands (22 m swaths) and macro tone
+    sx = N_.new('ShaderNodeSeparateXYZ'); L_.new(tc.outputs['Object'], sx.inputs[0])
+    mow = MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', MATH(nt, 'GREATER_THAN', MATH(nt, 'FRACT', MATH(nt, 'DIVIDE', sx.outputs['X'], 22.0)), 0.5), 0.10), 0.90)
+    macro = band(noise(0.0025, 3), 0.0, 1.0)
+    k = MATH(nt, 'MULTIPLY', mow, MATH(nt, 'ADD', MATH(nt, 'MULTIPLY', macro, 0.5), 0.75))
+    cm = N_.new('ShaderNodeCombineColor'); [L_.new(k, cm.inputs[i]) for i in range(3)]
+    mv = N_.new('ShaderNodeMix'); mv.data_type = 'RGBA'; mv.blend_type = 'MULTIPLY'; mv.inputs['Factor'].default_value = 1.0
+    L_.new(c, mv.inputs['A']); L_.new(cm.outputs[0], mv.inputs['B']); c = mv.outputs['Result']
+    cd = N_.new('ShaderNodeCameraData'); hz = N_.new('ShaderNodeMapRange'); hz.inputs['From Min'].default_value = haze_d[0]; hz.inputs['From Max'].default_value = haze_d[1]
+    hz.interpolation_type = 'SMOOTHSTEP'; L_.new(cd.outputs['View Distance'], hz.inputs['Value'])
+    hf = MATH(nt, 'POWER', hz.outputs[0], 0.7)
+    blk = N_.new('ShaderNodeMix'); blk.data_type = 'RGBA'; L_.new(hf, blk.inputs['Factor']); L_.new(c, blk.inputs['A']); blk.inputs['B'].default_value = (0, 0, 0, 1)
+    L_.new(blk.outputs['Result'], b.inputs['Base Color'])
+    em = N_.new('ShaderNodeMix'); em.data_type = 'RGBA'; L_.new(hf, em.inputs['Factor']); em.inputs['A'].default_value = (0, 0, 0, 1); em.inputs['B'].default_value = (*haze, 1)
+    L_.new(em.outputs['Result'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
+    nm = N_.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 0.5; L_.new(mix(dry, g_n, w_n), nm.inputs['Color'])
+    L_.new(nm.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = 0.92
+    L_.new(b.outputs[0], out.inputs['Surface']); return m
+
+def office_tower(xc, W_, D_, H_):
+    """a 1960s-70s International Style office tower (35 storeys, 111 m): recessed double-height glass lobby on
+    pilotis, curtain wall of tinted glass and spandrels (office_mat) with projecting bronze-anodised I-section
+    mullions every 1.5 m, a louvred two-storey plant floor at the top, parapet, set-back penthouse with cooling
+    towers, masts and a window-washing gantry rail."""
+    import saturn_ml as ML
+    bronze = principled('Mullion', (0.62, 0.63, 0.64), 0.38, 1.0)          # clear-anodised aluminium (the 1960s norm)
+    dark = principled('LobbyGlass', (0.012, 0.014, 0.016), 0.05); bsdf(dark).inputs['Coat Weight'].default_value = 1.0
+    stone = pbr_ground('Granite', 'concrete_floor_02', 2.0, tint=(0.55, 0.53, 0.50), macro=0.1, bump=0.3)
+    plant = principled('PlantRoom', (0.22, 0.22, 0.21), 0.6, 0.3)
+    LOB, TOPF = 7.2, 6.4                                   # lobby height, plant floors
+    body = box('Office', (xc, 0, LOB + (H_ - LOB - TOPF) / 2), (W_, D_, H_ - LOB - TOPF), office_mat())
+    # louvred plant floors: dark recess behind horizontal blades
+    box('PlantRecess', (xc, 0, H_ - TOPF / 2), (W_ - 0.6, D_ - 0.6, TOPF), principled('Recess', (0.015, 0.015, 0.015), 0.8))
+    lv = ML.Builder()
+    for z in [H_ - TOPF + 0.25 + 0.42 * i for i in range(int(TOPF / 0.42))]:
+        for (x0, y0, x1, y1) in ((-W_ / 2, -D_ / 2, W_ / 2, -D_ / 2), (W_ / 2, -D_ / 2, W_ / 2, D_ / 2), (W_ / 2, D_ / 2, -W_ / 2, D_ / 2), (-W_ / 2, D_ / 2, -W_ / 2, -D_ / 2)):
+            lv.box((xc + x0, y0, z), (xc + x1, y1, z), 0.06, 0.30)
+    lv.obj('Louvres', COL, bronze)
+    # mullions: projecting I-sections 0.22 x 0.45 m, full height of the shaft, every 1.5 m; corner posts heavier
+    mb = ML.Builder()
+    for face, (o, d_, n_, L_) in enumerate(((Vector((-W_ / 2, -D_ / 2, 0)), Vector((1, 0, 0)), Vector((0, -1, 0)), W_), (Vector((W_ / 2, -D_ / 2, 0)), Vector((0, 1, 0)), Vector((1, 0, 0)), D_),
+                                              (Vector((W_ / 2, D_ / 2, 0)), Vector((-1, 0, 0)), Vector((0, 1, 0)), W_), (Vector((-W_ / 2, D_ / 2, 0)), Vector((0, -1, 0)), Vector((-1, 0, 0)), D_))):
+        n = int(round(L_ / 1.5))
+        for i in range(1, n):
+            p = Vector((xc, 0, 0)) + o + d_ * (L_ * i / n) + n_ * 0.22
+            mb.box(p + Vector((0, 0, LOB)), p + Vector((0, 0, H_ - 0.2)), 0.22, 0.45)
+        p = Vector((xc, 0, 0)) + o + n_ * 0.3 - d_ * 0.3
+        mb.box(p + Vector((0, 0, LOB)), p + Vector((0, 0, H_ + 0.9)), 1.0)
+    # spandrel cover plates: a slim horizontal ledge at every floor (catches the light like the real ones)
+    zc_ = LOB + (H_ - LOB - TOPF) / 2                       # office_mat floors run from the body's centre: sill line at fz = 0.30
+    for z in [zc_ + 3.17 * (n + 0.30) for n in range(-20, 20) if LOB + 0.5 < zc_ + 3.17 * (n + 0.30) < H_ - TOPF - 0.3]:
+        for (x0, y0, x1, y1, nx, ny) in ((-W_ / 2, -D_ / 2, W_ / 2, -D_ / 2, 0, -1), (W_ / 2, -D_ / 2, W_ / 2, D_ / 2, 1, 0),
+                                         (W_ / 2, D_ / 2, -W_ / 2, D_ / 2, 0, 1), (-W_ / 2, D_ / 2, -W_ / 2, -D_ / 2, -1, 0)):
+            mb.box((xc + x0 + nx * 0.08, y0 + ny * 0.08, z), (xc + x1 + nx * 0.08, y1 + ny * 0.08, z), 0.16, 0.10)
+    mb.obj('Mullions', COL, bronze)
+    box('Parapet', (xc, 0, H_ + 0.45), (W_ + 0.5, D_ + 0.5, 0.9), bronze)
+    box('Roof', (xc, 0, H_ + 0.05), (W_, D_, 0.1), principled('Roof', (0.18, 0.18, 0.17), 0.85))
+    # lobby: glass box set back 3.5 m behind a ring of pilotis (cladded columns), granite plinth and steps
+    box('LobbyBox', (xc, 0, LOB / 2), (W_ - 7.0, D_ - 7.0, LOB), dark)
+    pb = ML.Builder()
+    for x in [-W_ / 2 + 0.6 + (W_ - 1.2) * i / 6 for i in range(7)]:
+        for y in (-D_ / 2 + 0.6, D_ / 2 - 0.6): pb.block((xc + x, y, LOB / 2), (1.1, 1.1, LOB))
+    for y in [-D_ / 2 + 0.6 + (D_ - 1.2) * i / 4 for i in range(1, 4)]:
+        for x in (-W_ / 2 + 0.6, W_ / 2 - 0.6): pb.block((xc + x, y, LOB / 2), (1.1, 1.1, LOB))
+    pb.obj('Pilotis', COL, stone)
+    box('Soffit', (xc, 0, LOB - 0.4), (W_, D_, 0.8), principled('Soffit', (0.45, 0.44, 0.42), 0.7))
+    box('Plinth', (xc, -4.0, 0.25), (W_ + 16, D_ + 22, 0.5), stone)
+    # rooftop: penthouse, two cooling towers with fan stacks, masts, gantry rail
+    box('Penthouse', (xc - 4, 2, H_ + 3.5), (20, 12, 7.0), plant)
+    for dx in (8.0, 14.0):
+        box('CoolTower', (xc + dx, 1.0, H_ + 2.4), (5.2, 9.0, 4.8), principled('CTower', (0.32, 0.33, 0.33), 0.5, 0.5))
+        for dy in (-2.2, 2.2): link(N1.C.cyl('Fan', Vector((xc + dx, 1.0 + dy, H_ + 4.8)), Vector((xc + dx, 1.0 + dy, H_ + 6.0)), 1.7, plant, 24))
+    st = principled('Mast', (0.5, 0.5, 0.5), 0.4, 1.0)
+    link(N1.C.cyl('Mast', Vector((xc - 8, 4, H_ + 7)), Vector((xc - 8, 4, H_ + 19)), 0.15, st, 8))
+    link(N1.C.cyl('Mast2', Vector((xc - 1, 0, H_ + 7)), Vector((xc - 1, 0, H_ + 12)), 0.1, st, 8))
+    gr = ML.Builder()
+    for y in (-D_ / 2 + 1.0, D_ / 2 - 1.0): gr.box((xc - W_ / 2 + 1, y, H_ + 1.2), (xc + W_ / 2 - 1, y, H_ + 1.2), 0.25)
+    gr.box((xc - 15, -D_ / 2 + 1.0, H_ + 1.2), (xc - 15, D_ / 2 - 1.0, H_ + 1.2), 0.6, 1.4)
+    gr.obj('Gantry', COL, st)
+    # pavement and a service road along the front
+    box('Sidewalk', (xc, -D_ / 2 - 14, 0.06), (W_ + 60, 8, 0.12), pbr_ground('Paving', 'concrete_pavement', 3.0, tint=(0.9, 0.9, 0.88), macro=0.15))
+    box('Road', (0, -D_ / 2 - 24, 0.04), (420, 12, 0.08), pbr_ground('Asphalt', 'asphalt_02', 6.0, tint=(0.8, 0.8, 0.8), macro=0.25))
+
 if SHOT == 'SCALE':
-    import saturn_v
-    SUN_EL, SUN_AZ = 34.0, 214.0
-    sky_world(SUN_EL, SUN_AZ, intensity=0.35, aerosol=1.2, strength=1.0)
-    sd = Vector((math.sin(math.radians(SUN_AZ)) * math.cos(math.radians(SUN_EL)), math.cos(math.radians(SUN_AZ)) * math.cos(math.radians(SUN_EL)), math.sin(math.radians(SUN_EL))))
-    sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 4.0; sun.angle = math.radians(0.53); sun.color = (1.0, 0.96, 0.9)
+    import saturn_v, saturn_ml
+    HDR = os.path.join(ROOT, 'videos', '_lab', 'saturn-launch', 'hdri', 'kloof38_8k.hdr')        # kloofendal_38d_partly_cloudy (CC0)
+    SUN_U = 0.5997; SUN_MATH = -123.0                    # sun bearing in the scene (behind the camera, to the left)
+    hdri_world(HDR, -(SUN_U - 0.5) * 360.0 - SUN_MATH, 1.0)
+    # the photo's sun sits in thin haze (sun:sky ~1:1): a sun lamp on the same bearing and elevation (38 deg) gives the
+    # crisp shadows of a clear mid-morning
+    se = math.radians(38.0); sm = math.radians(SUN_MATH); sd = Vector((math.cos(se) * math.cos(sm), math.cos(se) * math.sin(sm), math.sin(se)))
+    sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 7.0; sun.angle = math.radians(0.6); sun.color = (1.0, 0.95, 0.88)
     so = link(bpy.data.objects.new('Sun', sun)); so.rotation_euler = (-sd).to_track_quat('-Z', 'Y').to_euler()
-    gm = pbr_ground('Field', 'ph:aerial_grass_rock', 47.0, tint=(0.80, 0.85, 0.65), haze=(0.55, 0.62, 0.72), haze_d=(900.0, 16000.0), macro=0.55, bump=0.4, haze_k=0.45)
-    ground_plane('Ground', gm)
-    # no ridge here: a lit hill ring read as a white band at the horizon (flat prairie reads cleaner)
-    conc = pbr_ground('Apron', 'concrete_pavement', 3.0, tint=(0.85, 0.85, 0.83), macro=0.15, bump=0.4)
-    ap = ground_plane('Apron', conc, size=1.0, z=0.03); ap.scale = (260, 120, 1); ap.location = (0, 10, 0.03)
-    XS, XB = -48.0, 46.0
-    sv = saturn_v.build(COL); sv.location = (XS, 0, 2.2); sv.rotation_euler = (0, 0, math.radians(-90))
-    steel = principled('MountSteel', (0.20, 0.21, 0.22), 0.5, 0.8)
-    for k in range(4):                                   # hold-down posts under the S-IC base ring
-        a = math.radians(90 * k + 22.5); p = Vector((XS + 5.0 * math.cos(a), 5.0 * math.sin(a), 0))
-        box('HoldDown', p + Vector((0, 0, 3.0)), (1.2, 1.2, 6.0), steel, 0.05)
-    box('Plinth', (XS, 0, 0.6), (22, 22, 1.2), conc, 0.05)
-    # the office block: 35 storeys, 111 m to the parapet top, 42 x 26 m
-    W_, D_, H_ = 42.0, 26.0, 111.0
-    bld = box('Office', (XB, 0, H_ / 2), (W_, D_, H_), office_mat())
-    roof = principled('Roof', (0.25, 0.25, 0.24), 0.8)
-    box('RoofSlab', (XB, 0, H_ - 1.2), (W_ - 0.8, D_ - 0.8, 0.2), roof)
-    box('Lobby', (XB, 0, 3.0), (W_ + 0.2, D_ + 0.2, 6.0), principled('Lobby', (0.05, 0.06, 0.065), 0.08))
-    box('Canopy', (XB, -D_ / 2 - 2.0, 6.2), (16.0, 4.0, 0.4), principled('CanopyM', (0.7, 0.7, 0.68), 0.4, 0.5))
+    ground_plane('Ground', field_mat((0.25, 0.275, 0.30)))
+    # Saturn V on Mobile Launcher 1 + LUT standing on its pedestals on the apron (rocket on the left, tower beyond it)
+    XS, XB = -34.0, 46.0; ZD = 13.6
+    padr = saturn_ml.build(COL, 155.0); padr.location = (XS, 0, ZD)
+    for o in padr.children:
+        if o.name.startswith(('Hardstand', 'HoleShadow')): o.hide_render = True
+    sv = saturn_v.build(COL); sv.location = (XS, 0, ZD); sv.rotation_euler = (0, 0, math.radians(-90))
+    ap = ground_plane('Apron', pbr_ground('Apron', 'concrete_floor_02', 4.0, tint=(0.95, 0.94, 0.90), macro=0.3, bump=0.4), size=1.0, z=0.03)
+    ap.scale = (150, 110, 1); ap.location = (XS - 10, 0, 0.03)
+    office_tower(XB, 42.0, 26.0, 111.0)
     def state(T): pass
     def camera(T):
-        u = (T - T0) / (T1 - T0); x = -14.0 + 28.0 * u
-        set_cam((x, -640.0, 6.0), (x, 0.0, 55.0), 68)
-    sc.view_settings.exposure = arg('--ev', default=-3.0)
+        """side-on from 420 m, level camera with rise (verticals stay vertical), slow truck to the right."""
+        u = (T - T0) / (T1 - T0); x = -8.0 + 16.0 * u
+        set_cam((x, -420.0, 5.0), (x, 0.0, 5.0), 50); cam.data.shift_y = 0.215
+    sc.view_settings.exposure = arg('--ev', default=-0.7)
 
 # ------------------------------------------------------------------ ENGPAIR: NK-15 beside F-1 in a black studio
 def studio_floor(col=(0.012, 0.012, 0.013)):
