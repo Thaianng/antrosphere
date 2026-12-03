@@ -404,6 +404,85 @@ def pad_mats():
     MAT['window'], MAT['windowE'] = emit_mat('Window', (1.0, 0.78, 0.45), 0.0)
     return MAT
 
+GLB_DIR = os.path.join(os.path.dirname(LIB), 'out', 'glb')
+def _variant(mat, key, fn):
+    """per-pad copy of a library material (snow, soot radius...)."""
+    k = mat.name + '|' + key
+    if k in MAT: return MAT[k]
+    m = mat.copy(); m.name = k; fn(m); MAT[k] = m; return m
+def _snowify(m, cover=0.7):
+    """lying snow on a horizontal concrete surface: white (cool) patches from noise, rougher."""
+    nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket
+    tc = next((n for n in nt.nodes if n.type == 'TEX_COORD'), None) or nt.nodes.new('ShaderNodeTexCoord')
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.06; nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.7
+    nt.links.new(tc.outputs['Object'], nz.inputs[0])
+    f = M(nt, 'MINIMUM', 0.92, M(nt, 'MAXIMUM', 0.0, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', nz.outputs['Fac'], 0.62 - 0.4 * cover), 3.0)))
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(f, mx.inputs['Factor']); nt.links.new(src, mx.inputs['A'])
+    mx.inputs['B'].default_value = (0.80, 0.82, 0.86, 1); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+def _soot(m, R):
+    n = m.node_tree.nodes.get('SootR')
+    if n: n.outputs[0].default_value = R
+SITE_GLB = {'launch': 'site110-launch.glb', 'service': 'site110-service.glb', 'night': 'site110-night.glb', 'wrecked': 'site110-wrecked.glb', '110L': 'site110L.glb'}
+def load_site(variant, origin, season='summer', night=False):
+    """the user's Site 110 model (scripts/crafts/site110.mjs -> out/glb, FACTS in SITE110-FACTS.md): glTF metres, +x down range,
+    origin on the vehicle axis at deck level; imported Z-up and turned so model +x = azimuth DR (model azimuth a -> compass DR + a).
+    Each file holds its pad plus the twin 500 m away ('110L': 110L launch + wrecked 110P to the east). three.js materials are
+    re-skinned with the look-dev library (weathered concrete, snow on the apron in winter, soot on the wrecked pad). Returns
+    dict(root, floods = spot lights at the 4 lamp banks of each pad (night only), objs)."""
+    Mt = pad_mats(); O = Vector(origin)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB_DIR, SITE_GLB[variant]))
+    new = [o for o in bpy.data.objects if o not in before]
+    root = next(o for o in new if o.parent is None and o.type == 'EMPTY')
+    for o in new:                                                     # import puts them in the active collection; keep in the scene
+        if not o.users_collection: sc.collection.objects.link(o)
+    root.location = O; root.rotation_mode = 'XYZ'; root.rotation_euler = (0, 0, math.radians(90.0 - DR))
+    twin_wrecked = variant == '110L'; this_wrecked = variant == 'wrecked'
+    other = O + hdir(DR + (27.2 if variant == '110L' else 207.2)) * 500.0
+    PADS.extend([O, other])
+    bpy.context.view_layer.update()
+    def is_twin(o):
+        return any(a.name.startswith('Twin pad') for a in [o] + list(_ancestors(o)))
+    snow = season in ('snow', 'light_snow'); cover = 0.75 if season == 'snow' else 0.45
+    for o in new:
+        if o.type != 'MESH': continue
+        nm = o.name.split('.')[0]
+        if nm.startswith('Steppe ground'): bpy.data.objects.remove(o); continue
+        tw = is_twin(o); wreck = (tw and twin_wrecked) or (not tw and this_wrecked)
+        for i, ms in enumerate(o.material_slots):
+            mn = (ms.material.name if ms.material else '').split('.')[0]
+            m = None
+            if mn.startswith('Concrete apron'):
+                m = Mt['apron']
+                if wreck: m = _variant(m, 'wreck', lambda x: _soot(x, 120.0))
+                if snow: m = _variant(m, 'snow' + ('w' if wreck else ''), lambda x: _snowify(x, cover))
+            elif mn.startswith('Flame'): m = Mt['channel']
+            elif mn.startswith('Launch table'): m = Mt['steel']
+            elif mn.startswith('Grating'): m = Mt['grate']
+            elif mn.startswith('Service tower steel'): m = Mt['tower']
+            elif mn.startswith('Service tower deck'): m = Mt['deck']
+            elif mn.startswith('Warning paint red'): m = Mt['red']
+            elif mn.startswith('Warning paint white'): m = Mt['white']
+            elif mn.startswith('Rail'): m = Mt['rail']
+            elif mn.startswith('Ballast'): m = Mt['ballast']
+            elif mn.startswith('Service building'): m = Mt['bldg']
+            elif mn.startswith('Building roof'): m = Mt['roof']
+            elif mn.startswith('Floodlamp'): m = Mt['lampglass']
+            elif mn.startswith('Burnt'): m = Mt.get('burnt') or Mt.setdefault('burnt', C.weather(C.mat('Burnt', (0.035, 0.032, 0.03), 0.85, 0.4), scale=0.5, amount=0.5, dark=(0.01, 0.01, 0.01)))
+            elif mn.startswith('Scorched'): m = Mt.get('scorched') or Mt.setdefault('scorched', C.weather(C.mat('Scorched', (0.16, 0.15, 0.14), 0.85, 0.2), scale=0.8, amount=0.6, dark=(0.03, 0.03, 0.03)))
+            if m is not None: ms.material = m
+    floods = []
+    if night:
+        for P0 in (O, other):
+            for az in (90, 150, 210, 345):                               # SITE110.floods: r 95, H 40 [E]
+                ld = bpy.data.lights.new('Flood', 'SPOT'); ld.energy = 2.5e6; ld.spot_size = math.radians(34); ld.spot_blend = 0.6; ld.color = (1.0, 0.84, 0.62); ld.shadow_soft_size = 2.0
+                lo = bpy.data.objects.new('Flood', ld); sc.collection.objects.link(lo)
+                lo.location = P0 + hdir(DR + az) * 93.8 + Vector((0, 0, 40.5)); lo.rotation_mode = 'QUATERNION'
+                lo.rotation_quaternion = (P0 + Vector((0, 0, 45)) - lo.location).to_track_quat('-Z', 'Y'); floods.append(lo)
+    return {'root': root, 'floods': floods[:4], 'floods_all': floods, 'objs': new}
+def _ancestors(o):
+    while o.parent is not None: o = o.parent; yield o
+
 def build_pad110(origin=PAD_P, state='launch', night=False, lod=0, name='110P', tower_az=None, tower_r=0.0):
     """Site 110 pad at true scale (see module doc). state 'launch' | 'service' | 'wrecked' (after 5L: soot, gratings gone,
     one lightning mast gone, tower knocked off its rail). Returns dict: col, floods (spot lights), lamp material, mast tops."""
@@ -533,7 +612,7 @@ def build_pad110(origin=PAD_P, state='launch', night=False, lod=0, name='110P', 
         fm.box(base + Vector((0, 0, 40.5)), (4.6, 1.0, 3.2), math.atan2(hd.y, hd.x) + math.pi / 2)
         fl_lamps.box(base + Vector((0, 0, 40.5)) + hd * 0.55, (4.2, 0.12, 2.8), math.atan2(hd.y, hd.x) + math.pi / 2)
         if night:
-            ld = bpy.data.lights.new('Flood', 'SPOT'); ld.energy = 1.6e7; ld.spot_size = math.radians(34); ld.spot_blend = 0.6; ld.color = (1.0, 0.84, 0.62); ld.shadow_soft_size = 2.0
+            ld = bpy.data.lights.new('Flood', 'SPOT'); ld.energy = 2.5e6; ld.spot_size = math.radians(34); ld.spot_blend = 0.6; ld.color = (1.0, 0.84, 0.62); ld.shadow_soft_size = 2.0
             lo = bpy.data.objects.new('Flood', ld); col.objects.link(lo); lo.location = base + Vector((0, 0, 40.5)) + hd * 1.2
             lo.rotation_mode = 'QUATERNION'; lo.rotation_quaternion = (O + Vector((0, 0, 45)) - lo.location).to_track_quat('-Z', 'Y'); floods.append(lo)
     fm.obj('FloodMasts' + name, Mt['steel'], col); fl_lamps.obj('FloodLamps' + name, Mt['lampglass'], col)
@@ -928,11 +1007,11 @@ if SHOT == 'L3L':
     sel, saz, *_ = SUNMOON['3L']
     sky_day(sel, saz, sunE=5.2, aerosol=arg('--aer', default=0.5)); sc.view_settings.exposure = arg('--ev', default=-2.5)
     cirrus(8500.0, arg('--cic', default=0.45), k=0.8); cirrus(6200.0, 0.28, rot=50.0, k=0.6, scale=(1 / 6000.0, 1 / 1500.0))
-    CA_AZ = DR - 30.0                                                    # set-ups A/B on the bisector of the two lightning masts (into the low sun)
+    CA_AZ = DR - arg('--caz', default=37.0)                                                    # set-ups A/B on the bisector of the two lightning masts (into the low sun)
     CB_AZ = arg('--cbaz', default=DR)                                  # B looks up the main channel: side channels spill left + right
     # tower rolled back to its parking spot for launch (round 3 direction: ~200 m clear of the rocket; the FACTS file only
     # sources a 60 m circular track [S], the parking distance is a direction call [E]); placed out of frame of A and B
-    pad = build_pad110(PAD_P, 'launch', tower_az=DR - 60.0, tower_r=arg('--twr', default=200.0)); build_pad110(PAD_L, 'launch', lod=1, name='110L')
+    pad = load_site('launch', PAD_P, season='snow')                     # the user's Site 110 model: tower turned to the launch azimuth (240)
     build_ground('snow'); haze(arg('--haze', default=2.5e-5), H=900)
     if int(arg('--grass', default=1)):
         grass_field(on_ground(PAD_P + hdir(CA_AZ) * 400), CA_AZ + 180.0, 7000, r0=2.0, r1=140, hmin=0.12, hmax=0.35, seed=3)
@@ -1069,7 +1148,7 @@ if SHOT in ('L5L',):
     sel, saz, mel, maz, mfr = SUNMOON['5L']
     sky_night('1969-07-03T20:18', 'sky_5l', stars=arg('--stars', default=1.0), glow=(0.0016, 0.0030, 0.0080))
     moon(mel, maz, arg('--moonE', default=0.05) * mfr); sc.view_settings.exposure = arg('--ev', default=0.0)
-    pad = build_pad110(PAD_P, 'launch', night=True, tower_az=295.0, tower_r=arg('--twr', default=300.0))   # rolled back to the WNW, outside every L5L frame; build_pad110(PAD_L, 'launch', night=True, lod=1, name='110L')
+    pad = load_site('night', PAD_P, night=True)                          # 110P, floodlamps lit; 110L 500 m west
     for j, lo in enumerate(pad['floods']):                              # sodium + mercury-vapour banks [colour E]
         lo.data.energy = arg('--floodE', default=2.5e6); lo.data.color = (1.0, 0.62, 0.30) if j in (1, 2) else (0.80, 0.90, 1.0)
         lo.data.spot_size = math.radians(26); lo.data.spot_blend = 0.4
@@ -1162,7 +1241,7 @@ if SHOT == 'GLOW':
     sel, saz, mel, maz, mfr = SUNMOON['5L']
     sky_night('1969-07-03T20:18', 'sky_5l', stars=arg('--stars', default=6.0), glow=(0.0010, 0.0014, 0.0026))
     moon(mel, maz, arg('--moonE', default=0.035) * mfr); sc.view_settings.exposure = arg('--ev', default=0.0)
-    pP = build_pad110(PAD_P, 'launch', night=True, lod=1); pL = build_pad110(PAD_L, 'launch', night=True, lod=1, name='110L')
+    pP = load_site('night', PAD_P, night=True); pL = {'floods': pP['floods_all'][4:]}; pP['floods'] = pP['floods_all'][:4]
     for lo in pP['floods'] + pL['floods']: lo.data.energy = 1.4e5
     build_ground('summer'); haze(arg('--haze', default=2.5e-6), H=700, col=(0.92, 0.90, 0.88))
     cloud_deck(900.0, 1500.0, arg('--cdcov', default=0.30), arg('--cdens', default=0.12))
@@ -1221,8 +1300,8 @@ if SHOT == 'PAD71':
     sel = arg('--psel', default=3.5); saz = 300.0                     # ~35 min later than the table time: golden hour [E]
     w_, wn_, bg_, so_ = sky_day(sel, saz, sunE=arg('--sunE', default=9.0), aerosol=1.0); so_.data.color = (1.0, 0.70, 0.44); sc.view_settings.exposure = arg('--ev', default=-1.6)
     # from 2 km west of 110L, the low Sun (az 295) behind the camera: 6L lit warm on its pad, wrecked 110P 500 m behind it
-    build_pad110(PAD_P, 'wrecked', lod=1); PCB = arg('--pcb', default=240.0)                                 # camera bearing from 110L
-    build_pad110(PAD_L, 'launch', lod=0, name='110L', tower_az=PCB + 90.0, tower_r=arg('--twr', default=50.0))   # tower rolled off to the side: N1 stands clear
+    PCB = arg('--pcb', default=247.8)                                 # camera bearing from 110L: own tower beside the N1, wrecked 110P (leaning scorched tower, fallen mast) right of frame
+    load_site('110L', PAD_L)                                          # 110L in launch config + the wrecked 110P 500 m east (fallen, twisted mast)
     build_ground('summer'); haze(arg('--haze', default=1.0e-5), H=700, col=(0.95, 0.9, 0.82))
     cloud_deck(2600.0, 3000.0, 0.16, 0.006, col=(0.95, 0.92, 0.88))
     R = Rocket(near=False, lit=False); R.place(PAD_L + Vector((0, 0, VEH_Z)), 0.0, roll=math.radians(5.0))
@@ -1416,7 +1495,7 @@ if SHOT == 'STEPPE':
     sel, saz, *_ = SUNMOON['STEPPE']
     w_, wn_, bg_, so_ = sky_day(sel, saz, sunE=arg('--sunE', default=1.6), aerosol=1.4); so_.data.color = (1.0, 0.55, 0.28)
     sc.view_settings.exposure = arg('--ev', default=-2.0)
-    build_pad110(PAD_P, 'wrecked', lod=1); build_pad110(PAD_L, 'launch', lod=1, name='110L')
+    load_site('110L', PAD_L, season='light_snow')
     MAT['windowE'].inputs['Strength'].default_value = 4.0
     build_ground('light_snow'); haze(arg('--haze', default=6e-5), H=600, col=(0.95, 0.85, 0.78))
     MID = (PAD_P + PAD_L) * 0.5; CAM_S = on_ground(MID + hdir(DR) * 3500.0, 1.7); LOOK = DR + 180.0
