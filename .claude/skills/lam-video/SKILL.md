@@ -156,7 +156,13 @@ three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng ti�
 - Cỏ GPU (`threejs-procedural-vegetation/examples/gpu-computed-grass`) ra thật ở gần. Mỗi mảng 20 m, vốn y hướng lên nên đừng xoay; mảng lặp thì phải ẩn mép vào sương.
 - Cây tần bì procedural chỉ dùng làm cây nền; cây cận cảnh dùng hàng scan Poly Haven trong Blender.
 - Hoa trong bộ skill ra kiểu hoạt hình, chỉ dùng cho cảnh minh hoạ.
-- Mây thể tích và khí quyển (`threejs-volumetric-clouds`, `threejs-atmosphere-aerial-perspective`, cần gói npm `postprocessing`) thử ngay khi có cảnh cần.
+- Mây thể tích + khí quyển (`threejs-volumetric-clouds`, gốc takram three-geospatial) đã chạy được 04/12: mẫu `videos/_lab/cloud-test`. Biển mây nhìn từ 3–4,5 km ra như ảnh cửa sổ máy bay, ~36 ms/khung 1080p.
+  - Cài trong thư mục lab: `npm install --legacy-peer-deps postprocessing@6 @petamoriken/float16 astronomy-engine three-stdlib`. Phải có `--legacy-peer-deps` để không kéo thêm một bản three thứ hai.
+  - Mã nguồn dùng decorator nên cần `tsconfig.json` có `experimentalDecorators: true` và `useDefineForClassFields: false`; thiếu thì trình duyệt báo "SyntaxError: Invalid or unexpected token".
+  - Toạ độ là ECEF (`Geodetic(...).toECEF()`), Mặt Trời lấy theo ngày giờ thật (`getSunDirectionECEF`).
+  - Ảnh tối vì độ sáng tính theo đơn vị vật lý: đặt `renderer.toneMappingExposure ≈ 10`.
+  - Mỗi góc máy cho chạy ~96 khung để bộ tích luỹ theo thời gian hội tụ; vẫn còn hơi lấm tấm nên phải soát ở 100% trước khi render phim.
+  - Mặt biển hay mặt đất bên dưới còn trơn: lúc dùng thật thì phủ ảnh vệ tinh GIBS như cảnh Saturn V.
 - Chụp sau `DefaultLoadingManager.onLoad`, không thì lá và vỏ cây chưa kịp tải (ra cây trụi trắng).
 - Bộ skill `threejs-procedural-vfx` / `raymarched-space-effects` (lửa, khói, lỗ đen) đọc trước khi tự viết hiệu ứng mới.
 
