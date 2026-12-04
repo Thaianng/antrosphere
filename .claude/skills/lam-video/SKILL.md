@@ -151,6 +151,15 @@ three.js là mặc định. Cycles đẹp hơn rõ (ánh sáng dội, bóng ti�
 
 Ưu tiên Three.js cho sơ đồ quỹ đạo, góc rộng giải thích toàn hệ, hành tinh nhìn từ xa, biểu đồ, HUD và cảnh cần sửa nhiều vòng. Đặt những góc giải thích này theo nhịp hành động đã chốt ở mục 3.
 
+**Thiên nhiên góc rộng làm three.js bằng bộ skill `threejs-*`** (cài 04/12, ở `~/.claude/skills/`). Ví dụ đồng cỏ, rặng cây sau sương, bầu trời, biển mây, Trái Đất nhìn từ máy bay hoặc tên lửa.
+- Đo 04/12 (`videos/_lab/veg-test`): đồng cỏ + 8 cây + nắng chiều + sương mất ~0,9 s/khung 1080p, so với 14–34 s/khung cho cảnh bệ phóng Cycles của CDKG-04.
+- Cỏ GPU (`threejs-procedural-vegetation/examples/gpu-computed-grass`) ra thật ở gần. Mỗi mảng 20 m, vốn y hướng lên nên đừng xoay; mảng lặp thì phải ẩn mép vào sương.
+- Cây tần bì procedural chỉ dùng làm cây nền; cây cận cảnh dùng hàng scan Poly Haven trong Blender.
+- Hoa trong bộ skill ra kiểu hoạt hình, chỉ dùng cho cảnh minh hoạ.
+- Mây thể tích và khí quyển (`threejs-volumetric-clouds`, `threejs-atmosphere-aerial-perspective`, cần gói npm `postprocessing`) thử ngay khi có cảnh cần.
+- Chụp sau `DefaultLoadingManager.onLoad`, không thì lá và vỏ cây chưa kịp tải (ra cây trụi trắng).
+- Bộ skill `threejs-procedural-vfx` / `raymarched-space-effects` (lửa, khói, lỗ đen) đọc trước khi tự viết hiệu ứng mới.
+
 Cách làm: dựng/chỉnh cảnh qua Blender MCP (bạn bấm Start MCP Server), lưu `.blend` trong thư mục video; **render bằng dòng lệnh** `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b cảnh.blend -P videos/NEU/NEU-02/blender/gpu.py -E CYCLES -o //out/blender/#### -s A -e B -a` chạy nền, không cần mở Blender. **Bắt buộc `-P gpu.py`**: cài đặt thiết bị (OptiX, tắt CPU) nằm trong preferences, không lưu trong .blend, nên lệnh `-b` thiếu nó sẽ chạy CUDA + CPU, chậm gấp 4 (NEU-02, 17/11). Đọc dòng `DEV` trong log và `Time:` mỗi khung trước khi để chạy dài. GPU dùng chung với render three.js: xếp Cycles vào ban đêm hoặc khi không render three.js. Ghép khung PNG vào ffmpeg như một đoạn hình; khớp màu/phơi sáng với cảnh three.js kề bên (cùng tone map, cùng hướng nắng) và đặt ranh giới Cycles↔three.js ở cú cắt thẳng, không hòa hình. Mẫu: `videos/_lab/pers-test/mars-footage-test.blend`.
 
 **Thay một cảnh three.js bằng Cycles mà vẫn giữ HUD** (HS-31, 18/11). Mẫu: `videos/VOYAGER/HS-31/blender/neptune.py`, `uranus.py`.
