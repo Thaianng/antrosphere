@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "mariner-4",
+   "src": "m4-live",
+   "thumb": "m4",
+   "kind": "probe",
+   "year": 1964,
+   "name": "Mariner 4",
+   "vi": "Tàu đầu tiên chụp Sao Hỏa ở cự ly gần: bung bốn tấm pin trong bóng đêm của Trái Đất rồi đón bình minh, đốt động cơ chỉnh hướng một lần duy nhất, lướt qua Sao Hỏa ngày 15/7/1965 chụp 21 bức ảnh 200 × 200 điểm, khuất sau hành tinh để đo khí quyển, rồi gửi ảnh về ở 8⅓ bit mỗi giây.",
+   "en": "The first close-up pictures of Mars: four panels unfolding in Earth's shadow before the dawn, the one midcourse burn, the 15 July 1965 flyby with 21 pictures of 200 × 200 points, the radio occultation that weighed the atmosphere, and the pictures coming home at 8⅓ bit/s.",
+   "stats": [
+    [
+     "21",
+     "Bức ảnh",
+     "Pictures"
+    ],
+    [
+     "≈9.800 km",
+     "Cách bề mặt",
+     "Above the surface"
+    ],
+    [
+     "8⅓ bit/s",
+     "Tốc độ gửi",
+     "Downlink"
+    ]
+   ]
+  },
+  {
    "slug": "soyuz-37-salyut-6",
    "src": "s37-live",
    "thumb": "s37",
