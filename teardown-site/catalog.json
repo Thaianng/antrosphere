@@ -217,6 +217,33 @@
    ]
   },
   {
+   "slug": "luna-16",
+   "src": "luna16-live",
+   "thumb": "luna16",
+   "kind": "lander",
+   "year": 1970,
+   "name": "Luna 16",
+   "vi": "Robot đầu tiên mang đất từ thiên thể khác về (20–24/9/1970): hạ cánh trong đêm xuống biển Fecunditatis chỉ nhờ ánh sáng Trái Đất, hãm từ 13,28 km, rơi tự do 43 giây, chạm đất 05:18 UT; khoan 7 phút sâu 35 cm dưới hai ngọn đèn, cánh tay đưa lõi đất lên khoang chứa mẫu; tên lửa quay về đi thẳng lên 2,708 km/s; khoang 35 kg vào khí quyển ở 10,95 km/s và mở dù xuống thảo nguyên Kazakhstan.",
+   "en": "The first robot to bring soil home from another world (20–24 Sep 1970): a night landing in Mare Fecunditatis lit only by the Earth, braking from 13.28 km, 43 s of free fall, touchdown at 05:18 UT; a 7-minute drill to 35 cm under two lamps, the arm swinging the core up into the return capsule; the return rocket straight up to 2.708 km/s; the 35 kg capsule hits the air at 10.95 km/s and parachutes onto the Kazakh steppe.",
+   "stats": [
+    [
+     "101 g",
+     "Đất Mặt Trăng",
+     "Lunar soil"
+    ],
+    [
+     "35 cm",
+     "Độ sâu khoan",
+     "Drill depth"
+    ],
+    [
+     "2,708 km/s",
+     "Tên lửa quay về",
+     "Return rocket"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
