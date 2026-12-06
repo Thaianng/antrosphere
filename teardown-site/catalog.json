@@ -244,6 +244,33 @@
    ]
   },
   {
+   "slug": "starship-ift-5",
+   "src": "starship-live",
+   "thumb": "starship",
+   "kind": "rocket",
+   "year": 2024,
+   "name": "Starship IFT-5",
+   "vi": "13/10/2024: Super Heavy và tàu Starship (121 m, 33 Raptor) rời bệ OLM lúc bình minh ở Starbase, tách tầng nóng ở T+2:40, booster lật đầu bay ngược về, rơi từ đỉnh 96 km và được chính tháp phóng 146 m bắt lại bằng hai cánh tay ở T+6:54. Mở từng phần: bình oxy/metan, 33 động cơ, cánh lưới, chốt bắt, tời, ròng rọc, xe trượt, ray giảm chấn, kẹp giữ, tấm thép phun nước. Tàu vào khí quyển ở 26.755 km/h, lật đứng và chạm Ấn Độ Dương. Quỹ đạo dựng từ số liệu webcast SpaceX.",
+   "en": "13/10/2024: Super Heavy and Starship (121 m, 33 Raptors) leave the OLM at dawn at Starbase, hot-stage at T+2:40, the booster flips and flies back, falls from a 96 km apogee and is caught by its own 146 m tower with two arms at T+6:54. Open every part: LOX/methane tanks, 33 engines, grid fins, catch pins, drawworks, pulley, carriage, damped rails, hold-down clamps, the water-cooled steel plate. The ship enters at 26,755 km/h, flips and splashes down in the Indian Ocean. Trajectory built from SpaceX webcast telemetry.",
+   "stats": [
+    [
+     "146 m",
+     "Tháp bắt",
+     "Catch tower"
+    ],
+    [
+     "33",
+     "Raptor",
+     "Raptors"
+    ],
+    [
+     "6:54",
+     "Bắt booster",
+     "Booster caught"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",

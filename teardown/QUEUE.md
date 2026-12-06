@@ -43,6 +43,10 @@ Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/vene
 | 21 | Viking orbiter | CDKG-06 | quỹ đạo Sao Hỏa, thả lander | xong 06/12 (`vikingorb-shared/`: đốt 37:36 vào quỹ đạo 19/6/1976, 4 quỹ đạo đúng tỉ lệ, chụp bãi Chryse từng khung, thả tàu đổ bộ 20/7 ở ~18.000 km và tiếp sóng UHF tới lúc chạm đất 11:53:06, ảnh 35A72 "Khuôn mặt" thật hiện từng dòng, bay cách Phobos 88 km, bảng mổ xẻ) |
 | 22 | Voskhod 2 | CDKG-04 | buồng khí Volga, chuyến đi bộ không gian đầu tiên | xong 06/12 (`voskhod2-shared/`: buồng khí bơm 7 phút, xả khí 08:28:13, Leonov ra 08:34:51 trên Biển Đen, 5 lần trên dây 5,35 m, bộ đồ phồng xả 0,40 → 0,27 atm, vào bằng đầu 08:47:00, quay người trong ống 1 m, tháo buồng khí + tàu quay 21 s/vòng, hãm tay chậm 46 s, đáp Perm 09:02:17) |
 | 23 | Luna 16 | CDKG-06 | khoan lấy mẫu, tầng lên mang đất về | xong 06/12 (`luna16-shared/`: hạ cánh ban đêm 13,28 km → 2,45 km → rơi tự do 43 s → 600 m → 20 m → 2 m, chạm 05:18 UT, chỉ ánh sáng Trái Đất 28% (Horizons) + 2 đèn; khoan 06:03, 7 phút, 35 cm, mặt cắt khối đất; lõi vào khoang; cất cánh 07:43:21 thẳng lên 2,708 km/s; khoang tách 01:50, vào khí quyển 05:10 ở 10,95 km/s, dù 14,5/11 km, chạm thảo nguyên 05:26) |
+| 23b | Starship IFT-5 | — | tháp bắt booster: đũa, xe trượt, ray giảm chấn, bệ OLM, nước làm mát | xong 06/12 (`starship-shared/`: phóng lúc bình minh 12:25 UTC, tách tầng nóng 2:40, booster quay về 13 → 3 động cơ, đỉnh 96 km, rơi 4.395 km/h, hạ cánh 6:30 → bắt 6:54; đi quanh tháp 146 m: tời, ròng rọc, xe trượt, xi lanh, ray chốt, kẹp, BQD, tấm thép phun nước; tàu vào khí quyển 26.755 km/h, lật 1:05:23, chạm Ấn Độ Dương, cháy ~16 s sau) |
+| 23c | Falcon 9 Block 5 | — | chân đáp, cánh lưới, tàu không người lái + Octagrabber, strongback, vớt chóp mũi | đang làm (Starlink 5-12, B1069, 23/06/2023: telemetry booster tới lúc chạm) |
+| 23d | Crew Dragon Demo-2 | — | tàu chở người, SuperDraco, nắp mũi | chờ |
+| 23e | Falcon Heavy Demo | — | 2 booster đáp đồng thời | chờ |
 | 24 | Mir | — | lắp ghép từng module | chờ |
 | 25 | Space Shuttle | — | tàu con thoi, thùng nhiên liệu, tên lửa đẩy phụ | chờ |
 
