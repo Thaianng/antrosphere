@@ -136,6 +136,33 @@
    ]
   },
   {
+   "slug": "mars-3",
+   "src": "mars3-live",
+   "thumb": "mars3",
+   "kind": "rocket",
+   "year": 1971,
+   "name": "Mars 3",
+   "vi": "Lần hạ cánh mềm đầu tiên trên Sao Hỏa (2/12/1971), giữa trận bão bụi phủ kín hành tinh: khoang đổ bộ tách khỏi tàu quỹ đạo, động cơ rắn +120 m/s, nón hãm 120° lao vào khí quyển gần 5,8 km/s, dù mồi rồi dù chính 140 m², động cơ hãm bắn ở ~30 m kéo dù sang bên; trạm mở bốn cánh hoa và gửi khoảng 20 giây tín hiệu ảnh rồi im lặng.",
+   "en": "The first soft landing on Mars (2 December 1971), inside a planet-wide dust storm: the descent vehicle leaves the orbiter, a solid motor adds 120 m/s, the 120° cone meets the air at nearly 5.8 km/s, the pilot chute and the 140 m² main chute, the soft-landing motor at ~30 m pulling the chute aside; the station opens four petals and sends about 20 seconds of picture signal, then silence.",
+   "stats": [
+    [
+     "02/12/1971",
+     "Hạ cánh",
+     "Landing"
+    ],
+    [
+     "≈20 s",
+     "Tín hiệu ảnh",
+     "Picture signal"
+    ],
+    [
+     "78/6.000",
+     "Cột ảnh nhận được",
+     "Columns received"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
