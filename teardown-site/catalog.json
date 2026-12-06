@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "viking-1-lander",
+   "src": "vk-live",
+   "thumb": "vk",
+   "kind": "probe",
+   "year": 1976,
+   "name": "Viking 1 · tàu đổ bộ",
+   "vi": "Lần hạ cánh thành công đầu tiên của Mỹ lên Sao Hỏa, 20/7/1976: khoang đổ bộ lao vào khí quyển ở 4,6 km/s, chịu 7,4 g, bung dù ở 6 km, thả vỏ chắn, xoè ba chân, ba động cơ 18 vòi phanh đến 2,5 m/s rồi chạm đất ở Chryse Planitia; 25 giây sau chụp bức ảnh đầu tiên từ mặt đất Sao Hỏa, rồi sống thêm 6 năm 4 tháng.",
+   "en": "The first US landing on Mars, 20 July 1976: the capsule hits the air at 4.6 km/s, pulls 7.4 g, opens its chute at 6 km, drops the aeroshell, unfolds three legs and brakes on three 18-nozzle engines down to 2.5 m/s onto Chryse Planitia; 25 s later it takes the first picture from the surface of Mars, then works for 6 years 4 months.",
+   "stats": [
+    [
+     "7,4 g",
+     "Giảm tốc cực đại",
+     "Peak deceleration"
+    ],
+    [
+     "2,5 m/s",
+     "Lúc chạm đất",
+     "At touchdown"
+    ],
+    [
+     "6 năm 4 tháng",
+     "Thời gian hoạt động",
+     "Surface lifetime"
+    ]
+   ]
+  },
+  {
    "slug": "mariner-4",
    "src": "m4-live",
    "thumb": "m4",
