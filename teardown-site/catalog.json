@@ -902,5 +902,27 @@
    ]
   }
  ],
- "queue": []
+ "queue": [
+  [
+   "Crew Dragon Demo-2",
+   "Chuyến chở người đầu tiên của SpaceX: ghép trạm ISS, dù, chạm biển",
+   "SpaceX's first crewed flight: docking at the ISS, parachutes, splashdown",
+   "rocket",
+   2020
+  ],
+  [
+   "Trạm Mir",
+   "Lắp ghép từng module trên quỹ đạo, 1986–1996",
+   "Assembled module by module in orbit, 1986–1996",
+   "probe",
+   1986
+  ],
+  [
+   "Tàu con thoi",
+   "Tàu quỹ đạo, thùng nhiên liệu ngoài, hai tên lửa đẩy phụ",
+   "Orbiter, external tank and two solid rocket boosters",
+   "rocket",
+   1981
+  ]
+ ]
 }

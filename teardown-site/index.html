@@ -365,12 +365,12 @@
             <dl>${d.stats.map(s => `<div><dt>${esc(s[1 + k])}</dt><dd>${esc(s[0])}</dd></div>`).join('')}</dl>
             <span class="go">${T.open[k]}${arrow}</span>
           </div>
-        </a>`).join('') + `
-        <div class="soon" data-kind="probe" ${kind !== 'all' && kind !== 'probe' ? 'hidden' : ''}>
-          <span class="tag">${T.next[k]} · ${KIND1.probe[k]} · 2004</span>
+        </a>`).join('') + (C.queue.length ? `
+        <div class="soon" data-kind="${C.queue[0][3] ?? 'probe'}" ${kind !== 'all' && kind !== (C.queue[0][3] ?? 'probe') ? 'hidden' : ''}>
+          <span class="tag">${T.next[k]} · ${(KIND1[C.queue[0][3]] ?? KIND1.probe)[k]}${C.queue[0][4] ? ' · ' + C.queue[0][4] : ''}</span>
           <h3>${esc(C.queue[0][0])}</h3>
           <p>${esc(C.queue[0][1 + k])}</p>
-        </div>`;
+        </div>` : '');
     }
     function filters() {
       const k = L(), n = x => x === 'all' ? C.teardowns.length : C.teardowns.filter(d => d.kind === x).length;
@@ -380,7 +380,7 @@
     }
     function queue() {
       const k = L();
-      document.getElementById('queue').innerHTML = C.queue.map((q, i) => `<li><span class="i">${String(i + 8).padStart(2, '0')}</span><div><b>${esc(q[0])}</b><small>${esc(q[1 + k])}</small></div><span class="st">${i === 0 ? T.next[k] : T.later[k]}</span></li>`).join('');
+      document.getElementById('queue').innerHTML = C.queue.map((q, i) => `<li><span class="i">${String(C.teardowns.length + i + 1).padStart(2, '0')}</span><div><b>${esc(q[0])}</b><small>${esc(q[1 + k])}</small></div><span class="st">${i === 0 ? T.next[k] : T.later[k]}</span></li>`).join('');
     }
     function apply() {
       const k = L();
