@@ -190,6 +190,33 @@
    ]
   },
   {
+   "slug": "voskhod-2",
+   "src": "voskhod2-live",
+   "thumb": "voskhod2",
+   "kind": "rocket",
+   "year": 1965,
+   "name": "Voskhod 2",
+   "vi": "Chuyến đi bộ đầu tiên ngoài không gian (18/3/1965): buồng khí bơm hơi Volga bung ra khỏi cửa tàu, Leonov ra ngoài lúc 08:34:51 UTC phía trên Biển Đen, năm lần rời xa trên sợi dây 5,35 m, bộ đồ Berkut phồng cứng phải xả từ 0,40 xuống 0,27 atm, chui vào lại bằng đầu sau 12 phút 9 giây; hôm sau tự định hướng hãm chậm 46 giây và đáp xuống rừng taiga vùng Perm.",
+   "en": "The first spacewalk (18 March 1965): the inflatable Volga airlock unfolds off the hatch, Leonov is out at 08:34:51 UTC over the Black Sea, five trips on a 5.35 m tether, a Berkut suit so stiff he bleeds it from 0.40 to 0.27 atm and dives back in head first after 12 min 09 s; next day a manual retrofire 46 s late and a landing in the Perm taiga.",
+   "stats": [
+    [
+     "12:09",
+     "Phút bên ngoài",
+     "Minutes outside"
+    ],
+    [
+     "5,35 m",
+     "Dây nối",
+     "Tether"
+    ],
+    [
+     "0,27 atm",
+     "Bộ đồ sau khi xả",
+     "Suit after the bleed"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",

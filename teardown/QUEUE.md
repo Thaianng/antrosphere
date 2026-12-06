@@ -41,7 +41,7 @@ Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/vene
 | 19 | Apollo–Soyuz (ASTP) | CDKG-07 | APAS-75 chạm–bắt–rút–8 móc, Mô-đun ghép nối làm buồng chuyển áp, nhật thực nhân tạo 19/07 | xong 06/12 (`astp-shared/`) |
 | 20 | Mars 3 | CDKG-06 | khoang hạ cánh, dù, Prop-M | xong 06/12 (`mars3-shared/`: tách 09:14, động cơ rắn, rơi 4,5 giờ về hành tinh phủ bụi, vào khí quyển, dù mồi/dù chính, bỏ nón, động cơ hãm + kéo dù sang bên, chạm đất 13:50:35, cánh hoa, ≈20 s tín hiệu, 78 cột ảnh rồi im lặng) |
 | 21 | Viking orbiter | CDKG-06 | quỹ đạo Sao Hỏa, thả lander | xong 06/12 (`vikingorb-shared/`: đốt 37:36 vào quỹ đạo 19/6/1976, 4 quỹ đạo đúng tỉ lệ, chụp bãi Chryse từng khung, thả tàu đổ bộ 20/7 ở ~18.000 km và tiếp sóng UHF tới lúc chạm đất 11:53:06, ảnh 35A72 "Khuôn mặt" thật hiện từng dòng, bay cách Phobos 88 km, bảng mổ xẻ) |
-| 22 | Voskhod 2 | CDKG-04 | buồng khí Volga, chuyến đi bộ không gian đầu tiên | chờ |
+| 22 | Voskhod 2 | CDKG-04 | buồng khí Volga, chuyến đi bộ không gian đầu tiên | xong 06/12 (`voskhod2-shared/`: buồng khí bơm 7 phút, xả khí 08:28:13, Leonov ra 08:34:51 trên Biển Đen, 5 lần trên dây 5,35 m, bộ đồ phồng xả 0,40 → 0,27 atm, vào bằng đầu 08:47:00, quay người trong ống 1 m, tháo buồng khí + tàu quay 21 s/vòng, hãm tay chậm 46 s, đáp Perm 09:02:17) |
 | 23 | Luna 16 | CDKG-06 | khoan lấy mẫu, tầng lên mang đất về | chờ |
 | 24 | Mir | — | lắp ghép từng module | chờ |
 | 25 | Space Shuttle | — | tàu con thoi, thùng nhiên liệu, tên lửa đẩy phụ | chờ |
