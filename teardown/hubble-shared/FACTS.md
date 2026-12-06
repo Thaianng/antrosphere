@@ -151,3 +151,14 @@ Abbreviations: OTA = Optical Telescope Assembly; SSM = Support Systems Module; S
 - **Altitude** is from a TLE (30 Nov 2026) and drops a few km per month at present; recompute if the film airs later.
 - Do not claim Hubble "will crash" or "is dying"; NASA is actively soliciting reboost/servicing options (Oct–Nov 2026).
 - **Vietnam**: the 28.5° orbit passes over Vietnam (8.5°–23.4° N [E]). If the film shows Hubble's ground track over Southeast Asia, the map must show and label **Hoàng Sa** and **Trường Sa**.
+
+## 7. Added 06/12/2026 (page build)
+
+| Item | Value | Source |
+| --- | --- | --- |
+| **Slew rate** | top speed "about that of a clock's minute hand": **90° in ~15 min** (≈0.1°/s); a SpaceDaily piece citing NASA's operations guide gives **~14 min** [!]; slow on purpose (loads on the long tube, settling accuracy); by speeding up / slowing the 4 reaction wheels, no propellant | [S] NASA Science "Pointing Control" (https://science.nasa.gov/mission/hubble/observatory/design/pointing-control), search summary; [E] SpaceDaily |
+| Slew profile on the page | accelerate 0.0006°/s² to 0.1°/s, coast, brake: **MODEL** | MODEL |
+| Door close time on the page | 105° in 45 s (within the ≤ 60 s spec [S]) | MODEL |
+| Light path on the page | aperture plane (y 10.2) → primary 10.1 m → secondary 4.85 m → focus 6.4 m ≈ 21.4 m ≈ **71 ns** at c [D] | [D] |
+| Rays: the secondary catches the primary's beam at r ≈ 0.113 × r_primary (≤ 0.135 m < 0.15 m) [D: similar triangles toward the primary focus at R/2 = 5.52 m] | | [D] |
+| Spherical aberration on the page | the edge rays' focus shift is drawn **exaggerated** (label PHÓNG ĐẠI) | MODEL |

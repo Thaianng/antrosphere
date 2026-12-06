@@ -31,7 +31,7 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 | 18 | Venera 7 | khoang cầu, dù rách, tín hiệu yếu đầu tiên từ bề mặt hành tinh khác | xong 06/12 (`venera7-shared/`: tới mặt đêm, đi vào bóng Sao Kim ở ~346 km, vào khí quyển 350 g, tàu mẹ cháy rụi, dù túm → bung ở 200 °C → rách → xẹp, va đất 16,5 m/s, nằm nghiêng, tín hiệu 3 % trong 23 phút) |
 
 Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/venera-evo-live, 11 thế hệ trong scripts/crafts/venera-landers.mjs, fitcheck 0; dữ liệu teardown/venera-evo-shared/FACTS.md).
-| 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | |
+| 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | xong 06/12 (`hubble-shared/`: quỹ đạo 467×470 km theo TLE 30/11/2026, tia sáng qua 2 gương ≈71 ns qua mặt cắt, gương lỗi 1990–1993 với ảnh sao PSF và lần sửa STS-61, cửa khẩu tự đóng khi Mặt Trời vào trong 35°; vàng/bạc bóng sạch) |
 | 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
 
 Sau đó đi tiếp theo hàng đợi phim: Viking orbiter, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…

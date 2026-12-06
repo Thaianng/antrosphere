@@ -620,14 +620,36 @@
      "Thrust"
     ]
    ]
+  },
+  {
+   "slug": "hubble",
+   "src": "hst-live",
+   "thumb": "hst",
+   "kind": "probe",
+   "year": 1990,
+   "name": "Kính Hubble",
+   "vi": "Kính thiên văn bay quanh Trái Đất ở 470 km: ánh sáng đi 21,5 m qua gương chính 2,4 m và gương phụ 0,3 m tới tiêu điểm trong khoảng 71 nano giây; mép gương mài phẳng hơn ~2 µm làm ảnh nhòe suốt 3 năm cho tới lần sửa tháng 12/1993; cửa khẩu tự đóng như mí mắt khi Mặt Trời vào trong 35°.",
+   "en": "A telescope circling Earth at 470 km: light travels 21.5 m via the 2.4 m primary and the 0.3 m secondary to the focus in about 71 nanoseconds; a mirror edge ground ~2 µm too flat blurred every image for three years until the December 1993 fix; the aperture door shuts like an eyelid when the Sun comes inside 35°.",
+   "stats": [
+    [
+     "2,4 m",
+     "Gương chính",
+     "Primary mirror"
+    ],
+    [
+     "≈71 ns",
+     "Ánh sáng tới tiêu điểm",
+     "Light to the focus"
+    ],
+    [
+     "~2 µm",
+     "Lỗi mài gương",
+     "Mirror error"
+    ]
+   ]
   }
  ],
  "queue": [
-  [
-   "Hubble",
-   "Đường đi của ánh sáng qua gương 2,4 m",
-   "The light path through the 2.4 m mirror"
-  ],
   [
    "James Webb",
    "344 bước bung tấm che nắng và gương",
