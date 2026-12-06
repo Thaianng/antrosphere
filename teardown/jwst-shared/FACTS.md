@@ -169,3 +169,13 @@ Check: L+29 days ≈ 24 Jan ✓ ("MCC2, conducted 29 days after launch" [PS] [S]
 - **Mass** "≈ 6,200 kg" includes the launch adaptor — don't call it "dry mass".
 - Webb is **not** at L2 "standing still": it is in a halo orbit around L2.
 - No map of Vietnam needed. If an Earth view during launch/departure shows Southeast Asia, it must show and label **Hoàng Sa** and **Trường Sa**.
+
+## 6. What the page computes and what it models (06/12/2026)
+
+- **Distance and speed** during the cruise: JPL Horizons, target −170, geocentric vectors every 3 h from 2021-12-25 13:02 TDB (`traj.js`) **[S]**. Before the first row (L + 42 min): a straight line from the surface (MODEL). Checks: the Moon's distance passed ≈ day 2.6; 1.0 million km ≈ day 13; 1.39 million km at MCC-2 **[S]**.
+- **The Earth seen from Webb** [D]: the Sun–Earth–Webb angle from the same vectors and a low-precision Sun (87° at L + 42 min — the Earth half lit — then 154–157° from day 2: a thin crescent of the night side); the point under Webb from the vectors rotated to the equator and GMST (lat −4.2°, lon 73.3° E at 13:02 UTC); the subsolar point (23.4° S, 15.5° W at 13:02 UTC). The Sun's direction relative to the craft: MODEL (below the shield, a little aft). **Vietnam check**: on the visible and sunlit face only from day 21.9 on, when the Earth is 0.58° across (a dot) → no map, no label needed; on the night side before that (no city lights drawn).
+- **Mirror geometry**: 18 flat-topped hexagons in 5 columns (4 + 4 + 4 + 3 + 3; the 3s are the wings) [E photos]; gap 7 mm MODEL; radius of curvature 15.88 m (f/1.2) [E]; secondary 7.16 m out [E]; tripod hinge points, the knee, the stowed angles (wings 92°, tripod −62°): MODEL.
+- **Sunshield**: outline corners (tips 4.6 m wide) MODEL; layer spacing 0.09 m at the centre widening by 0.24 m to the edges MODEL; the slack before tensioning: MODEL. Temperatures: layer 1 ≈ 85 °C and layer 5 ≈ −233 °C [S]; layers 2–4 (15, −55, −135 °C): MODEL, marked with * on screen. 85 − (−233) = 318 °C [D].
+- **Bus, array, HGA, pallets, booms, tower**: sizes and places MODEL; the order and the dates [S] (Parrish & Starr); times of day MODEL except those in §1.
+- **Light on the cold side**: in space the cold side is lit by an illustrative soft light and environment (said on screen: "PHÍA LẠNH THỰC TẾ GẦN NHƯ TỐI ĐEN · ĐƯỢC CHIẾU SÁNG ĐỂ DỄ NHÌN"). The gold: linear F0 (1.0, 0.77, 0.34), roughness 0.055, no relief.
+- **Alignment**: stage names [S]; months [E]; segment tilts, the 18-spot pattern, the star image and the "light in the core" curve: MINH HỌA. The actuators' ~10 nm steps: [E] (NASA blog, from memory).

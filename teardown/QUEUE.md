@@ -32,6 +32,6 @@ Chốt 28/11/2026. Lấy từ danh sách mô hình Antrosphere (`public/models/*
 
 Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/venera-evo-live, 11 thế hệ trong scripts/crafts/venera-landers.mjs, fitcheck 0; dữ liệu teardown/venera-evo-shared/FACTS.md).
 | 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | xong 06/12 (`hubble-shared/`: quỹ đạo 467×470 km theo TLE 30/11/2026, tia sáng qua 2 gương ≈71 ns qua mặt cắt, gương lỗi 1990–1993 với ảnh sao PSF và lần sửa STS-61, cửa khẩu tự đóng khi Mặt Trời vào trong 35°; vàng/bạc bóng sạch) |
-| 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | |
+| 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | xong 06/12 (`jwst-shared/`: bung từng ngày 25/12/2021 → 8/1/2022 theo nhật ký NASA, khoảng cách và Trái Đất nhìn từ Webb theo JPL Horizons, tấm chắn 85 °C → −233 °C, căn 18 mảnh gương thành một ảnh sao; vàng bóng sạch) |
 
 Sau đó đi tiếp theo hàng đợi phim: Viking orbiter, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…

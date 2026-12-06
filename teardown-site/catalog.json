@@ -647,13 +647,34 @@
      "Mirror error"
     ]
    ]
+  },
+  {
+   "slug": "james-webb",
+   "src": "jwst-live",
+   "thumb": "jwst",
+   "kind": "probe",
+   "year": 2021,
+   "name": "Kính James Webb",
+   "vi": "Gương vàng 6,5 m gồm 18 mảnh beryllium và tấm chắn nắng 5 lớp rộng cỡ sân quần vợt, gấp gọn trong chóp mũi tên lửa 5 m rồi tự mở ra trong hai tuần trên đường tới L2 (khoảng cách theo JPL Horizons); nắng 85 °C phía dưới, −233 °C phía kính; 18 ảnh rời của một ngôi sao được căn lại thành một.",
+   "en": "A 6.5 m gold mirror of 18 beryllium segments and a five-layer sunshield the size of a tennis court, folded into a 5 m fairing and unfolding over two weeks on the way to L2 (distances from JPL Horizons); 85 °C on the Sun side, −233 °C on the telescope's; 18 images of one star aligned into one.",
+   "stats": [
+    [
+     "6,5 m",
+     "Gương chính",
+     "Primary mirror"
+    ],
+    [
+     "100 nm",
+     "Lớp vàng",
+     "Gold coating"
+    ],
+    [
+     "−233 °C",
+     "Phía lạnh",
+     "Cold side"
+    ]
+   ]
   }
  ],
- "queue": [
-  [
-   "James Webb",
-   "344 bước bung tấm che nắng và gương",
-   "344 steps to unfold the sunshield and mirror"
-  ]
- ]
+ "queue": []
 }
