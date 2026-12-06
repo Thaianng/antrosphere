@@ -216,7 +216,16 @@ export const PAD = {
   trench: { w: 12, len: 60, depth: 7 }, // [E]
   rampLen: 140, // to the hangar on −x [E]
 }
-export function buildSLC40() {
+/**
+ * opts.heavy: LC-39A as set up for Falcon Heavy (FALCONHEAVY-FACTS §7): three mount rings for the cores side by side
+ * along z (spacing opts.spacing), 8 hold-down clamps [E] (the centre keeps its ±x pair, each side core the three away
+ * from the centre), the strongback arms spanning all three cores, the Shuttle-era Fixed Service Structure (347 ft to
+ * the lightning mast's tip [S]) with its catenary instead of the four SLC-40 towers.
+ */
+export function buildSLC40(opts = {}) {
+  const heavy = !!opts.heavy
+  const SP = opts.spacing ?? 4.27
+  const cores = heavy ? [-SP, 0, SP] : [0]
   const M = {
     concrete: std('Concrete', 0xb9b5ad, 0.92, 0.0),
     apron: std('Pad apron', 0xa6a39c, 0.95, 0.0),
@@ -229,7 +238,7 @@ export function buildSLC40() {
     red: std('Red/white beacon', 0xb2392e, 0.6, 0.2),
   }
   const g = new T.Group()
-  g.name = 'SLC-40'
+  g.name = heavy ? 'LC-39A (Falcon Heavy)' : 'SLC-40'
   const anchors = {}
   const at = (name, x, y, z) => {
     const o = new T.Object3D()
@@ -244,29 +253,35 @@ export function buildSLC40() {
   // the raised pad and the flame trench running off on +x [E]
   const { w, len, depth } = PAD.trench
   const pad = []
-  pad.push(new T.BoxGeometry(34, PAD.mountY - 1, 34).translate(-6, (PAD.mountY - 1) / 2 + 1, 0))
+  pad.push(new T.BoxGeometry(34, PAD.mountY - 1, heavy ? 46 : 34).translate(-6, (PAD.mountY - 1) / 2 + 1, 0))
   g.add(mesh(merge(pad), M.concrete))
   // the trench: an open channel, the deflector wedge under the vehicle
-  g.add(mesh(new T.BoxGeometry(len, 0.6, w).translate(len / 2 + 6, 0.3, 0), M.dark))
+  const tw0 = heavy ? w + 2 * SP + 4 : w
+  g.add(mesh(new T.BoxGeometry(len, 0.6, tw0).translate(len / 2 + 6, 0.3, 0), M.dark))
   const defl = new T.Shape()
   defl.moveTo(-6, 0)
   defl.lineTo(6, 0)
   defl.lineTo(-6, 5)
   defl.closePath()
-  g.add(mesh(new T.ExtrudeGeometry(defl, { depth: w - 1, bevelEnabled: false }).translate(0, 0.6, -(w - 1) / 2), M.steel))
+  g.add(mesh(new T.ExtrudeGeometry(defl, { depth: tw0 - 1, bevelEnabled: false }).translate(0, 0.6, -(tw0 - 1) / 2), M.steel))
   at('trench', 14, 1.2, 0)
   at('deflector', 0, 3.5, w / 2)
   // the launch mount: a ring on 4 legs over the trench, the vehicle's base on it [M]
   const ring = []
-  ring.push(new T.TorusGeometry(2.6, 0.35, 10, 48).rotateX(Math.PI / 2).translate(0, PAD.mountY - 0.4, 0))
-  for (const [x, z] of [[3, 3], [3, -3], [-3, 3], [-3, -3]]) ring.push(new T.BoxGeometry(0.8, PAD.mountY - 1, 0.8).translate(x, (PAD.mountY - 1) / 2 + 1, z))
+  for (const cz of cores) {
+    ring.push(new T.TorusGeometry(2.6, 0.35, 10, 48).rotateX(Math.PI / 2).translate(0, PAD.mountY - 0.4, cz))
+    for (const [x, z] of [[3, 3], [3, -3], [-3, 3], [-3, -3]]) ring.push(new T.BoxGeometry(0.8, PAD.mountY - 1, 0.8).translate(x, (PAD.mountY - 1) / 2 + 1, z + cz))
+  }
   g.add(mesh(merge(ring), M.steel))
   // hold-down clamps: 4 hydraulic jaws on the Octaweb's hard points [S]
   const clamps = []
-  for (let i = 0; i < 4; i++) {
-    const a = (i * 90 + 45) * D2R
+  const clampAt = heavy
+    ? [[0, 0], [180, 0], ...[-1, 1].flatMap((s) => [0, 180, s > 0 ? 90 : 270].map((az) => [az, s * SP]))]
+    : [45, 135, 225, 315].map((az) => [az, 0])
+  for (const [az, cz] of clampAt) {
+    const a = az * D2R
     const piv = new T.Group()
-    piv.position.set(Math.cos(a) * 2.35, PAD.mountY, Math.sin(a) * 2.35)
+    piv.position.set(Math.cos(a) * 2.35, PAD.mountY, Math.sin(a) * 2.35 + cz)
     piv.rotation.y = -a
     const jaw = new T.Group()
     jaw.add(mesh(new T.BoxGeometry(0.5, 1.6, 0.45).translate(0, 0.8, 0), M.dark))
@@ -297,6 +312,8 @@ export function buildSLC40() {
       const arm = []
       arm.push(new T.BoxGeometry(5.2, 0.5, 0.4).translate(tw / 2 + 2.6, y, -1.6), new T.BoxGeometry(5.2, 0.5, 0.4).translate(tw / 2 + 2.6, y, 1.6))
       arm.push(new T.TorusGeometry(2.0, 0.18, 6, 24, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(tw / 2 + 5.4, y, 0))
+      // Falcon Heavy: the lowest arm also spans the two side cores (they end at ~47 m) [M]
+      if (heavy && y < 40) for (const s of [-1, 1]) arm.push(new T.BoxGeometry(0.4, 0.5, SP).translate(tw / 2 + 3.5, y, s * SP * 0.5), new T.TorusGeometry(2.0, 0.18, 6, 24, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(tw / 2 + 5.4, y, s * SP))
       te.add(mesh(merge(arm), M.steel))
     }
     te.add(mesh(new T.BoxGeometry(1.2, 2.6, 1.6).translate(tw / 2 + 2.9, 44.7, 0), M.dark))
@@ -308,12 +325,32 @@ export function buildSLC40() {
   for (const z of [-3, 3]) g.add(mesh(new T.BoxGeometry(PAD.rampLen + 20, 0.25, 0.3).translate(-PAD.rampLen / 2 - 12, 0.75, z), M.dark))
   g.add(mesh(new T.BoxGeometry(90, 34, 60).translate(-PAD.rampLen - 70, 17, 0), M.hangar))
   at('hangar', -PAD.rampLen - 26, 28, 20)
+  if (heavy) {
+    // the Fixed Service Structure: a square lattice tower ~12 m wide [M], 81 m of steel and an 80 ft (24.4 m) fibreglass
+    // lightning mast to 347 ft (105.8 m) [S] (KSC fact sheet); catenary wires from the mast to ground anchors [S] look
+    const FX = -16
+    const FZ = -20
+    g.add(mesh(lattice(12, 81, 14, 0.22, FX, FZ, 0), M.dark))
+    for (let i = 1; i <= 7; i++) g.add(mesh(new T.BoxGeometry(12.4, 0.5, 12.4).translate(FX, i * 11.5, FZ), M.steel))
+    g.add(mesh(new T.CylinderGeometry(0.35, 0.8, 24.4, 10).translate(FX, 81 + 12.2, FZ), M.white))
+    const wires = []
+    const top = V(FX, 105.8, FZ)
+    for (const end of [V(FX - 40, 0, -330), V(FX - 40, 0, 330)]) {
+      for (let k = 0; k < 24; k++) {
+        const p = (u) => top.clone().lerp(end, u).add(V(0, -18 * 4 * u * (1 - u), 0))
+        wires.push(rodGeo(p(k / 24), p((k + 1) / 24), 0.05, 4))
+      }
+    }
+    g.add(mesh(merge(wires), M.dark))
+    at('tower', FX + 6.5, 70, FZ + 6.5)
+    at('fss', FX + 6.5, 40, FZ + 6.5)
+  }
   // lightning towers and the catenary wires between them [S] look
-  for (const [x, z] of PAD.towers) {
+  if (!heavy) for (const [x, z] of PAD.towers) {
     g.add(mesh(lattice(2.4, PAD.towerH, 18, 0.07, x, z), M.white))
     g.add(mesh(new T.CylinderGeometry(0.15, 0.15, 10, 8).translate(x, PAD.towerH + 5, z), M.dark))
   }
-  {
+  if (!heavy) {
     const wires = []
     const tops = PAD.towers.map(([x, z]) => V(x, PAD.towerH + 9, z))
     for (let i = 0; i < 4; i++) {
@@ -328,7 +365,7 @@ export function buildSLC40() {
     }
     g.add(mesh(merge(wires), M.dark))
   }
-  at('tower', PAD.towers[0][0] + 2, 60, PAD.towers[0][1])
+  if (!heavy) at('tower', PAD.towers[0][0] + 2, 60, PAD.towers[0][1])
   // the water tower [S] (the deluge)
   g.add(mesh(new T.CylinderGeometry(6, 6, 12, 32).translate(120, 52, -90), M.white))
   g.add(mesh(lattice(8, 46, 6, 0.15, 120, -90), M.white))

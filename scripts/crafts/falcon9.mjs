@@ -35,6 +35,7 @@ export const F = {
   merlin: { L: 2.9, exit: 0.46, ring: 1.32, thrust: 845e3 }, // exit Ø 0.92 m [S], length [E], ring [M]
   s2: { base: 47.1, H: 12.6, mvacExit: 1.65, mvacL: 5.6 }, // 12.6 m [S]; MVac Ø ~3.3 m [S], length [E]
   fairing: { r: 2.6, H: 13.2, base: 56.8 }, // [S]; base 70 − 13.2 [D]
+  side: { nose: 4.6 }, // Falcon Heavy side-booster nose cone height [M] (FALCONHEAVY-FACTS §3: not published, photos ~4.5–5 m)
 }
 F.H = F.fairing.base + F.fairing.H // 70.0 m [S]
 
@@ -191,8 +192,8 @@ export function merlin(M, vac = false) {
 }
 
 // ------------------------------------------------------------ grid fin (cast titanium, ~1.5 m out × 1.2 m × 0.25 m)
-function gridFin(M) {
-  const { out, w, depth } = F.s1.fins
+function gridFin(M, fins = F.s1.fins) {
+  const { out, w, depth } = fins
   const parts = []
   const th = 0.028
   const box = (a, b, c, x, y, z) => new T.BoxGeometry(a, b, c).translate(x, y, z)
@@ -254,8 +255,8 @@ function buildLeg(M) {
 }
 
 // ------------------------------------------------------------ stage 1
-function buildS1(M) {
-  const P = F.s1
+function buildS1(M, side = false) {
+  const P = side ? { ...F.s1, fins: { ...F.s1.fins, y: F.s1.H - 1.1, out: 1.75, w: 1.4 }, pods: { ...F.s1.pods, y: F.s1.H - 2.2 }, top: F.s1.H + F.side.nose } : F.s1
   const r = F.r
   const g = new T.Group()
   g.name = 'Falcon 9 first stage'
@@ -270,9 +271,23 @@ function buildS1(M) {
   const shell = new T.Group()
   g.add(shell)
   shell.add(mesh(skin(r, P.shield - 0.05, P.H, 96, 0, TAU, [0, 0.98]), M.paint))
-  // the interstage: black TPS [S]
-  shell.add(mesh(skin(r, P.H, P.top, 96), M.black))
-  shell.add(mesh(new T.RingGeometry(1.2, r, 64).rotateX(-Math.PI / 2).translate(0, P.top - 0.02, 0), M.black))
+  if (side) {
+    // a Falcon Heavy side booster: an aerodynamic nose cone in place of the interstage [S]; 4.6 m tall [M], white
+    // composite [M], an ogive to a rounded tip
+    const pts = [[r, P.H]]
+    for (let i = 1; i <= 24; i++) {
+      const u = i / 24
+      // a tangent-ogive-like taper to a small round tip [M]
+      pts.push([0.16 + (r - 0.16) * Math.pow(Math.max(0, 1 - u * u), 0.5) * (1 - 0.55 * u), P.H + u * (F.side.nose - 0.16)])
+    }
+    pts.push([0, P.H + F.side.nose])
+    shell.add(mesh(lathe(pts, 64), M.white))
+    shell.add(mesh(skin(r + 0.004, P.H - 0.25, P.H + 0.05, 96), M.black))
+  } else {
+    // the interstage: black TPS [S]
+    shell.add(mesh(skin(r, P.H, P.top, 96), M.black))
+    shell.add(mesh(new T.RingGeometry(1.2, r, 64).rotateX(-Math.PI / 2).translate(0, P.top - 0.02, 0), M.black))
+  }
   // the raceway (cable tunnel) up the side at az 315 [E], black
   {
     const a = 315 * D2R
@@ -345,7 +360,7 @@ function buildS1(M) {
     piv.position.set(Math.cos(a) * (r + 0.08), P.fins.y, Math.sin(a) * (r + 0.08))
     piv.rotation.y = -a
     const hinge = new T.Group() // rotation.z: −90° stowed (panel pointing down), 0 deployed
-    const f = gridFin(M)
+    const f = gridFin(M, P.fins)
     // the panel's depth (0.25 m) lies along y when deployed; offset so the hinge sits at the inner edge
     f.position.set(0.12, 0, 0)
     hinge.add(f)
@@ -389,7 +404,7 @@ function buildS1(M) {
   at('rp1', 0, 11, r * 0.6)
   at('lox', 0, 31, r * 0.6)
   at('commonDome', 0.9, P.common, 0)
-  at('interstage', r + 0.1, 44.5, 0)
+  at('interstage', r + 0.1, side ? P.H + 1.5 : 44.5, 0)
   at('top', 0, P.top, 0)
   return { g, shell, engines, fins, legs, tanks, anchors }
 }
@@ -455,8 +470,8 @@ function buildFairing(M) {
 export function buildFalcon9(opts = {}) {
   const M = opts.mat ?? MATS()
   const root = new T.Group()
-  root.name = 'Falcon 9 Block 5'
-  const s1 = buildS1(M)
+  root.name = opts.side ? 'Falcon Heavy side booster' : 'Falcon 9 Block 5'
+  const s1 = buildS1(M, !!opts.side)
   const s2 = buildS2(M)
   const fair = buildFairing(M)
   root.add(s1.g)

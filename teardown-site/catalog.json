@@ -303,6 +303,38 @@
    ]
   },
   {
+   "slug": "falcon-heavy-demo",
+   "src": "falconheavy-live",
+   "thumb": "falconheavy",
+   "kind": "rocket",
+   "year": 2018,
+   "name": "Falcon Heavy · Demo",
+   "vi": "06/02/2018, bệ 39A: ba tầng 1 Falcon 9 ghép cạnh nhau, 27 động cơ Merlin, 22,8 MN, mang theo chiếc Tesla Roadster có hình nộm Starman ngồi lái. Hai booster bên tắt máy ở T+2:29, được piston khí đẩy ra, lật đầu quay về bờ và đáp gần như cùng lúc trên LZ-1 và LZ-2 ở T+7:58; lõi giữa chỉ bắt lửa được 1 trong 3 động cơ hạ cánh và đâm xuống biển cạnh tàu OCISLY. Mở từng phần: lõi giữa cắt lớp với bình oxy và dầu, chóp mũi và cánh lưới titan của booster bên, thanh nối và piston đẩy, 27 Merlin, chân đáp xoay 45°, chiếc xe trên giá nghiêng; bệ 39A với tháp thời tàu con thoi. Đường bay sau khi tách: mô hình vật lý.",
+   "en": "6 February 2018, pad 39A: three Falcon 9 first stages side by side, 27 Merlin engines, 22.8 MN, carrying a Tesla Roadster with the Starman mannequin at the wheel. The side boosters cut off at T+2:29, are pushed away by pneumatic pistons, flip, fly back and land almost together on LZ-1 and LZ-2 at T+7:58; the centre core lights only 1 of the 3 engines it needs and hits the sea beside the drone ship OCISLY. Open every part: the centre core cut open with its LOX and RP-1, the side boosters' nose cones and titanium grid fins, the struts and pushers, 27 Merlins, legs turned 45°, the car on its inclined cradle; pad 39A with its Shuttle-era tower. Paths after separation: a physics model.",
+   "stats": [
+    [
+     "T+7:58",
+     "Hai booster chạm đất",
+     "Double touchdown"
+    ],
+    [
+     "300 m",
+     "LZ-1 cách LZ-2",
+     "Between the pads"
+    ],
+    [
+     "27",
+     "Động cơ Merlin",
+     "Merlin engines"
+    ],
+    [
+     "1 / 3",
+     "Máy lõi giữa bắt lửa",
+     "Core engines lit"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
