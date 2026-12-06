@@ -34,4 +34,16 @@ Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/vene
 | 11 | Hubble | gương 2,4 m, đường đi ánh sáng tới các thiết bị | xong 06/12 (`hubble-shared/`: quỹ đạo 467×470 km theo TLE 30/11/2026, tia sáng qua 2 gương ≈71 ns qua mặt cắt, gương lỗi 1990–1993 với ảnh sao PSF và lần sửa STS-61, cửa khẩu tự đóng khi Mặt Trời vào trong 35°; vàng/bạc bóng sạch) |
 | 12 | James Webb | trình tự bung 344 bước: tấm che nắng 5 lớp, gương 18 mảnh | xong 06/12 (`jwst-shared/`: bung từng ngày 25/12/2021 → 8/1/2022 theo nhật ký NASA, khoảng cách và Trái Đất nhìn từ Webb theo JPL Horizons, tấm chắn 85 °C → −233 °C, căn 18 mảnh gương thành một ảnh sao; vàng bóng sạch) |
 
+## Đợt 06/12/2026 (tự chọn: tàu đã có bộ dựng + FACTS nhưng chưa có trang)
+
+| # | Tàu | Phim dùng | Cơ cấu mở ra | Trạng thái |
+|---|---|---|---|---|
+| 19 | Apollo–Soyuz (ASTP) | CDKG-07 | APAS-75 chạm–bắt–rút–8 móc, Mô-đun ghép nối làm buồng chuyển áp, nhật thực nhân tạo 19/07 | xong 06/12 (`astp-shared/`) |
+| 20 | Mars 3 | CDKG-06 | khoang hạ cánh, dù, Prop-M | chờ |
+| 21 | Viking orbiter | CDKG-06 | quỹ đạo Sao Hỏa, thả lander | chờ |
+| 22 | Voskhod 2 | CDKG-04 | buồng khí Volga, chuyến đi bộ không gian đầu tiên | chờ |
+| 23 | Luna 16 | CDKG-06 | khoan lấy mẫu, tầng lên mang đất về | chờ |
+| 24 | Mir | — | lắp ghép từng module | chờ |
+| 25 | Space Shuttle | — | tàu con thoi, thùng nhiên liệu, tên lửa đẩy phụ | chờ |
+
 Sau đó đi tiếp theo hàng đợi phim: Viking orbiter, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…

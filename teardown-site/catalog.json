@@ -109,6 +109,33 @@
    ]
   },
   {
+   "slug": "apollo-soyuz",
+   "src": "astp-live",
+   "thumb": "astp",
+   "kind": "rocket",
+   "year": 1975,
+   "name": "Apollo–Soyuz",
+   "vi": "Lần đầu hai tàu của hai nước ghép nối trong vũ trụ (17/7/1975): cơ cấu APAS-75 chạm, bắt giữ, rút vào 35 giây rồi 8 móc khóa; Mô-đun ghép nối làm buồng chuyển áp giữa oxy nguyên chất 5 psi của Apollo và không khí 10 psi của Soyuz; ngày 19/7 Apollo lùi ra 220 m che Mặt Trời cho máy ảnh trên Soyuz.",
+   "en": "The first docking of two nations' spacecraft (17 July 1975): the APAS-75 units touch, capture, retract for 35 s and close 8 hooks; the Docking Module as the airlock between Apollo's 5 psi of pure oxygen and Soyuz's 10 psi of air; on 19 July Apollo backs off to 220 m to eclipse the Sun for the Soyuz's camera.",
+   "stats": [
+    [
+     "17/07/1975",
+     "Ghép nối",
+     "Docking"
+    ],
+    [
+     "46 h 47 ph",
+     "Ghép cùng nhau",
+     "Docked"
+    ],
+    [
+     "220 m",
+     "Nhật thực nhân tạo",
+     "Artificial eclipse"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",

@@ -63,7 +63,7 @@ Tags: **S** = sourced (key), **D** = derived from sourced numbers, **E** = estim
 | sphere places | pairs along the axis, on top (+z) and bottom (−z), at y 1.38 / 2.16 | E [NASA-DM drawing, NASM]; covers as capsules, M shape |
 | Apollo end | probe-drogue; 12 automatic latches on the CM side; the drogue and probe are removed for transfer | S [PK]; drogue Ø 0.81 cone, E |
 | DM APAS | the US unit (hydraulic attenuators), active on the first docking | S [PK] |
-| hatches | one at each end (hatch 3 Apollo side, hatch 4 Soyuz side), pressure equalisation valves | S [PK]; Ø 0.78 and hinge sides M |
+| hatches | one at each end (hatch 2 Apollo side, hatch 3 Soyuz side; hatch 1 = CM tunnel, 4 = Soyuz BO [S MER, SP-4209]), pressure equalisation valves | S [PK]; Ø 0.78 and hinge sides M |
 | antennas | 2 VHF/FM whips, 0.6 m | S [NASA-DM] / E length and places |
 | inside | systems module (control and display panels, VHF/FM transceiver, ECS), O2 masks, fire extinguisher, floodlights, handholds, J-box, MA-010 furnace, two stowage lockers | S list [PK]; layout M; all marked cutaway |
 | power, CO2 | via the CSM umbilical; scrubbing by CSM or Soyuz | S [PK] (no hardware modelled) |
@@ -71,3 +71,6 @@ Tags: **S** = sourced (key), **D** = derived from sourced numbers, **E** = estim
 
 ## Docked stack (buildAstpStack)
 The DM is flipped end for end on the Soyuz APAS, with the interface planes coincident (Soyuz y = 7.18) and the DM turned 30° so its petals sit between the Soyuz petals (60° apart). The DM's Apollo end lies at drogueY, where the CSM docking face goes. This placement is M.
+
+## Open notes (06/12/2026)
+- Swan's docking-system paper (NTRS 19760021187) gives the guides at **45°** and the base forging as OD 1530 / ID 760 mm; the model keeps 40° (petal tips Ø 2.03 S and the 7.48 m Soyuz length both depend on it). Timeline and atmosphere facts: teardown/astp-shared/FACTS.md.

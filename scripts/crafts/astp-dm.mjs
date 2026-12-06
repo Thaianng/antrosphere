@@ -8,13 +8,14 @@
 //    [S], a machined base and bulkhead at the Soyuz end [S]; outer cover of thin Inconel over MLI on a framework, max
 //    Ø 1.42-1.46 [S "1.4 m maximum", 57.5 in on the NASA drawing], silver crinkled with dark tabs [E NASM backup DM];
 //  - Apollo end: the drogue (cone) in the tunnel, the docking ring with 12 latch strikes for the CSM's 12 latches [S];
-//    hatch 3 behind it; Soyuz end: APAS-75 (apas75.mjs, US unit, hydraulic attenuators, the active one) and hatch 4 [S];
+//    hatch 2 behind it; Soyuz end: APAS-75 (apas75.mjs, US unit, hydraulic attenuators, the active one) and hatch 3 [S]
+//    (numbering [S MER/SP-4209]: hatch 1 CM tunnel, 2 DM Apollo end, 3 DM Soyuz end, 4 Soyuz BO);
 //  - four identical O2/N2 spheres in two pairs under insulated covers (18.9 kg N2, 21.7 kg O2 at 900 psi) [S]; Ø 0.63 [D];
 //    pairs on top and bottom along the axis [E drawing, NASM]; opts.tankCovers (default true) hides the bare spheres;
 //  - two VHF/FM whips [S drawing], inside: the systems module (panels, VHF/FM, ECS), the MA-010 furnace, two stowage
 //    lockers, handholds, floodlights, O2 masks [S list; E/M layout], all marked cutaway.
 // buildAstpDM(opts): tankCovers (true), apasExtend (0), hatches 0..1 open (0), finish. Returns {root, groups, anchors,
-// mat, apas, setHatches(a3, a4), setDrogue(out), apasFace, drogueFace, dims}.
+// mat, apas, setHatches(a2, a3), setDrogue(out), apasFace, drogueFace, dims}.
 // buildAstpStack(opts): Soyuz 7K-TM + DM docked at their APAS units (the Apollo CSM goes on drogueFace).
 import * as T from 'three'
 import { finish, pivot, markCutaway, foilTex } from './finish.mjs'
@@ -29,7 +30,7 @@ export const DM = {
   cone: { y0: 0.14, y1: 0.58 }, // tapered bulkhead [S shape, E size]
   base: 2.42, // Soyuz-end machined base [E]
   apasY: 3.15 - 0.602, // APAS origin: petal tips at 3.15 [D]
-  hatch3: 0.44, hatch4: 2.45, rHatch: 0.40, // [M places; passage Ø 0.80 S]
+  hatch2: 0.44, hatch3: 2.45, rHatch: 0.40, // [M places; passage Ø 0.80 S]
   tank: { r: 0.317, y: [1.38, 2.16], out: 0.08 }, // Ø 0.634 from 10.9 kg O2 at 900 psi, 293 K [D]; places [E]
 }
 const D2R = Math.PI / 180
@@ -90,7 +91,7 @@ export function buildAstpDM(opts = {}) {
   const M = opts.mat ?? DM_MAT()
   const root = new T.Group(); root.name = 'ASTP Docking Module (DM-2)'
   const grp = (name) => { const g = new T.Group(); g.name = name; root.add(g); return g }
-  const G = { body: grp('DM body'), apollo: grp('Apollo end (drogue, hatch 3)'), soyuz: grp('Soyuz end (APAS-75, hatch 4)'), tanks: grp('Gas storage tanks'), inside: grp('Inside') }
+  const G = { body: grp('DM body'), apollo: grp('Apollo end (drogue, hatch 2)'), soyuz: grp('Soyuz end (APAS-75, hatch 3)'), tanks: grp('Gas storage tanks'), inside: grp('Inside') }
   const add = (g, name, geo, mat, at = [0, 0, 0]) => { const m = new T.Mesh(geo, mat); m.name = name; m.position.set(...at); g.add(m); return m }
   const tube = (g, name, a, b, r, mat, sides = 10) => {
     const A = a.isVector3 ? a : new T.Vector3(...a), B = b.isVector3 ? b : new T.Vector3(...b), d = B.clone().sub(A)
@@ -115,7 +116,7 @@ export function buildAstpDM(opts = {}) {
     add(g, 'DM, inside', lathe([[R.rIn + 0.005, R.y1], [R.rOut - 0.06, C.y0 + 0.05], [DM.rV - 0.03, C.y1 + 0.02], [DM.rV - 0.03, DM.base]]), M.cabin)
   }
 
-  // ---------------------------------------------------------------- Apollo end: docking ring, 12 latch strikes, drogue, hatch 3
+  // ---------------------------------------------------------------- Apollo end: docking ring, 12 latch strikes, drogue, hatch 2
   {
     const g = G.apollo
     add(g, 'DM docking ring (Apollo end)', lathe([[R.rIn, 0.0], [R.rOut - 0.005, 0.0], [R.rOut, 0.005], [R.rOut, R.y1], [R.rIn, R.y1]]), M.ring)
@@ -134,31 +135,31 @@ export function buildAstpDM(opts = {}) {
       const az = 90 + 120 * k, p = polar(R.rIn - 0.01, az, 0.03)
       const m = add(dp, 'Drogue mounting lug', new T.BoxGeometry(0.06, 0.05, 0.03), M.steel, p.toArray()); m.rotation.y = -az * D2R + Math.PI / 2
     }
-    // hatch 3 in the tunnel bulkhead behind the drogue: hinged on its +x edge [M]
-    add(g, 'Hatch 3 bulkhead', new T.RingGeometry(DM.rHatch + 0.01, 0.625, 96).rotateX(Math.PI / 2), M.vessel, [0, DM.hatch3, 0])
-    add(g, 'Hatch 3 frame ring', new T.TorusGeometry(DM.rHatch + 0.012, 0.012, 8, 96).rotateX(Math.PI / 2), M.ring, [0, DM.hatch3, 0])
-    const h3 = pivot(g, 'hatch_3', [DM.rHatch - 0.01, DM.hatch3 + 0.03, 0], [0, 0, 1])
-    add(h3, 'Hatch 3', new T.CylinderGeometry(DM.rHatch - 0.01, DM.rHatch - 0.01, 0.04, 64), M.hatch, [-(DM.rHatch - 0.01), -0.01, 0])
-    add(h3, 'Hatch 3 seal', new T.TorusGeometry(DM.rHatch - 0.02, 0.008, 6, 64).rotateX(Math.PI / 2), M.seal, [-(DM.rHatch - 0.01), -0.03, 0])
-    add(h3, 'Hatch 3 handle', new T.BoxGeometry(0.2, 0.03, 0.03), M.dark, [-(DM.rHatch - 0.01), -0.045, 0])
-    add(h3, 'Hatch 3 hinge', new T.CylinderGeometry(0.015, 0.015, 0.16, 10).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
-    G.hatch3 = h3; G.drogue = dp
+    // hatch 2 in the tunnel bulkhead behind the drogue: hinged on its +x edge [M]
+    add(g, 'Hatch 2 bulkhead', new T.RingGeometry(DM.rHatch + 0.01, 0.625, 96).rotateX(Math.PI / 2), M.vessel, [0, DM.hatch2, 0])
+    add(g, 'Hatch 2 frame ring', new T.TorusGeometry(DM.rHatch + 0.012, 0.012, 8, 96).rotateX(Math.PI / 2), M.ring, [0, DM.hatch2, 0])
+    const h2 = pivot(g, 'hatch_2', [DM.rHatch - 0.01, DM.hatch2 + 0.03, 0], [0, 0, 1])
+    add(h2, 'Hatch 2', new T.CylinderGeometry(DM.rHatch - 0.01, DM.rHatch - 0.01, 0.04, 64), M.hatch, [-(DM.rHatch - 0.01), -0.01, 0])
+    add(h2, 'Hatch 2 seal', new T.TorusGeometry(DM.rHatch - 0.02, 0.008, 6, 64).rotateX(Math.PI / 2), M.seal, [-(DM.rHatch - 0.01), -0.03, 0])
+    add(h2, 'Hatch 2 handle', new T.BoxGeometry(0.2, 0.03, 0.03), M.dark, [-(DM.rHatch - 0.01), -0.045, 0])
+    add(h2, 'Hatch 2 hinge', new T.CylinderGeometry(0.015, 0.015, 0.16, 10).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
+    G.hatch2 = h2; G.drogue = dp
     anchor('drogue', g, 0, -0.4, 0.3)
   }
 
-  // ---------------------------------------------------------------- Soyuz end: APAS-75 (active, US) and hatch 4
+  // ---------------------------------------------------------------- Soyuz end: APAS-75 (active, US) and hatch 3
   const apas = buildAPAS75({ mat: M.apas, side: 'us', extend: opts.apasExtend ?? 0, name: 'APAS-75 docking unit (DM, hydraulic attenuators)' })
   apas.root.position.y = DM.apasY
   G.soyuz.add(apas.root)
   {
     const g = G.soyuz
-    add(g, 'Hatch 4 bulkhead', new T.RingGeometry(DM.rHatch + 0.005, APAS.rBase + 0.004, 96).rotateX(Math.PI / 2), M.vessel, [0, DM.hatch4, 0])
-    const h4 = pivot(g, 'hatch_4', [-(DM.rHatch - 0.01), DM.hatch4 - 0.03, 0], [0, 0, 1])
-    add(h4, 'Hatch 4', new T.CylinderGeometry(DM.rHatch - 0.01, DM.rHatch - 0.01, 0.04, 64), M.hatch, [DM.rHatch - 0.01, 0.01, 0])
-    add(h4, 'Hatch 4 seal', new T.TorusGeometry(DM.rHatch - 0.02, 0.008, 6, 64).rotateX(Math.PI / 2), M.seal, [DM.rHatch - 0.01, 0.03, 0])
-    add(h4, 'Hatch 4 handle', new T.BoxGeometry(0.2, 0.03, 0.03), M.dark, [DM.rHatch - 0.01, 0.045, 0])
-    add(h4, 'Hatch 4 hinge', new T.CylinderGeometry(0.015, 0.015, 0.16, 10).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
-    G.hatch4 = h4
+    add(g, 'Hatch 3 bulkhead', new T.RingGeometry(DM.rHatch + 0.005, APAS.rBase + 0.004, 96).rotateX(Math.PI / 2), M.vessel, [0, DM.hatch3, 0])
+    const h3 = pivot(g, 'hatch_3', [-(DM.rHatch - 0.01), DM.hatch3 - 0.03, 0], [0, 0, 1])
+    add(h3, 'Hatch 3', new T.CylinderGeometry(DM.rHatch - 0.01, DM.rHatch - 0.01, 0.04, 64), M.hatch, [DM.rHatch - 0.01, 0.01, 0])
+    add(h3, 'Hatch 3 seal', new T.TorusGeometry(DM.rHatch - 0.02, 0.008, 6, 64).rotateX(Math.PI / 2), M.seal, [DM.rHatch - 0.01, 0.03, 0])
+    add(h3, 'Hatch 3 handle', new T.BoxGeometry(0.2, 0.03, 0.03), M.dark, [DM.rHatch - 0.01, 0.045, 0])
+    add(h3, 'Hatch 3 hinge', new T.CylinderGeometry(0.015, 0.015, 0.16, 10).rotateX(Math.PI / 2), M.steel, [0, 0, 0])
+    G.hatch3 = h3
     anchor('apas', g, 0, DM.L + 0.3, 0)
     anchor('apasSide', g, 1.0, DM.apasY + 0.2, 0.6)
   }
@@ -234,7 +235,7 @@ export function buildAstpDM(opts = {}) {
     for (const m of G.body.children) if (/, inside$/.test(m.name)) markCutaway(m)
   }
 
-  const setHatches = (a3 = 0, a4 = 0) => { G.hatch3.rotation.z = a3 * 1.6; G.hatch4.rotation.z = -a4 * 1.6 }
+  const setHatches = (a2 = 0, a3 = 0) => { G.hatch2.rotation.z = a2 * 1.6; G.hatch3.rotation.z = -a3 * 1.6 }
   const setDrogue = (out = 0) => { G.drogue.position.y = 0.02 - out * 0.6 }
   setHatches(opts.hatches ?? 0, opts.hatches ?? 0)
   finish(root, opts.finish)
