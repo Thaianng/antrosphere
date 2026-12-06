@@ -303,7 +303,7 @@ export function makeSmoke(opt) {
       const wind = opt.wind ?? new THREE.Vector3(1.2, 0, -0.6);
       v.addScaledVector(wind, age);
       y += 0.15 * age * (0.5 + c);
-      const life = y < 30 ? 120 : 60;
+      const life = opt.life ?? (y < 30 ? 120 : 60); // opt.life: how long a puff lasts [s]
       const op = Math.min(1, age / 0.4) * Math.max(0, 1 - age / life) * (0.55 + 0.35 * d) * (y < 30 ? 1 : 0.85);
       const op2 = op * (opt.density ? opt.density(p.tau) : 1); // opt.density(tau): how much smoke the flame made then
       const heat = 0.55 * Math.max(0, 1 - age / 0.6) * (opt.burn ? opt.burn(p.tau) : 1);

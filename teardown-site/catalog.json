@@ -271,6 +271,38 @@
    ]
   },
   {
+   "slug": "falcon-9-starlink-5-12",
+   "src": "falcon9-live",
+   "thumb": "falcon9",
+   "kind": "rocket",
+   "year": 2023,
+   "name": "Falcon 9 · B1069",
+   "vi": "23/06/2023, Starlink 5-12: tầng 1 B1069 bay lần thứ 8 từ bệ SLC-40, xuyên tầng mây u ám, tắt máy ở T+2:31 với 8.181 km/h, lật đuôi bằng khí nitơ, bung cánh lưới titan, lên đỉnh 118 km rồi rơi về con tàu không người lái JRTI cách bờ 640 km: đốt vào khí quyển trên 3 động cơ, hạ cánh trên 1, bung 4 chân và chạm sàn ở T+8:28. Mở từng phần: bình oxy/dầu RP-1, ống oxy xuyên bình dầu, 9 Merlin, cánh lưới, chân carbon với piston ống lồng và lõi tổ ong bẹp, tầng 2 và chóp mũi; giàn dựng ngả ra, kẹp giữ, robot Octagrabber kẹp đáy tầng 1, chóp mũi về bằng dù cánh. Quỹ đạo dựng từ số liệu webcast SpaceX.",
+   "en": "23 June 2023, Starlink 5-12: booster B1069 flies for the 8th time from SLC-40, punches through the overcast, cuts off at T+2:31 at 8,181 km/h, flips with nitrogen thrusters, opens its titanium grid fins, peaks at 118 km and falls back to the drone ship JRTI 640 km downrange: an entry burn on 3 engines, a landing burn on 1, four legs out and touchdown at T+8:28. Open every part: LOX/RP-1 tanks, the LOX downcomer through the fuel tank, 9 Merlins, grid fins, carbon legs with telescoping pushers and crushable honeycomb, the second stage and fairing; the strongback tipping back, the hold-down clamps, the Octagrabber robot clamping the booster, a fairing half under its parafoil. Trajectory built from SpaceX webcast telemetry.",
+   "stats": [
+    [
+     "640 km",
+     "Tàu đáp cách bờ",
+     "Drone ship downrange"
+    ],
+    [
+     "118 km",
+     "Đỉnh tầng 1",
+     "Booster apogee"
+    ],
+    [
+     "T+8:28",
+     "Chạm sàn tàu",
+     "Touchdown"
+    ],
+    [
+     "9 → 3 → 1",
+     "Động cơ: lên, hãm, đáp",
+     "Engines: up, entry, landing"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
