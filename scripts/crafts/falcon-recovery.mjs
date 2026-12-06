@@ -224,6 +224,10 @@ export const PAD = {
  */
 export function buildSLC40(opts = {}) {
   const heavy = !!opts.heavy
+  // opts.crew {armY}: LC-39A for Crew Dragon (DRAGON-FACTS §10): one mount, the FSS north of the vehicle with the 85 ft
+  // (25.9 m) crew access arm and the white room at the hatch level, the slide-wire baskets on the tower's west side
+  const crew = opts.crew ?? null
+  const fss = heavy || !!crew
   const SP = opts.spacing ?? 4.27
   const cores = heavy ? [-SP, 0, SP] : [0]
   const M = {
@@ -238,7 +242,7 @@ export function buildSLC40(opts = {}) {
     red: std('Red/white beacon', 0xb2392e, 0.6, 0.2),
   }
   const g = new T.Group()
-  g.name = heavy ? 'LC-39A (Falcon Heavy)' : 'SLC-40'
+  g.name = heavy ? 'LC-39A (Falcon Heavy)' : crew ? 'LC-39A (Crew Dragon)' : 'SLC-40'
   const anchors = {}
   const at = (name, x, y, z) => {
     const o = new T.Object3D()
@@ -325,11 +329,12 @@ export function buildSLC40(opts = {}) {
   for (const z of [-3, 3]) g.add(mesh(new T.BoxGeometry(PAD.rampLen + 20, 0.25, 0.3).translate(-PAD.rampLen / 2 - 12, 0.75, z), M.dark))
   g.add(mesh(new T.BoxGeometry(90, 34, 60).translate(-PAD.rampLen - 70, 17, 0), M.hangar))
   at('hangar', -PAD.rampLen - 26, 28, 20)
-  if (heavy) {
+  let arm = null
+  if (fss) {
     // the Fixed Service Structure: a square lattice tower ~12 m wide [M], 81 m of steel and an 80 ft (24.4 m) fibreglass
     // lightning mast to 347 ft (105.8 m) [S] (KSC fact sheet); catenary wires from the mast to ground anchors [S] look
-    const FX = -16
-    const FZ = -20
+    const FX = crew ? 0 : -16
+    const FZ = crew ? -33.5 : -20
     g.add(mesh(lattice(12, 81, 14, 0.22, FX, FZ, 0), M.dark))
     for (let i = 1; i <= 7; i++) g.add(mesh(new T.BoxGeometry(12.4, 0.5, 12.4).translate(FX, i * 11.5, FZ), M.steel))
     g.add(mesh(new T.CylinderGeometry(0.35, 0.8, 24.4, 10).translate(FX, 81 + 12.2, FZ), M.white))
@@ -344,13 +349,52 @@ export function buildSLC40(opts = {}) {
     g.add(mesh(merge(wires), M.dark))
     at('tower', FX + 6.5, 70, FZ + 6.5)
     at('fss', FX + 6.5, 40, FZ + 6.5)
+    if (crew) {
+      // the crew access arm: an enclosed white gangway with windows [S], hinged at the tower face, swinging clear
+      // about a vertical axis [S] (retracts at T−42 min); the white room at its end mates to the side hatch [E]
+      const y = crew.armY
+      const z0 = FZ + 6.2
+      const L = 25.9 // 85 ft [S]
+      arm = new T.Group()
+      arm.name = 'Crew access arm'
+      arm.position.set(FX + 1.6, y, z0)
+      const body = []
+      body.push(new T.BoxGeometry(2.4, 2.8, L - 2.6).translate(-1.6, 1.4, (L - 2.6) / 2))
+      arm.add(mesh(merge(body), M.white))
+      const win = []
+      for (let i = 0; i < 9; i++) for (const s of [-1, 1]) win.push(new T.BoxGeometry(0.05, 0.6, 1.2).translate(-1.6 + s * 1.22, 1.9, 1.6 + i * 2.5))
+      arm.add(mesh(merge(win), M.dark))
+      arm.add(mesh(new T.BoxGeometry(3.4, 3.4, 2.6).translate(-1.6, 1.6, L - 1.3), M.white)) // the white room
+      // the truss under the gangway
+      const tr = []
+      for (let i = 0; i < 10; i++) tr.push(rodGeo(V(-2.6, 0, i * 2.3), V(-0.6, -1.2, (i + 1) * 2.3), 0.06, 4), rodGeo(V(-0.6, 0, i * 2.3), V(-2.6, -1.2, (i + 1) * 2.3), 0.06, 4))
+      tr.push(rodGeo(V(-1.6, -1.2, 0), V(-1.6, -1.2, L - 2.6), 0.1, 4))
+      arm.add(mesh(merge(tr), M.steel))
+      g.add(arm)
+      at('arm', FX, y + 3.2, z0 + L * 0.55)
+      // the slide-wire baskets at the 265 ft level, the wires down to the west perimeter [S]; count [E]
+      const wires = []
+      const bas = []
+      for (let i = 0; i < 4; i++) {
+        const a = V(FX - 6.2, y, FZ - 4 + i * 2.6)
+        const b = V(FX - 380, 1, FZ - 60 + i * 6)
+        for (let k = 0; k < 20; k++) {
+          const p = (u) => a.clone().lerp(b, u).add(V(0, -30 * 4 * u * (1 - u), 0))
+          wires.push(rodGeo(p(k / 20), p((k + 1) / 20), 0.03, 3))
+        }
+        bas.push(new T.BoxGeometry(1.8, 1.4, 1.4).translate(FX - 7.6, y - 1.6, FZ - 4 + i * 2.6))
+      }
+      g.add(mesh(merge(wires), M.dark))
+      g.add(mesh(merge(bas), M.red))
+      at('baskets', FX - 7.6, y - 1.0, FZ - 2)
+    }
   }
   // lightning towers and the catenary wires between them [S] look
-  if (!heavy) for (const [x, z] of PAD.towers) {
+  if (!fss) for (const [x, z] of PAD.towers) {
     g.add(mesh(lattice(2.4, PAD.towerH, 18, 0.07, x, z), M.white))
     g.add(mesh(new T.CylinderGeometry(0.15, 0.15, 10, 8).translate(x, PAD.towerH + 5, z), M.dark))
   }
-  if (!heavy) {
+  if (!fss) {
     const wires = []
     const tops = PAD.towers.map(([x, z]) => V(x, PAD.towerH + 9, z))
     for (let i = 0; i < 4; i++) {
@@ -365,7 +409,7 @@ export function buildSLC40(opts = {}) {
     }
     g.add(mesh(merge(wires), M.dark))
   }
-  if (!heavy) at('tower', PAD.towers[0][0] + 2, 60, PAD.towers[0][1])
+  if (!fss) at('tower', PAD.towers[0][0] + 2, 60, PAD.towers[0][1])
   // the water tower [S] (the deluge)
   g.add(mesh(new T.CylinderGeometry(6, 6, 12, 32).translate(120, 52, -90), M.white))
   g.add(mesh(lattice(8, 46, 6, 0.15, 120, -90), M.white))
@@ -378,10 +422,14 @@ export function buildSLC40(opts = {}) {
   const setClamps = (k) => {
     for (const c of clamps) c.rotation.z = -35 * D2R * k
   }
+  /** the crew arm: k 0 at the hatch → 1 swung clear (~80° about the tower hinge) [M] angle */
+  const setArm = (k) => {
+    if (arm) arm.rotation.y = -80 * D2R * Math.min(1, Math.max(0, k))
+  }
   setTE(0)
   setClamps(0)
   g.userData.M = M
-  return { g, te, clamps, anchors, setTE, setClamps, PAD }
+  return { g, te, clamps, arm, anchors, setTE, setClamps, setArm, PAD }
 }
 
 // ------------------------------------------------------------ the fairing-recovery ship and a parafoil

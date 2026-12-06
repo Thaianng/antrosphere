@@ -335,6 +335,38 @@
    ]
   },
   {
+   "slug": "crew-dragon-demo-2",
+   "src": "dragon-live",
+   "thumb": "dragon",
+   "kind": "rocket",
+   "year": 2020,
+   "name": "Crew Dragon · Demo-2",
+   "vi": "30/05/2020, bệ 39A: Falcon 9 đưa Doug Hurley và Bob Behnken lên quỹ đạo trên tàu Crew Dragon \"Endeavour\", chuyến bay có người đầu tiên từ đất Mỹ sau 9 năm. Ngày 31/05 tàu tự tiếp cận trạm ISS qua các điểm chờ 400 m, 220 m, 20 m và bắt mềm lúc 14:16 UTC, 423 km trên Mông Cổ, 2 phút trước khi trạm vào bóng đêm; 12 móc khóa lúc 14:27. Ngày 02/08: bỏ thân đuôi, 4 động cơ Draco mũi đốt hãm 11 phút 22 giây trong đêm, vào khí quyển ở ~7,8 km/s, 2 dù phanh rồi 4 dù chính, chạm biển trong vịnh Mexico lúc 18:48 và được tàu GO Navigator nhấc lên. Mở từng phần: nắp mũi và cổng ghép IDSS, cụm SuperDraco, khoang lái cắt lớp, thân đuôi, khiên nhiệt PICA-X, cầu dẫn phi hành đoàn. Quỹ đạo ISS và Mặt Trời theo giờ thật; đường vào khí quyển: mô hình.",
+   "en": "30 May 2020, pad 39A: a Falcon 9 puts Doug Hurley and Bob Behnken in orbit aboard Crew Dragon \"Endeavour\", the first crewed flight from US soil in 9 years. On 31 May the capsule closes on the ISS by itself through hold points at 400 m, 220 m and 20 m and soft-captures at 14:16 UTC, 423 km above Mongolia, two minutes before the station enters the night; 12 hooks close at 14:27. On 2 August: the trunk let go, a deorbit burn of 11 min 22 s on the 4 forward Dracos in the dark, entry at ~7.8 km/s, 2 drogues then 4 mains, splashdown in the Gulf of Mexico at 18:48 and the lift onto GO Navigator. Open every part: the nose cone and IDSS docking port, the SuperDraco pods, the cabin cut open, the trunk, the PICA-X heat shield, the crew access arm. ISS orbit and Sun at the real times; the entry path is a model.",
+   "stats": [
+    [
+     "14:16",
+     "Bắt mềm (UTC)",
+     "Soft capture (UTC)"
+    ],
+    [
+     "12",
+     "Móc khóa",
+     "Docking hooks"
+    ],
+    [
+     "7,8 km/s",
+     "Vào khí quyển",
+     "Entry speed"
+    ],
+    [
+     "62 ngày",
+     "Trên trạm",
+     "On the station"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
@@ -903,13 +935,6 @@
   }
  ],
  "queue": [
-  [
-   "Crew Dragon Demo-2",
-   "Chuyến chở người đầu tiên của SpaceX: ghép trạm ISS, dù, chạm biển",
-   "SpaceX's first crewed flight: docking at the ISS, parachutes, splashdown",
-   "rocket",
-   2020
-  ],
   [
    "Trạm Mir",
    "Lắp ghép từng module trên quỹ đạo, 1986–1996",
