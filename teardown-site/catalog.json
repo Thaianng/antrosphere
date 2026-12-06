@@ -1,6 +1,33 @@
 {
  "teardowns": [
   {
+   "slug": "venera-7",
+   "src": "v7-live",
+   "thumb": "v7",
+   "kind": "probe",
+   "year": 1970,
+   "name": "Venera 7",
+   "vi": "Lần hạ cánh mềm đầu tiên xuống một hành tinh khác, 15/12/1970: khoang đổ bộ vỏ titan chịu 180 atm lao vào mặt đêm Sao Kim ở 11,5 km/s, chịu 350 g; chiếc dù 2,8 m² bị buộc túm, bung khi không khí nóng tới 200 °C, hỏng ở phút 19 rồi xẹp hẳn; tàu va đất ở ~16,5 m/s, nằm nghiêng, và gửi về 23 phút tín hiệu yếu chỉ còn 3 %: 475 °C, 90 atm.",
+   "en": "The first soft landing on another planet, 15 December 1970: a titanium capsule built for 180 atm hits the night side of Venus at 11.5 km/s and 350 g; its 2.8 m² reefed chute opens when the air reaches 200 °C, fails at minute 19 and collapses; it strikes the ground at ~16.5 m/s, tips over, and sends 23 minutes of signal at 3 % strength: 475 °C, 90 atm.",
+   "stats": [
+    [
+     "350 g",
+     "Lực hãm",
+     "Peak deceleration"
+    ],
+    [
+     "23 phút",
+     "Tín hiệu từ mặt đất",
+     "Signal from the surface"
+    ],
+    [
+     "475 °C",
+     "Đo ở mặt đất",
+     "Measured on the ground"
+    ]
+   ]
+  },
+  {
    "slug": "viking-1-lander",
    "src": "vk-live",
    "thumb": "vk",
