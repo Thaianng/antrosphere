@@ -71,7 +71,8 @@ const LIVE_VIEWS = {
     // at sea: the buoy camera once the ship is low enough to see from it, from above it before that
     if (seq === 'ship') return x.s.h < 12000 ? VIEW_FN.buoy(u, w) : orb(subject(w, seq), 20 + 2 * u, 62, 190, 32);
     // from the top of the tower, looking at the booster wherever it is
-    const P = new V3(-4, PAD.tower.H + 3, PAD.tower.z);
+    // clear of the crane and the lightning mast at the top (from 3 m up the mast filled the left of the frame)
+    const P = new V3(-14, PAD.tower.H + 12, PAD.tower.z);
     const T = subject(w, seq);
     const dx = P.x - T.x;
     const dy = P.y - T.y;
@@ -371,7 +372,7 @@ export async function runLive() {
     if (tier < TIERS.length - 1) {
       perf.age += dt;
       if (perf.age > 0.6) {
-        perf.sum += dt;
+        perf.sum += Math.min(dt, 0.034); // a one-off stall (a shader, an upload) is not a slow GPU: count it as two frames at most
         perf.n++;
         if (perf.sum >= 0.5 && perf.n >= 6) {
           perf.slow = perf.sum / perf.n > 0.022 ? perf.slow + 1 : 0;
@@ -434,7 +435,10 @@ export async function runLive() {
       cam[a] = tgt[a] + aimOff[a];
       prevTgt[a] = tgt[a];
     }
-    st.frame({...w, clock: now / 1000}, {...cam, az: cam.az * D2R, el: cam.el * D2R, roll: (cam.roll ?? 0) * D2R});
+    // never under the ground: a low view of a stage high up (el -70 deg, d 12 km) put the camera hundreds of metres
+    // below the pad, looking at the dunes from underneath with no ground in sight
+    const elMin = -Math.asin(clamp((cam.ty - 1) / Math.max(1, cam.d), -1, 1)) / D2R;
+    st.frame({...w, clock: now / 1000}, {...cam, az: cam.az * D2R, el: Math.max(cam.el, elMin) * D2R, roll: (cam.roll ?? 0) * D2R});
     const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
     const cursor = AP.on ? {x: -99, y: -99, press: false, ring: 0, ringX: 0, ringY: 0} : {x: -99, y: -99, press: false, ring: rk, ringX: ring.x, ringY: ring.y};
     const display = Object.fromEntries(DISPLAY.map((q) => [q, disp[q].on]));

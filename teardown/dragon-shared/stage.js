@@ -455,7 +455,7 @@ export function createStage({canvas, dayUrl}) {
     const burn = lit.reduce((a, b) => a + b, 0) / 9;
     const nearK = stk ? 1 - THREE.MathUtils.smoothstep(stk.pos.y, 200, 900) : 0;
     flameLight.intensity = 26000 * burn * nearK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     smoke.mesh.visible = cape.visible;
     if (smoke.mesh.visible) {
       smoke.update(st.smokeT ?? t, camW);

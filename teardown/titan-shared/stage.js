@@ -189,7 +189,7 @@ export function createTitanStage({canvas}) {
     scene.fog.far = padK > 0.01 ? 3200 / padK : 2e5;
     const burn = st.burn?.srm ?? 0;
     flameLight.intensity = 1800 * burn * padK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     aimSun(cam.tx, cam.ty, cam.tz, cam.d * 0.42, padK > 0.5 && h < 300 ? 110 : 30);
     // GTAO's normal pass has to cut where the section cuts, or the cut half comes back as a pale ghost
     gtao.normalMaterial.clippingPlanes = (st.section ?? 0) > 0.001 ? [rocket.section] : null;

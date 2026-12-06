@@ -233,7 +233,7 @@ export function buildRocket() {
     vernJets.forEach((p, i) => p.userData.set(f.kSus * 0.9, 1 + 0.6 * THREE.MathUtils.smoothstep(h, 6000, 60000), clock + i));
     for (const m of nozzleMats) m.emissiveIntensity = 1.2 * Math.max(f.kBoost, f.kSus);
     flameLight.intensity = 5000 * Math.max(f.kBoost, f.kSus) * (1 - THREE.MathUtils.smoothstep(h, 200, 2000));
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // verniers trim (small swings) while they burn
     verniers.forEach((v, i) => (v.rotation.x = f.kSus > 0.1 && f.t > 0 ? 4 * D2R * Math.sin(clock * 0.8 + i * 2) : 0));
     // ---------------- levels, frost (flakes off in the first ~40 s of the climb)

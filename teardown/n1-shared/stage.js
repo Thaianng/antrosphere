@@ -250,7 +250,7 @@ export function createN1Stage({canvas}) {
     // the flames light the pad, the smoke, the tower (only near the ground)
     const burn = st.engines.reduce((a, b) => a + b.k, 0) / 30;
     flameLight.intensity = (night ? 60000 : 16000) * burn * (1 - THREE.MathUtils.smoothstep(h, 400, 4000)) * padK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // ---- the camera
     if (cam.ground) {
       ground.updateMatrixWorld();
@@ -326,7 +326,7 @@ export function createN1Stage({canvas}) {
       u.uLit.value.set(night ? '#6f6760' : '#d9cfc4');
       u.uShade.value.set(night ? '#1d1a18' : '#5b524b');
     }
-    boomLight.visible = boomLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     composer.render();
   };
   const pv = new V3();

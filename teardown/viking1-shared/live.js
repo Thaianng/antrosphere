@@ -311,7 +311,7 @@ export async function runLive() {
     if (tier < TIERS.length - 1) {
       perf.age += dt;
       if (perf.age > 0.6) {
-        perf.sum += dt;
+        perf.sum += Math.min(dt, 0.034); // a one-off stall (a shader, an upload) is not a slow GPU: count it as two frames at most
         perf.n++;
         if (perf.sum >= 0.5 && perf.n >= 6) {
           perf.slow = perf.sum / perf.n > 0.022 ? perf.slow + 1 : 0;

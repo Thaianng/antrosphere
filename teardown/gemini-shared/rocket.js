@@ -135,7 +135,7 @@ export function buildRocket() {
     portJets.forEach((p, i) => p.userData.set(0.8 * fih, 1 + 0.2 * fih, clock + i * 0.21));
     for (const m of nozzleMats) m.emissiveIntensity = 1.2 * Math.max(f.k1, f.k2);
     flameLight.intensity = 5000 * f.k1 * (1 - THREE.MathUtils.smoothstep(h, 200, 2000));
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // the chambers gimbal a little while they steer
     chambers.forEach((c, i) => (c.rotation.x = f.k1 > 0.1 && f.t > 0 ? 1.2 * D2R * Math.sin(clock * 0.9 + i * 1.7) : 0));
     // ---------------- levels

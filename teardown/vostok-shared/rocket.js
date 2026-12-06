@@ -485,9 +485,9 @@ export function buildRocket() {
     for (const m of chamberMats) m.emissiveIntensity = 1.1 * Math.max(kAll, pre * 0.35, f.kE);
     for (const m of tduMats) m.emissiveIntensity = 1.2 * f.kTdu;
     flameLight.intensity = 9000 * Math.max(kAll, pre * 0.06) * (1 - THREE.MathUtils.smoothstep(h, 300, 3000));
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     stageLight.intensity = 60 * spillK;
-    stageLight.visible = spillK > 0.01;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // ---------------- turbopumps, verniers, rudders, steering nozzles
     const spin = (k, i) => 2 * Math.PI * 3 * clock * (k > 0.05 ? 1 : 0) + i;
     engines.core.rotor.rotation.x = spin(f.kCore, 0);

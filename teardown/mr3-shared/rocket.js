@@ -166,7 +166,7 @@ export function buildRocket() {
     a7.scale.y *= 1 + 0.8 * THREE.MathUtils.smoothstep(h, 6000, 50000);
     for (const m of nozzleMats) m.emissiveIntensity = 1.2 * f.kEng;
     flameLight.intensity = 3000 * f.kEng * (1 - THREE.MathUtils.smoothstep(h, 200, 2000));
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // vanes and rudders: small steering motions while the engine burns [E]
     const st = f.kEng > 0.1 && f.t > 0 ? 1 : 0;
     vanes.forEach((v, i) => (v.rotation.y = st * 6 * D2R * Math.sin(clock * 1.3 + i * 1.7)));

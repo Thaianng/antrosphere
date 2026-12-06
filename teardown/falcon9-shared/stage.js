@@ -178,6 +178,9 @@ export function createStage({canvas}) {
     ENV[key] = pm.fromScene(envScene, 0.02).texture;
     return ENV[key];
   };
+  // both now: a PMREM made the first time the camera crossed over stalled that frame ~1 s
+  envFor('under');
+  envFor('above');
   const studioEnv = (() => {
     const env = new THREE.Scene();
     env.background = new THREE.Color('#dfe3e6');
@@ -424,7 +427,7 @@ export function createStage({canvas}) {
     const burn = lit.reduce((a, b) => a + b, 0) / 9;
     const nearK = 1 - THREE.MathUtils.smoothstep(bp.y, 200, 900);
     flameLight.intensity = 26000 * burn * nearK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     smoke.mesh.visible = pad.g.visible;
     if (smoke.mesh.visible) {
       smoke.update(st.smokeT ?? t, camW);

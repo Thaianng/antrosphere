@@ -154,10 +154,13 @@ export function plume(opt) {
 const SMOKE_VERT = /* glsl */ `
   attribute vec4 aPuff; // x,y,z centre, w radius
   attribute vec4 aLook; // opacity, seed, heat (0..1, the fresh orange glow), tint (0..1 toward the brown of NO2)
-  varying vec2 vUv; varying vec4 vLook; varying vec3 vC;
+  varying vec2 vUv; varying vec4 vLook; varying vec3 vC; varying float vNear;
   void main(){
     vUv = uv; vLook = aLook;
     vec4 mv = modelViewMatrix * vec4(aPuff.xyz, 1.0);
+    // a puff the camera sits in or just behind: faded out (it filled the frame with one huge flat shape and
+    // made the GPU shade it full-screen, many layers deep)
+    vNear = smoothstep(0.4 * aPuff.w, 1.6 * aPuff.w, -mv.z);
     // camera-facing quad, rotated by the seed so the puffs never repeat
     float a = aLook.y * 6.2832; mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
     mv.xy += R * (position.xy * aPuff.w * 2.0);
@@ -166,7 +169,7 @@ const SMOKE_VERT = /* glsl */ `
   }`;
 const SMOKE_FRAG = /* glsl */ `
   uniform vec3 uSun; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uHot; uniform vec3 uBrown; uniform vec3 uFlame; uniform float uFlameK; uniform vec3 uFlameDir;
-  varying vec2 vUv; varying vec4 vLook; varying vec3 vC;
+  varying vec2 vUv; varying vec4 vLook; varying vec3 vC; varying float vNear;
   ${NOISE}
   void main(){
     vec2 p = vUv * 2.0 - 1.0;
@@ -175,7 +178,8 @@ const SMOKE_FRAG = /* glsl */ `
     float n2 = vnoise(vec3(p * 5.0, vLook.y * 17.0));
     float n3 = vnoise(vec3(p * 10.0, vLook.y * 9.0));
     float d = length(p) + (n - 0.5) * 0.6 + (n2 - 0.5) * 0.2 + (n3 - 0.5) * 0.07;
-    float a = (1.0 - smoothstep(0.35, 1.0, d)) * vLook.x;
+    if (vNear < 0.004) discard;
+    float a = (1.0 - smoothstep(0.35, 1.0, d)) * vLook.x * vNear;
     if (a < 0.004) discard;
     // light: puffs read as balls, lit from the sun side, the billows give the texture
     vec3 nrm = normalize(vec3(p * 0.9, sqrt(max(0.0, 1.0 - dot(p, p) * 0.8))));

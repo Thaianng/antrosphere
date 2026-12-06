@@ -184,7 +184,7 @@ export function buildRocket() {
     pre.userData.set(f.pre * 0.9, 1, clock);
     for (const m of chamberMats) m.emissiveIntensity = 1.1 * Math.max(f.k, f.pre * 0.6);
     flameLight.intensity = 900 * Math.max(f.k, f.pre * 0.4) * (1 - THREE.MathUtils.smoothstep(h, 200, 1500));
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // ---------------- turbine: the real speed is ~63 rev/s; on screen a readable fraction of it
     rotor.rotation.z = s.pumpAngle ?? 0;
     // ---------------- jet vanes (II/IV pitch, I/III yaw) and the air rudders with them

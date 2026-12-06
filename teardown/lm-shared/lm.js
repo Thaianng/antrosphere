@@ -300,8 +300,8 @@ export function buildCraft() {
     // ---------------- the quarter cut, per group, carried to world space
     const sec = s.section ?? 0;
     const cut = sec > 0.001;
-    cabLight.intensity = 5 * sec;
-    cabLight.visible = cut;
+    cabLight.intensity = cut ? 5 * sec : 0;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     for (const [k, z0] of Object.entries(GROUPS_CUT)) {
       if (z0 === null) continue;
       const g = G[k];

@@ -69,7 +69,9 @@ void main(){
   float below = e + dip;
   vec3 sea = mix(vec3(0.16, 0.22, 0.28), vec3(0.20, 0.30, 0.38), day) * mix(0.55, 1.0, day);
   sea += vec3(1.0, 0.6, 0.3) * pow(max(dot(reflect(d, vec3(0, 1, 0)), uSun), 0.0), 60.0) * 0.6 * step(-0.02, uSunEl);
-  vec3 ground = mix(hor, sea, smoothstep(0.0, 0.25 + 0.4 * (1.0 - dens), -below));
+  // the haze hugs the horizon: a wide band seen from the ground, a thin one from high up (the air column below a
+  // high camera is short except toward the limb) — widening it with height turned the whole Earth pale [M] look
+  vec3 ground = mix(hor, sea, smoothstep(0.0, 0.03 + 0.22 * dens, -below));
   vec3 col = below >= 0.0 ? sky : ground;
   // night
   vec3 nsky = vec3(0.004, 0.006, 0.012) + vec3(0.03, 0.06, 0.12) * exp(-max(below, 0.0) * 25.0) * step(0.0, below);
@@ -185,6 +187,15 @@ export function createStage({canvas}) {
     ENV[key] = pm.fromScene(envScene, 0.02).texture;
     return ENV[key];
   };
+  const envSet = (envKey) => (u) => {
+    u.uSun.value.copy(sunDir(envKey === 'dawn' ? -1.0 : 0.6, 98.6));
+    u.uSunEl.value = envKey === 'dawn' ? -1.0 : 0.6;
+    u.uH.value = 0;
+    u.uNight.value = envKey === 'night' ? 1 : 0;
+    u.uStudio.value = 0;
+  };
+  // all three now: a PMREM made the first time the tour reached night or sunrise stalled that frame ~1.3 s
+  for (const k of ['dawn', 'sunrise', 'night']) envFor(k, envSet(k));
   const studioEnv = (() => {
     const env = new THREE.Scene();
     env.background = new THREE.Color('#dfe3e6');
@@ -308,13 +319,7 @@ export function createStage({canvas}) {
     domeU.uNight.value = night;
     // the environment for the steel
     const envKey = studioK > 0.5 ? 'studio' : night ? 'night' : t < 110 ? 'dawn' : 'sunrise';
-    scene.environment = envKey === 'studio' ? studioEnv : envFor(envKey, (u) => {
-      u.uSun.value.copy(sunDir(envKey === 'dawn' ? -1.0 : 0.6, 98.6));
-      u.uSunEl.value = envKey === 'dawn' ? -1.0 : 0.6;
-      u.uH.value = 0;
-      u.uNight.value = envKey === 'night' ? 1 : 0;
-      u.uStudio.value = 0;
-    });
+    scene.environment = envKey === 'studio' ? studioEnv : envFor(envKey, envSet(envKey));
     scene.environmentIntensity = envKey === 'studio' ? 0.9 : envKey === 'night' ? 0.5 : 1.0;
     // lights
     if (studioK > 0.5) {
@@ -386,9 +391,9 @@ export function createStage({canvas}) {
     const burn = (3 * bb[0] + 10 * bb[1] + 20 * bb[2]) / 33;
     const nearK = st.world === 'pad' ? 1 - THREE.MathUtils.smoothstep(bp.y, 400, 1600) : 0;
     flameLight.intensity = 60000 * burn * nearK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     shipLight.intensity = st.world === 'ocean' ? 25000 * st.veh.s.rings[0] : 0;
-    shipLight.visible = shipLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     // the smoke and the deluge
     const deflY = PAD.deflector.y;
     if (smoke.mesh.visible) {

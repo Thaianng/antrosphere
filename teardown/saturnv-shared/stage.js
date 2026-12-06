@@ -199,7 +199,7 @@ export function createSaturnStage({canvas}) {
     const b = st.burn ?? {};
     const burn = ((b.f1c ?? 0) + 2 * (b.f1a ?? 0) + 2 * (b.f1b ?? 0)) / 5;
     flameLight.intensity = 9000 * burn * padK;
-    flameLight.visible = flameLight.intensity > 1;
+    // the light stays in the scene at intensity 0: toggling its visibility changes the light count and recompiles every material (1-4 s freeze)
     aimSun(cam.tx, cam.ty, cam.tz, cam.d * 0.42, padK > 0.5 && h < 300 ? 160 : 70);
     // GTAO's normal pass has to cut where the section cuts, or the cut half comes back as a pale ghost
     gtao.normalMaterial.clippingPlanes = (st.section ?? 0) > 0.001 ? [rocket.section] : null;

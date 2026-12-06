@@ -75,16 +75,31 @@ export function buildSite() {
     anchors[k] = o;
   };
   const scrub = canvasTex(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#5f6644';
+    // Cape scrub seen from a pad: sand showing through dry grass, saw-palmetto clumps with their shadows, a few
+    // darker wet hollows; patches at three sizes so it still reads as ground from far away (one flat green before)
+    g.fillStyle = '#6a6c48';
     g.fillRect(0, 0, w, h);
     const r = seeded(5);
-    for (let i = 0; i < 9000; i++) {
-      const v = r();
-      g.fillStyle = v < 0.45 ? `rgba(70,86,46,${0.3 + r() * 0.4})` : v < 0.75 ? `rgba(140,138,98,${0.2 + r() * 0.3})` : `rgba(48,58,34,${0.3 + r() * 0.4})`;
-      const s = 2 + r() * 10;
-      g.beginPath();
-      g.arc(r() * w, r() * h, s, 0, 7);
-      g.fill();
+    const blob = (x, y, s, col) => {
+      g.fillStyle = col;
+      for (const [dx, dy] of [[0, 0], [w, 0], [0, h], [w, h], [-w, 0], [0, -h], [-w, -h], [w, -h], [-w, h]]) {
+        g.beginPath();
+        g.arc(x + dx, y + dy, s, 0, 7);
+        g.fill();
+      }
+    };
+    for (let i = 0; i < 70; i++) blob(r() * w, r() * h, 40 + r() * 110, r() < 0.55 ? `rgba(168,154,112,${0.25 + r() * 0.25})` : `rgba(58,72,40,${0.25 + r() * 0.3})`);
+    for (let i = 0; i < 900; i++) blob(r() * w, r() * h, 6 + r() * 16, r() < 0.4 ? `rgba(184,170,126,${0.3 + r() * 0.3})` : `rgba(122,118,78,${0.3 + r() * 0.3})`);
+    for (let i = 0; i < 2600; i++) {
+      const x = r() * w;
+      const y = r() * h;
+      const s = 3 + r() * 9;
+      blob(x + s * 0.5, y + s * 0.4, s * 1.05, 'rgba(22,28,16,0.45)');
+      blob(x, y, s, r() < 0.6 ? `rgba(62,84,40,${0.6 + r() * 0.35})` : `rgba(88,104,52,${0.6 + r() * 0.35})`);
+    }
+    for (let i = 0; i < 6000; i++) {
+      g.fillStyle = r() < 0.5 ? 'rgba(200,190,150,0.35)' : 'rgba(40,48,28,0.35)';
+      g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
     }
   }, 60);
   const concrete = canvasTex(512, 512, (g, w, h) => {
