@@ -163,6 +163,33 @@
    ]
   },
   {
+   "slug": "viking-1-orbiter",
+   "src": "vikingorb-live",
+   "thumb": "vikingorb",
+   "kind": "probe",
+   "year": 1976,
+   "name": "Viking 1 Orbiter",
+   "vi": "Tàu quỹ đạo dẫn đường cho tàu đổ bộ đầu tiên của Mỹ: đốt 37 phút 36 giây để vào quỹ đạo Sao Hỏa ngày 19/6/1976, chụp bãi đáp Chryse từng khung một, thả tàu đổ bộ 20/7 ở độ cao ~18.000 km rồi tiếp sóng UHF suốt lúc nó hạ xuống; chụp \"Khuôn mặt\" Cydonia (35A72) và bay cách Phobos 88 km, phục vụ hơn 4 năm thay vì 90 ngày.",
+   "en": "The orbiter that guided America's first Mars lander: a 37 min 36 s burn into Mars orbit on 19 June 1976, the Chryse site mapped frame by frame, the lander released on 20 July from ~18,000 km and relayed on UHF all the way down; the Cydonia \"Face\" frame 35A72 and an 88 km pass of Phobos, over 4 years of service instead of 90 days.",
+   "stats": [
+    [
+     "37:36",
+     "Đốt vào quỹ đạo",
+     "Insertion burn"
+    ],
+    [
+     "20/07/1976",
+     "Thả tàu đổ bộ",
+     "Lander released"
+    ],
+    [
+     "4 năm",
+     "Phục vụ (thiết kế 90 ngày)",
+     "Service (90 days planned)"
+    ]
+   ]
+  },
+  {
    "slug": "magellan",
    "src": "mgn-live",
    "thumb": "mgn",
