@@ -86,6 +86,13 @@ Chuyển cảnh đẹp không vá được mạch truyện đứt. Sửa câu ch
 
 Đồ họa là thế mạnh của kênh: ở **mỗi nhịp kể**, hỏi "cảnh này có thể ấn tượng hơn không?" rồi làm. Cho người xem **thấy cơ chế thật** thay vì nói suông, ví dụ HS-01: vòng tròn phóng to trên Trái Đất → ăng ten Goldstone ngước lên trời phát lệnh → xung bay qua các hành tinh → rơi đúng vào chảo Voyager, chảo lóe sáng.
 - Vòng tròn phóng to (kính lúp): nối vĩ mô và vi mô trong cùng khung; render camera thứ hai vào `insetRT`, ghép trong post trước tone map (`View.inset`).
+- **Màu sáng và rực**, áp dụng cho mọi video mới từ 07/12. Bạn dặn: "tone màu tối, thực tế như hiện tại thì sợ người ta bỏ qua hết". Trên bảng tin, khung gần đen trông như khung trống.
+  - **Không khung tối:** không để khung nào phần lớn là đen. Nền vũ trụ nâng lên xanh navy hoặc tím thẫm, có tinh vân hoặc dải Ngân Hà màu phía sau chủ thể.
+  - **Chủ thể:** hành tinh và tàu màu ấm, rực hơn; luôn xoay mặt được chiếu sáng về phía máy.
+  - **Chỉnh màu cuối:** tăng phơi sáng, độ tương phản và độ bão hoà. Thẻ chữ và nhãn dùng màu nhấn sáng.
+  - **Ảnh tư liệu đen trắng:** đặt trên nền màu, không để cả khung xám.
+  - **Kiểm tra:** soi độ sáng 3 giây đầu của mỗi Reel và ảnh bìa trước khi gửi duyệt.
+  - **Vật lý vẫn phải đúng:** vị trí, tỉ lệ và sự kiện giữ nguyên, phần chỉnh màu chỉ là lớp nghệ thuật. Màu đẩy xa màu thật thì ghi nhỏ "màu tăng cường".
 
 - **Vòng nâng cấp đồ họa (look-dev) trước khi render, bắt buộc**: mỗi vật chính (tàu, vệ tinh, tiểu hành tinh, hành tinh) render cận cảnh đặt cạnh **ảnh thật/ảnh chính thức** rồi sửa tới khi đứng cạnh được. Hình khối hộp trơn = chưa xong (bài học HS-02: bạn chê tàu "xấu", đá "tròn mịn như thiên thạch").
   - **Ảnh thật trước hình vẽ tay**: thiên hà/tinh vân dùng ảnh Hubble/Webb (ESA/Hubble, ESA/Webb CC BY 4.0, ghi credit nhỏ trên hình + `claims.json`) và hạt/tinh vân có sẵn trong Antrosphere (`src/galaxy.ts`: `spiralGalaxy` Ngân Hà có dải bụi; `public/nebulae` M16 3D). R-003: mở bằng HUDF đúng cỡ thật (~2,6′) rồi zoom lùi log ra bầu trời; thiên hà nền = các thiên hà cắt từ HUDF (atlas, bỏ ô dính sao có gai). Ảnh nền trời 8k vỡ ô khi fov < ~15° → tắt dần nó trong lúc zoom hẹp.
