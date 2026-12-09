@@ -299,6 +299,8 @@ Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một 
    - **Hình khi chèn:** không giữ khung phim đứng nếu khung đó có thẻ ngày/chữ của phim (ra chữ ma, ba khối chữ). Dùng ảnh gốc của người nói.
    - **Sau khi chèn:** dời mốc chương theo `archive-map.json`, thêm dòng "Tư liệu âm thanh" ghi đúng nguồn của tập, in lại logo bản FB. Gửi bạn một file gộp mọi chỗ chèn ±6 s để duyệt.
    - **Phim đã hẹn trên YouTube:** không thay được file, nên đăng bản mới trước rồi mới xoá bản cũ, giữ tiêu đề, thẻ và publishAt.
+10. **Bản tiếng Anh trên YouTube (từ 09/12):** mọi video mới lên kèm tiêu đề, mô tả tiếng Anh (`localizations.en`, giữ `defaultLanguage` vi) và phim dài kèm phụ đề tiếng Anh dịch từ SRT gốc (giữ nguyên mốc giờ; "Biển Đông" = "the East Sea"; Hoàng Sa (Paracel), Trường Sa (Spratly)). Đẩy bằng `scripts/yt_en_apply.py`. Hạn mức API 10.000/ngày, làm mới 15:00 giờ VN: `videos.update` 50, `captions.insert` 400, `captions.list` 50 mỗi video, nên đừng liệt kê phụ đề cả kênh.
+   - **Lồng tiếng Anh:** `scripts/dub_en.py <en.srt> <dir> <giây> [--plan]` đọc theo câu, đặt đúng mốc câu Việt, tua tối đa 1,15×; câu nào trễ > 1 s thì viết gọn trong `<dir>/override.json` (phụ đề giữ nguyên), rồi `scripts/dub_mix_en.py` trộn nhạc như bản gốc ra file âm thanh để bạn tải vào Studio (API không thêm được bản âm thanh). Tiếng Anh dài hơn tiếng Việt khoảng 1/3 ở đoạn nhiều số: chạy `--plan` rồi viết gọn trước khi tốn ký tự. Phim cũ dùng giọng gốc của phim (Jessica đọc tiếng Anh tự nhiên); dùng key 2, không dùng key trả theo lượng dùng.
 
 ## Giữ skill sống
 
