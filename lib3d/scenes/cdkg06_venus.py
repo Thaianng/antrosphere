@@ -419,8 +419,10 @@ def pose(T):
         c = Vector((d * math.sin(a), d * math.cos(a), 0)); c.z = ground_z(c.x, c.y) + 0.9
         aim(c, tgt); cd.lens = 18 + 8 * ease((u - 7) / 13)
     elif SHOT == 'V7_SINK':               # high above the plain, slow fall through the dense air (marble in honey)
-        z = g0 + 60.0 - 1.2 * u; hang(Vector((0, 0, z)), 0.07, u)
-        a = math.radians(140 + 3 * u); aim(Vector((6.5 * math.sin(a), 6.5 * math.cos(a), z + 0.6)), Vector((0, 0, z + 1.9))); cd.lens = 28
+        # near-level camera that barely sinks: the capsule drifts down through the frame past the hazy horizon
+        z = g0 + 60.0 - 1.4 * u; hang(Vector((0, 0, z)), 0.07, u)
+        a = math.radians(140 + 3 * u); cz = g0 + 55.5 - 0.3 * u
+        aim(Vector((8.5 * math.sin(a), 8.5 * math.cos(a), cz)), Vector((0, 0, 0.7 * (z + 1.2) + 0.3 * cz))); cd.lens = 24
     elif SHOT == 'WIDE':
         aim(Vector((9.0, -6.0, g0 + 1.6)), Vector((0, 0, g0 + 0.7))); cd.lens = 30
 
