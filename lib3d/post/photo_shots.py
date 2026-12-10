@@ -6,12 +6,13 @@ A shot list is a JSON file: [{"t0":..,"t1":.., "layers":[{"img":path,"box":[x,y,
 "labels":[[t0,t1,text,x,y,anchor]], "chapter":[t0,t1,"CHƯƠNG 5","Cú lật…"], "whip_in":0.3, "whip_out":0.4}]
 A layer may instead be a frame sequence: {"vid":"dir/n%05d.png","vt0":32.4,"at":415.1,"aspect":1.333,"trim":6} (see vframe).
 
-    python lib3d/post/photo_shots.py shots.json out_dir --font F.ttf [--fps 24] [--res 1920 1080]"""
+    python lib3d/post/photo_shots.py shots.json out_dir --font F.ttf [--fps 24] [--res 1920 1080] [--shard k/n]"""
 import os, json, argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 ap = argparse.ArgumentParser(); ap.add_argument('shots'); ap.add_argument('dst'); ap.add_argument('--font', required=True)
 ap.add_argument('--fps', type=int, default=24); ap.add_argument('--res', type=int, nargs=2, default=[1920, 1080]); ap.add_argument('--at', type=float, nargs='+', help='only these film times (test stills t<T>.png)')
+ap.add_argument('--shard', default='0/1', help='k/n: render only frames with i %% n == k (run n processes in parallel)')
 a = ap.parse_args(); W, H = a.res; SS = 2
 CYAN = (120, 215, 255)
 def font(px, wt=600):
@@ -33,8 +34,9 @@ def load(p):
 _T = [0.0]
 def vframe(L):
     """a layer from a frame sequence (archive film): 'vid' = printf pattern (1-based), 'vt0' = clip seconds at 'at',
-    'vfps' = sequence rate, 'aspect' = display aspect for non-square pixels, 'trim' = px cut from each edge."""
-    k = int(round((L['vt0'] + (_T[0] - L['at'])) * L.get('vfps', 24))) + 1
+    'vfps' = sequence rate, 'rate' = playback speed (0.5 = half speed), 'aspect' = display aspect for non-square pixels,
+    'trim' = px cut from each edge."""
+    k = int(round((L['vt0'] + (_T[0] - L['at']) * L.get('rate', 1.0)) * L.get('vfps', 24))) + 1
     k = max(1, k)
     while k > 1 and not os.path.exists(L['vid'] % k): k -= 1                 # past the end: hold the last frame
     im = Image.open(L['vid'] % k).convert('RGB'); t = L.get('trim', 0)
@@ -105,10 +107,12 @@ def frame(sh, T):
     return img.convert('RGB')
 
 os.makedirs(a.dst, exist_ok=True); i = 0
+_SK, _SN = map(int, a.shard.split('/'))
 shots = json.load(open(a.shots, encoding='utf-8'))
 T0 = shots[0]['t0']; N = int(round((shots[-1]['t1'] - T0) * a.fps))
 for i, T in (enumerate(a.at) if a.at else ((i, T0 + i / a.fps) for i in range(N))):
     out = os.path.join(a.dst, f't{T:.2f}.png' if a.at else f'f{i:04d}.png')
+    if not a.at and i % _SN != _SK: continue
     if os.path.exists(out): continue
     sh = next((s for s in shots if s['t0'] <= T < s['t1']), shots[-1]); _T[0] = T
     frame(sh, T).save(out)
