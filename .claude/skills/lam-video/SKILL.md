@@ -237,6 +237,12 @@ Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một 
 - Hào quang billboard cạnh vật bị cắt mở (`sun.cut`): đặt billboard **phía sau** cả vật theo hướng máy và nhân cỡ theo khoảng cách để giữ cỡ biểu kiến. Để nó xuyên tâm thì phủ lên nửa mặt cắt thành hình tam giác sáng (R-040). Muốn khe ở rìa mặt cắt không lộ nền, lấp đúng tới bán kính biểu kiến `R·k/√(k²−R²)`; lấp rộng hơn sẽ thành vòng sáng phẳng.
 - Đường sóng âm trong sao: dùng Bézier bậc hai giữa hai điểm trên bề mặt, điểm quay vòng sâu hơn dây cung. Nội suy bán kính theo góc ra đường gãy như dây thép.
 - **Dừng render trước khi sửa `src/`** (mỗi đoạn tải trang mới → phim lệch nhau).
+- **Tăng tốc render three.js** (theo video-skills 0.1.19–0.1.23; với Blender Cycles thì không áp dụng).
+  - **Đo trước khi sửa:** bật một cờ môi trường ghi thời gian từng bước trong một khung: vẽ HUD, upload texture, vẽ cảnh, post-process, đọc pixel. Chen `gl.finish()` giữa các bước để số đo đúng.
+  - **Upload texture thường là phần tốn nhất.** HUD 1920×1080 vẽ lại mỗi khung: đặt `texture.flipY=false` rồi lật UV của quad (`v → 1−v`). Chrome lật canvas từng hàng khi upload, nên bỏ lật tiết kiệm 30–40% thời gian upload. Chỉ đặt `needsUpdate` khi HUD thật sự đổi. Ảnh hoặc khung phim dùng làm texture thì upload ở cỡ ~0,9× cỡ hiện trên màn hình.
+  - **Kiểm thứ chạy lại mỗi khung:** object hoặc hàm tạo mới mỗi lần render mà nằm trong dependency sẽ làm geometry dựng và upload lại mỗi khung. Geometry thủ tục nặng thì cache một lần theo biến thể.
+  - **Canvas 2D:** giữ cờ `--disable-accelerated-2d-canvas` (canvas trên CPU, giống `willReadFrequently`). Canvas 2D chạy GPU làm mỗi khung phải chờ đồng bộ GPU lúc đọc.
+  - **Thuê vast chạy WebGL:** container phải có `NVIDIA_DRIVER_CAPABILITIES=all`, thiếu thì Chrome rơi về WebGL phần mềm, chậm 10–50×. Chụp thử một khung có đo giờ trước khi render cả phim. Một GPU chạy tối đa 3 tiến trình, kèm bắt mất context và kiểm từng đoạn.
 - Sửa sau render: chỉ xoá `.mp4` + `.done` của các khúc chứa khung đổi rồi chạy lại `render-all.sh` (TT-05: 7/39 khúc). Tính khung từ thời gian từ trong `scene-words.json`.
 - Mô phỏng/kiểm vật lý: kiểm bảo toàn (khối lượng, động lượng) trước khi đưa lên hình; tua nhanh thì mọi chuyển động trong khung cùng một hệ số, không để Trăng quay nhanh mà quỹ đạo vẫn chậm trừ khi ghi chú.
 - `cue()` so khớp **không dấu**: "những hạt" và "nhưng hạt" trùng nhau → cue trả về chỗ nói đầu tiên, cảnh chạy sai giờ (R-005). Chọn cụm 3–4 từ chỉ xuất hiện một lần. Kiểu C hay mắc: "đáp án ở cuối" ở câu mở trùng "Đáp án:" ở câu kết, thẻ đáp án bật ở giây 10 (R-052) → cue bằng "Đáp án bóng lệch".
@@ -301,6 +307,14 @@ Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một 
    - **Phim đã hẹn trên YouTube:** không thay được file, nên đăng bản mới trước rồi mới xoá bản cũ, giữ tiêu đề, thẻ và publishAt.
 10. **Bản tiếng Anh trên YouTube (từ 09/12):** mọi video mới lên kèm tiêu đề, mô tả tiếng Anh (`localizations.en`, giữ `defaultLanguage` vi) và phim dài kèm phụ đề tiếng Anh dịch từ SRT gốc (giữ nguyên mốc giờ; "Biển Đông" = "the East Sea"; Hoàng Sa (Paracel), Trường Sa (Spratly)). Đẩy bằng `scripts/yt_en_apply.py`. Hạn mức API 10.000/ngày, làm mới 15:00 giờ VN: `videos.update` 50, `captions.insert` 400, `captions.list` 50 mỗi video, nên đừng liệt kê phụ đề cả kênh.
    - **Lồng tiếng Anh:** `scripts/dub_en.py <en.srt> <dir> <giây> [--plan]` đọc theo câu, đặt đúng mốc câu Việt, tua tối đa 1,15×; câu nào trễ > 1 s thì viết gọn trong `<dir>/override.json` (phụ đề giữ nguyên), rồi `scripts/dub_mix_en.py` trộn nhạc như bản gốc ra file âm thanh để bạn tải vào Studio (API không thêm được bản âm thanh). Tiếng Anh dài hơn tiếng Việt khoảng 1/3 ở đoạn nhiều số: chạy `--plan` rồi viết gọn trước khi tốn ký tự. Phim cũ dùng giọng gốc của phim (Jessica đọc tiếng Anh tự nhiên); dùng key 2, không dùng key trả theo lượng dùng.
+
+11. **Quét từng khung bằng máy (video-skills 0.1.23, áp dụng từ CDKG-05):** chạy trên mọi đoạn render rồi trên bản ghép.
+   - `bash video-skills/skills/video-render-qc/scripts/flat-centre.sh out/picture.mp4` tìm khung có phần giữa phẳng một màu (canvas WebGL mất context, ảnh Blender trắng hay đen, trong khi logo và HUD vẫn vẽ đè nên ảnh tổng duyệt bỏ sót).
+   - `python -I video-skills/skills/video-render-qc/scripts/motion-qc.py out/picture.mp4 <thư-mục> --every 2 --timeline timeline.json` báo CUT, POP, FREEZE, TORN, DARK. Phim tư liệu có ảnh tĩnh nên FREEZE là bình thường; mọi TORN và DARK không nằm ở đầu cảnh thì xem ba khung quanh nó.
+   - **Với render three.js:**
+     - Khung đầu của một đoạn render GPU có thể bị nhạt: thay bằng bản sao khung thứ hai.
+     - Ghép lại một đoạn đã sửa thì encode cùng thông số với các đoạn khác và thêm `-video_track_timescale 90000`; lệch timescale làm `concat` đứng hình hoặc lệch khung.
+     - Bắt `webglcontextlost` trên canvas renderer rồi ném lỗi, để đoạn đó hỏng hẳn và `render-all.sh` render lại, thay vì ghi ra cả loạt khung đen hoặc trắng.
 
 ## Giữ skill sống
 
