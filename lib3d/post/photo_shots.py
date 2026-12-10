@@ -43,6 +43,15 @@ def vframe(L):
     if t: im = im.crop((t, t, im.width - t, im.height - t))
     if L.get('aspect'): im = im.resize((int(im.height * L['aspect']), im.height), Image.BICUBIC)
     return im
+def grade(im, g):
+    """'grade': {'curve': [[x,y],...] tone curve 0-1 (S-curve = contrast), 'sat': saturation x, 'rgb': per-channel gain}"""
+    a = np.asarray(im.convert('RGB'), dtype=np.float32) / 255
+    if g.get('curve'):
+        xs, ys = zip(*g['curve']); a = np.interp(a, xs, ys)
+    if g.get('sat', 1.0) != 1.0:
+        y = (a * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True); a = y + (a - y) * g['sat']
+    if g.get('rgb'): a = a * np.array(g['rgb'], dtype=np.float32)
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
 def layer(canvas, L, u):
     im = vframe(L) if 'vid' in L else load(L['img']); bx, by, bw, bh = L.get('box', [0, 0, W, H])
     z = L.get('z0', 1.0) + (L.get('z1', L.get('z0', 1.0)) - L.get('z0', 1.0)) * ss(u)
@@ -60,6 +69,7 @@ def layer(canvas, L, u):
     if fit != 'contain': x0 = min(max(x0, 0), iw - vw); y0 = min(max(y0, 0), ih - vh)
     crop = im.transform((bw, bh), Image.AFFINE, (vw / bw, 0, x0, 0, vh / bh, y0), resample=Image.BICUBIC, fillcolor=None)
     if L.get('dim'): crop = Image.eval(crop, lambda v, k=L['dim']: int(v * k))   # 'dim': darken this layer (0-1)
+    if L.get('grade'): crop = grade(crop, L['grade'])
     if fit == 'contain':                                        # only the photo itself, not the black padding
         m = Image.new('L', im.size, 255).transform((bw, bh), Image.AFFINE, (vw / bw, 0, x0, 0, vh / bh, y0), resample=Image.BILINEAR, fillcolor=0)
         canvas.paste(crop, (bx, by), m)
