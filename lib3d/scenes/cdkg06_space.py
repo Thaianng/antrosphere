@@ -24,13 +24,15 @@ GLB = os.path.join(ROOT, 'out', 'glb'); MOD = os.path.join(ROOT, 'public', 'mode
 FRAMES = json.load(open(arg('--frames', cast=str))) if '--frames' in argv else [{'T': arg('--t', default=0.0), 'out': arg('--out', default='cdkg06s.png', cast=str)}]
 RES = arg('--res', 2, [1920, 1080], int); SPP = arg('--spp', default=64, cast=int)
 KM = 10.0            # scene metres per km for planets and their distances (1/100 scale)
-EV = {'VENUS_SPACE': -0.6, 'MARINER2': -0.6, 'MARINER4': 0.0, 'VENUS_APP': 0.7, 'M3_ARR': -0.2, 'M9_ORBIT': -0.1, 'VOY_NEP': 1.4, 'PLANETS': -0.3}
+EV = {'VENUS_SPACE': -0.6, 'MARINER2': -0.6, 'MARINER4': 0.0, 'VENUS_APP': 0.1, 'M3_ARR': -0.2, 'M9_ORBIT': -0.1, 'VOY_NEP': 0.7, 'PLANETS': -0.3}
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU'
 sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
 sc.render.resolution_x, sc.render.resolution_y = RES; sc.render.resolution_percentage = 100; sc.render.fps = 24
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; sc.view_settings.exposure = arg('--ev', default=EV.get(SHOT, 0.0))
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; # brighter-than-real look (channel style, 11/12): exposure lift, a neutral fill on the dark sides, brighter stars
+BRIGHT = arg('--bright', default=0.6); FILL = arg('--fill', default=0.3); STARS = arg('--stars', default=2.2)
+sc.view_settings.exposure = arg('--ev', default=EV.get(SHOT, 0.0) + BRIGHT)
 cd = bpy.data.cameras.new('Cam'); cd.sensor_width = 36; cd.clip_start = 0.05; cd.clip_end = 5e7
 cam = bpy.data.objects.new('Cam', cd); sc.collection.objects.link(cam); sc.camera = cam
 
@@ -65,10 +67,10 @@ def world(strength=0.05):
     ev.image = bpy.data.images.load(os.path.join(TEX, '8k_stars_milky_way.webp'), check_existing=True)
     wn.links.new(tc.outputs['Generated'], ev.inputs['Vector'])
     gm = wn.nodes.new('ShaderNodeGamma'); gm.inputs['Gamma'].default_value = 1.6; wn.links.new(ev.outputs['Color'], gm.inputs['Color'])
-    bg = wn.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = strength; wn.links.new(gm.outputs[0], bg.inputs['Color'])
+    bg = wn.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = strength * STARS; wn.links.new(gm.outputs[0], bg.inputs['Color'])
     # craft get a faint neutral fill (planet shine is added per shot with an area light)
     lp = wn.nodes.new('ShaderNodeLightPath'); mix = wn.nodes.new('ShaderNodeMixShader'); fill = wn.nodes.new('ShaderNodeBackground')
-    fill.inputs['Color'].default_value = (0.5, 0.52, 0.6, 1); fill.inputs['Strength'].default_value = 0.04
+    fill.inputs['Color'].default_value = (0.5, 0.52, 0.6, 1); fill.inputs['Strength'].default_value = FILL
     wn.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0]); wn.links.new(fill.outputs[0], mix.inputs[1]); wn.links.new(bg.outputs[0], mix.inputs[2])
     o = wn.nodes.new('ShaderNodeOutputWorld'); wn.links.new(mix.outputs[0], o.inputs['Surface'])
 
@@ -103,7 +105,7 @@ def planet(name, tex, R_km, center, spin=0.0, rim=(0.9, 0.8, 0.6), rim_k=1.0, du
         g.inputs[7].default_value = (gain, gain, gain, 1); L.new(col, g.inputs[6]); col = g.outputs[2]
     if dust > 0:   # 1971 global storm: a near-uniform ochre veil, a hint of the albedo map, the four Tharsis summits stay dark
         dm = N.new('ShaderNodeMix'); dm.data_type = 'RGBA'; dm.inputs['Factor'].default_value = dust
-        dm.inputs[7].default_value = (0.86, 0.48, 0.24, 1); L.new(col, dm.inputs[6]); col = dm.outputs[2]
+        dm.inputs[7].default_value = (0.78, 0.36, 0.15, 1); L.new(col, dm.inputs[6]); col = dm.outputs[2]
         if volcano:
             acc = None
             for lon, lat, r in ((-133.8, 18.65, 4.0), (-120.1, -8.26, 2.4), (-113.0, 1.48, 2.0), (-104.5, 11.92, 2.0)):
@@ -188,13 +190,13 @@ S = {}
 if SHOT == 'VENUS_SPACE':           # a Venera-class craft (Venera 7 stack; bus = Venera 4 analogue) heading for a huge Venus
     SUN_DIR = Vector((-0.8, -0.2, 0.35)).normalized()
     world(0.06); sun(4.0)
-    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((9e3, 18.5e3 * KM, -2.5e3 * KM)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.5, sat=1.0)
+    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((9e3, 18.5e3 * KM, -2.5e3 * KM)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.45, sat=1.12)
     C, size, piv = craft(os.path.join(GLB, 'venera7.glb'))
     planet_shine((1.0, 0.85, 0.6), 400, (60, 300, -80), 120)
 elif SHOT == 'MARINER2':            # 14 Dec 1962: Mariner 2 passes 34 773 km from Venus' centre (Venus ~20 deg across)
     SUN_DIR = Vector((-0.9, 0.25, 0.3)).normalized()
     world(0.06); sun(4.2)
-    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((0, 34773 * KM, 0)), spin=2.2, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.5, sat=1.0)
+    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((0, 34773 * KM, 0)), spin=2.2, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.45, sat=1.12)
     C, size, piv = craft(os.path.join(MOD, 'mariner2.glb'))
     planet_shine((1.0, 0.85, 0.6), 250, (0, 200, 0), 120)
 elif SHOT == 'MARINER4':            # 15 Jul 1965: Mariner 4 nears Mars (closest 9 846 km above the surface)
@@ -204,11 +206,11 @@ elif SHOT == 'MARINER4':            # 15 Jul 1965: Mariner 4 nears Mars (closest
     C, size, piv = craft(os.path.join(GLB, 'mariner4.glb'))
     planet_shine((1.0, 0.6, 0.4), 150, (0, 200, -30), 120)
 elif SHOT == 'VENUS_APP':           # the early Venera probes died on the way: the craft drifts, tumbling, Venus a small crescent ahead
-    SUN_DIR = Vector((0.3, 0.9, 0.3)).normalized()      # Sun behind Venus as seen from the craft -> thin crescent
-    world(0.08); sun(4.0)
-    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((0, 70000 * KM, 2500 * KM)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=2.0, gain=1.5, sat=1.0)
+    SUN_DIR = Vector((-0.85, 0.4, 0.35)).normalized()   # Sun to the left and a little behind: Venus a fat crescent, the craft side-lit
+    world(0.08); sun(4.5)
+    P = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((0, 70000 * KM, 2500 * KM)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=2.0, gain=1.45, sat=1.12)
     C, size, piv = craft(os.path.join(GLB, 'venera7.glb'))
-    planet_shine((0.8, 0.85, 1.0), 80, (-40, -60, 30), 80)
+    planet_shine((1.0, 0.85, 0.6), 160, (20, 200, 20), 120)
 elif SHOT == 'M3_ARR':              # Nov-Dec 1971: Mars 2/3 arrive at a planet hidden by its global dust storm
     SUN_DIR = Vector((-0.7, -0.5, 0.45)).normalized()
     world(0.06); sun(5.0)
@@ -219,7 +221,7 @@ elif SHOT == 'M9_ORBIT':            # 14 Nov 1971: Mariner 9 in orbit; only the 
     SUN_DIR = Vector((-0.65, -0.45, 0.6)).normalized()
     world(0.06); sun(5.0)
     # Tharsis (lon ~ -115, lat ~ 5) turned toward the camera (-y side seen from the craft looking +y, down)
-    P = planet('Mars', '8k_mars.webp', R_MAR, Vector((0, 4500 * KM, -7800 * KM)), spin=0.0, rim=(1.0, 0.65, 0.4), rim_k=0.8, dust=0.8, volcano=True, gain=1.1, sat=1.2)
+    P = planet('Mars', '8k_mars.webp', R_MAR, Vector((0, 7000 * KM, -5600 * KM)), spin=0.0, rim=(1.0, 0.65, 0.4), rim_k=0.8, dust=0.8, volcano=True, gain=1.1, sat=1.2)
     C, size, piv = craft(os.path.join(MOD, 'mariner9.glb'))
     planet_shine((1.0, 0.6, 0.4), 220, (0, 60, -150), 160)
 elif SHOT == 'VOY_NEP':             # Aug 1989: Voyager 2 leaves Neptune (Sun 30 AU away: light ~1/900 of Earth's -> exposure up)
@@ -231,7 +233,7 @@ elif SHOT == 'VOY_NEP':             # Aug 1989: Voyager 2 leaves Neptune (Sun 30
 elif SHOT == 'PLANETS':             # Venus (left) and Mars (right), true relative size, side by side (minh hoạ)
     SUN_DIR = Vector((-0.55, -0.75, 0.35)).normalized()
     world(0.07); sun(4.5)
-    PV = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((-8000 * KM, 32000 * KM, 0)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.5, sat=1.0)
+    PV = planet('Venus', '4k_venus_atmosphere.webp', R_VEN, Vector((-8000 * KM, 32000 * KM, 0)), spin=1.0, rim=(1.0, 0.85, 0.55), rim_k=1.2, gain=1.45, sat=1.12)
     PM = planet('Mars', '8k_mars.webp', R_MAR, Vector((7600 * KM, 32000 * KM, -600 * KM)), spin=math.radians(110), rim=(1.0, 0.65, 0.4), rim_k=0.6, gain=1.2)
     C = None
 
@@ -268,7 +270,7 @@ def pose(T):
         face(P, -100 + 0.2 * u, 12, c)
     elif SHOT == 'M9_ORBIT':
         C.location = (0, 0.4 * u, 0); C.rotation_quaternion = spin_q((1, 0, 0), math.radians(-35)) @ spin_q((0, 0, 1), math.radians(-25 + 2 * u))
-        c = Vector((-2.5 + 0.8 * k, -9.5 + 1.5 * k, 2.6)); aim(c, Vector((0.5, 25, -22))); cd.lens = 26
+        c = Vector((-2.5 + 0.8 * k, -9.5 + 1.5 * k, 2.6)); aim(c, c + Vector((0.22, 1.0, -0.5)) * 30); cd.lens = 26
         face(P, -118 + 0.25 * u, 6, c)
     elif SHOT == 'VOY_NEP':
         C.location = (0, 0, 0); C.rotation_quaternion = spin_q((0, 0, 1), math.radians(160 + 3 * u)) @ spin_q((1, 0, 0), math.radians(10))
