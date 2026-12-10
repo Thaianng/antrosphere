@@ -369,7 +369,9 @@ def pose(T):
     except Exception:
         u = T
     g0 = ground_z(0, 0)
-    if DUST_MAP: DUST_MAP.inputs['Location'].default_value = (1.6 * u, 0.3 * u, 0.0)    # wind drives the dust
+    # wind drives the dust. Object coords of the 500 m box span -0.5..0.5, so 1 unit = 500 m: ~25 m/s = 0.05 units/s, times the
+    # mapping scale (0.06). The first version used 1.6 units/s (~800 m/s): the whole noise field swept past in a few frames = strobing sky
+    if DUST_MAP: DUST_MAP.inputs['Location'].default_value = (0.05 * 0.06 * u, 0.01 * 0.15 * u, 0.0)
     if SHOT in ('M3_LAND', 'M3_STORM_O', 'TEST'):
         craft.location = (0, 0, g0 - lo.z - 0.03)
         petals(ease((u - 1.0) / 4.0) if SHOT == 'M3_LAND' else 1.0)
