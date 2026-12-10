@@ -15,3 +15,6 @@ for kind in ('OPTIX', 'CUDA'):
 else:
     print('DEV none: no NVIDIA GPU visible'); sys.exit(3)
 bpy.context.scene.cycles.device = 'GPU'; print('DEV', kind, [d.name for d in p.devices if d.use], flush=True)
+# denoise on the GPU too: CPU OpenImageDenoise was the slowest step (7-10 s per 1080p frame on the 3060 Ti; GPU OIDN ~1.3 s)
+try: bpy.context.scene.cycles.denoising_use_gpu = True
+except Exception: pass
