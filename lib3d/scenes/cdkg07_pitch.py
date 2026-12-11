@@ -157,10 +157,10 @@ def shot(T):
     pos = Vector((math.sin(a) * dist, -math.cos(a) * dist, h)); aim = Vector((0, 0, arg('--aimz', default=10.0)))
     return pos, (aim - pos).to_track_quat('-Z', 'Y').to_euler(), arg('--lens', default=24.0)
 
-LAB = [('ISS · 109 m', 'gold', Vector((0, 30.0, ZISS + 6.2)), 348.0, T1),
-       ('sân bóng · 105 m', 'white', Vector((Wd2 + 1.0, 30.0, 0.05)), 348.6, T1)]
-DIM = [('gold', [Vector((x_, y_, ZISS + 6.2)) for x_, y_ in ((0.0, -54.5), (0.0, 54.5))], 348.0, T1),
-       ('white', [Vector((Wd2 + 1.0, -L2, 0.05)), Vector((Wd2 + 1.0, L2, 0.05))], 348.6, T1)]
+LAB = [('ISS · 109 m', 'gold', Vector((0, 30.0, ZISS + 6.2)), 348.0, 351.3),
+       ('sân bóng · 105 m', 'white', Vector((Wd2 + 1.0, 30.0, 0.05)), 348.6, 351.3)]
+DIM = [('gold', [Vector((x_, y_, ZISS + 6.2)) for x_, y_ in ((0.0, -54.5), (0.0, 54.5))], 348.0, 351.3),
+       ('white', [Vector((Wd2 + 1.0, -L2, 0.05)), Vector((Wd2 + 1.0, L2, 0.05))], 348.6, 351.3)]
 def px(p):
     v = world_to_camera_view(sc, cam, p)
     return None if v.z <= 0 else (round(v.x * RES[0], 1), round((1 - v.y) * RES[1], 1))
