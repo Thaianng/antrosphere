@@ -87,6 +87,7 @@ const LIST = {
   'apollo-csm': ['apollo-csm.mjs', 'buildApolloCSM'],
   dsky: ['dsky.mjs', 'buildDSKY1202'],
   shuttle: ['shuttle.mjs', 'buildShuttle'],
+  'iss-station': ['iss-station.mjs', 'buildISSStation'],
 };
 const VENERA = ['3MV', 'V-67', 'V-69', 'V-70', 'V-72', '4V-1', '4V-1b', '4V-1M', '5VK', 'balloon', '4V-2'];
 for (const k of VENERA) LIST[`venera-${k.toLowerCase()}`] = ['venera-landers.mjs', 'BUILDERS', k];
