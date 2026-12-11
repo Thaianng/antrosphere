@@ -20,7 +20,7 @@ float chap(float h,float mu,float H){float X=(R+h)/H;float c=sqrt(1.5708*X);
  return H*(2.*exp(-h0/H)*c0-exp(-h/H)*c/(1.-c*mu));}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec4 patchs(sampler2D t,vec2 ll,vec4 b){vec2 uv=vec2((ll.y-b.z)/(b.w-b.z),(b.y-ll.x)/(b.y-b.x));
- float e=min(min(uv.x,1.-uv.x)*(b.w-b.z),min(uv.y,1.-uv.y)*(b.y-b.x));return vec4(lin(texture(t,uv).rgb),smoothstep(0.,1.2,e));}
+ float e=min(min(uv.x,1.-uv.x)*(b.w-b.z),min(uv.y,1.-uv.y)*(b.y-b.x));vec4 c=texture(t,uv);return vec4(lin(c.rgb),smoothstep(0.,1.2,e)*c.a);}   // alpha masks swath seams (eu_wide07)
 vec3 albedo(vec3 n){float lat=degrees(asin(clamp(n.z,-1.,1.))),lon=degrees(atan(n.y,n.x));vec2 ll=vec2(lat,lon);
  vec2 g=vec2(lon/360.+.5,.5-lat/180.);vec3 a=lin(texture(gday,g).rgb);float k=texture(gcl,g).r;a=mix(a,vec3(.82),k*k*.9);
  vec4 w=patchs(wide,ll,BW);a=mix(a,w.rgb,w.a);
@@ -74,7 +74,7 @@ const U = Object.fromEntries(["res", "O", "FW", "RT", "UP", "F", "SUN", "EQUI", 
 const aniso = G.getExtension("EXT_texture_filter_anisotropic");
 const texture = (unit, src) => new Promise((done, fail) => { const img = new Image(); img.onerror = () => fail(Error("tex " + src)); img.onload = () => {
   const tx = G.createTexture(); G.activeTexture(G.TEXTURE0 + unit); G.bindTexture(G.TEXTURE_2D, tx);
-  G.texImage2D(G.TEXTURE_2D, 0, G.RGB, G.RGB, G.UNSIGNED_BYTE, img); G.generateMipmap(G.TEXTURE_2D);
+  G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, img); G.generateMipmap(G.TEXTURE_2D);
   G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MAG_FILTER, G.LINEAR);
   G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE);
   if (aniso) G.texParameterf(G.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 16);
@@ -82,6 +82,8 @@ const texture = (unit, src) => new Promise((done, fail) => { const img = new Ima
 // satellite patches per region (?region=...): [file, [lat_s, lat_n, lon_w, lon_e]]; fetch new ones with gibs.py
 const REGIONS = { gulf: [["tex/wide.webp", [18, 44, -90, -28]], ["tex/near.webp", [25, 32, -82.5, -74]]],          // Florida / Saturn V
                   eu: [["tex/eu_wide.webp", [45, 60, -12, 16]], ["tex/eu_near.webp", [49.5, 54.5, -3, 7]]],          // North Sea, VIIRS NOAA-20 2025-08-11 (V-2)
+                  eu7: [["tex/eu_wide07.webp", [45, 60, -12, 16]], ["tex/eu_near.webp", [49.5, 54.5, -3, 7]]],      // same, alpha fades out west of the Irish swath seam and NE of the Baltic seam (CDKG-07)
+                  eu7b: [["tex/eu_wide07b.webp", [45, 60, -12, 16]], ["tex/eu_near.webp", [49.5, 54.5, -3, 7]]],     // wider (~4 deg) wavy fade: a 1 deg fade still reads as a straight line at grazing view
                   vn: [["tex/asia_wide.webp", [0, 45, 70, 145]], ["tex/vn_near.webp", [6, 24, 101, 118]]],   // Asia + Viet Nam, VIIRS NOAA-20 2025-03-25 (SNPP west of 100E: N20 sunglint band)
                   none: [["tex/eu_wide.webp", [-90, -89.5, 0, 0.5]], ["tex/eu_near.webp", [-90, -89.5, 0, 0.5]]] };   // whole-globe shots: no patch (its edge shows from afar)
 const REG = REGIONS[new URLSearchParams(location.search).get("region") || "gulf"];

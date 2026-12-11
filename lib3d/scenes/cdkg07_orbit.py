@@ -68,13 +68,13 @@ def az_for(lat, inc, asc=True):
 ASTP = (51.8, 225.0); SAL = (51.6, 345.0); MIRO = (51.6, 395.0); ISSO = (51.64, 420.0)
 def orb(lat, lon, o, utc, asc=True): return (lat, lon, az_for(lat, o[0], asc), o[1], utc)
 CFG = {
-    'ASTP_TWO': dict(orb=orb(47.0, -6.0, ASTP, (1975, 7, 17, 15, 40, 0)), region='eu', lens=35, ev=0.5),
-    'STACK_A':  dict(orb=orb(50.0, 2.0, ASTP, (1975, 7, 17, 16, 20, 0)), region='eu', lens=32, ev=0.5),
-    'STACK_B':  dict(orb=orb(50.5, 4.0, ASTP, (1975, 7, 18, 16, 0, 0)), region='eu', lens=32, ev=0.5),
-    'APAS':     dict(orb=orb(48.0, -3.0, ASTP, (1975, 7, 17, 15, 50, 0)), region='eu', lens=40, ev=0.6),
-    'ASTP_SEP': dict(orb=orb(49.0, 0.0, ASTP, (1975, 7, 19, 15, 30, 0)), region='eu', lens=30, ev=0.5),
-    'SAL_O':    dict(orb=orb(47.0, 2.0, SAL, (1980, 7, 26, 12, 0, 0)), region='eu', lens=32, ev=0.5),
-    'SAL6':     dict(orb=orb(50.0, 6.0, SAL, (1980, 7, 22, 11, 30, 0)), region='eu', lens=30, ev=0.5),
+    'ASTP_TWO': dict(orb=orb(47.0, -6.0, ASTP, (1975, 7, 17, 15, 40, 0)), region='eu7b', lens=35, ev=0.5),
+    'STACK_A':  dict(orb=orb(50.0, 2.0, ASTP, (1975, 7, 17, 16, 20, 0)), region='eu7', lens=32, ev=0.5),
+    'STACK_B':  dict(orb=orb(50.5, 4.0, ASTP, (1975, 7, 18, 16, 0, 0)), region='eu7', lens=32, ev=0.5),
+    'APAS':     dict(orb=orb(48.0, -3.0, ASTP, (1975, 7, 17, 15, 50, 0)), region='eu7b', lens=40, ev=0.6),
+    'ASTP_SEP': dict(orb=orb(49.0, 0.0, ASTP, (1975, 7, 19, 15, 30, 0)), region='eu7b', lens=30, ev=0.5),
+    'SAL_O':    dict(orb=orb(47.0, 2.0, SAL, (1980, 7, 26, 12, 0, 0)), region='eu7', lens=32, ev=0.5),
+    'SAL6':     dict(orb=orb(50.0, 6.0, SAL, (1980, 7, 22, 11, 30, 0)), region='eu7', lens=30, ev=0.5),
     'SAL_DOCK': dict(orb=orb(45.0, 66.0, SAL, (1980, 7, 24, 8, 0, 0)), region='none', lens=32, ev=0.5),
     'VN_ORBIT': dict(orb=orb(13.0, 104.5, SAL, (1980, 7, 27, 4, 10, 0)), region='vn', lens=24, ev=0.45),
     'VN_WIN':   dict(orb=orb(14.5, 105.5, SAL, (1980, 7, 28, 4, 10, 0)), region='vn', lens=20, ev=0.45),
