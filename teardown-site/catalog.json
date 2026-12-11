@@ -932,6 +932,33 @@
      "Cold side"
     ]
    ]
+  },
+  {
+   "slug": "iss",
+   "src": "iss-live",
+   "thumb": "iss",
+   "kind": "probe",
+   "year": 1998,
+   "name": "Trạm Vũ trụ Quốc tế ISS",
+   "vi": "Trạm như ngày 02/12/2025, lần đầu cả 8 cửa đều có tàu đậu và 10 người trên trạm: 511 chi tiết từ các mô-đun Nga, phòng thí nghiệm Mỹ, Nhật, châu Âu, giàn 95 m, 8 cánh pin và cánh tay Canadarm2. Đi bộ bên trong từ Zvezda tới Kibo qua từng giá thiết bị, cabin ngủ, bàn ăn, rồi xuống Cupola nhìn Hoàng Sa, Trường Sa khi trạm bay qua Việt Nam (đường bay minh họa); ngày, đêm theo vị trí Mặt Trời thật, 92,97 phút một vòng.",
+   "en": "The station as it was on 2 Dec 2025, the first time all 8 ports were occupied, with 10 people aboard: 511 parts across the Russian modules, the US, Japanese and European labs, the 95 m truss, 8 array wings and Canadarm2. Walk inside from Zvezda to Kibo past every rack, sleep station and galley, then drop into the Cupola to see the Paracel and Spratly Islands as the station crosses Vietnam (illustrative pass); day and night from the real Sun, 92.97 minutes per orbit.",
+   "stats": [
+    [
+     "8",
+     "Tàu đậu",
+     "Ships docked"
+    ],
+    [
+     "10",
+     "Người",
+     "Crew"
+    ],
+    [
+     "92,97 phút",
+     "Một vòng",
+     "One orbit"
+    ]
+   ]
   }
  ],
  "queue": [
