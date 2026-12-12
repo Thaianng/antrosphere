@@ -959,16 +959,36 @@
      "One orbit"
     ]
    ]
+  },
+  {
+   "slug": "mir",
+   "src": "mir-live",
+   "thumb": "mir",
+   "kind": "probe",
+   "year": 1986,
+   "name": "Trạm vũ trụ Mir",
+   "vi": "Trạm Liên Xô, Nga ở trên quỹ đạo 15 năm (1986–2001). Xem 7 mô-đun ghép dần trong 10 năm: mỗi mô-đun ghép vào cửa trước rồi được cánh tay Lyappa xoay 90° sang cửa bên. Đi bộ trong khối lõi từ cửa sang Kvant-1 qua cabin ngủ, bàn ăn, máy chạy bộ tới bàn điều khiển và nút ghép 5 cửa. Xem lại vụ tàu hàng Progress M-34 đâm mô-đun Spektr ngày 25/6/1997, kèm số đo áp suất của NASA (đường bay là mô hình).",
+   "en": "The Soviet, then Russian station that stayed in orbit for 15 years (1986–2001). Watch its 7 modules added over 10 years: each docked at the forward port, then the Lyappa arm swung it 90° to a side port. Walk through the Core from the Kvant-1 hatch past the sleep cabins, galley table and treadmill to the control post and the five-port node. Then replay Progress M-34 hitting the Spektr module on 25 June 1997, with NASA's pressure readings (the flight path is a model).",
+   "stats": [
+    [
+     "7",
+     "Mô-đun",
+     "Modules"
+    ],
+    [
+     "15 năm",
+     "Trên quỹ đạo",
+     "In orbit"
+    ],
+    [
+     "104",
+     "Người đến",
+     "Visitors"
+    ]
+   ]
   }
  ],
  "queue": [
-  [
-   "Trạm Mir",
-   "Lắp ghép từng module trên quỹ đạo, 1986–1996",
-   "Assembled module by module in orbit, 1986–1996",
-   "probe",
-   1986
-  ],
   [
    "Tàu con thoi",
    "Tàu quỹ đạo, thùng nhiên liệu ngoài, hai tên lửa đẩy phụ",
