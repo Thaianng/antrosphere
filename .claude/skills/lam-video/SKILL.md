@@ -298,6 +298,11 @@ Phim dài quay trong `unreal/` (xem `unreal/README.md`): mỗi cảnh là một 
 - `tools/cdp.mjs` lấy Chromium mới nhất trong `%LOCALAPPDATA%\ms-playwright` (`npx playwright install` xoá bản cũ; đường dẫn ghim cứng làm render chết với "Browser exited").
 - Python có numpy (không có scipy/PIL; đọc/ghi ảnh qua ffmpeg `rawvideo`).
 - Lệnh nền có thể báo xong trước khi render thật xong (fork/`setsid` trên Linux). Chờ dòng `DONE out/picture.mp4` trong log rồi mới mix (R-003 suýt mix hình cũ).
+- **Lỗ đen bằng three.js (LD-01 `gl/`)**: `src/bh.ts` = pass toàn màn hình bắn tia null-geodesic Schwarzschild (đơn vị r_s, RK2, bước `(r−1)·0.07`, tia thẳng khi bán kính vật > 5000 r_s), mặt Mặt Trời/Trái Đất phát sáng có dịch đỏ, đĩa mỏng, nền Ngân Hà + lưới sao bảo toàn thông lượng; `sys.ts` = sơ đồ Hệ Mặt Trời vẽ đè lên pass trời (`autoClear=false`). Lưới sao: số hạng trung bình sai thì quanh lỗ thành ô vuông trắng. Vật co từ cỡ Mặt Trời về chân trời: nội suy log bán kính + khoảng cách máy, phơi sáng cũng log-lerp và bù `surfGain=k/ex` để Mặt Trời không cháy trắng giữa cú co.
+- Đạo cụ 3D trong app không khử răng cưa (`antialias:false` vì pass bh): render vào target MSAA half-float rồi một lần blit (ACES + sRGB + bão hoà); chế độ `over` xoá target về alpha 0 và ghép premultiplied lên nền trời đã vẽ (LD-01 `extra.ts` `makeBlit`). Mặt cắt múi (wedge) bằng `clipIntersection`: three.js cắt khi **mọi** mặt phẳng có khoảng cách < 0, nên pháp tuyến = −(vector vuông góc hướng **vào** múi); đặt sai dấu là mất cả nửa quả cầu ngược lại.
+- Hai render GPU chạy song song (Google 3D tiles + GL): `Runtime.evaluate` mặc định timeout 30 s nên chết giữa cảnh khi GPU bị chia → **mọi** `evaluate` trong vòng render truyền timeout dài (300 s).
+- Python Windows không thấy `/tmp` của Git Bash: file tạm trong heredoc dùng đường dẫn tương đối hoặc scratchpad.
+- `photo_shots.py`: ảnh nền đen (Mặt Trời SDO, Trăng, EHT) đặt `backdrop=False`, không thì bản mờ phía sau thành hai dải sáng hai bên. Ảnh "tắt dần" (Trăng tắt): lớp dưới `dim=0.07`, lớp trên cùng ảnh có `fade`. Ảnh thử `--at` được cache theo tên file: xoá `out/test/t<T>.png` trước khi thử lại.
 
 ## 6. QC — trước khi gửi bạn
 
