@@ -156,8 +156,8 @@ void AExplorerHUD::DrawHUD()
 		const bool bM87 = U->ActiveHole == 1, bOther = U->ActiveHole >= 2;
 		const double Rg = Pawn->Altitude() / U->HoleRgKm();
 		const bool bNearHole = Rg < 3e5 || bOther;
-		DrawText(bOther ? U->HoleTitle() : bM87 ? FString(TEXT("M87* · hố đen tâm thiên hà M87 (5,4 tỷ lần Mặt Trời · ảnh EHT đầu tiên, 2019)"))
-			: bNearHole ? FString(TEXT("Sgr A* · hố đen tâm Ngân Hà (4,3 triệu lần Mặt Trời)")) : FString(TEXT("Ngân Hà")), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
+		DrawText(bOther ? U->HoleTitle() : bM87 ? FString(TEXT("M87* · lỗ đen tâm thiên hà M87 (5,4 tỷ lần Mặt Trời · ảnh EHT đầu tiên, 2019)"))
+			: bNearHole ? FString(TEXT("Sgr A* · lỗ đen tâm Ngân Hà (4,3 triệu lần Mặt Trời)")) : FString(TEXT("Ngân Hà")), FLinearColor(1.f, 0.85f, 0.45f), 24, Canvas->ClipY - 92, Big, 1.3f);
 		const FVector SunKm = U->PositionsKm()[U->Catalog().Find("sun")];
 		const FString Hole = bNearHole ? FString::Printf(TEXT(" = %.3g GM/c² (chân trời sự kiện ở 2, bóng đen ở 5,2)"), Rg) : FString();
 		if (bOther)
@@ -184,7 +184,7 @@ void AExplorerHUD::DrawHUD()
 				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) như EHT chụp · màu giả · mắt không thấy · nét tuyệt đối (chưa làm mờ)"),
 				TEXT("B: sóng vô tuyến 1,3 mm (230 GHz) · màu giả · mắt không thấy · làm mờ về độ phân giải EHT (20 µas)")};
 			if (U->CineOn())
-				DrawText(FString::Printf(TEXT("V: ĐIỆN ẢNH · giả định hố đen đang ăn %g%% Eddington: đĩa mỏng Novikov–Thorne, mép ngoài %s M · vật lý đúng nhưng KHÔNG phải trạng thái hiện nay (V: đổi mức ăn · về thật)"),
+				DrawText(FString::Printf(TEXT("V: ĐIỆN ẢNH · giả định lỗ đen đang ăn %g%% Eddington: đĩa mỏng Novikov–Thorne, mép ngoài %s M · vật lý đúng nhưng KHÔNG phải trạng thái hiện nay (V: đổi mức ăn · về thật)"),
 					U->DiscRate() * 100.0, *FText::AsNumber(FMath::RoundToInt64(U->DiscRoutM())).ToString()),
 					FLinearColor(0.6f, 0.85f, 1.f), 24, Canvas->ClipY - 140, Small, 1.0f);
 			if (U->DiscOn())
@@ -245,7 +245,7 @@ void AExplorerHUD::DrawHUD()
 	if (bShowHelp)
 	{
 		const TCHAR* Help[2] = {
-			TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  H: Ngân Hà  ·  J: hố đen tiếp theo  ·  B: hố đen  ·  V: cho hố đen ăn  ·  X: vân đĩa  ·  K: độ quay  ·  C: tàu vũ trụ"),
+			TEXT("Kéo chuột: xoay  ·  Lăn: zoom  ·  Nhấp đúp: bay tới  ·  0–9: Mặt Trời…Diêm Vương  ·  M: Mặt Trăng  ·  Tab: vệ tinh  ·  H: Ngân Hà  ·  J: lỗ đen tiếp theo  ·  B: lỗ đen  ·  V: cho lỗ đen ăn  ·  X: vân đĩa  ·  K: độ quay  ·  C: tàu vũ trụ"),
 			TEXT(", . : tốc độ thời gian  ·  Space: dừng  ·  N: hiện tại  ·  O: quỹ đạo  ·  G: lóa  ·  [ ]: phơi sáng  ·  Backspace: đo sáng tự động  ·  P: thêm khung quay  ·  Delete: xóa khung  ·  R: ghi đường bay  ·  L: phát lại  ·  F1: ẩn chữ")};
 		for (int32 I = 0; I < 2; ++I)
 		{

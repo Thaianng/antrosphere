@@ -21,7 +21,7 @@
   {
    "id": "cygx1",
    "name": "Cygnus X-1",
-   "title_vi": "Cygnus X-1 · hố đen sao trong hệ đôi (21 lần Mặt Trời · cách 7.240 năm ánh sáng · hố đen đầu tiên được công nhận)",
+   "title_vi": "Cygnus X-1 · lỗ đen sao trong hệ đôi (21 lần Mặt Trời · cách 7.240 năm ánh sáng · lỗ đen đầu tiên được công nhận)",
    "note_vi": "đĩa thật (trạng thái mềm, ~2,4% Eddington), ăn gió của sao siêu khổng lồ xanh HDE 226868 cách 0,24 AU · ngôi sao sáng hơn đĩa ~2.000 lần · chưa vẽ tia phản lực, gió sao · nền: trời nhìn từ Trái Đất",
    "spin_note_vi": "còn tranh cãi: 0,87–0,90 (phổ liên tục + phản xạ 2024), > 0,998 (phổ liên tục 2021), ~0–0,1 (XRISM 2026)",
    "kind": "xrb",
@@ -98,7 +98,7 @@
   {
    "id": "gaiabh1",
    "name": "Gaia BH1",
-   "title_vi": "Gaia BH1 · hố đen gần Trái Đất nhất đã biết (9,6 lần Mặt Trời · cách 1.560 năm ánh sáng)",
+   "title_vi": "Gaia BH1 · lỗ đen ngủ quanh một sao giống Mặt Trời (9,6 lần Mặt Trời · cách 1.560 năm ánh sáng · gần nhất cho tới Gaia DR4, 12/2026)",
    "note_vi": "đang ngủ: không có đĩa (tia X < 3e30 erg/s) · chỉ thấy ánh sáng nền bị bẻ cong và một sao giống Mặt Trời quay quanh mỗi 186 ngày (1,4 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
    "spin_note_vi": "chưa đo được",
    "kind": "dormant",
@@ -175,7 +175,7 @@
   {
    "id": "gaiabh2",
    "name": "Gaia BH2",
-   "title_vi": "Gaia BH2 · hố đen ngủ cùng một sao khổng lồ đỏ (8,9 lần Mặt Trời · cách 3.780 năm ánh sáng)",
+   "title_vi": "Gaia BH2 · lỗ đen ngủ cùng một sao khổng lồ đỏ (8,9 lần Mặt Trời · cách 3.780 năm ánh sáng)",
    "note_vi": "đang ngủ: không có đĩa · sao khổng lồ đỏ (7,8 lần bán kính Mặt Trời) quay quanh mỗi 3,5 năm (5 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
    "spin_note_vi": "chưa đo được",
    "kind": "dormant",
@@ -252,11 +252,11 @@
   {
    "id": "gaiabh3",
    "name": "Gaia BH3",
-   "title_vi": "Gaia BH3 · hố đen sao nặng nhất Ngân Hà đã biết (32,7 lần Mặt Trời · cách 1.930 năm ánh sáng)",
+   "title_vi": "Gaia BH3 · lỗ đen sao rất nặng (≈ 31 lần Mặt Trời theo Gaia DR4 · cách 1.930 năm ánh sáng)",
    "note_vi": "đang ngủ: không có đĩa · một sao khổng lồ già, rất nghèo kim loại, quay quanh mỗi 11,6 năm trên quỹ đạo rất dẹt (4,5–28,6 AU) · nền: bầu trời nhìn từ Trái Đất (gần đúng)",
    "spin_note_vi": "chưa đo được",
    "kind": "dormant",
-   "mass_msun": 32.7,
+   "mass_msun": 31.0,
    "rg_km": 48.28563750000001,
    "distance_pc": 590.6,
    "ra_deg": 294.8278625,
@@ -329,8 +329,8 @@
   {
    "id": "ogle0462",
    "name": "OGLE-2011-BLG-0462",
-   "title_vi": "OGLE-2011-BLG-0462 · hố đen lang thang một mình (7,1 lần Mặt Trời · cách 4.960 năm ánh sáng · lộ ra nhờ thấu kính hấp dẫn)",
-   "note_vi": "không bạn đồng hành, không đĩa (tia X < 3e29 erg/s): chỉ thấy nhờ nó bẻ cong ánh sáng sao phía sau, vùng lõi Ngân Hà · bay 51 km/s · hố đen đơn độc duy nhất đã xác nhận · nền: bầu trời nhìn từ Trái Đất (gần đúng) · trục quay chưa biết",
+   "title_vi": "OGLE-2011-BLG-0462 · lỗ đen lang thang một mình (7,1 lần Mặt Trời · cách 4.960 năm ánh sáng · lộ ra nhờ thấu kính hấp dẫn)",
+   "note_vi": "không bạn đồng hành, không đĩa (tia X < 3e29 erg/s): chỉ thấy nhờ nó bẻ cong ánh sáng sao phía sau, vùng lõi Ngân Hà · bay 51 km/s · lỗ đen đơn độc duy nhất đã xác nhận · nền: bầu trời nhìn từ Trái Đất (gần đúng) · trục quay chưa biết",
    "spin_note_vi": "chưa đo được",
    "kind": "isolated",
    "mass_msun": 7.15,
@@ -386,7 +386,7 @@
   {
    "id": "ton618",
    "name": "TON 618",
-   "title_vi": "TON 618 · một trong những hố đen lớn nhất từng đo (~66 tỷ lần Mặt Trời · chuẩn tinh, ánh sáng đã đi 10,8 tỷ năm)",
+   "title_vi": "TON 618 · một trong những lỗ đen lớn nhất từng đo (~66 tỷ lần Mặt Trời · chuẩn tinh, ánh sáng đã đi 10,8 tỷ năm)",
    "note_vi": "đĩa thật của chuẩn tinh: ~20% Eddington (14–29%), sáng gấp 400 nghìn tỷ lần Mặt Trời · đĩa vẽ tới 1.000 M (giả định: xa hơn đĩa tự hấp dẫn vỡ ra) · hướng đĩa giả định · khối lượng sai số ~×3 · chưa vẽ thiên hà chủ, mây khí, tia phản lực",
    "spin_note_vi": "chưa đo được",
    "kind": "quasar",
