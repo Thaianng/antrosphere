@@ -49,6 +49,38 @@ Ngoài hàng: **Tiến hoá Venera** /venera-tien-hoa/ xong 01/12 (teardown/vene
 | 23e | Falcon Heavy Demo | — | 2 booster đáp đồng thời | xong 06/12 (`falconheavy-shared/`: 06/02/2018 từ LC-39A cạnh tháp thời tàu con thoi; giàn dựng lùi, 2 booster bên khởi động T−5 s, lõi T−3 s, 27 Merlin, kẹp nhả; tắt máy T+2:29, piston khí đẩy ra T+2:33, quay đầu đốt về bờ; lõi tách T+3:07, chóp mũi T+3:49 lộ Roadster + Starman; đốt vào khí quyển 6:41, đốt hạ cánh 1 máy, chạm LZ-1 + LZ-2 cùng lúc 7:58 (đường bay sau tách MÔ HÌNH); lõi giữa chỉ 1/3 máy bắt lửa, đâm biển ~480 km/h cạnh OCISLY; studio: lõi cắt lớp, chóp mũi + cánh lưới booster bên, thanh nối + piston, 27 máy, chân xoay 45°, xe trên giá nghiêng) |
 | 23f | Trạm Vũ trụ Quốc tế (ISS) | — | toàn trạm + bên trong từng mô-đun | xong 11/12 (`iss-shared/`: cấu hình 02/12/2025, đủ 8 tàu đậu, 10 người; một vòng quỹ đạo 92,97 phút qua Việt Nam (đường bay MINH HỌA), ngày/đêm theo Mặt Trời thật, cánh pin bám Mặt Trời; tách nhóm Nga, phòng thí nghiệm, nút, giàn, tay máy, tàu đậu; cắt ngang thành sơ đồ mặt bằng; đi bộ Zvezda → Zarya → Unity → Destiny → Harmony → Kibo qua giá thiết bị, cabin ngủ, bàn ăn; xuống Cupola nhìn Hoàng Sa, Trường Sa) |
 | 24 | Mir | — | lắp ghép từng module | xong 12/12 (`mir-shared/`: quỹ đạo 1998 qua Việt Nam (đường bay MINH HỌA); lắp ghép 1986 → 1996 theo ngày thật, cánh tay Lyappa xoay từng mô-đun sang cửa bên, Kristall dời chỗ 4 lần năm 1995; cắt ngang khối lõi; đi bộ từ cửa Kvant-1 qua cabin, bàn ăn, máy chạy bộ, xe đạp tới bàn điều khiển, nút ghép; vụ Progress M-34 đâm Spektr 25/6/1997 với áp suất theo NASA) |
-| 25 | Space Shuttle | — | tàu con thoi, thùng nhiên liệu, tên lửa đẩy phụ | chờ |
+| 25 | Space Shuttle | — | tàu con thoi, thùng nhiên liệu, tên lửa đẩy phụ | xong 13/12 → /shuttle/ |
 
 Sau đó đi tiếp theo hàng đợi phim: Viking orbiter, Pathfinder + Sojourner, Curiosity/Perseverance (đã có bộ EDL), Juno, New Horizons…
+
+## Đợt 13/12/2026 (người dùng: "làm hết các mô hình") — mọi mô hình Antrosphere chưa có trang
+
+Thứ tự: theo lịch phim dài trước (HANG-DOI-PHIM-DAI.md), rồi tàu có cơ cấu đáng mở, rồi kính quỹ đạo, cuối cùng các đài mặt đất gộp thành trang nhóm. Số liệu từng tàu do agent chạy nền viết trước vào `teardown/<x>-shared/FACTS.md`, đi trước 2–3 tàu.
+
+| # | Tàu | Phim dùng | Cơ cấu mở ra | Trạng thái |
+|---|---|---|---|---|
+| 25 | Space Shuttle (STS-71 Atlantis + ET + 2 SRB) | CDKG-07 | phóng từ 39A, tách SRB, MECO, tách ET; ghép Mir 29/6/1995; khoang hàng, gạch chịu nhiệt; về khí quyển, hạ cánh có dù hãm | xong 13/12 → /shuttle/ |
+| 26 | Hằng Nga 6 (Chang'e 6) | HS-12 | 4 khối: quỹ đạo, trở về, hạ cánh, cất cánh; khoan + xúc mẫu mặt sau; ghép trên quỹ đạo Mặt Trăng; khoang về nảy khí quyển | đang làm |
+| 27 | Chandrayaan-3 (Vikram + Pragyan) | HS-12 | hạ cánh cực nam, xe tự hành, thử "nhảy" | chờ |
+| 28 | Orion (Artemis I) | HS-13 | mô-đun phục vụ ESA, tấm chắn nhiệt Avcoat, nảy khí quyển | chờ |
+| 29 | Mars Pathfinder + Sojourner | HS-15 | túi khí nảy, cánh hoa, xe 10,6 kg | chờ |
+| 30 | Curiosity | HS-16 | sky crane, khoan, ChemCam laser | chờ |
+| 31 | Perseverance + Ingenuity | HS-17 | ống mẫu, trực thăng | chờ |
+| 32 | MMX | HS-18 | hạ cánh Phobos, lấy mẫu | chờ |
+| 33 | Dawn | HS-19 | động cơ ion, Vesta → Ceres | chờ |
+| 34 | OSIRIS-REx | HS-20 | TAGSAM chạm Bennu, khoang mẫu về | chờ |
+| 35 | Hayabusa2 | HS-21 | đạn tạo hố SCI, MINERVA, khoang về | chờ |
+| 36 | Psyche | HS-22 | động cơ Hall | chờ |
+| 37 | Lucy | HS-23 | cánh pin 7 m xoè, Troia | chờ |
+| 38 | Galileo + thăm dò khí quyển | HS-24 | ăng-ten kẹt, thả đầu dò vào Sao Mộc | chờ |
+| 39 | Juno | HS-25 | hầm bức xạ titan, quay | chờ |
+| 40 | Europa Clipper | HS-26 | cánh pin 30 m, hầm bức xạ | chờ |
+| 41 | JUICE | HS-27 | ăng-ten RIME, quỹ đạo Ganymede | chờ |
+| 42 | New Horizons · Parker · Rosetta + Philae · Pioneer 10 · Ulysses · Deep Impact · Stardust · Genesis · NEAR · Deep Space 1 · Hayabusa · DART · Dragonfly · Giotto · Vega | — | mỗi tàu một trang | chờ |
+| 43 | Mặt Trăng: Lunokhod 1 · Luna 2/3/9 · Surveyor 3 · Yutu-2 · Chang'e 4/5 · LRO · LADEE · GRAIL · Kaguya · Clementine · Chandrayaan-1 · SLIM · Lunar Prospector | — | mỗi tàu một trang | chờ |
+| 44 | Sao Hỏa: MER · Phoenix · InSight · Zhurong + Tianwen-1 · Mars Express · MAVEN · MRO · TGO · Hope · Mangalyaan · Odyssey · MGS · Mariner 9 | — | mỗi tàu một trang | chờ |
+| 45 | Sao Kim, Sao Thủy: Mariner 2/10 · Pioneer Venus · Venus Express · Akatsuki | — | mỗi tàu một trang | chờ |
+| 46 | Kính quỹ đạo: Chandra · Spitzer · Kepler · TESS · Gaia · Planck · Herschel · WMAP · WISE · IRAS · Euclid · Roman · SPHEREx · Fermi · Swift · NuSTAR · XMM · IXPE · XRISM · Einstein Probe · HXMT · AstroSat | — | mỗi kính một trang | chờ |
+| 47 | Mặt Trời, gió Mặt Trời: SOHO · SDO · STEREO · Hinode · IRIS · ACE · Wind | — | mỗi tàu một trang | chờ |
+| 48 | Khác: Starship HLS · bộ đồ Z-2 · Vanguard TV3 | — | | chờ |
+| 49 | Đài mặt đất (trang nhóm): kính quang học (Keck, VLT, ELT, GTC, Rubin, Palomar, Mt Wilson, Las Campanas, La Silla, Roque) · kính vô tuyến (ALMA, Arecibo, FAST, VLA, MeerKAT, Green Bank, Effelsberg, Parkes, Jodrell, South Pole) · sóng hấp dẫn, neutrino (LIGO ×2, Virgo, KAGRA, IceCube, Super-K) | — | | chờ |

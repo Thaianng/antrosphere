@@ -986,15 +986,63 @@
      "Visitors"
     ]
    ]
+  },
+  {
+   "slug": "shuttle",
+   "src": "shuttle-live",
+   "thumb": "shuttle",
+   "kind": "rocket",
+   "year": 1995,
+   "name": "Tàu con thoi Atlantis",
+   "vi": "Chuyến STS-71 năm 1995: tàu con thoi Atlantis rời bệ 39A với hai tên lửa đẩy rắn và ba động cơ chính. Mở bình ngoài để thấy oxy và hydro lỏng cạn dần, cắt đôi tên lửa đẩy để thấy thuốc rắn cháy loe ra từ lõi. Xem tách tên lửa đẩy ở phút thứ 2, tắt máy và bỏ bình ngoài ở phút thứ 8,5. Sau đó tàu tiến dần từ dưới lên ghép với trạm Mir: lần đầu tàu Mỹ ghép với trạm Nga. Cuối cùng tàu lao vào khí quyển trong lớp plasma, bay lượn chữ S rồi hạ cánh có dù hãm ở Florida.",
+   "en": "STS-71 in 1995: Atlantis leaves Pad 39A on two solid rocket boosters and three main engines. Open the external tank to watch its liquid oxygen and hydrogen drain, and cut a booster in half to see the solid propellant burn outward from its core. Watch the boosters separate at 2 minutes and the engines cut off and the tank drop away at 8.5 minutes. Then the orbiter rises slowly from below to dock with Mir, the first US docking with a Russian station. Finally it enters the atmosphere wrapped in plasma, flies S-turns and lands with its drag chute in Florida.",
+   "stats": [
+    [
+     "2.050 t",
+     "Lúc rời bệ",
+     "At liftoff"
+    ],
+    [
+     "8 ph 30 s",
+     "Lên quỹ đạo",
+     "To orbit"
+    ],
+    [
+     "7 → 8",
+     "Người lên → về",
+     "Crew up → down"
+    ]
+   ]
   }
  ],
  "queue": [
   [
-   "Tàu con thoi",
-   "Tàu quỹ đạo, thùng nhiên liệu ngoài, hai tên lửa đẩy phụ",
-   "Orbiter, external tank and two solid rocket boosters",
-   "rocket",
-   1981
+   "Hằng Nga 6",
+   "Bốn khối: quỹ đạo, trở về, hạ cánh, cất cánh; khoan và xúc mẫu ở mặt sau Mặt Trăng",
+   "Four modules: orbiter, returner, lander, ascender; drilling and scooping on the Moon's far side",
+   "lander",
+   2024
+  ],
+  [
+   "Chandrayaan-3",
+   "Vikram hạ cánh gần cực nam, xe Pragyan lăn xuống dốc",
+   "Vikram lands near the south pole, the Pragyan rover rolls down its ramp",
+   "lander",
+   2023
+  ],
+  [
+   "Orion",
+   "Mô-đun phục vụ châu Âu, tấm chắn nhiệt, vào khí quyển kiểu nảy",
+   "European Service Module, heat shield, skip entry",
+   "probe",
+   2022
+  ],
+  [
+   "Mars Pathfinder",
+   "Túi khí nảy trên Sao Hỏa, cánh hoa mở, xe Sojourner 10,6 kg",
+   "Airbags bounce on Mars, petals open, the 10.6 kg Sojourner rover",
+   "lander",
+   1997
   ]
  ]
 }
