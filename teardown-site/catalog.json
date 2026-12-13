@@ -1121,6 +1121,33 @@
      "Sojourner rover"
     ]
    ]
+  },
+  {
+   "slug": "curiosity",
+   "src": "curiosity-live",
+   "thumb": "curiosity",
+   "kind": "probe",
+   "year": 2012,
+   "name": "Curiosity (MSL)",
+   "vi": "Đêm 5 rạng 6/8/2012, xe Curiosity 899 kg của NASA hạ cánh xuống hố Gale theo cách chưa ai thử: một cần cẩu bay. Xem tầng bay tách ra, khoang đổ bộ lao vào khí quyển ở 5,8 km/s và lượn nghiêng để lái tới hố, sáu khối 25 kg bắn ra, cối bắn chiếc dù 21,5 m. Khiên nhiệt rơi, radar bắt đất, tầng hạ rời vỏ, bật 8 động cơ và né sang 300 m. Ở 21,5 m xe được thả xuống trên ba sợi dây dài 7,5 m, bánh chạm đất ở 0,6 m/s, dây bị cắt và tầng hạ bay chếch đi rơi cách 650 m. Sau đó mổ tảng đá John Klein để xem mũi khoan 1,6 cm đục sâu 6,4 cm, và laser ChemCam bắn 30 phát vào đá Coronation.",
+   "en": "On 6 August 2012 NASA's 899 kg Curiosity rover landed in Gale crater in a way never tried before: a sky crane. Watch the cruise stage leave, the capsule hit the air at 5.8 km/s and bank to steer for the crater, six 25 kg masses fly off and the mortar fire a 21.5 m chute. The heat shield drops, the radar locks on, the descent stage leaves the backshell, lights 8 engines and swerves 300 m aside. At 21.5 m the rover is lowered on three 7.5 m bridles, the wheels touch at 0.6 m/s, the bridles are cut and the stage flies off to crash 650 m away. Then the John Klein rock is cut open to show the 1.6 cm bit drilling 6.4 cm down, and the ChemCam laser fires 30 shots at the rock Coronation.",
+   "stats": [
+    [
+     "899 kg",
+     "Xe Curiosity",
+     "Curiosity rover"
+    ],
+    [
+     "7,5 m",
+     "Dây cần cẩu bay",
+     "Sky-crane bridles"
+    ],
+    [
+     "> 38 km",
+     "Đã đi trên Sao Hỏa",
+     "Driven on Mars"
+    ]
+   ]
   }
  ],
  "queue": []

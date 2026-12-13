@@ -64,7 +64,7 @@ Thứ tự: theo lịch phim dài trước (HANG-DOI-PHIM-DAI.md), rồi tàu c�
 | 27 | Chandrayaan-3 (Vikram + Pragyan) | HS-12 | hạ cánh cực nam, xe tự hành, thử "nhảy" | xong 13/12 → /chandrayaan3/ |
 | 28 | Orion (Artemis I) | HS-13 | mô-đun phục vụ ESA, tấm chắn nhiệt Avcoat, nảy khí quyển | xong 13/12 → /orion/ |
 | 29 | Mars Pathfinder + Sojourner | HS-15 | túi khí nảy, cánh hoa, xe 10,6 kg | xong 13/12 → /pathfinder/ |
-| 30 | Curiosity | HS-16 | sky crane, khoan, ChemCam laser | chờ |
+| 30 | Curiosity | HS-16 | sky crane, khoan, ChemCam laser | xong 13/12 → /curiosity/ |
 | 31 | Perseverance + Ingenuity | HS-17 | ống mẫu, trực thăng | chờ |
 | 32 | MMX | HS-18 | hạ cánh Phobos, lấy mẫu | chờ |
 | 33 | Dawn | HS-19 | động cơ ion, Vesta → Ceres | chờ |
