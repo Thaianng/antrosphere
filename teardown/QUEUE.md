@@ -62,7 +62,7 @@ Thứ tự: theo lịch phim dài trước (HANG-DOI-PHIM-DAI.md), rồi tàu c�
 | 25 | Space Shuttle (STS-71 Atlantis + ET + 2 SRB) | CDKG-07 | phóng từ 39A, tách SRB, MECO, tách ET; ghép Mir 29/6/1995; khoang hàng, gạch chịu nhiệt; về khí quyển, hạ cánh có dù hãm | xong 13/12 → /shuttle/ |
 | 26 | Hằng Nga 6 (Chang'e 6) | HS-12 | 4 khối: quỹ đạo, trở về, hạ cánh, cất cánh; khoan + xúc mẫu mặt sau; ghép trên quỹ đạo Mặt Trăng; khoang về nảy khí quyển | xong 13/12 → /change6/ |
 | 27 | Chandrayaan-3 (Vikram + Pragyan) | HS-12 | hạ cánh cực nam, xe tự hành, thử "nhảy" | xong 13/12 → /chandrayaan3/ |
-| 28 | Orion (Artemis I) | HS-13 | mô-đun phục vụ ESA, tấm chắn nhiệt Avcoat, nảy khí quyển | đang làm |
+| 28 | Orion (Artemis I) | HS-13 | mô-đun phục vụ ESA, tấm chắn nhiệt Avcoat, nảy khí quyển | xong 13/12 → /orion/ |
 | 29 | Mars Pathfinder + Sojourner | HS-15 | túi khí nảy, cánh hoa, xe 10,6 kg | chờ |
 | 30 | Curiosity | HS-16 | sky crane, khoan, ChemCam laser | chờ |
 | 31 | Perseverance + Ingenuity | HS-17 | ống mẫu, trực thăng | chờ |

@@ -1067,16 +1067,36 @@
      "Vikram's hop"
     ]
    ]
+  },
+  {
+   "slug": "orion",
+   "src": "orion-live",
+   "thumb": "orion",
+   "kind": "probe",
+   "year": 2022,
+   "name": "Orion (Artemis I)",
+   "vi": "Tháng 11 năm 2022, NASA phóng tàu Orion lên vòng quanh Mặt Trăng, chuyến bay thử chưa chở người trước khi đưa phi hành gia trở lại. Xem tên lửa SLS đưa Orion lên trong đêm, ba tấm vỏ bung ra và tháp thoát hiểm tự bay đi, bốn cánh pin mở rộng 19 m, tầng trên đốt 18 phút để rời quỹ đạo. Orion lướt qua mặt sau Mặt Trăng ở độ cao 130 km, ra xa 432.210 km và chụp ảnh cùng Mặt Trăng, Trái Đất. Khi về, khoang chỉ huy lao vào khí quyển ở 10,99 km/s, nảy lên một lần, mở 2 dù hãm, 3 dù chính rộng 35 m và hạ thủy ngoài khơi Baja California.",
+   "en": "In November 2022 NASA sent Orion around the Moon, an uncrewed test flight before astronauts return. Watch SLS lift Orion through the night, the three fairing panels fall away and the abort tower fly itself off, the four solar wings unfold to a 19 m span and the upper stage burn 18 minutes to leave Earth orbit. Orion skims the Moon's far side 130 km up, reaches 432,210 km and photographs itself with the Moon and the Earth. On the way home the crew module hits the atmosphere at 10.99 km/s, skips once, opens 2 drogues and 3 mains 35 m across and splashes down off Baja California.",
+   "stats": [
+    [
+     "432.210 km",
+     "Xa Trái Đất nhất",
+     "Farthest from Earth"
+    ],
+    [
+     "130 km",
+     "Độ cao bay qua Mặt Trăng",
+     "Lunar flyby altitude"
+    ],
+    [
+     "10,99 km/s",
+     "Tốc độ vào khí quyển",
+     "Entry speed"
+    ]
+   ]
   }
  ],
  "queue": [
-  [
-   "Orion",
-   "Mô-đun phục vụ châu Âu, tấm chắn nhiệt, vào khí quyển kiểu nảy",
-   "European Service Module, heat shield, skip entry",
-   "probe",
-   2022
-  ],
   [
    "Mars Pathfinder",
    "Túi khí nảy trên Sao Hỏa, cánh hoa mở, xe Sojourner 10,6 kg",
