@@ -1013,16 +1013,36 @@
      "Crew up → down"
     ]
    ]
+  },
+  {
+   "slug": "change6",
+   "src": "change6-live",
+   "thumb": "change6",
+   "kind": "lander",
+   "year": 2024,
+   "name": "Hằng Nga 6",
+   "vi": "Tháng 6 năm 2024, Hằng Nga 6 đáp xuống hố Apollo ở mặt sau Mặt Trăng, nơi không nhìn thấy Trái Đất. Xem tàu treo lơ lửng ở độ cao 100 m để chọn chỗ đáp, cắt đôi mặt đất để thấy mũi khoan xuyên lớp đất, rồi cánh tay xúc mẫu 8 lần. Tầng cất cánh mang 1.935,3 g đất đá lên quỹ đạo, ghép với tàu mẹ, móng vuốt khóa lại và hộp mẫu được đẩy sang khoang trở về. Cuối cùng khoang về nảy một lần trên khí quyển rồi bung dù đỏ trắng xuống đồng cỏ Nội Mông.",
+   "en": "In June 2024 Chang'e 6 landed in Apollo crater on the far side of the Moon, where the Earth is never in view. Watch it hover at 100 m to pick a landing spot, cut the ground open to see the drill bore through the regolith, then follow the arm through 8 scoops. The ascender carries 1,935.3 g of soil and rock to orbit, docks with the orbiter, the claws lock and the sample container slides across into the returner. Finally the returner skips once off the atmosphere and comes down under a red-and-white parachute on the Inner Mongolian grassland.",
+   "stats": [
+    [
+     "1.935,3 g",
+     "Mẫu đất mang về",
+     "Sample returned"
+    ],
+    [
+     "53 ngày",
+     "Cả chuyến bay",
+     "Whole mission"
+    ],
+    [
+     "2 lần",
+     "Vào khí quyển (nảy)",
+     "Atmosphere passes (skip)"
+    ]
+   ]
   }
  ],
  "queue": [
-  [
-   "Hằng Nga 6",
-   "Bốn khối: quỹ đạo, trở về, hạ cánh, cất cánh; khoan và xúc mẫu ở mặt sau Mặt Trăng",
-   "Four modules: orbiter, returner, lander, ascender; drilling and scooping on the Moon's far side",
-   "lander",
-   2024
-  ],
   [
    "Chandrayaan-3",
    "Vikram hạ cánh gần cực nam, xe Pragyan lăn xuống dốc",
