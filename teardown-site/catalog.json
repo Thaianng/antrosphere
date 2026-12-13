@@ -1094,15 +1094,34 @@
      "Entry speed"
     ]
    ]
+  },
+  {
+   "slug": "pathfinder",
+   "src": "pathfinder-live",
+   "thumb": "pathfinder",
+   "kind": "probe",
+   "year": 1997,
+   "name": "Mars Pathfinder + Sojourner",
+   "vi": "Ngày 4/7/1997 tàu Mars Pathfinder của NASA lao thẳng vào khí quyển Sao Hỏa lúc nửa đêm giờ địa phương, không vào quỹ đạo trước. Xem tầng bay tách ra, khiên nhiệt nóng rực ở 7,5 km/s, cối bắn dù 12,5 m, tàu đổ bộ trượt 20 m xuống sợi dây Kevlar, 24 quả cầu khí bung ra, ba tên lửa RAD hãm ở 98 m và dây bị cắt ở 21,5 m. Chùm túi khí chạm đất 14 m/s, nảy cao gần 16 m, hơn 15 lần. Trong đêm ba cánh hoa mở ra; bình minh camera IMP dựng lên; hai ngày sau xe Sojourner 10,6 kg lăn xuống dốc, chiếc xe đầu tiên trên Sao Hỏa.",
+   "en": "On 4 July 1997 NASA's Mars Pathfinder dived straight into the Martian air at local midnight, with no orbit first. Watch the cruise stage leave, the heat shield glow at 7.5 km/s, the mortar fire a 12.5 m chute, the lander slide 20 m down a Kevlar bridle, 24 airbag spheres inflate, three RAD rockets brake at 98 m and the bridle cut at 21.5 m. The bag cluster hits the ground at 14 m/s and bounces almost 16 m high, more than 15 times. In the dark the three petals open; at dawn the IMP camera rises; two days later the 10.6 kg Sojourner rolls down the ramp, the first rover on Mars.",
+   "stats": [
+    [
+     "24",
+     "Quả cầu khí",
+     "Airbag spheres"
+    ],
+    [
+     "15,7 m",
+     "Lần nảy đầu",
+     "First bounce"
+    ],
+    [
+     "10,6 kg",
+     "Xe Sojourner",
+     "Sojourner rover"
+    ]
+   ]
   }
  ],
- "queue": [
-  [
-   "Mars Pathfinder",
-   "Túi khí nảy trên Sao Hỏa, cánh hoa mở, xe Sojourner 10,6 kg",
-   "Airbags bounce on Mars, petals open, the 10.6 kg Sojourner rover",
-   "lander",
-   1997
-  ]
- ]
+ "queue": []
 }
