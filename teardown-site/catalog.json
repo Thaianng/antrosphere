@@ -1040,16 +1040,36 @@
      "Atmosphere passes (skip)"
     ]
    ]
+  },
+  {
+   "slug": "chandrayaan3",
+   "src": "chandrayaan3-live",
+   "thumb": "chandrayaan3",
+   "kind": "lander",
+   "year": 2023,
+   "name": "Chandrayaan-3",
+   "vi": "Tháng 8 năm 2023, tàu Vikram của Ấn Độ đáp xuống 69,37° Nam, gần cực nam Mặt Trăng hơn mọi tàu trước đó. Xem Vikram tách khỏi mô-đun đẩy, hạ từ 30 km xuống với 4 động cơ, tắt bớt 2 động cơ ở 800 m và lơ lửng ở 150 m để chọn chỗ đáp dưới Mặt Trời chỉ cao 8,6°. Dốc 2 đoạn mở ra cho xe Pragyan lăn xuống, cắt đôi mặt đất để thấy que ChaSTE đo nhiệt sâu 10 cm, theo vệt bánh xe tới hố 4 m và chớp laser tìm ra lưu huỳnh. Cuối cùng Vikram bật động cơ nhảy lên 40 cm rồi ngủ khi đêm Mặt Trăng xuống.",
+   "en": "In August 2023 India's Vikram lander touched down at 69.37°S, closer to the lunar south pole than any craft before it. Watch Vikram separate from the propulsion module, descend from 30 km on 4 engines, shut 2 of them at 800 m and hover at 150 m to pick its spot under a Sun only 8.6° high. The two-part ramp unfolds for the Pragyan rover, the ground is cut open to show the ChaSTE probe measuring heat 10 cm down, the tracks lead to a 4 m crater and a laser flash that found sulphur. Finally Vikram fires its engines to hop 40 cm and goes to sleep as the lunar night falls.",
+   "stats": [
+    [
+     "69,37°",
+     "Vĩ độ Nam nơi đáp",
+     "Landing latitude (S)"
+    ],
+    [
+     "~103 m",
+     "Xe Pragyan đã đi",
+     "Pragyan's traverse"
+    ],
+    [
+     "40 cm",
+     "Cú nhảy của Vikram",
+     "Vikram's hop"
+    ]
+   ]
   }
  ],
  "queue": [
-  [
-   "Chandrayaan-3",
-   "Vikram hạ cánh gần cực nam, xe Pragyan lăn xuống dốc",
-   "Vikram lands near the south pole, the Pragyan rover rolls down its ramp",
-   "lander",
-   2023
-  ],
   [
    "Orion",
    "Mô-đun phục vụ châu Âu, tấm chắn nhiệt, vào khí quyển kiểu nảy",
