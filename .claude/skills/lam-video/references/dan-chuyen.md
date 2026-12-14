@@ -63,6 +63,24 @@ VFacts có giọng riêng: "bá đạo", "cụ nó", "combat", "kính chiếu y�
 - ATLAS kết bằng một ngày cụ thể ("19/12 nó đến gần Trái Đất nhất") và hai giả thuyết. KBC kết bằng chuỗi "Liệu nó có tồn tại? Liệu…?" rồi "ta đang sống trong thời mà sách giáo khoa có thể được viết lại".
 - Kênh mình: sau khi đã **trả lời** câu mở, kết bằng điều còn chưa biết, kèm mốc sẽ biết (sứ mệnh, ngày sự kiện). Thêm một câu mời theo dõi page gắn với chính mốc đó, ví dụ "theo dõi trang để xem ngày đó nó cho ta thấy gì". Chỉ 2,7% lượt xem đến từ người theo dõi, nên lý do quay lại phải cụ thể.
 
+## 7b. Móc gây tranh luận: clickbait/rage bait lành mạnh (bạn yêu cầu 14/12)
+
+Người xem tò mò và thích thể hiện mình đúng, nên mỗi phim/Reel từ NEU-03 trở đi có **ít nhất một móc gây tranh luận**. Mọi móc phải qua luật "tranh cãi sạch" (memory `clean-controversy`). Cách làm:
+
+- **Tiêu đề, ảnh bìa nói một điều thật nhưng nghe như sai**, và phim phải trả lời trong 30–60 s đầu. Ví dụ: "Trái Đất ngừng quay, bạn KHÔNG bị văng ra ngoài vũ trụ", "Đào thẳng từ Hà Nội xuống, bạn rơi xuống biển", "Mặt Trăng không hề quay quanh Trái Đất (theo cách bạn nghĩ)".
+- **"Đa số trả lời sai câu này"**: đặt câu đố thật ở câu mở, để người xem tự đoán rồi mới lật. Kiểu móc này kéo comment khoe đáp án.
+- **Hai phe có lý**: chọn câu hỏi mà người thường hay cãi nhau và cả hai bên đều có nửa lý (Mặt Trăng có tự quay không? Trọng lực xuống sâu yếu đi hay mạnh lên?). Kể lập luận của phe sai một cách công bằng trước khi lật.
+- **Chấp nhận nói "bạn đã học sai"** khi sách giáo khoa hay video phổ biến thật sự đơn giản hoá quá mức. Không nêu tên kênh, người hay sách cụ thể.
+- **Caption FB**: dòng 1 là điều nghe như sai, dòng 2 hỏi ý kiến có lý do ("Bạn nghĩ vì sao?", "Bạn đứng về phía nào, vì sao?"). Bình luận ghim nêu chi tiết gây cãi nhất kèm nguồn.
+- **Trả lời tranh cãi bình tĩnh, kèm nguồn**; cảm ơn người phản bác đúng.
+
+**Không bao giờ:**
+- Nói sai cố ý để người ta vào sửa.
+- Dùng hình hoặc tiêu đề mà phim không trả lời được.
+- Gây hoảng sợ giả ("Trái Đất sắp ngừng quay!").
+- Châm chọc người, vùng miền, tôn giáo, chính trị, chiến tranh.
+- Dùng vote/tag/share bait ("comment CÓ", "tag bạn bè"). Meta hạ phân phối bài kiểu này và trang đang chờ duyệt kiếm tiền.
+
 ## 8. Tránh (lỗi của chính các video tham chiếu)
 
 - **Dồn số và tên**: "33,205 tỷ năm ánh sáng", "13,4572 tỷ năm", bốn tên kính thiên văn trong một hơi. Mỗi đoạn chỉ giữ một con số chính, làm tròn, rồi so sánh.
@@ -79,3 +97,4 @@ VFacts có giọng riêng: "bá đạo", "cụ nó", "combat", "kính chiếu y�
 5. Bằng chứng xếp theo thứ tự leo thang chưa?
 6. Kết đã trả lời câu mở, có điều còn mở và một mốc cụ thể chưa?
 7. Có câu nào nói quá so với nguồn trong `research/claims.json` không?
+8. Có ít nhất một móc gây tranh luận (mục 7b) chưa? Móc đó có đúng sự thật không, và phim có trả lời nó trong 60 s đầu không?
