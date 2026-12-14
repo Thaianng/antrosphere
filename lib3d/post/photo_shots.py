@@ -1,8 +1,8 @@
-"""Archive-photo shots for the films: slow push/pan over a real photo (portrait photos sit on a blurred, darkened copy of
+﻿"""Archive-photo shots for the films: slow push/pan over a real photo (portrait photos sit on a blurred, darkened copy of
 themselves), photo credit, size/date cards in the house style, an optional chapter card and whip-pan smears in/out.
 
 A shot list is a JSON file: [{"t0":..,"t1":.., "layers":[{"img":path,"box":[x,y,w,h] (frame px, optional = fit full),
-"z0":1.0,"z1":1.08,"c0":[0.5,0.5],"c1":[0.5,0.45],"fade":[a,b] (optional),"dim":0.4 (optional)}], "credit":str, "cards":[[t0,t1,big,small,x,y]],
+"z0":1.0,"z1":1.08,"c0":[0.5,0.5],"c1":[0.5,0.45],"fade":[a,b] (optional),"dim":0.4 (optional)}], "credit":str, "cards":[[t0,t1,big,small,x,y,box]] (box=1: dark backing),
 "labels":[[t0,t1,text,x,y,anchor]], "chapter":[t0,t1,"CHƯƠNG 5","Cú lật…"], "whip_in":0.3, "whip_out":0.4}]
 A layer may instead be a frame sequence: {"vid":"dir/n%05d.png","vt0":32.4,"at":415.1,"aspect":1.333,"trim":6} (see vframe).
 
@@ -104,6 +104,10 @@ def frame(sh, T):
     for c in sh.get('cards', []):
         t0, t1, big, small = c[:4]; cx, cy = (c[4], c[5]) if len(c) > 5 else (80, 430); al = fade(T, t0, t1)
         if al > 0:
+            if len(c) > 6 and c[6]:                             # optional dark rounded backing (card over a bright subject)
+                bx = [td.textbbox((cx * SS, cy * SS), big, font=font(70, 700), anchor='la')]
+                if small: bx.append(td.textbbox((cx * SS, (cy + 82) * SS), small, font=font(28), anchor='la'))
+                p = 22 * SS; td.rounded_rectangle((min(b[0] for b in bx) - p, min(b[1] for b in bx) - p, max(b[2] for b in bx) + p, max(b[3] for b in bx) + p), radius=18 * SS, fill=(6, 8, 16, int(175 * al)))
             st(cx * SS, cy * SS, big, font(70, 700), CYAN, al, 'la')
             if small: st(cx * SS, (cy + 82) * SS, small, font(28), (230, 230, 230), al, 'la')
     for t0, t1, s, lx, ly, anc in sh.get('labels', []):
