@@ -39,6 +39,7 @@ Trước khi viết lời, viết **một câu**: xem xong người xem hiểu/c
   - Mỗi tên lạ gọi **một lần**, sau đó thay bằng mô tả ("con tàu", "đầu dò châu Âu", "mặt trăng phun nước"). Một chương không quá 2–3 tên mới.
   - Thuật ngữ chuyên môn: thay bằng từ thường, hoặc giải thích ngay trong cùng câu. Không đọc tên bài báo, tên vùng địa hình khi không cần.
   - Soát kịch bản: liệt kê mọi tên/thuật ngữ nước ngoài trong `display`, kiểm cùng một kiểu đọc; tên nào không cần cho mạch thì bỏ.
+  - **Series: mỗi tập tự đứng được** (bạn hỏi 14/12 khi LD-03 dùng "chân trời sự kiện" mà không giải thích; định nghĩa chỉ có ở LD-01/LD-02): người xem thường vào thẳng tập giữa, nên lần đầu thuật ngữ cốt lõi của series (chân trời sự kiện, sóng hấp dẫn, điểm kỳ dị…) xuất hiện trong mỗi tập phải kèm một câu nhắc ngắn + hình, không dựa vào tập trước.
 
 **Dẫn chuyện lôi cuốn** (lời hứa có cược, khung truyện có xung đột, mỗi ý trừu tượng một hình ảnh đời thường, bằng chứng leo thang, kết ngỏ có mốc): đọc `references/dan-chuyen.md` khi viết kịch bản; bản soát ở cuối file là bắt buộc.
 
