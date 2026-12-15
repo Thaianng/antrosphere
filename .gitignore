@@ -33,3 +33,4 @@ lib3d/**/__pycache__/
 # teardown renders and builds (skill teardown)
 teardown-out/
 teardown/**/__pycache__/
+lib3d/craft/ref/
