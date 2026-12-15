@@ -226,6 +226,15 @@ Với cú máy bám tàu, render đủ số khung theo thời lượng đã ch�
 - **Cảnh 8 s phóng chưa phải cả chuyến bay.** Các cảnh sau (rời tháp, Max Q, tách tầng…) lấy mốc giờ từ lvfea-AS506, không theo trí nhớ.
 - **Soát khung toàn cảnh trước khi render chuỗi dài (CDKG-02, 28/11)**: khối phụ trơn (đối trọng giàn đỡ, bàn đặt V-2) đứng xa vẫn đọc như hộp xám; 462 khung cảnh bệ phải render lại. Vật không thấy được trên ảnh thật (đối trọng nằm dưới hố) thì ẩn; còn lại phải làm chi tiết. Người treo dù quay thẳng từ dưới lên chỉ còn đôi ủng ở mép tán: dùng góc ¾ từ dưới, thấy cả người lẫn vòm dù.
 - **Trời Nishita ở độ cao lớn (CDKG-04 L7L, 04/12)**: ở ~35 km và phơi sáng −2,6, nền trời render ra đen tuyền (0,0,0). Cắt từ cảnh tele trời xanh sang thì đọc như ban đêm. Trời thật ở đó (Mặt Trời cao 21°) là xanh thẫm. Sửa sau render, không cần render lại: nâng pixel gần đen lên xanh thẫm (~sRGB 13,27,60) bằng mask mềm theo max(R,G,B) < 45, luồng lửa và thân tàu giữ nguyên (`videos/CDKG/CDKG-04/tools/sky_fix.py`, khung gốc giữ ở `_orig/`). Shot mới thì nâng cường độ SKY trong đoạn bám đuôi ngay từ đầu.
+- **Phim hoạt hình có nhân vật kiểu Zack D. Films (NEU-04, 15/12)**: một phi hành gia trắng (`lib3d/craft/cosmonaut.build(pose=None, suit='white')`, đã rig) chụp ở Blender, pose bằng code, không cần Meshy. Mẫu: `videos/NEU/NEU-04/blender/neu04*.py` (`Hero.pose(dict xương → hướng)` + bộ pose có tên trong `P`, `reach()` IK hai đoạn, `suit()` đổi da: vàng cách nhiệt, cháy). Kịch bản dạng chuỗi "vấn đề → cách sửa" với thẻ đỏ/xanh bật lên kèm tiếng đóng dấu/tick, cuối phim là checklist tick từng món (`tools/film.py`).
+  - Tay nhân vật chỉ dài ~0,49 m: đích IK đặt theo vai, không theo vật. Đặt chân xuống đất bằng đầu xương bàn chân (đuôi xương cuối không tin được).
+  - Boolean trên mặt phẳng hở: solver EXACT để lại một nắp đĩa trong lỗ, dùng FLOAT. Trời vật lý của Blender 5.3 (multiple scattering) phải để cường độ world ~0,06, không thì cháy trắng.
+  - Đo mặt nước (raycast) **trước** khi thêm nhân vật, không tia trúng người, nhân vật bay lên trời.
+  - Volume gắn vào world làm cả khung đen (tia ra nền đi qua quãng vô hạn): dùng một hộp volume bao cảnh.
+  - Vách đá nóng: phát sáng mạnh qua AgX ra màu kem/cam phẳng. Đá sẫm, chỉ khe nứt sáng (Voronoi distance-to-edge, cường độ ~3).
+  - Mờ chuyển động cho khung tĩnh: key vị trí ở T−dt, T, T+dt rồi `frame_set` khung giữa. Vật trôi nhanh quá thì mờ mất vân, nên giảm tốc độ trôi chứ đừng tắt blur.
+  - Camera trong ống phải nằm trong bán kính, kể cả khi vách bị đẩy lõm vào (displace): soát khung đen trên ảnh tổng duyệt.
+  - Lồng tiếng lại một đoạn thì cảnh GL đã key theo giọng cũ không cần key lại từng mốc: thêm bảng ánh xạ thời gian mới → cũ, tuyến tính từng khúc (NEU-04 `ANTI`, mảng `RM`).
 - **Cắt phim ngắn từ phim đã xong (04/12)**: không dựng một filter graph ffmpeg có 5 đầu vào `-ss` cùng một file rồi `concat` (bị treo, ra file 27 s hoặc đứng im). Mã hoá từng đoạn riêng (afade 30 ms ở mỗi đầu), rồi nối bằng concat demuxer `-c copy` (`videos/CDKG/CDKG-01/tools/shorts.py`).
 
 ## 4c. Quay bằng Unreal / Antrosphere (phim dài từ 22/11)
