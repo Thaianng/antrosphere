@@ -235,6 +235,12 @@ Với cú máy bám tàu, render đủ số khung theo thời lượng đã ch�
   - Mờ chuyển động cho khung tĩnh: key vị trí ở T−dt, T, T+dt rồi `frame_set` khung giữa. Vật trôi nhanh quá thì mờ mất vân, nên giảm tốc độ trôi chứ đừng tắt blur.
   - Camera trong ống phải nằm trong bán kính, kể cả khi vách bị đẩy lõm vào (displace): soát khung đen trên ảnh tổng duyệt.
   - Lồng tiếng lại một đoạn thì cảnh GL đã key theo giọng cũ không cần key lại từng mốc: thêm bảng ánh xạ thời gian mới → cũ, tuyến tính từng khúc (NEU-04 `ANTI`, mảng `RM`).
+  - Danh sách khung của EDL lấy **cả khung cuối** (end + 1): mọi hàm cảnh phải trả được T đúng ranh giới. Một khung `SystemExit` ("no plan at 121.0") làm cả shot dừng **im lặng** giữa chừng (TUBE dừng ở 1047/2569); sau mỗi shot đếm khung so với file JSON.
+  - Cú đẩy máy vào gần: `focus` của DOF phải tính lại theo chủ thể mỗi khung (khoảng cách camera → điểm cần xem), không thì cuối cú đẩy mờ nhoè (BALL).
+  - Mặt Trời/vật phát sáng bão hoà: AgX kéo về trắng xám, viền quầng thành màu be đục. Cảnh đó đổi view transform sang `Standard`; Mặt Trời = ramp theo Facing (vàng giữa → cam đỏ mép) nhân hạt Voronoi, quầng = vỏ cầu Emission theo |N·I|^k + Transparent.
+  - Nhãn Hoàng Sa/Trường Sa vẽ **cuối cùng** trong overlay, sau mọi khung kính/bảng, không thì bị panel che (VNMAP).
+  - Đừng gọi `film.py --help`: script không có argparse, chạy luôn cả bản dựng phim.
+  - Tốc độ: dựng lại cả cảnh mỗi khung (clear → build → render) tốn ~5 s/khung 1080p 32 spp trên 3060 Ti (dựng 0,7 s, còn lại Cycles nạp BVH/shader + khử nhiễu), gấp đôi một cảnh hoạt hình giữ nguyên. Phim sau: giữ cảnh tĩnh (ống, đá) qua các khung, chỉ cập nhật pose/camera, bật `render.use_persistent_data`.
 - **Cắt phim ngắn từ phim đã xong (04/12)**: không dựng một filter graph ffmpeg có 5 đầu vào `-ss` cùng một file rồi `concat` (bị treo, ra file 27 s hoặc đứng im). Mã hoá từng đoạn riêng (afade 30 ms ở mỗi đầu), rồi nối bằng concat demuxer `-c copy` (`videos/CDKG/CDKG-01/tools/shorts.py`).
 
 ## 4c. Quay bằng Unreal / Antrosphere (phim dài từ 22/11)
