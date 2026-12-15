@@ -1,5 +1,5 @@
 """Sound effects from ElevenLabs (text → sound, /v1/sound-generation) for trailer-style cuts: booms, risers, whooshes.
-Keys come from .env (ELEVENLAB_API, then ELEVENLAB_API2 when the first is out of credit); never printed.
+Key: ELEVENLAB_API2 only (key 1 is pay-as-you-go since 12/2026: never used); never printed.
 
     python scripts/sfx.py --out videos/SFX/boom_deep.mp3 --seconds 4 "deep cinematic sub boom, trailer hit, long tail"
     python scripts/sfx.py --credits          # characters left on each key
@@ -21,7 +21,7 @@ def keys():
         if "=" in line and not line.strip().startswith("#"):
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip().strip('"').strip("'")
-    return [(n, env[n]) for n in ("ELEVENLAB_API", "ELEVENLAB_API2") if env.get(n)]
+    return [(n, env[n]) for n in ("ELEVENLAB_API2",) if env.get(n)]   # key 1 is pay-as-you-go: never use it
 
 
 def credits():

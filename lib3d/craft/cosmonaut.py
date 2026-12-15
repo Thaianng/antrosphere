@@ -47,7 +47,8 @@ POSES = {
              ('LeftUpLeg', (0.08, -1.0, 0.05)), ('LeftLeg', (0.0, -0.15, -1.0)), ('RightUpLeg', (-0.08, -1.0, 0.05)), ('RightLeg', (0.0, -0.15, -1.0))],
 }
 
-def build(col=None, name='Cosmonaut', pose='hang'):
+def build(col=None, name='Cosmonaut', pose='hang', suit='orange'):
+    """suit='orange' (SK-1 recolour) or 'white' (the Meshy suit as textured: white with red stripes, dark visor)."""
     col = col or bpy.context.scene.collection
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(GLB))
@@ -67,10 +68,11 @@ def build(col=None, name='Cosmonaut', pose='hang'):
     up = wz[1] > wz[0]; f0, f1 = (0.835, 0.85) if up else (0.15, 0.165)
     a0, a1 = lo[k] + (hi[k] - lo[k]) * f0, lo[k] + (hi[k] - lo[k]) * f1
     if not up: a0, a1 = a1, a0
-    for m in body.data.materials: _recolour(m, 'XYZ'[k], a0, a1)
+    if suit == 'orange':
+        for m in body.data.materials: _recolour(m, 'XYZ'[k], a0, a1)
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
     sc = arm.matrix_world.to_3x3().inverted()
-    for bone, d in POSES.get(pose, []):
+    for bone, d in POSES.get(pose, []) if pose else []:
         _aim(arm, bone, sc @ Vector(d))
     for p in body.data.polygons: p.use_smooth = True
     return arm, body
