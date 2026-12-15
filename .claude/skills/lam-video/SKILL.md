@@ -241,6 +241,8 @@ Với cú máy bám tàu, render đủ số khung theo thời lượng đã ch�
   - Nhãn Hoàng Sa/Trường Sa vẽ **cuối cùng** trong overlay, sau mọi khung kính/bảng, không thì bị panel che (VNMAP).
   - Đừng gọi `film.py --help`: script không có argparse, chạy luôn cả bản dựng phim.
   - Tốc độ: dựng lại cả cảnh mỗi khung (clear → build → render) tốn ~5 s/khung 1080p 32 spp trên 3060 Ti (dựng 0,7 s, còn lại Cycles nạp BVH/shader + khử nhiễu), gấp đôi một cảnh hoạt hình giữ nguyên. Phim sau: giữ cảnh tĩnh (ống, đá) qua các khung, chỉ cập nhật pose/camera, bật `render.use_persistent_data`.
+  - **Reel 9:16 từ phim Blender: render lại khung dọc, không crop** (NEU-04 `tools/reels.py` + `render_vreels.sh`). `camera()` đọc `LENS_K` (nhân tiêu cự, ~0,6–0,85 cho cảnh rộng để giữ biển/vật hai bên) và `SHIFT_X` (lệch khung); cảnh hai vật cạnh nhau (TWIN) xếp chồng dọc khi `resolution_y > resolution_x`. Overlay chạy lại với `W,H` = 1080×1400 trên canvas 1080×1920 và **dời cả lớp chữ xuống ~130 px** để khỏi đụng logo góc trái trên. Tiếng cắt từ bản mix phim (fade 40 ms, loudnorm −14). Render dọc ~3.000 khung mất ~4 giờ: chỉ render đúng các khung Reel cần.
+  - Font SpaceGrotesk không có "✓": dùng chữ màu xanh thay dấu tick (ra ô vuông). Nhãn bám theo điểm chạy trên biểu đồ phải tránh tiêu đề biểu đồ khi điểm lên đỉnh (R03 "+9%").
 - **Cắt phim ngắn từ phim đã xong (04/12)**: không dựng một filter graph ffmpeg có 5 đầu vào `-ss` cùng một file rồi `concat` (bị treo, ra file 27 s hoặc đứng im). Mã hoá từng đoạn riêng (afade 30 ms ở mỗi đầu), rồi nối bằng concat demuxer `-c copy` (`videos/CDKG/CDKG-01/tools/shorts.py`).
 
 ## 4c. Quay bằng Unreal / Antrosphere (phim dài từ 22/11)
