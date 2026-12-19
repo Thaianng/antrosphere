@@ -5,8 +5,10 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { FUELS, MU, RE, OMEGA, air, type FuelId } from './data.ts'
 import { Flight, design, DT_S, type Build, type Rocket, type Sample } from './sim.ts'
-import { World, BASE, beam } from './world.ts'
-import { RocketMesh, Plume, engineRing } from './rocket.ts'
+import { World, BASE } from './world.ts'
+import { RocketMesh } from './rocket.ts'
+import { Plume, engineRing } from './plume.ts'
+import { engineModel, site } from './assets.ts'
 import { Fx, place, bodyAngle } from './fx.ts'
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ss = T.MathUtils.smoothstep
@@ -96,19 +98,14 @@ export class Show {
 
   // --- engine test stand ---
   private makeStand() {
-    const st = new T.MeshStandardMaterial({ color: 0xf4b31a, roughness: 0.5, metalness: 0.2 }), dk = new T.MeshStandardMaterial({ color: 0x3b3f45, roughness: 0.55, metalness: 0.5 }), cn = new T.MeshStandardMaterial({ color: 0xa9a294, roughness: 0.95 }), wh = new T.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.4 }), g = this.stand, add = (ge: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0) => { const k = new T.Mesh(ge, m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; g.add(k); return k }
-    g.position.set(-7, 0, 27); add(new T.BoxGeometry(6, 0.5, 4.4), cn, -1.4, 0.25); add(new T.BoxGeometry(0.9, 3.6, 3.6), cn, -3.6, 2)
-    for (const z of [-1.25, 1.25]) { for (const [a, b] of [[V(-3.2, 0.5, z), V(0.2, 0.5, z)], [V(-3.2, 3.5, z), V(0.2, 3.5, z)], [V(0.2, 0.5, z), V(0.2, 3.5, z)], [V(-3.2, 0.5, z), V(0.2, 3.5, z)], [V(-1.5, 0.5, z), V(-1.5, 3.5, z)]]) add(beam(a, b, 0.18), st) } for (const [x, y] of [[0.2, 3.5], [0.2, 0.5], [-1.5, 3.5]]) add(beam(V(x, y, -1.25), V(x, y, 1.25), 0.18), st)
-    for (const z of [-0.8, 0.8]) { add(new T.CylinderGeometry(0.5, 0.5, 2.2, 24), wh, -2.2, 5, z); add(new T.SphereGeometry(0.5, 24, 12), wh, -2.2, 6.1, z); add(new T.CylinderGeometry(0.08, 0.08, 2.4, 8), dk, -2.2, 3, z) }
-    add(new T.CylinderGeometry(0.24, 0.24, 2.2, 20), dk, -1.9, 2, 0).rotation.z = Math.PI / 2
-    this.standEng.position.set(0.95, 2, 0); this.standEng.rotation.z = Math.PI / 2; g.add(this.standEng)
+    const g = this.stand; g.position.set(-7, 0, 27); g.add(site.stand); this.standEng.position.set(0.95, 2, 0); this.standEng.rotation.z = Math.PI / 2; g.add(this.standEng)
   }
-  private standFuel = ''
+  private standFuel = ''; private standGlow: T.MeshStandardMaterial[] = []; private standR = 0.55
   /** Static fire: thr 0…1, age of explosion or −1. */
   test(fuel: FuelId, thr: number, boom: number, time: number, dt: number) {
-    this.only('stand'); if (this.rocket) this.attach(V(0, BASE, 0), 0, 0); if (this.standFuel !== fuel) { this.standFuel = fuel; this.standEng.clear(); const m = new RocketMesh(design({ stages: [{ fuel, prop: 3, engines: 1 }], payload: 10, q: { bp: 1, eth: 1, ker: 1, hyd: 1 }, tested: { bp: true, eth: true, ker: true, hyd: true } }), 'up').stages[0], b = m.g.children.find(c => (c as T.Mesh).material === m.glow) as T.Mesh; const k = new T.Mesh(b.geometry, m.glow); const sz = 0.62 / m.ring.r; k.scale.setScalar(sz); k.position.y = 1.2; k.castShadow = true; this.standEng.add(k); this.standEng.userData.glow = m.glow }
-    this.standEng.visible = boom < 0; (this.standEng.userData.glow as T.MeshStandardMaterial).emissiveIntensity = thr * 5; const ring = { ...engineRing(1, 2), r: 0.55 }
-    const l = V(-7 + 1.8, 2.6, 27); this.glide(V(-7 + 6.5 + Math.sin(time * 0.15) * 0.5, 2.7, 27 + 13.5), l, 42, dt); this.standPlume.set(this.standEng, 0, ring, fuel, thr, 0.04, time, this.w.cam.position)
+    this.only('stand'); if (this.rocket) this.attach(V(0, BASE, 0), 0, 0); if (this.standFuel !== fuel) { this.standFuel = fuel; this.standEng.clear(); for (const m of this.standGlow) m.dispose(); this.standGlow = []; const m = engineModel(fuel, fuel === 'hyd', this.standGlow), k = Math.min(0.55, 2.75 / m.h); this.standR = k; m.g.scale.setScalar(k); m.g.rotation.y = 0.8; this.standEng.add(m.g); const L = 3.15 - m.h * k, a = new T.Mesh(new T.CylinderGeometry(0.5, 0.2, L + 0.1, 8, 1), new T.MeshStandardMaterial({ color: 0x8b9299, roughness: 0.45, metalness: 0.6, flatShading: true })); a.position.y = m.h * k + L / 2 - 0.05; a.castShadow = a.receiveShadow = true; this.standEng.add(a) }
+    this.standEng.visible = boom < 0; for (const m of this.standGlow) m.emissiveIntensity = thr * 5; const ring = { ...engineRing(1, 2), r: this.standR }
+    const l = V(-7 + 1.8, 2.6, 27); this.glide(V(-7 + 6.5 + Math.sin(time * 0.15) * 0.5, 2.7, 27 + 13.5), l, 42, dt); this.standPlume.set(this.standEng, 0, ring, fuel, thr, 0.04, time, this.w.cam.position); this.standPlume.light.intensity *= 0.3
     this.fx.begin(V(0, 0, 0)); if (thr > 0.05) for (let i = 0; i < 260; i++) { const a = (time * 0.42 + i / 260) % 1, age = a / 0.42, x = 5 + 16 * (1 - Math.exp(-age * 1.5)) + i % 3; this.fx.puff(V(-7 + x, 1.2 + age * 1.5 + Math.sin(i * 3.3) * (0.3 + age * 0.9), 27 + Math.sin(i * 9.7) * (0.4 + age * 1.7) - age * 1.2), 0.6 + age * 1.5, i, i % 4, 0, age < 0.25 ? 2 : 0, fuel === 'bp' ? 0.6 : 0.95, fuel === 'bp' ? 0.57 : 0.95, fuel === 'bp' ? 0.52 : 0.96, 0.4 * thr * Math.min(1, age * 4) * (1 - a) ** 1.5) }
     if (boom >= 0) this.fx.blast(V(-7, 2, 27), boom, 5.5, 0, V(0, 0, 0), 0, 1); this.w.setTower(this.r?.len ?? 10, this.r?.d ?? 1, 0); this.focus.set(-7, 2, 27); this.draw(time)
   }

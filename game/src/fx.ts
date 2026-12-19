@@ -19,11 +19,11 @@ function atlas() {   // 2 × 2 soft cauliflower puffs: r = density, g/b = fake n
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; return t
 }
-const VS = `attribute vec4 iPos;attribute vec4 iDat;attribute vec4 iCol;varying vec2 vU;varying vec4 vC;varying vec4 vD;varying vec2 vR;void main(){vec4 m=modelViewMatrix*vec4(iPos.xyz,1.);float c=cos(iDat.x),s=sin(iDat.x);vec2 q=mat2(c,s,-s,c)*position.xy;m.xy+=q*iPos.w;vU=(uv+vec2(mod(iDat.y,2.),floor(iDat.y*.5)))*.5;vC=iCol;vD=iDat;vR=vec2(c,s);gl_Position=projectionMatrix*m;}`
+const VS = `attribute vec4 iPos;attribute vec4 iDat;attribute vec4 iCol;varying vec2 vU;varying vec4 vC;varying vec4 vD;varying vec2 vR;void main(){vec4 m=modelViewMatrix*vec4(iPos.xyz,1.);float c=cos(iDat.x),s=sin(iDat.x);vec2 q=mat2(c,s,-s,c)*position.xy;m.xy+=q*iPos.w;vU=(uv+vec2(mod(iDat.y,2.),floor(iDat.y*.5)))*.5;vC=iCol;vD=iDat;vR=vec2(c,s);vC.a*=smoothstep(1.,11.,-m.z-iPos.w*.35);gl_Position=projectionMatrix*m;}`
 const FS = `precision highp float;uniform sampler2D map;uniform vec3 uSunV,uSunE,uSky,uUpV;varying vec2 vU;varying vec4 vC,vD;varying vec2 vR;
 vec3 bb(float t){return vec3(1.,.34,.07)*smoothstep(0.,.45,t)*3.2+vec3(1.,.42,.08)*smoothstep(.3,.8,t)*5.+vec3(1.,.72,.3)*smoothstep(.78,1.,t)*7.;}
 void main(){vec4 x=texture(map,vU);float a=smoothstep(.03,.85,x.r)*vC.a;if(a<.004)discard;vec2 n=(x.gb-.5)*2.;n=mat2(vR.x,vR.y,-vR.y,vR.x)*n;vec3 N=normalize(vec3(n*1.2,.75));
- float l=clamp(dot(N,uSunV)*.55+.45,0.,1.);l=mix(l,1.,.15)*(.55+.45*x.r);l=pow(l,1.7);vec3 c=vC.rgb*(uSunE*l*.3+uSky*(.55+.45*dot(N,uUpV)));c+=bb(clamp(vD.z*(.55+.75*x.r),0.,1.))+vec3(1.,.5,.18)*vD.w*(.4+x.r);gl_FragColor=vec4(c*a,a);}`
+ float l=clamp(dot(N,uSunV)*.55+.45,0.,1.);l=mix(l,1.,.08)*(.42+.58*x.r);l=pow(l,1.9);vec3 c=vC.rgb*(uSunE*l*.3+uSky*(.4+.5*dot(N,uUpV)));c+=bb(clamp(vD.z*(.55+.75*x.r),0.,1.))+vec3(1.,.5,.18)*vD.w*(.4+x.r);gl_FragColor=vec4(c*a,a);}`
 
 export class Fx {
   n = 3400; geo = new T.InstancedBufferGeometry(); m: T.ShaderMaterial; mesh: T.Mesh; pos: Float32Array; dat: Float32Array; col: Float32Array; k = 0; private a: T.InstancedBufferAttribute[]; private tmp = new T.Vector3(); debris: T.InstancedMesh; private seeds: number[][] = []; org = new T.Vector3(); private key: { d: number; i: number }[] = []
@@ -44,9 +44,9 @@ export class Fx {
     // ground cloud: exhaust turned outwards by the deflector while the rocket is low
     const lowEnd = Math.min(t, lift + 5.5), gn = 620
     for (let i = 0; i < gn; i++) { const te = 0.3 + i / gn * Math.max(0, Math.min(lift === 1e9 ? 60 : lift + 5.5, 60) - 0.3); if (te > lowEnd) break; const s = S[Math.min(S.length - 1, Math.round(te * 10))]; if (!s || s.thr <= 0) continue
-      const q = this.seeds[i], age = t - te, str = Math.exp(-s.h / 45) * Math.min(1, s.thr * 1.4); if (str < 0.05) continue; const an = (q[0] < 0.46 ? 0 : q[0] < 0.92 ? Math.PI : -q[1] * Math.PI) + (q[1] - 0.62) * 0.95 * (q[0] < 0.46 ? 1 : -1), v = (26 + 30 * q[2]) * Math.sqrt(big) * str, dist = v * 1.6 * (1 - Math.exp(-age / 1.6)) + 2 + age * 0.9
-      const sz = (1.1 + 2.4 * q[3]) * (0.8 + big * 0.4) * (0.6 + Math.sqrt(age) * 1.5); p.set(Math.cos(an) * dist + age * 1.4, sz * 0.45 + age * (0.5 + q[4] * 1.3), Math.sin(an) * dist)
-      this.puff(p, sz, q[2] * 6.28 + age * 0.08 * (q[3] - 0.5), i % 4, 0, Math.max(0, 1 - age / 0.35) * 5, c0[0], c0[1] * 0.985, c0[2] * 0.96, ss(age, 0, 0.25) * 0.5 * c0[3] * str * Math.exp(-age / 24)) }
+      const q = this.seeds[i], age = t - te, str = Math.exp(-s.h / 45) * Math.min(1, s.thr * 1.4); if (str < 0.05) continue; const an = (q[0] < 0.46 ? 0 : q[0] < 0.92 ? Math.PI : -q[1] * Math.PI) + (q[1] - 0.62) * 0.7 * (q[0] < 0.46 ? 1 : -1), v = (26 + 30 * q[2]) * Math.sqrt(big) * str, dist = v * 1.6 * (1 - Math.exp(-age / 1.6)) + 2 + age * 0.9
+      const sz = (0.9 + 2.2 * q[3] * q[3]) * (0.8 + big * 0.4) * (0.6 + Math.sqrt(age) * 1.35); p.set(Math.cos(an) * dist + age * 1.4, sz * 0.45 + age * (0.5 + q[4] * 1.3), Math.sin(an) * dist)
+      this.puff(p, sz, q[2] * 6.28 + age * 0.08 * (q[3] - 0.5), i % 4, 0, Math.max(0, 1 - age / 0.35) * 5, c0[0] * (0.62 + 0.38 * q[4]), c0[1] * 0.985 * (0.62 + 0.38 * q[4]), c0[2] * 0.96 * (0.62 + 0.38 * q[4]), ss(age, 0, 0.25) * 0.72 * c0[3] * str * Math.exp(-age / 24)) }
     // trail: puffs equally spaced in time, denser at the start
     const tEnd = Math.min(t, 150), N = 2300
     for (let i = 0; i < N; i++) { const te = 1.2 + 148 * Math.pow(i / N, 1.35); if (te > tEnd) break; const s = f.at(te); if (s.thr <= 0.02 || s.h > 38000) continue

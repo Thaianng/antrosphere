@@ -26,7 +26,7 @@ void air(vec3 rd,float t0,float t1,float ground,int N,out vec3 L,out vec3 Tr){
  Tr=exp(-(BR*od.x+BME*od.y));}
 const float HC=4.5;
 float cloudD(vec3 n){vec3 e=uEcef*n;float la=asin(clamp(e.z,-1.,1.)),lo=atan(e.y,e.x);vec2 p=n.xz*R;float far=n.y>0.?smoothstep(250.,900.,length(p)):1.;
- float w=0.;if(far>0.){float c=textureLod(tCloud,vec2(lo/(2.*PI)+.5,la/PI+.5),uH>6000.?1.:0.).r;w=smoothstep(.12,.95,c*(.75+.5*fbm(vec2(lo,la)*60.)));}
+ float w=0.;if(far>0.){float c=textureLod(tCloud,vec2(lo/(2.*PI)+.5,la/PI+.5),uH>6000.?1.:0.).r;vec2 q=vec2(lo,la);w=smoothstep(.2,1.05,c*(.62+.42*fbm(q*60.)+.62*fbm(q*330.+5.)));}
  float l=0.;if(far<1.){float cl=.12+.88*smoothstep(4.,17.,length(p-vec2(1.,-2.)));cl*=1.-.9*smoothstep(.72,.93,dot(normalize(p+1e-4),vec2(.373,-.928)))*(1.-smoothstep(70.,150.,length(p)));p+=vec2(uTime*.006,0.);float b=fbm(p*.045+3.1),f=fbm(p*.3+11.);l=smoothstep(.555,.7,b*.5+f*.5)*.95*cl;}
  return mix(l,w,far)*uCloudK;}
 // cloud deck seen along the ray up to tmax: rgb premultiplied, a = cover
@@ -43,7 +43,7 @@ vec3 sea(vec3 base,vec3 n,vec3 rd,vec3 E,float rough,vec3 skyc){vec3 h=normalize
 `
 export const SKY_VERT = /* glsl */`varying vec2 vNdc;void main(){vNdc=position.xy;gl_Position=vec4(position.xy,1.,1.);}`
 export const SKY_FRAG = /* glsl */`precision highp float;${ATMO}
-uniform sampler2D tDay,tNight,tSpec,tIndo,tStars;uniform mat4 uPI;uniform mat3 uCamR;varying vec2 vNdc;uniform float uStars;
+uniform sampler2D tDay,tNight,tSpec,tIndo,tStars,tSky;uniform mat4 uPI;uniform vec3 uHdr;uniform mat3 uCamR;varying vec2 vNdc;uniform float uStars;
 void main(){
  vec4 v=uPI*vec4(vNdc,0.,1.);vec3 rd=normalize(uCamR*normalize(v.xyz/v.w));
  float mu=dot(uUp,rd);vec2 g=shell(0.,mu),top=shell(HTOP,mu);float tg=g.x>0.?g.x:-1.;vec3 col=vec3(0.);
@@ -65,19 +65,26 @@ void main(){
  vec3 L=vec3(0.),Tr=vec3(1.);if(airy&&t1>t0)air(rd,t0,t1,tg>0.?1.:0.,18,L,Tr);
  col=col*Tr+L;
  vec4 c=clouds(rd,tg>0.?tg:1e9);col=col*(1.-c.a)+c.rgb;
+ // the photographed sky, only from near the ground and above the haze of the horizon
+ float hk=uHdr.x*smoothstep(.035,.15,rd.y);if(hk>0.){vec3 q=textureLod(tSky,vec2(atan(rd.z,rd.x)/(2.*PI)+.5-uHdr.y,asin(clamp(rd.y,0.,1.))*2./PI),0.).rgb;q=pow(q,vec3(2.4))*4.*uHdr.z;float gy=dot(q,vec3(.2,.7,.1));q=max(mix(vec3(gy),q,1.45),0.);float sd=dot(rd,uSun);q+=vec3(1.,.95,.88)*(smoothstep(.999975,.999985,sd)*2400.+pow(max(sd,0.),9000.)*30.+pow(max(sd,0.),600.)*1.6);col=mix(col,q,hk);}
  gl_FragColor=vec4(min(col,vec3(900.)),1.);}`
 
 export const GROUND_VERT = /* glsl */`varying vec3 vP,vN;varying vec2 vU;attribute vec2 guv;void main(){vP=position;vN=normal;vU=guv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 export const GROUND_FRAG = /* glsl */`precision highp float;${ATMO}
-uniform sampler2D tImg,tHt;uniform vec3 uCam;uniform float uEdge;varying vec3 vP,vN;varying vec2 vU;
+uniform sampler2D tImg,tHt,tSand,tSandN,tGrav,tGravN;uniform vec3 uCam;uniform float uEdge;varying vec3 vP,vN;varying vec2 vU;
 void main(){
  vec3 dv=vP-uCam;float dm=length(dv),dk=dm*1e-3;vec3 rd=dv/dm,n=normalize(vN),nG=normalize(vP*1e-3+vec3(0.,R,0.));
  vec3 alb=lin(texture(tImg,vU).rgb);float wb=texture(tHt,vU).b,w=smoothstep(.35,.65,wb);
- float gl=dot(alb,vec3(.333));alb=max(mix(vec3(gl),alb,1.12)*vec3(1.1,1.03,1.16),0.);
+ float gl=dot(alb,vec3(.333));alb=max(mix(vec3(gl),alb,.95)*vec3(1.06,.95,1.16),0.);alb*=.84/(1.+1.1*gl);{float gq=dot(alb,vec3(.333));alb=mix(alb,gq*vec3(1.3,1.02,.72),.55*exp(-dm/2600.)*smoothstep(.1,.2,gl));}
  vec2 p=vP.xz;float d1=fbm(p*.02),d2=fbm(p*.11+7.),d3=fbm(p*.9),f1=exp(-dm/9000.),f2=exp(-dm/2200.),f3=exp(-dm/350.);
  alb*=1.+f1*(d1-.5)*.35+f2*(d2-.5)*.5+f3*(d3-.5)*.5;
  float shr=smoothstep(.60,.68,d2)*f2*(1.-smoothstep(.0,.5,gl-.18));alb=mix(alb,vec3(.045,.07,.025),shr*.75);
  n=normalize(n+vec3(d2-.5,0.,d1-.5)*.5*f2+vec3(d3-.5,0.,vn(p*1.3)-.5)*.5*f3);
+ // scanned sand and gravel under the feet: colour relative to its own mean, so the satellite colour still leads
+ if(dm<1600.){vec2 a1=p/3.4,a2=mat2(.8,.6,-.6,.8)*p/11.7;float gm=smoothstep(.46,.6,d2+.18*(d3-.5)),fa=exp(-dm/520.),fb=exp(-dm/150.);
+  vec3 s1=lin(texture(tSand,a1).rgb)/lin(textureLod(tSand,a1,10.).rgb),s2=lin(texture(tSand,a2).rgb)/lin(textureLod(tSand,a2,10.).rgb),g1=lin(texture(tGrav,a1*.8).rgb)/lin(textureLod(tGrav,a1,10.).rgb);
+  vec3 k=mix(s1*mix(vec3(1.),s2,.6),g1*mix(vec3(1.),s2,.4),gm);alb*=mix(vec3(1.),min(k,vec3(2.2))*.9,fa);
+  vec2 nn=mix(texture(tSandN,a1).xy,texture(tGravN,a1*.8).xy,gm)*2.-1.;n=normalize(n+vec3(nn.x,0.,-nn.y)*1.1*fb);}
  float sh=cloudShade(nG);vec3 E=SUNI*sunT(.02,dot(nG,uSun))*sh,sk=SUNI*vec3(.016,.027,.045);
  vec3 col=alb/PI*(E*max(dot(n,uSun),0.)+sk*PI);
  if(w>.01){float r=mix(.09,.26,smoothstep(300.,9000.,dm)),a=(1.-smoothstep(200.,6000.,dm));vec2 q=p*.05+uTime*vec2(.35,.1),q2=p*.21-uTime*vec2(.2,.45);

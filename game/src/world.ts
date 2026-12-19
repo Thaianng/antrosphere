@@ -5,10 +5,13 @@ import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { loadAssets, site, veg } from './assets.ts'
 import { SKY_VERT, SKY_FRAG, GROUND_VERT, GROUND_FRAG } from './atmo.ts'
 import { RE, SITE } from './data.ts'
 
 export const SUN = new T.Vector3(0.5, 0.66, 0.62).normalize()
+/** The photographed sky (Poly Haven, kloofendal_38d): turned so that its sun sits on SUN, and scaled to the radiance of the computed air. */
+const SKY_TURN = Math.atan2(0.62, 0.5) / (2 * Math.PI) + 0.5 - 0.59967, SKY_K = 3.6
 export const BASE = 2.4   // the rocket stands on a launch table this high
 const D = Math.PI / 180, la = SITE.lat * D, lo = SITE.lon * D
 const Ex = new T.Vector3(-Math.sin(lo), Math.cos(lo), 0), Ux = new T.Vector3(Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)), Sx = new T.Vector3().crossVectors(Ex, Ux)
@@ -36,26 +39,27 @@ class WorldPass extends Pass {
 
 export class World {
   r: T.WebGLRenderer; cam = new T.PerspectiveCamera(45, 1, 0.5, 4e4); skyScene = new T.Scene(); far = new T.Scene(); near = new T.Scene(); comp: EffectComposer; bloom: UnrealBloomPass
-  u: Record<string, T.IUniform>; sky!: T.ShaderMaterial; sunL = new T.DirectionalLight(0xfff3e2, 17); amb = new T.HemisphereLight(0xaecbff, 0xcbb48a, 5); h0 = 0; maps!: { o: HMap; i: HMap }; showGround = true
-  near0 = 0.5; far0 = 4e4; shiftX = 0; shiftY = 0; w = 1; h = 1; grounds: T.ShaderMaterial[] = []; pad = new T.Group(); tower = new T.Group(); towerMods!: T.InstancedMesh; arm = new T.Group(); table = new T.Group(); env!: T.Texture; exposure = 0.27
+  u: Record<string, T.IUniform>; sky!: T.ShaderMaterial; sunL = new T.DirectionalLight(0xfff1de, 17); amb = new T.HemisphereLight(0xaecbff, 0xcbb48a, 1); h0 = 0; maps!: { o: HMap; i: HMap }; showGround = true
+  near0 = 0.5; far0 = 4e4; shiftX = 0; shiftY = 0; w = 1; h = 1; grounds: T.ShaderMaterial[] = []; pad = new T.Group(); tower = new T.Group(); towerMods: T.InstancedMesh[] = []; cap!: T.Object3D; arm = new T.Group(); table = new T.Group(); env!: T.Texture; exposure = 0.27
   constructor(canvas: HTMLCanvasElement, film = false) {
     this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: film }); this.r.toneMapping = T.ACESFilmicToneMapping; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap
-    this.u = { uH: { value: 0.01 }, uUp: { value: V(0, 1, 0) }, uSun: { value: SUN }, uEcef: { value: ECEF }, tCloud: { value: null }, uTime: { value: 0 }, uCloudK: { value: 1 } }
+    this.u = { uH: { value: 0.01 }, uUp: { value: V(0, 1, 0) }, uSun: { value: SUN }, uEcef: { value: ECEF }, tCloud: { value: null }, uTime: { value: 0 }, uCloudK: { value: 1 }, tSand: { value: null }, tSandN: { value: null }, tGrav: { value: null }, tGravN: { value: null } }
     const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(this.r, rt)
-    this.comp.addPass(new WorldPass(this)); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.28, 0.5, 11); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass())
-    const s = this.sunL; s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.camera.left = s.shadow.camera.bottom = -70; s.shadow.camera.right = s.shadow.camera.top = 70; s.shadow.camera.near = 1; s.shadow.camera.far = 400; s.shadow.bias = -0.0004; s.shadow.normalBias = 0.06
+    this.comp.addPass(new WorldPass(this)); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.28, 0.5, 11); this.comp.addPass(this.bloom); const op = new OutputPass(); op.material.fragmentShader = op.material.fragmentShader.replace('// color space', 'vec3 gc=gl_FragColor.rgb;float gy=dot(gc,vec3(.2126,.7152,.0722));gc=max(mix(vec3(gy),gc,1.13),0.);gl_FragColor.rgb=mix(gc,gc*gc*(3.-2.*gc),.22);\n// color space'); this.comp.addPass(op)
+    const s = this.sunL; s.castShadow = true; s.shadow.mapSize.set(4096, 4096); s.shadow.camera.left = s.shadow.camera.bottom = -85; s.shadow.camera.right = s.shadow.camera.top = 85; s.shadow.camera.near = 1; s.shadow.camera.far = 400; s.shadow.bias = -0.0003; s.shadow.normalBias = 0.035; s.shadow.radius = 2.2
     this.near.add(s, s.target, this.amb)
   }
   async load(base = '', prog: (f: number) => void = () => {}) {
     const L = new T.TextureLoader(); let n = 0
-    const tex = async (f: string, rep = false) => { const t = await L.loadAsync(base + 'tex/' + f); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; if (rep) t.wrapS = T.RepeatWrapping; prog(++n / 11); return t }
-    const [day, night, spec, cl, indo, stars, so, si, oh, ih] = await Promise.all([tex('earth_day.webp', true), tex('earth_night.webp', true), tex('earth_spec.webp', true), tex('clouds.webp', true), tex('indochina.jpg'), tex('stars.webp', true), tex('site_o.jpg'), tex('site_i.jpg'), tex('site_o_h.png'), tex('site_i_h.png')])
+    const tex = async (f: string, rep = 0) => { const t = await L.loadAsync(base + 'tex/' + f); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; if (rep) t.wrapS = T.RepeatWrapping; if (rep > 1) t.wrapT = T.RepeatWrapping; prog(++n / 22); return t }
+    const [day, night, spec, cl, indo, stars, so, si, oh, ih, sky, sand, sandN, grav, gravN, cc, cn, cr] = await Promise.all([tex('earth_day.webp', 1), tex('earth_night.webp', 1), tex('earth_spec.webp', 1), tex('clouds.webp', 1), tex('indochina.jpg'), tex('stars.webp', 1), tex('site_o.jpg'), tex('site_i.jpg'), tex('site_o_h.png'), tex('site_i_h.png'), tex('sky.webp', 1), tex('g_sand.webp', 2), tex('g_sand_n.webp', 2), tex('g_grav.webp', 2), tex('g_grav_n.webp', 2), tex('g_conc.webp', 2), tex('g_conc_n.webp', 2), tex('g_conc_r.webp', 2), loadAssets(base, () => prog(++n / 22))])
+    sky.generateMipmaps = false; sky.minFilter = T.LinearFilter; Object.assign(this.u.tSand, { value: sand }); this.u.tSandN.value = sandN; this.u.tGrav.value = grav; this.u.tGravN.value = gravN
     this.u.tCloud.value = cl
-    this.sky = new T.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, depthTest: false, depthWrite: false, uniforms: { ...this.u, tDay: { value: day }, tNight: { value: night }, tSpec: { value: spec }, tIndo: { value: indo }, tStars: { value: stars }, uPI: { value: this.cam.projectionMatrixInverse }, uCamR: { value: new T.Matrix3() }, uStars: { value: 4 } } })
+    this.sky = new T.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, depthTest: false, depthWrite: false, uniforms: { ...this.u, tDay: { value: day }, tNight: { value: night }, tSpec: { value: spec }, tIndo: { value: indo }, tStars: { value: stars }, tSky: { value: sky }, uHdr: { value: V(1, SKY_TURN, SKY_K * 1.5) }, uPI: { value: this.cam.projectionMatrixInverse }, uCamR: { value: new T.Matrix3() }, uStars: { value: 4 } } })
     const q = new T.Mesh(new T.PlaneGeometry(2, 2), this.sky); q.frustumCulled = false; this.skyScene.add(q)
     const dec = (t: T.Texture, half: number): HMap => { const im = t.image as HTMLImageElement, c = document.createElement('canvas'); c.width = c.height = im.width; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.width).data, h = new Float32Array(im.width * im.width); for (let i = 0; i < h.length; i++) h[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 16; return { n: im.width, half, h } }
     this.maps = { o: dec(oh, 48000), i: dec(ih, 5000) }; this.h0 = samp(this.maps.i, 0, 0)
-    this.terrain(so, oh, si, ih); this.environment(); this.site(); prog(1)
+    this.terrain(so, oh, si, ih); this.environment(sky); this.apron(cc, cn, cr); this.site(); this.plants(); prog(1)
   }
   /** Ground height above the pad, metres (no curvature). */
   ground(x: number, z: number) {
@@ -75,58 +79,70 @@ export class World {
     }
     mk(48000, 512, 4875, so, oh, 48000, 48000); mk(4875, 312, 0, si, ih, 5000, 0)
   }
-  private environment() {   // a small sky dome only for reflections on metal and paint
-    const s = new T.Scene(), m = new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', uniforms: { s: { value: SUN } }, fragmentShader: 'varying vec3 v;uniform vec3 s;void main(){float y=normalize(v).y;vec3 c=y>0.?mix(vec3(2.6,3.,3.5),vec3(.35,.75,1.9),pow(y,.45)):mix(vec3(2.2,1.95,1.5),vec3(1.5,1.2,.8),-y);c+=vec3(1.,.95,.85)*pow(max(dot(normalize(v),s),0.),350.)*60.;gl_FragColor=vec4(c,1.);}' })
-    s.add(new T.Mesh(new T.SphereGeometry(50, 48, 24), m)); const p = new T.PMREMGenerator(this.r); this.env = p.fromScene(s, 0.01).texture; this.near.environment = this.env; p.dispose()
+  private environment(sky: T.Texture) {   // light from the photographed sky and the sunlit ground, for every metal and paint surface
+    const s = new T.Scene(), m = new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', uniforms: { s: { value: SUN }, t: { value: sky }, k: { value: V(1, SKY_TURN, SKY_K) } }, fragmentShader: 'varying vec3 v;uniform vec3 s,k;uniform sampler2D t;void main(){vec3 d=normalize(v);vec3 q=pow(textureLod(t,vec2(atan(d.z,d.x)/6.2831853+.5-k.y,asin(clamp(d.y,.02,1.))*.63662),0.).rgb,vec3(2.4))*4.*k.z;q=min(q,vec3(9.));vec3 g=mix(vec3(1.7,1.55,1.3),vec3(1.15,1.,.8),clamp(-d.y*2.,0.,1.));vec3 c=mix(g,q,smoothstep(-.01,.03,d.y));c+=vec3(1.,.95,.85)*pow(max(dot(d,s),0.),500.)*40.;gl_FragColor=vec4(c,1.);}' })
+    s.add(new T.Mesh(new T.SphereGeometry(50, 64, 32), m)); const p = new T.PMREMGenerator(this.r); this.env = p.fromScene(s, 0.004, 0.1, 100, { size: 512 }).texture; this.near.environment = this.env; p.dispose()
+  }
+  /** Concrete apron: scanned slabs, joints, stains, scorch and painted rings drawn in metres, so they stay sharp up close. */
+  private apron(map: T.Texture, nor: T.Texture, rgh: T.Texture) {
+    const half = 190, g = new T.PlaneGeometry(half * 2, half * 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * half * 2 / 4.2, uv.getY(i) * half * 2 / 4.2)
+    map.colorSpace = T.SRGBColorSpace; map.needsUpdate = true; for (const t of [map, nor, rgh]) t.anisotropy = 16
+    const m = new T.MeshStandardMaterial({ map, normalMap: nor, roughnessMap: rgh, roughness: 1, transparent: true, normalScale: new T.Vector2(0.9, 0.9) })
+    m.onBeforeCompile = q => {
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=vec2(position.x,-position.y);')
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vM;float hh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}float ff(vec2 p){return nn(p)*.5+nn(p*2.1+7.)*.28+nn(p*4.3+3.)*.14+nn(p*9.1)*.08;}
+float ln(float d,float w){float e=fwidth(d);return clamp((w-abs(d))/e+.5,0.,1.)*clamp(w*2./e,0.,1.);}`)
+      .replace('#include <map_fragment>', `vec2 M=vM;float r=length(M);vec3 c1=texture2D(map,vMapUv).rgb,cm=textureLod(map,vMapUv,10.).rgb,c2=texture2D(map,vMapUv*.231+.37).rgb;
+vec3 k=c1/cm*mix(vec3(1.),c2/cm,.5);float big=ff(M*.05),mid=ff(M*.31+4.),fine=nn(M*3.);vec2 sl=floor(M/5.);
+vec3 col=vec3(.39,.375,.345)*mix(vec3(1.),k,.8)*(.86+.22*hh(sl))*(.78+.44*big);
+vec2 jd=abs(fract(M/5.)-.5)*5.;float jt=max(ln(2.5-jd.x,.018),ln(2.5-jd.y,.018));col*=1.-.72*jt;col*=1.-.16*smoothstep(2.15,2.5,max(jd.x,jd.y))*mid*2.;
+col=mix(col,vec3(.5,.43,.32),smoothstep(.5,.72,ff(M*.09+20.))*.35);                                             // drifted sand
+col*=1.-.45*smoothstep(.62,.8,ff(M*.21+60.));                                                                   // oil and water marks
+float wear=smoothstep(.22,.5,ff(M*1.7+9.)+.12*fine);float yl=ln(r-34.,.3)*step(.4,fract(atan(M.y,M.x)*34./5.));col=mix(col,vec3(.86,.47,.03),yl*wear*.92);col=mix(col,vec3(.86),ln(r-36.,.17)*wear*.9);
+float lane=ln(abs(M.y-12.)-4.2,.09)*step(M.x,-37.)+ln(M.y-12.,.08)*step(M.x,-37.)*step(.5,fract(M.x/6.));col=mix(col,vec3(.84),clamp(lane,0.,1.)*wear*.85);
+float an=atan(M.y,M.x),ray=.72+.5*ff(M*.35+31.)*(.6+.8*ff(vec2(an*9.,r*.05)));float sc=exp(-r/8.5)*1.5+exp(-abs(M.y)/5.)*exp(-abs(M.x)/17.)*.75;col*=mix(vec3(1.),vec3(.2,.185,.175),clamp(sc*ray*.85,0.,1.));
+float m0=max(abs(M.x),abs(M.y)),ed=62.+4.*(ff(M*.16)-.5)*2.+1.6*(fine-.5),road=M.x<-50.?(1.-smoothstep(5.2,6.4,abs(M.y-12.)+(ff(M*.4)-.5)*1.6))*smoothstep(-190.,-165.,M.x):0.;
+diffuseColor.rgb=col;diffuseColor.a=max(road,1.-smoothstep(-1.2,1.2,m0-ed));`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.62,.98,texture2D(roughnessMap,vRoughnessMapUv).g)-.12*smoothstep(.62,.8,ff(vM*.21+60.));`)
+    }
+    const ap = new T.Mesh(g, m); ap.rotation.x = -Math.PI / 2; ap.receiveShadow = true; ap.position.y = 0.02; ap.renderOrder = -2; this.pad.add(ap)
+    const shade = new T.Mesh(new T.PlaneGeometry(420, 420), new T.ShadowMaterial({ opacity: 0.62 })); shade.rotation.x = -Math.PI / 2; shade.receiveShadow = true; shade.position.y = -0.02; shade.renderOrder = -3; this.pad.add(shade)
   }
   private site() {
-    const P = this.pad; this.near.add(P); const std = (c: number, r = 0.8, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m })
-    // apron: concrete slabs fading into sand, a road leaving to the west
-    const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d')!, R = rng(7), half = 190, S = 1024 / half, px = (m: number) => 1024 + m * S
-    g.fillStyle = '#b9b2a2'; g.fillRect(0, 0, 2048, 2048)
-    for (let i = -40; i < 40; i++) for (let j = -40; j < 40; j++) { const v = 150 + R() * 24; g.fillStyle = `rgb(${v},${v - 5},${v - 17})`; g.fillRect(px(i * 5) + 0.7, px(j * 5) + 0.7, 5 * S - 1.2, 5 * S - 1.2) }
-    for (let i = 0; i < 5000; i++) { const a = R() * 7, r = 1024 * R(); g.fillStyle = `rgba(${R() < 0.5 ? '70,62,52' : '225,214,190'},${0.02 + R() * 0.06})`; g.beginPath(); g.arc(1024 + Math.cos(a) * r, 1024 + Math.sin(a) * r, 2 + R() * 22, 0, 7); g.fill() }
-    const sc = g.createRadialGradient(1024, 1024, 0, 1024, 1024, 30 * S); sc.addColorStop(0, 'rgba(38,34,32,.75)'); sc.addColorStop(0.35, 'rgba(60,54,48,.5)'); sc.addColorStop(1, 'rgba(80,70,60,0)'); g.fillStyle = sc; g.fillRect(0, 0, 2048, 2048)
-    g.strokeStyle = '#f4b31a'; g.lineWidth = 0.6 * S; g.setLineDash([3 * S, 2 * S]); g.beginPath(); g.arc(1024, 1024, 34 * S, 0, 7); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(250,250,245,.9)'; g.lineWidth = 0.35 * S; g.beginPath(); g.arc(1024, 1024, 36 * S, 0, 7); g.stroke()
-    const im = g.getImageData(0, 0, 2048, 2048), d = im.data
-    for (let y = 0; y < 2048; y++) for (let x = 0; x < 2048; x++) { const X = (x - 1024) / S, Z = (y - 1024) / S, r = Math.max(Math.abs(X), Math.abs(Z)), e = 62 + 2.2 * Math.sin(X * 0.31) + 2 * Math.sin(Z * 0.43 + 1) + 1.5 * Math.sin((X + Z) * 1.1), road = X < -50 && Math.abs(Z - 12) < 5.5 + 0.5 * Math.sin(X * 0.6) ? Math.min(1, (190 + X) / 25) : 0; d[(y * 2048 + x) * 4 + 3] = 255 * Math.max(road, Math.min(1, Math.max(0, (e - r) / 2.5))) }
-    g.putImageData(im, 0, 0)
-    const at = new T.CanvasTexture(c); at.colorSpace = T.SRGBColorSpace; at.anisotropy = 16
-    const ap = new T.Mesh(new T.PlaneGeometry(half * 2, half * 2), new T.MeshStandardMaterial({ map: at, transparent: true, roughness: 0.95 })); ap.rotation.x = -Math.PI / 2; ap.receiveShadow = true; ap.position.y = 0.02; P.add(ap)
-    const shade = new T.Mesh(new T.PlaneGeometry(420, 420), new T.ShadowMaterial({ opacity: 0.5 })); shade.rotation.x = -Math.PI / 2; shade.receiveShadow = true; shade.position.y = -0.02; P.add(shade)
-    const add = (ge: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, parent: T.Object3D = P) => { const k = new T.Mesh(ge, m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; parent.add(k); return k }
-    const steel = std(0x9aa4ad, 0.45, 0.7), white = std(0xeeeae0, 0.45), red = std(0xd8402a, 0.5), dark = std(0x3b3f45, 0.6, 0.4), conc = std(0xa9a294, 0.95), yel = std(0xf4b31a, 0.5)
-    // launch table: a ring on four legs over a flame deflector
-    P.add(this.table); const tb = this.table; add(new T.TorusGeometry(2.6, 0.32, 10, 40), dark, 0, BASE - 0.25, 0, tb).rotation.x = Math.PI / 2
-    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; add(new T.BoxGeometry(0.55, BASE, 0.55), yel, Math.cos(a) * 2.6, BASE / 2 - 0.1, Math.sin(a) * 2.6, tb); add(new T.BoxGeometry(1.1, 0.3, 1.1), conc, Math.cos(a) * 2.6, 0.15, Math.sin(a) * 2.6, tb) }
-    add(new T.CylinderGeometry(0.1, 2, 1.3, 4), dark, 0, 0.65, 0, tb).rotation.y = Math.PI / 4
-    // tower: one 3 m truss module, instanced upwards
-    const B: T.BufferGeometry[] = [], w = 1.5, co = [[-w, -w], [w, -w], [w, w], [-w, w]]
-    for (let i = 0; i < 4; i++) { const [x, z] = co[i], [x2, z2] = co[(i + 1) % 4]; B.push(beam(V(x, 0, z), V(x, 3, z), 0.2), beam(V(x, 3, z), V(x2, 3, z2), 0.13), beam(V(x, 0, z), V(x2, 3, z2), 0.08), beam(V(x2, 0, z2), V(x, 3, z), 0.08)) }
-    const deck = new T.BoxGeometry(2.9, 0.06, 2.9); deck.translate(0, 2.97, 0); B.push(deck)
-    const M = new T.Matrix4(); this.towerMods = new T.InstancedMesh(mergeGeometries(B)!, std(0xffffff, 0.5, 0.25), 24); this.towerMods.castShadow = this.towerMods.receiveShadow = true; for (let i = 0; i < 24; i++) { this.towerMods.setMatrixAt(i, M.makeTranslation(0, i * 3, 0)); this.towerMods.setColorAt(i, new T.Color(i % 2 ? 0xf3eee4 : 0xd8402a)) }
-    this.towerMods.frustumCulled = false; this.tower.add(this.towerMods); P.add(this.tower)
-    const arms: T.BufferGeometry[] = []; for (const z of [-0.5, 0.5]) { arms.push(beam(V(0, 0, z), V(4, 0, z), 0.13), beam(V(0, 0.8, z), V(4, 0.8, z), 0.13)); for (let i = 0; i < 4; i++) arms.push(beam(V(i, 0, z), V(i + 1, 0.8, z), 0.07), beam(V(i, 0.8, z), V(i, 0, z), 0.07)) } const fl = new T.BoxGeometry(4, 0.06, 1); fl.translate(2, 0, 0); arms.push(fl)
-    add(mergeGeometries(arms)!, yel, 0, 0, 0, this.arm); this.tower.add(this.arm)
-    // tank farm, lightning masts, bunker, floodlights, trucks
-    for (let i = 0; i < 3; i++) { const x = -38 + i * 11, z = -40; add(new T.SphereGeometry(3.6, 40, 24), white, x, 5.2, z); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(new T.CylinderGeometry(0.16, 0.16, 5.4, 8), steel, x + Math.cos(a) * 3.2, 2.7, z + Math.sin(a) * 3.2) } add(new T.TorusGeometry(3.62, 0.12, 6, 48), i === 1 ? yel : red, x, 5.2, z).rotation.x = Math.PI / 2 }
-    for (let i = 0; i < 4; i++) { const x = 6 + i * 4.2; add(new T.CylinderGeometry(1.5, 1.5, 9, 28), white, x, 2.1, -42).rotation.x = Math.PI / 2; for (const s of [-4.5, 4.5]) add(new T.SphereGeometry(1.5, 28, 14), white, x, 2.1, -42 + s).scale.z = 0.45; add(new T.BoxGeometry(2.4, 0.8, 1), conc, x, 0.4, -45); add(new T.BoxGeometry(2.4, 0.8, 1), conc, x, 0.4, -39) }
-    add(new T.TubeGeometry(new T.CatmullRomCurve3([V(-27, 1, -36), V(-27, 0.6, -20), V(-12, 0.6, -14), V(-8, 0.6, -5), V(-6, 0.6, 0)]), 60, 0.22, 8), white, 0, 0, 0); add(new T.TubeGeometry(new T.CatmullRomCurve3([V(12, 1, -37), V(8, 0.6, -24), V(-7, 0.6, -14), V(-6, 0.6, -2)]), 60, 0.18, 8), steel, 0, 0, 0)
-    for (const [x, z] of [[-50, -24], [50, -30], [-56, 48]]) { add(new T.CylinderGeometry(0.16, 0.7, 46, 8), steel, x, 23, z); add(new T.CylinderGeometry(0.05, 0.12, 8, 6), white, x, 50, z) }
-    const lampM = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d0, emissiveIntensity: 5 })
-    for (const [x, z, a] of [[-26, 44, 0.5], [40, 12, -1.3], [4, 50, 0]]) { add(new T.CylinderGeometry(0.14, 0.2, 9, 8), dark, x, 4.5, z); const b = add(new T.BoxGeometry(3, 1.6, 0.3), dark, x, 9.4, z); b.rotation.set(0.25, a, 0); const e = add(new T.BoxGeometry(2.8, 1.4, 0.1), lampM, x, 9.4, z - 0.15); e.rotation.copy(b.rotation) }
-    add(new T.BoxGeometry(16, 4, 9), conc, -52, 1.6, 34).rotation.y = 0.35
-    for (const [x, z, a, col] of [[-20, 20, 0.3, 0xf3f1ea], [-24, 25, 0.3, 0xd8402a], [-33, 22, 1.2, 0xf3f1ea]]) { const k = new T.Group(); k.position.set(x, 0, z); k.rotation.y = a; P.add(k); const pm = std(col, 0.35, 0.1); add(new T.BoxGeometry(5, 0.85, 1.95), pm, 0, 0.85, 0, k); add(new T.BoxGeometry(1.9, 0.75, 1.8), pm, -0.2, 1.6, 0, k); add(new T.BoxGeometry(1.95, 0.5, 1.84), std(0x18242c, 0.1, 0.5), -0.2, 1.62, 0, k); for (const wx of [-1.6, 1.6]) for (const wz of [-0.9, 0.9]) add(new T.CylinderGeometry(0.42, 0.42, 0.28, 18), std(0x1a1a1a), wx, 0.42, wz, k).rotation.x = Math.PI / 2 }
-    // fence and shrubs give the eye a scale
-    const fence: T.BufferGeometry[] = [], post = (x: number, z: number) => { const q = new T.CylinderGeometry(0.05, 0.05, 2.4, 5); q.translate(x, 1.1, z); fence.push(q) }
-    for (let i = 0; i < 44; i++) { const t = -82 + i * 4; post(t, -82); post(t, 82); post(90, t); if (Math.abs(t - 12) > 8) post(-82, t) } add(mergeGeometries(fence)!, steel, 0, 0, 0)
-    const leaf: T.BufferGeometry[] = [], RR = rng(3); for (let i = 0; i < 46; i++) { const q = new T.PlaneGeometry(0.75, 0.42); q.rotateX(RR() * 3); q.rotateY(RR() * 6); q.rotateZ(RR() * 2); const a = RR() * 6.28, e = Math.acos(RR()), r = 0.45 + RR() * 0.55; q.translate(Math.cos(a) * Math.sin(e) * r, Math.cos(e) * r * 0.75 + 0.1, Math.sin(a) * Math.sin(e) * r); leaf.push(q) }
-    const N = 2600, sh = new T.InstancedMesh(mergeGeometries(leaf)!, new T.MeshStandardMaterial({ roughness: 0.9, side: T.DoubleSide }), N), q0 = new T.Quaternion(), ax = V(0, 1, 0); let k = 0
-    for (let t = 0; k < N && t < 60000; t++) { const a = RR() * 6.2832, r = 95 + 900 * RR() ** 1.4, x = Math.cos(a) * r, z = Math.sin(a) * r; if (x > 520 || (x < 0 && Math.abs(z - 12) < 9)) continue; const cl = Math.sin(x * 0.021 + 1) * Math.sin(z * 0.027) + Math.sin(x * 0.06 + z * 0.05) * 0.5; if (cl < 0.15 - RR() * 0.5) continue; const s = 0.6 + RR() * RR() * 2.6; sh.setMatrixAt(k, M.compose(V(x, this.ground(x, z) - 0.1, z), q0.setFromAxisAngle(ax, a * 9), V(s, s * (0.7 + RR() * 0.5), s))); sh.setColorAt(k++, new T.Color().setHSL(0.2 + RR() * 0.1, 0.35 + RR() * 0.2, 0.16 + RR() * 0.12)) }
-    sh.count = k; sh.frustumCulled = false; P.add(sh)
+    const P = this.pad, M = new T.Matrix4(); this.near.add(P)
+    const prep = (o: T.Object3D) => { o.traverse(k => { const m = k as T.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const a of [m.material].flat() as T.MeshStandardMaterial[]) { a.side = T.FrontSide; for (const t of [a.map, a.normalMap, a.roughnessMap]) if (t) t.anisotropy = 8; if (a.name === 'lamp') { a.emissive.setRGB(1, 0.93, 0.78); a.emissiveIntensity = 5 } if (a.name === 'scorched' || a.name === 'grate') a.side = T.DoubleSide } }); return o }
+    P.add(prep(site.static)); this.table.add(prep(site.table)); P.add(this.table)
+    // tower: one 3 m bay, instanced upwards; its frame alternates red and white
+    prep(site.bay); site.bay.updateMatrixWorld(true); site.bay.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const im = new T.InstancedMesh(m.geometry, m.material as T.Material, 24), tint = (m.material as T.Material).name === 'tower'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let i = 0; i < 24; i++) { im.setMatrixAt(i, M.makeTranslation(0, i * 3, 0).multiply(m.matrixWorld)); if (tint) im.setColorAt(i, new T.Color(i % 2 ? 0xe9e6de : 0xc22a14)) } this.towerMods.push(im); this.tower.add(im) })
+    prep(site.cap); site.cap.traverse(o => { const m = o as T.Mesh; if (m.isMesh && (m.material as T.Material).name === 'tower') { m.material = (m.material as T.MeshStandardMaterial).clone(); (m.material as T.MeshStandardMaterial).color.set(0xc22a14) } }); this.cap = site.cap; this.tower.add(this.cap)
+    this.arm.add(prep(site.arm)); const br = new T.MeshStandardMaterial({ color: 0x7d858c, roughness: 0.5, metalness: 0.4 }); for (const y of [0.05, 1.1]) { const k = new T.Mesh(new T.BoxGeometry(0.7, 0.12, 0.5), br); k.position.set(2.35, y, 0); k.castShadow = k.receiveShadow = true; this.hinge.add(k) } this.tower.add(this.arm, this.hinge); P.add(this.tower); prep(site.stand)
+    // chain-link fence
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; x.strokeStyle = '#fff'; x.lineWidth = 5; for (let i = -2; i < 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64 + 128, 128); x.moveTo(i * 64 + 128, 0); x.lineTo(i * 64, 128); x.stroke() }
+    const ft = new T.CanvasTexture(c); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.anisotropy = 16; const fm = new T.MeshStandardMaterial({ color: 0xaab0b2, roughness: 0.45, metalness: 0.6, map: ft, alphaMap: ft, transparent: true, side: T.DoubleSide, depthWrite: false }), pan: T.BufferGeometry[] = [], post: T.BufferGeometry[] = []
+    const run = (ax: number, az: number, bx: number, bz: number) => { const L = Math.hypot(bx - ax, bz - az), g = new T.PlaneGeometry(L, 2.3), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * L / 0.16, u.getY(i) * 2.3 / 0.16); g.rotateY(-Math.atan2(bz - az, bx - ax)); g.translate((ax + bx) / 2, 1.2, (az + bz) / 2); pan.push(g); const n = Math.round(L / 3); for (let i = 0; i <= n; i++) { const X = ax + (bx - ax) * i / n, Z = az + (bz - az) * i / n; post.push(new T.CylinderGeometry(0.035, 0.035, 2.75, 8).translate(X, 1.3, Z)) } for (const y of [2.36, 2.5, 2.62]) post.push(beam(V(ax, y, az), V(bx, y, bz), y < 2.4 ? 0.04 : 0.012)) }
+    run(-82, -82, 90, -82); run(90, -82, 90, 90); run(90, 90, -82, 90); run(-82, 90, -82, 21); run(-82, 3, -82, -82)
+    const f = new T.Mesh(mergeGeometries(pan)!, fm); f.renderOrder = 2; P.add(f); const q = new T.Mesh(mergeGeometries(post)!, new T.MeshStandardMaterial({ color: 0x8f979b, roughness: 0.45, metalness: 0.7 })); q.castShadow = true; P.add(q)
+  }
+  hinge = new T.Group()
+  /** Scrub, grass and stones from scans: dense models near the pad, light ones further out, in 140 m blocks so the ones out of view cost nothing. */
+  private plants() {
+    const R = rng(3), C = 140, M = new T.Matrix4(), Q = new T.Quaternion(), ax = V(0, 1, 0), cells = new Map<string, { id: string; m: T.Matrix4; c: T.Color }[]>(), shadow: T.Matrix4[] = [], put = (id: string, x: number, z: number, s: number, sy = s, sink = 0.05, col = 1) => { const k = `${id}|${Math.floor(x / C)}|${Math.floor(z / C)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push({ id, m: new T.Matrix4().compose(V(x, this.ground(x, z) - sink * s, z), Q.setFromAxisAngle(ax, R() * 6.28), V(s, sy, s)), c: new T.Color().setRGB(col * (0.92 + R() * 0.16), col, col * (0.85 + R() * 0.15)) }) }
+    const land = (x: number, z: number) => x < 470 && this.ground(x, z) + this.h0 > 1.2, road = (x: number, z: number) => x < 0 && Math.abs(z - 12) < 9, dens = (x: number, z: number) => Math.sin(x * 0.021 + 1) * Math.sin(z * 0.027) + Math.sin(x * 0.06 + z * 0.05) * 0.5
+    const near = ['bush_a', 'bush_b', 'bush_c', 'bush_d', 'bush_e', 'bush_f', 'bush_g'], far = ['bush_a', 'bush_b', 'bush_d']
+    const shade = (x: number, z: number, r: number) => shadow.push(new T.Matrix4().compose(V(x - SUN.x * r * 0.6, this.ground(x, z) + 0.03, z - SUN.z * r * 0.6), Q.identity(), V(r, 1, r)))
+    for (let t = 0, n = 0; n < 1300 && t < 40000; t++) { const a = R() * 6.2832, r = 68 + 260 * R() ** 1.1, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 67 || !land(x, z) || road(x, z) || dens(x, z) < 0.15 - R() * 0.95) continue; const id = near[R() * 7 | 0], s = id < 'bush_e' ? 0.9 + R() * 1.5 : 0.8 + R() * 1.1; put(id, x, z, s, s * (0.8 + R() * 0.35)); shade(x, z, s * 1.3); n++ }
+    for (let t = 0, n = 0; n < 46 && t < 9000; t++) { const a = R() * 6.2832, r = 105 + 420 * R(), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 96 || !land(x, z) || road(x, z) || dens(x, z) < 0.2) continue; const s = 0.8 + R() * 0.6; put(R() < 0.5 ? 'bush_h' : 'bush_i', x, z, s, s, 0.04); shade(x, z, s * 2.6); n++ }
+    for (let t = 0, n = 0; n < 2600 && t < 90000; t++) { const a = R() * 6.2832, r = 330 + 900 * R() ** 1.3, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!land(x, z) || road(x, z) || dens(x, z) < 0.15 - R() * 0.5) continue; const s = 1.4 + R() * R() * 2.8; put(far[R() * 3 | 0], x, z, s, s * (0.7 + R() * 0.4)); shade(x, z, s * 1.3); n++ }
+    for (let t = 0, n = 0; n < 1000 && t < 40000; t++) { const a = R() * 6.2832, r = 64 + 210 * R() ** 1.3, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 64.5 || !land(x, z) || road(x, z)) continue; const s = 0.55 + R() * 0.6; put(R() < 0.5 ? 'grass_a' : 'grass_b', x, z, s, s * (0.55 + R() * 0.4), 0.02, 1.1); n++ }
+    const ids = { rock_a: 0, rock_b: 0, rock_c: 0 }; void ids
+    for (const [x, z, s] of [[-74, 44, 1.5], [-88, 52, 1.8], [-96, 30, 1.3], [-118, -34, 1.7], [-104, -50, 1.4], [108, -60, 1.6], [122, -38, 1.9], [100, 70, 1.5], [-30, -118, 1.8], [40, -126, 1.6], [64, -112, 1.3]]) { put('tree_a', x, z, s, s * (0.9 + R() * 0.2), 0.03); shade(x, z, s * 2.6) }
+    for (let i = 0; i < 70; i++) { const a = R() * 6.2832, r = 70 + 300 * R(), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) < 68 || !land(x, z) || road(x, z)) continue; const s = 0.12 + R() * R() * 0.7; put('rock_a', x, z, s, s, 0.35); shade(x, z, s * 1.2) }
+    for (const l of cells.values()) for (const p of veg[l[0].id] ?? []) { const im = new T.InstancedMesh(p.geo, p.mat, l.length); l.forEach((e, i) => { im.setMatrixAt(i, e.m); im.setColorAt(i, e.c) }); im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = l.some(e => Math.hypot(e.m.elements[12], e.m.elements[14]) < 130); this.pad.add(im) }
+    const g = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), sm = new T.InstancedMesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float r=dot(v,v);gl_FragColor=vec4(0.,0.,0.,.62*pow(max(1.-r,0.),1.4));}' }), shadow.length); shadow.forEach((m, i) => sm.setMatrixAt(i, m)); sm.frustumCulled = false; sm.renderOrder = -1; this.pad.add(sm); void M
   }
   /** Tower height and distance for a rocket of length len and diameter d; armOut 0 = at the rocket, 1 = swung away. */
-  setTower(len: number, d: number, armOut = 0) { const k = T.MathUtils.clamp((d / 2 + 0.75) / 2.5, 0.42, 1.3); this.table.scale.set(k, 1, k); this.towerMods.count = Math.min(24, Math.ceil((len + BASE + 2.5) / 3)); this.tower.position.set(-(d / 2 + 5.4), 0, 0); this.arm.position.set(1.5, BASE + len * 0.72, 0); this.arm.rotation.y = -armOut * 1.9; this.arm.scale.x = 3.9 / 4 }
+setTower(len: number, d: number, armOut = 0) { const k = T.MathUtils.clamp((d / 2 + 0.75) / 2.5, 0.42, 1.3), n = Math.min(24, Math.ceil((len + BASE + 2.5) / 3)); this.table.scale.set(k, 1, k); for (const m of this.towerMods) m.count = n; this.cap.position.y = n * 3; this.tower.position.set(-(d / 2 + 6.35), 0, 0); const y = BASE + len * 0.72; this.hinge.position.y = y; this.arm.position.set(2.75, y, 0); this.arm.rotation.y = -armOut * 1.45; this.arm.scale.x = 0.87 }
   size(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.comp.setPixelRatio(dpr); this.comp.setSize(w, h); this.cam.aspect = w / h }
   private applyShift() { if (this.shiftX || this.shiftY) this.cam.setViewOffset(this.w, this.h, -this.shiftX * this.w, -this.shiftY * this.h, this.w, this.h); else if (this.cam.view) this.cam.clearViewOffset() }
   /** 1 in sunlight, 0 in the Earth's shadow, at a point in the pad frame. */
@@ -140,9 +156,10 @@ export class World {
     ;(this.u.uUp.value as T.Vector3).set(p.x / r, y / r, p.z / r); this.u.uTime.value = time
     ;(this.sky.uniforms.uCamR.value as T.Matrix3).setFromMatrix4(c.matrixWorld); (this.sky.uniforms.uPI.value = this.sky.uniforms.uPI.value === c.projectionMatrixInverse ? new T.Matrix4() : this.sky.uniforms.uPI.value).copy(c.projectionMatrixInverse)
     for (const g of this.grounds) (g.uniforms.uCam.value as T.Vector3).copy(p)
+    ;(this.sky.uniforms.uHdr.value as T.Vector3).x = (1 - T.MathUtils.smoothstep(r - RE, 1800, 8000)) * T.MathUtils.smoothstep(c.fov, 9, 22)
     this.showGround = r - RE < 900e3 && Math.hypot(p.x, p.z) < 2.5e6; this.pad.visible = p.length() < 60000
     const alt = Math.max(0, focus.y / 1000), k = Math.exp(-alt / 9), lit = this.sunAt(focus)
-    this.sunL.intensity = (17 + 4 * (1 - k)) * lit; this.sunL.target.position.copy(focus); this.sunL.position.copy(focus).addScaledVector(SUN, 200); this.amb.intensity = (1.6 + 2.6 * k) * (0.15 + 0.85 * lit); this.near.environmentIntensity = (0.3 + 0.7 * k) * (0.1 + 0.9 * lit)
+    this.sunL.intensity = (17 + 4 * (1 - k)) * lit; this.sunL.target.position.copy(focus); this.sunL.position.copy(focus).addScaledVector(SUN, 200); this.amb.intensity = (0.9 + 0.5 * k) * (0.15 + 0.85 * lit); this.near.environmentIntensity = (0.35 + 0.65 * k) * (0.1 + 0.9 * lit)
     this.r.toneMappingExposure = this.exposure; this.comp.render()
   }
   /** Screen position (CSS px) of a pad-frame point, or null when behind the camera or behind the Earth. */
