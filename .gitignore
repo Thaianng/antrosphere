@@ -34,3 +34,7 @@ lib3d/**/__pycache__/
 teardown-out/
 teardown/**/__pycache__/
 lib3d/craft/ref/
+
+# space game: build and test renders
+dist-game
+game/out/

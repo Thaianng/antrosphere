@@ -28,6 +28,10 @@
     "build:lich": "node scripts/pack-data.ts && tsc --noEmit && vite build -c vite.lich.config.ts",
     "check:planet-graphics": "node scripts/system-presentation.check.ts && node scripts/planet-visuals.check.ts && node scripts/planet-detail-texture.check.ts && node src/moon-visuals.check.ts && node scripts/planet-rings.check.ts && node scripts/solar-detail.check.ts && node scripts/graphics-quality.check.ts && node scripts/planet-weather.check.ts",
     "test:planet-graphics": "playwright test -c playwright.graphics.config.ts",
+    "dev:game": "vite -c vite.game.config.ts",
+    "build:game": "tsc --noEmit && vite build -c vite.game.config.ts",
+    "check:game": "node game/src/sim.check.ts",
+    "test:game": "node game/tools/play.mjs && node game/tools/play.mjs --w 450 --h 800 --tag p",
     "build:teardown": "node scripts/build-teardown-site.mjs",
     "deploy:teardown": "node scripts/build-teardown-site.mjs && npx wrangler deploy -c wrangler.teardown.jsonc"
   },

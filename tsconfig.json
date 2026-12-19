@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true
   },
-  "include": ["src", "lich", "worker"]
+  "include": ["src", "lich", "worker", "game/src"]
 }
